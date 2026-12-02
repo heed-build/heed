@@ -874,6 +874,8 @@ public enum Commands {
             arguments: "<1|-1|lens>"
         ),
         .init("ledger.summarize", "write the ledger summary of this work now", .selection),
+        .init("ledger.version.older", "ledger: show the version of this entry before the one shown", .selection),
+        .init("ledger.version.newer", "ledger: show the version of this entry after the one shown", .selection),
         .init("mindmap.in", "Mindmap: into what the node under the cursor holds", .selection),
         .init("mindmap.out", "Mindmap: out to the node that holds this one", .selection),
         .init("mindmap.less", "Mindmap: draw one level less to the right", .selection),

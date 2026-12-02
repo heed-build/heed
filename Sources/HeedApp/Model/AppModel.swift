@@ -3302,6 +3302,8 @@ final class AppModel {
              "mindmap.link.prev", "mindmap.goal":
             performMindmap(command)
         case "ledger.summarize": summarizeLedgerNow()
+        case "ledger.version.older": ledger.stepVersion(by: -1)
+        case "ledger.version.newer": ledger.stepVersion(by: 1)
         case "ledger.edit": editLedger(command.arguments)
         case "history.events", "history.timeline":
             if view == .history { historyBrowser.toggleEvents() } else { showEveryEvent() }

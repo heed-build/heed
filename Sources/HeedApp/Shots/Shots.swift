@@ -1098,6 +1098,8 @@ enum Shots {
         ),
         Shot(id: "history/mindmap-inside", keys: "ghMjl"),
         Shot(id: "history/ledger", keys: "ghL"),
+        // An entry with three versions, the second shown: what it changed from the first.
+        Shot(id: "history/ledger-versions", keys: "ghLj<lt>", crop: .ledgerDetail, cropPadding: 0),
         Shot(
             id: "history/ledger-list",
             size: CGSize(width: 1440, height: 520),

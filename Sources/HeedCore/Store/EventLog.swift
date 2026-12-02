@@ -220,6 +220,24 @@ public actor EventLog {
         SQLiteMigration(sql: """
         ALTER TABLE audit ADD COLUMN v INTEGER NOT NULL DEFAULT 1;
         """),
+        // The ledger keeps the latest entry of a session; this keeps what it said before (`LedgerVersioning`): one row
+        // per version, append-only, all of a session's kept. History starts from what the ledger holds: one version
+        // for each entry that has a summary (a failed last attempt keeps the summary before it, which is still what
+        // the entry says).
+        SQLiteMigration(sql: """
+        CREATE TABLE ledger_versions (
+            id INTEGER PRIMARY KEY,
+            session TEXT NOT NULL,
+            written_at REAL NOT NULL,
+            trigger TEXT,
+            entry TEXT NOT NULL
+        );
+        CREATE INDEX ledger_versions_session ON ledger_versions (session, written_at);
+        CREATE INDEX ledger_versions_at ON ledger_versions (written_at);
+        INSERT INTO ledger_versions (session, written_at, trigger, entry)
+            SELECT id, updated_at, json_extract(entry, '$.trigger'), entry FROM ledger
+            WHERE COALESCE(json_extract(entry, '$.summary'), '') != '';
+        """),
     ]
 
     // MARK: Writing
@@ -246,6 +264,19 @@ public actor EventLog {
                             "INSERT OR REPLACE INTO ledger (id, updated_at, entry) VALUES (?, ?, ?)",
                             [.text(entry.id), SQLiteValue(entry.updatedAt), .text(json)]
                         )
+                        // Its version, in the same transaction, only when what a version holds changed.
+                        let latest = try latestVersion(of: entry.id)
+                        if LedgerVersioning.shouldWrite(entry, after: latest?.entry) {
+                            let version = LedgerVersioning.version(of: entry, after: latest?.entry, at: Clock.now)
+                            try database.run(
+                                "INSERT INTO ledger_versions (session, written_at, trigger, entry) VALUES (?, ?, ?, ?)",
+                                [
+                                    .text(version.session), SQLiteValue(version.writtenAt),
+                                    SQLiteValue(version.trigger),
+                                    .text(json),
+                                ]
+                            )
+                        }
                     }
                 }
             }
@@ -338,6 +369,47 @@ public actor EventLog {
         try database.query("SELECT entry FROM ledger ORDER BY updated_at DESC", []) { row in
             try JSONDecoder.heed.decode(LedgerEntry.self, from: row[0].data ?? Data())
         }
+    }
+
+    private func latestVersion(of session: String) throws -> LedgerVersion? {
+        try database.query(
+            "SELECT session, written_at, trigger, entry FROM ledger_versions WHERE session = ? "
+                + "ORDER BY id DESC LIMIT 1",
+            [.text(session)], row: Self.version
+        ).compactMap(\.self).first
+    }
+
+    private static func version(_ row: SQLiteRow) throws -> LedgerVersion? {
+        guard let session = row[0].text, let at = row[1].date,
+              let entry = try? JSONDecoder.heed.decode(LedgerEntry.self, from: row[3].data ?? Data())
+        else { return nil }
+        return LedgerVersion(session: session, writtenAt: at, trigger: row[2].text, entry: entry)
+    }
+
+    /// Every version of one session's entry, oldest first: in the order they were written (the time says when, and a
+    /// clock that moved back does not reorder them).
+    public func ledgerVersions(of session: String) throws -> [LedgerVersion] {
+        try database.query(
+            "SELECT session, written_at, trigger, entry FROM ledger_versions WHERE session = ? ORDER BY id",
+            [.text(session)], row: Self.version
+        ).compactMap(\.self)
+    }
+
+    /// The versions written since a time, oldest first (Autopilot's Done reads the week's).
+    public func ledgerVersions(since: Date) throws -> [LedgerVersion] {
+        try database.query(
+            "SELECT session, written_at, trigger, entry FROM ledger_versions WHERE written_at >= ? "
+                + "ORDER BY written_at, id",
+            [SQLiteValue(since)], row: Self.version
+        ).compactMap(\.self)
+    }
+
+    /// How many versions each session has.
+    public func ledgerVersionCounts() throws -> [String: Int] {
+        let rows = try database.query("SELECT session, COUNT(*) FROM ledger_versions GROUP BY session") { row in
+            row[0].text.flatMap { id in row[1].int.map { (id, $0) } }
+        }
+        return Dictionary(rows.compactMap(\.self)) { first, _ in first }
     }
 
     /// The last `Session.timelineLimit` timeline lines of each session, oldest first.

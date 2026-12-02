@@ -32,7 +32,8 @@ struct LedgerView: View {
                 if geometry.size.width >= 1000, let entry = ledger.selected {
                     LedgerDetail(
                         entry: entry, writing: ledger.writing.contains(entry.id),
-                        reopenable: model.history.contains { $0.id == entry.id }
+                        reopenable: model.history.contains { $0.id == entry.id },
+                        versions: ledger.selectedVersions, shownIndex: ledger.shownIndex
                     )
                     .frame(height: geometry.size.height)
                     .shotRegion(.ledgerDetail)
@@ -123,6 +124,17 @@ private struct LedgerDetail: View {
     let entry: LedgerEntry
     let writing: Bool
     let reopenable: Bool
+    var versions: [LedgerVersion] = []
+    var shownIndex: Int?
+
+    /// The version shown, when the entry has any: its title, summary, decisions and follow-ups stand in for the
+    /// entry's own (the facts below stay the entry's).
+    private var version: LedgerVersion? { shownIndex.map { versions[$0] } }
+    private var isLatest: Bool { shownIndex.map { $0 == versions.count - 1 } ?? true }
+    private var title: String { version?.entry.title ?? entry.title }
+    private var summary: String? { version?.entry.summary ?? entry.summary }
+    private var decisions: [String] { version?.entry.decisions ?? entry.decisions }
+    private var followUps: [String] { version?.entry.followUps ?? entry.followUps }
 
     var body: some View {
         ListScroll {
@@ -131,21 +143,22 @@ private struct LedgerDetail: View {
                     .joined(separator: " · "))
                     .font(Theme.mono(12))
                     .foregroundStyle(Theme.fg3)
-                Text(entry.title).font(Theme.ui(18, weight: .semibold))
+                Text(title).font(Theme.ui(18, weight: .semibold))
                 section(sourceLine) {
-                    Text(entry.summary ?? (writing ? "Writing…" : "No summary yet."))
+                    Text(summary ?? (writing ? "Writing…" : "No summary yet."))
                         .font(Theme.ui(13))
-                        .foregroundStyle(entry.summary == nil ? Theme.fg3 : Theme.fg)
+                        .foregroundStyle(summary == nil ? Theme.fg3 : Theme.fg)
                         .fixedSize(horizontal: false, vertical: true)
-                    if let failure = entry.failure {
+                    if isLatest, let failure = entry.failure {
                         Text("The last attempt failed: \(failure)")
                             .font(Theme.ui(12))
                             .foregroundStyle(Theme.block)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                if !entry.decisions.isEmpty { section("Decisions") { bullets(entry.decisions) } }
-                if !entry.followUps.isEmpty { section("Follow-ups") { bullets(entry.followUps) } }
+                if !decisions.isEmpty { section("Decisions") { bullets(decisions) } }
+                if !followUps.isEmpty { section("Follow-ups") { bullets(followUps) } }
+                if !versions.isEmpty { versionsSection.shotRegion(.ledgerVersions) }
                 section("Facts") {
                     VStack(spacing: 7) {
                         fact("Lifetime", lifetime)
@@ -187,6 +200,10 @@ private struct LedgerDetail: View {
                 FlowLayout(spacing: 18, lineSpacing: 6) {
                     keyHint("ledger.summarize", writing ? "writing…" : "write again")
                     keyHint("ledger.edit", "edit")
+                    if versions.count > 1 {
+                        keyHint("ledger.version.older", "older")
+                        keyHint("ledger.version.newer", "newer")
+                    }
                     if reopenable { keyHint("history.reopen", "reopen") }
                     keyHint("history.ledger", "list")
                 }
@@ -198,9 +215,67 @@ private struct LedgerDetail: View {
         .background(Theme.bg2)
     }
 
+    /// `3 versions`, each with why it was written and when, the one shown marked; and what it changed from the one
+    /// before it. A click shows one, as `<` and `>` step.
+    private var versionsSection: some View {
+        section(LedgerVersioning.count(versions.count)) {
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(Array(versions.enumerated()), id: \.element.id) { index, item in
+                    let on = index == shownIndex
+                    HStack(spacing: 8) {
+                        Text(on ? "▸" : " ").foregroundStyle(Theme.block)
+                        Text(verbatim: "\(index + 1)").font(Theme.mono(11.5)).foregroundStyle(Theme.fg3)
+                            .frame(width: 18, alignment: .trailing)
+                        Text(item.trigger
+                            .map { $0 == "on demand" || $0 == "renamed" || $0 == "edited" ? $0 : "when \($0)" }
+                            ?? "written").foregroundStyle(on ? Theme.fg : Theme.fg2)
+                        Spacer(minLength: 8)
+                        Text(Clock.relative(item.writtenAt, named: true)).foregroundStyle(Theme.fg3)
+                    }
+                    .font(Theme.ui(12.5))
+                    .padding(.vertical, 3).padding(.horizontal, 6)
+                    .background(on ? Theme.bg3 : .clear, in: RoundedRectangle(cornerRadius: 5))
+                    .contentShape(Rectangle())
+                    .tap { model.ledger.showVersion(index) }
+                }
+            }
+            if let index = shownIndex {
+                let change = LedgerVersioning.change(
+                    from: index > 0 ? versions[index - 1].entry : nil,
+                    to: versions[index].entry
+                )
+                VStack(alignment: .leading, spacing: 3) {
+                    ForEach(change.lines, id: \.self) { line in
+                        Text(line).font(Theme.ui(12)).foregroundStyle(Self.tone(line))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.top, 4)
+            }
+        }
+    }
+
+    private static func tone(_ line: String) -> Color {
+        if line.hasPrefix("+") { return Theme.done }
+        if line.hasPrefix("−") { return Theme.block }
+        return Theme.fg2
+    }
+
     /// `Summary · written when the PR was opened, 3 h ago`.
     private var sourceLine: String {
-        guard entry.summary != nil else { return "Summary" }
+        guard summary != nil else { return "Summary" }
+        if let version {
+            let when = ", " + Clock.relative(version.writtenAt, named: true)
+            switch version.trigger {
+            case "edited": return "Summary · edited by you" + when
+            case "renamed": return "Summary · renamed" + when
+            case let trigger?: return "Summary · written " + (
+                    trigger == "on demand" ? "on demand" : "when \(trigger)"
+                ) +
+                    when
+            case nil: return "Summary" + when
+            }
+        }
         let when = entry.summarizedAt.map { ", " + Clock.relative($0, named: true) } ?? ""
         switch entry.source {
         case .edited: return "Summary · edited by you" + when

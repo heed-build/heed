@@ -80,3 +80,26 @@ public extension Fixtures {
         }
     }
 }
+
+public extension Fixtures {
+    /// The versions of the ledger's first entry in the fake world: written when the work went idle, renamed, and
+    /// rewritten when its PR opened. Oldest first; the last is what the entry says now.
+    static var ledgerVersions: [String: [LedgerVersion]] {
+        let now = Clock.now
+        func ago(_ hours: Double) -> Date { now.addingTimeInterval(-hours * 3600) }
+        guard let latest = ledger.first(where: { $0.id == "s1" }) else { return [:] }
+        var first = latest
+        first.title = "Fix anchors"
+        first.summary = "Redirect targets are checked against the headings they point at. One test names the missing anchor."
+        first.decisions = ["Check anchors in a pass of their own so errors batch"]
+        first.followUps = []
+        first.trigger = "idle"
+        var renamed = first
+        renamed.title = latest.title
+        return ["s1": [
+            LedgerVersion(session: "s1", writtenAt: ago(5.6), trigger: "idle", entry: first),
+            LedgerVersion(session: "s1", writtenAt: ago(4.8), trigger: "renamed", entry: renamed),
+            LedgerVersion(session: "s1", writtenAt: ago(4.1), trigger: latest.trigger, entry: latest),
+        ]]
+    }
+}

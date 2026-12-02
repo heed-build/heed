@@ -138,6 +138,8 @@ public enum DefaultKeys {
                 "history.standup"
             ),
             ("R", "history.reopen"), ("<CR>", "history.reopen"), ("S", "ledger.summarize"), ("E", "ledger.edit"),
+            // Older and newer versions of the entry under the cursor.
+            ("<lt>", "ledger.version.older"), (">", "ledger.version.newer"),
             ("T", "history.telemetry"), ("A", "history.audit"), ("C", "history.calls"),
         ],
         // Insights' dashboard (gh, D, :dashboard), where Insights opens: j k move through what shipped, ↩ reads its PR.

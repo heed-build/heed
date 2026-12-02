@@ -79,6 +79,13 @@ public enum AutopilotSwitch {
         case .goals:
             guard choice != .ask else { throw .noChoice("goals asks on its own when it is not sure") }
             return [Write(["goals", "attach"], .bool(choice == .on))]
+        case .summaries:
+            guard choice != .ask
+            else { throw .noChoice("summaries have no ask-first: choose the triggers in summary.when") }
+            // On keeps the triggers you chose; with none chosen it is the default set.
+            let chosen = config.ledger.when.isEmpty ? LedgerSettings().when : config.ledger.when
+            let names = LedgerTrigger.configurable.filter(chosen.contains).map { TOMLValue.string($0.rawValue) }
+            return [Write(["summary", "when"], .array(choice == .on ? names : []))]
         case .resume:
             switch choice {
             case .ask: throw .noChoice("continue has no ask-first")
@@ -154,6 +161,10 @@ public enum AutopilotSwitch {
                 if key == "enabled" { config.cleanup.enabled = write.value?.bool ?? false }
                 if key == "ask_before_sweep" { config.cleanup.askBeforeSweep = write.value?.bool ?? false }
             case "goals" where key == "attach": config.goals.attach.enabled = write.value?.bool ?? true
+            case "summary" where key == "when":
+                config.ledger.when = Set(
+                    (write.value?.array ?? []).compactMap { $0.string.flatMap(LedgerTrigger.init(rawValue:)) }
+                )
             case "sessions" where key == "continue_prompt":
                 config.work.continuePrompt = write.value?.string ?? continuePrompt
             case "sessions" where key == "name_sessions": config.work.nameSessions = write.value?.bool ?? true

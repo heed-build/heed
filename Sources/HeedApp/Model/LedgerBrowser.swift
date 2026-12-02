@@ -16,8 +16,24 @@ final class LedgerBrowser {
     @ObservationIgnored private var search = ""
     @ObservationIgnored private(set) var log: EventLog?
 
+    /// The versions of the entries looked at, by session id, oldest first (read off the main actor when the cursor
+    /// arrives on an entry). Fixtures have theirs.
+    private(set) var versions: [String: [LedgerVersion]] = [:]
+    /// Which version of an entry is shown, by session id; none: the latest.
+    private(set) var shown: [String: Int] = [:]
+    /// How many versions each session has, for the list.
+    private(set) var counts: [String: Int] = [:]
+    /// The versions written in the last 30 days: what Autopilot's Done and Summaries read.
+    private(set) var recent: [LedgerVersion] = []
+    @ObservationIgnored private var loading: Set<String> = []
+
     init(fixture: Bool) {
-        if fixture { replace(Fixtures.ledger) }
+        if fixture {
+            replace(Fixtures.ledger)
+            versions = Fixtures.ledgerVersions
+            counts = versions.mapValues(\.count)
+            recent = versions.values.flatMap(\.self)
+        }
     }
 
     var selected: LedgerEntry? { rows.indices.contains(cursor) ? rows[cursor] : nil }
@@ -29,7 +45,59 @@ final class LedgerBrowser {
         Task { [weak self] in
             guard let entries = try? await log.ledger() else { return }
             self?.replace(entries)
+            await self?.reloadVersions()
         }
+    }
+
+    /// The counts, the week's versions and the shown entry's, read off the main actor.
+    private func reloadVersions() async {
+        guard let log else { return }
+        if let counts = try? await log.ledgerVersionCounts() { self.counts = counts }
+        if let recent = try? await log.ledgerVersions(since: Clock.now.addingTimeInterval(-30 * 86400)) {
+            self.recent = recent
+        }
+        if let id = selected?.id { await loadVersions(id, force: true) }
+    }
+
+    private func loadVersions(_ id: String, force: Bool = false) async {
+        guard let log, force || (versions[id] == nil && !loading.contains(id)) else { return }
+        loading.insert(id)
+        defer { loading.remove(id) }
+        if let found = try? await log.ledgerVersions(of: id) {
+            versions[id] = found
+            counts[id] = found.count
+            if let index = shown[id], index >= found.count { shown[id] = nil }
+        }
+    }
+
+    /// The entry under the cursor has its versions read.
+    private func noteSelection() {
+        guard let id = selected?.id, versions[id] == nil, log != nil else { return }
+        Task { [weak self] in await self?.loadVersions(id) }
+    }
+
+    /// The versions of the entry under the cursor, oldest first.
+    var selectedVersions: [LedgerVersion] { selected.flatMap { versions[$0.id] } ?? [] }
+
+    /// Which of them is shown: the one stepped to, else the latest.
+    var shownIndex: Int? {
+        let list = selectedVersions
+        guard let id = selected?.id, !list.isEmpty else { return nil }
+        return min(shown[id] ?? list.count - 1, list.count - 1)
+    }
+
+    var shownVersion: LedgerVersion? { shownIndex.map { selectedVersions[$0] } }
+
+    /// `<` and `>`: step to an older or newer version of the entry; stops at the ends.
+    func stepVersion(by delta: Int) {
+        guard let id = selected?.id, let index = shownIndex else { return }
+        let next = min(max(index + delta, 0), selectedVersions.count - 1)
+        shown[id] = next == selectedVersions.count - 1 ? nil : next
+    }
+
+    func showVersion(_ index: Int) {
+        guard let id = selected?.id, selectedVersions.indices.contains(index) else { return }
+        shown[id] = index == selectedVersions.count - 1 ? nil : index
     }
 
     private func replace(_ list: [LedgerEntry]) {
@@ -41,7 +109,12 @@ final class LedgerBrowser {
     func upsert(_ entry: LedgerEntry, persist: Bool = true) {
         entries[entry.id] = entry
         refilter()
-        if persist, let log { Task { await log.write([.ledger(entry)]) } }
+        if persist, let log {
+            Task { [weak self] in
+                await log.write([.ledger(entry)])
+                await self?.reloadVersions()
+            }
+        }
     }
 
     func setWriting(_ id: String, _ on: Bool) {
@@ -51,6 +124,7 @@ final class LedgerBrowser {
     func setCursor(_ index: Int) {
         guard !rows.isEmpty else { return }
         cursor = min(max(index, 0), rows.count - 1)
+        noteSelection()
     }
 
     func setSearch(_ text: String) {
@@ -77,5 +151,6 @@ final class LedgerBrowser {
         } else {
             cursor = min(cursor, max(rows.count - 1, 0))
         }
+        noteSelection()
     }
 }

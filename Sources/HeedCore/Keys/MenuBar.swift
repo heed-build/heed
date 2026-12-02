@@ -487,7 +487,13 @@ public enum MenuBar {
                     ("History: next kind", "timeline.kind"), ("History: next repo", "timeline.repo"),
                     ("History: where", "timeline.where"), ("History: removed worktrees", "timeline.gone"),
                     ("Dashboard: next range", "dashboard.range"), ("Ledger: summarize now", "ledger.summarize"),
-                    ("Ledger: edit the summary", "ledger.edit"), ("Mindmap", "history.mindmap"),
+                    ("Ledger: edit the summary", "ledger.edit"),
+                    ("Ledger: older version", "ledger.version.older"),
+                    ("Ledger: newer version", "ledger.version.newer"),
+                    (
+                        "Mindmap",
+                        "history.mindmap"
+                    ),
                     ("Standup", "history.standup"), ("Audit", "history.audit"), ("Calls", "history.calls"),
                 ], in: historyViews),
                 scoped("In OpenTelemetry", [

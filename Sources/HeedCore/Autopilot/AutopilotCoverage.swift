@@ -71,7 +71,7 @@ public enum AutopilotCoverage {
             let names = settings.reviewers
             if names.isEmpty { return AutopilotCell(.off, "none") }
             return AutopilotCell(.on, names.count == 1 ? names[0] : "\(names.count) asked")
-        case .cleanup, .goals, .resume, .names:
+        case .cleanup, .goals, .summaries, .resume, .names:
             return global(capability, config: config)
         }
     }
@@ -84,6 +84,13 @@ public enum AutopilotCoverage {
             return config.cleanup.askBeforeSweep ? AutopilotCell(.ask, "ask") : AutopilotCell(.on, "on")
         case .goals:
             return config.goals.attach.enabled ? AutopilotCell(.on, "on") : AutopilotCell(.off, "off")
+        case .summaries:
+            // `[summary] when`: the triggers that write the ledger's summary by themselves.
+            let triggers = config.ledger.when.count
+            return triggers == 0 ? AutopilotCell(.off, "off") : AutopilotCell(
+                .on,
+                "\(triggers) trigger\(triggers == 1 ? "" : "s")"
+            )
         case .resume:
             return config.work.continuePrompt.isEmpty ? AutopilotCell(.off, "off") : AutopilotCell(.on, "on")
         case .names:

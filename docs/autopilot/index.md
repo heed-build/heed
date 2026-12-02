@@ -47,6 +47,7 @@ sentence, a bar for how much of the capability is on (an ask-first repo counts h
 | **Reviewers** | asks the reviewers you name once a PR is ready | per repo: `reviewers` |
 | **Cleanup** | removes worktrees idle for `idle_days` whose work is pushed | everywhere: `[cleanup] enabled`, see [Cleanup](../worktrees/cleanup.md) |
 | **Goals** | puts new work on its goal, and asks when unsure | everywhere: `[goals] attach` |
+| **Summaries** | writes the [ledger](../insights/ledger.md)'s summary of each piece of work when a PR opens or merges, before a worktree is removed, or after a day idle | everywhere: `[summary] when` (empty: off) |
 | **Continue** | types `continue_prompt` into agents resumed mid-turn | everywhere: `[sessions] continue_prompt` (empty: off) |
 | **Names** | names sessions from what they turn out to be about | everywhere: `[sessions] name_sessions` |
 
@@ -76,7 +77,7 @@ last column is the strongest thing heed saw that would help that repo.
 
 `h` `j` `k` `l` move over the cells, and the footer explains the cell under the cursor. `y` turns the capability on, `a` makes it ask
 first, `x` turns it off, and `C` shows its card. `↩` opens the repo in [Repos](../worktrees/repos.md), and `M` sets up merging
-in that repo. Cleanup and Goals are set once for every repo, so their cells show the same value on every row.
+in that repo. Cleanup, Goals and Summaries are set once for every repo, so their cells show the same value on every row.
 
 ![The footer for markgraph's merge cell](../images/shots/autopilot/where-merge.png)
 
@@ -129,6 +130,10 @@ Autopilot counts only what heed records:
   `s` in the PR overlay, a Copilot ask with `C`, `zv`) is marked *by you* there and is not counted as heed's. The Green nudge counts the sends you
   made by hand.
 - **Goals**: heed's attach decisions that put something on a goal (Goals › Unassigned keeps them).
+- **Summaries**: the ledger's versions, by when each was written. A rewrite with new words is a version; the same words
+  again are not, and neither are your own edits and renames, which are not heed's work. Summaries is **on** with the
+  number of triggers in `[summary] when`, and **off** when it is empty. `x` turns it off (`when = []`) and `y` turns it
+  on again with the triggers you had, or the default four.
 - **Continue**: the line heed adds to a session's timeline when it types `continue_prompt`.
 - **Names**: the renames on sessions heed still names (not those you titled yourself).
 - **Cleanup**: heed keeps no record of a sweep apart from removing by hand, so the card shows what the next run would

@@ -618,14 +618,14 @@ struct SwarmRunOpsTests {
         let items = GoalAttention.items(
             goals: snapshot.goals, qualities: [:], waiting: [:], swarms: snapshot.swarms, now: now
         )
-        let ask = try #require(items.first { $0.reasons == [.swarmAsk] })
+        let ask = try #require(items.first { $0.reason == .swarmAsk })
         #expect(ask.id == "goal:faster-builds:swarm")
         #expect(ask.title.contains("paused at its 4 h limit (y: raise it to 6 h, n: keep it paused)"))
         #expect(GoalAttention.goal(of: ask) == "faster-builds")
         try await ops.keepPaused(run.id, now: now)
         let after = try await ops.snapshot()
         #expect(!GoalAttention.items(goals: after.goals, qualities: [:], waiting: [:], swarms: after.swarms, now: now)
-            .contains { $0.reasons == [.swarmAsk] })
+            .contains { $0.reason == .swarmAsk })
     }
 }
 

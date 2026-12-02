@@ -17,7 +17,7 @@ Each term means one thing, everywhere in the docs. The page that explains a term
 | **Host** | A machine heed reaches over ssh or your tailnet. Agents there appear in the same window. [Hosts](../hosts/index.md) |
 | **Agent** | A coding agent heed runs in a terminal: claude, codex, cursor, pi, opencode, gemini, or any command line agent. [Agents](../agents/index.md) |
 | **Agent state** | What an agent is doing: working, blocked, asking, done, idle, limited or exited. [Agent states](../concepts/agent-states.md) |
-| **Attention** | The one feed of everything on GitHub and from your agents that wants you. [Attention](../github/attention.md) |
+| **Attention** | The feed of what on GitHub wants you. Agents and goals that need you are in [Needs you](../sessions/sidebar.md#needs-you). [Attention](../github/attention.md) |
 
 ## Goals
 

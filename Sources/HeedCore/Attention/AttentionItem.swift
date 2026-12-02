@@ -20,6 +20,8 @@ public enum AttentionReason: String, Hashable, Sendable, Codable, CaseIterable, 
     case unresolvedThreads
     /// Your PR meets every merge requirement and get it merged is off for it: merge it now, or set merging up.
     case readyToMerge
+    // The cases from here to `goalMirror` are Needs you's now (`AskReason`, the sessions list). They stay only so
+    // what `attention.sqlite` kept of them still decodes; nothing makes them.
     case agentBlocked
     case agentAsking
     case agentLimited
@@ -216,36 +218,8 @@ public struct AttentionItem: Identifiable, Hashable, Sendable, Codable {
     /// Its reasons, most telling first.
     public var orderedReasons: [AttentionReason] { reasons.sorted() }
 
-    /// What the detail says when there is no summary: about an agent or one of heed's goal items, by its reason.
-    public var placeholderSummary: String {
-        switch kind {
-        case .agent: "An agent waiting on you."
-        case .goal where reasons.contains(.goalAttach): "heed is unsure which goal this belongs to."
-        case .goal where reasons.contains(.goalDone):
-            "heed marked the goal done: every criterion has evidence and every lens is at its bar. :goal.reopen undoes it."
-        case .goal where reasons.contains(.goalBudget):
-            "Reviewers were due but the goal's reviewer runs for today are spent: ↩ shows them, r runs them anyway."
-        case .goal where reasons.contains(.goalSpawn):
-            "An agent asked heed to start work on the goal's items, past the goal's spawn cap: y starts it, n drops it."
-        case .goal where reasons.contains(.goalReviewBlocked):
-            "The goal's reviewers have nowhere to run: its repo is not cloned on this Mac."
-        case .goal where reasons.contains(.goalPersonaGap):
-            "The goal needs an expert nobody has looked as yet: ↩ shows who and why, S, C or N puts one to work."
-        case .goal where reasons.contains(.swarmAsk) && id.contains(":ask:"):
-            "An agent of the goal's swarm asks you: 1…9 pick an option, i types an answer, c asks the controller, A "
-                + "first makes your answer the answer to similar questions too."
-        case .goal where reasons.contains(.swarmAsk) && id.hasSuffix(":retarget"):
-            "heed could not move a stacked PR to its new base after the PR it stacked on merged: y tries again, n "
-                + "leaves it where it is."
-        case .goal where reasons.contains(.swarmAsk):
-            "The goal's swarm reached a limit and paused: nothing more starts. y raises the limit by half and goes on, "
-                + "n keeps it paused."
-        case .goal where reasons.contains(.goalMirror):
-            "A colleague changed one of the goal's sub-issues on GitHub: y follows it, n puts it back as heed has it."
-        case .goal: "Changes to the goal's GOAL.md the work suggests: ↩ shows them."
-        default: "No summary yet."
-        }
-    }
+    /// What the detail says when there is no summary.
+    public var placeholderSummary: String { "No summary yet." }
 
     /// `acme/docs#12`, `acme/docs`, or the agent's title.
     public var place: String {

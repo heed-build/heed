@@ -26,13 +26,10 @@ extension AppModel {
     /// Every Attention item, from the domain as it is now.
     var attentionItems: [AttentionItem] {
         let state = attentionGitHub
-        let titles = Dictionary(goals.snapshot.goals.map { ($0.id, $0.title) }) { first, _ in first }
         return AttentionFeed.items(
             github: state, sessions: sessions, details: attention.details, pilotDriving: pilotDriving,
-            readyToMerge: readyToMergeRefs, goals: GoalNotice.of(goals.snapshot),
-            maxAgeDays: config.attention.maxAgeDays, exempt: attentionAgeExempt
-        ) + GoalAttachAsks.items(goals.attach.asks, titles: titles).map(\.item) + goalAttentionItems
-            + goalMirrorAttention
+            readyToMerge: readyToMergeRefs, maxAgeDays: config.attention.maxAgeDays, exempt: attentionAgeExempt
+        )
     }
 
     /// The threads `[attention] max_age_days` leaves alone: a session's PRs and issues, a goal's (PR links, items
@@ -151,12 +148,8 @@ extension AppModel {
     /// notification. What was there before heed's first sync is not news.
     func noteAttention() {
         let settings = config.notifications
-        let all = settings.enabled ? attentionEntries : []
-        // A swarm's question notifies as an agent asking does; the rest only as your rules say.
-        let entries = all.compactMap { entry in
-            Notices.swarmQuestion(entry, now: Clock.now)
-                ?? (settings.attention ? Notices.attention(entry, now: Clock.now) : nil)
-        }
+        let all = settings.enabled && settings.attention ? attentionEntries : []
+        let entries = all.compactMap { Notices.attention($0, now: Clock.now) }
         Notifier.shared.sync(
             .attention, entries, settings: settings, seen: !attention.notified, timing: Notices.attentionTiming
         )

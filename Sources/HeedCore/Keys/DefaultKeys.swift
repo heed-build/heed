@@ -21,7 +21,7 @@ public enum DefaultKeys {
         ("x", "session.close"), ("m", "session.pin"), ("''", "session.back"),
         ("'1", "pin.jump 1"), ("'2", "pin.jump 2"), ("'3", "pin.jump 3"), ("'4", "pin.jump 4"), ("'5", "pin.jump 5"),
         ("'6", "pin.jump 6"), ("'7", "pin.jump 7"), ("'8", "pin.jump 8"), ("'9", "pin.jump 9"),
-        ("gG", "view.goals"), ("'g", "goal.jump"), ("gP", "goal.promote"), ("gL", "panel.ask"),
+        ("gN", "asks.focus"), ("gG", "view.goals"), ("'g", "goal.jump"), ("gP", "goal.promote"), ("gL", "panel.ask"),
         ("gh", "view.insights"), ("gr", "view.repos"), ("gw", "view.autopilot"), ("gM", "merge.queue"), (
             "gH",
             "host.open"
@@ -302,13 +302,16 @@ public enum DefaultKeys {
         "attentionhelper": laid(helper, over: attention),
         // The proposal's Other (.): j k move, ↩ does the row, ⎋ or . closes it. The actions' own keys work as ever.
         "attentionother": laid(menu, over: attention),
+        // Sessions with one of Needs you's asks chosen (a goal's, a swarm's; j k go to it and on to the sessions): y n
+        // m i answer it as in Goals > Unassigned, ↩ goes to its goal. The keys that act on a session do nothing here.
+        "asks": asks,
         "watchhelper": laid(helper, over: watch),
-        // Attention with a swarm's question under the cursor: 1…9 pick an option, i types an answer, c asks the
-        // controller, A makes your next answer the answer to similar questions too; y takes the controller's
-        // suggestion (n types another). Everything else is Attention's.
+        // Needs you with a swarm's question chosen: 1…9 pick an option, i types an answer, c asks the controller, A
+        // makes your next answer the answer to similar questions too; y takes the controller's suggestion (n types
+        // another). Everything else is the asks'.
         "swarmask": laid([
             ("i", "swarm.answer"), ("c", "swarm.controller"), ("A", "swarm.similar"),
-        ] + (1 ... 9).map { ("\($0)", "swarm.answer.option \($0)") }, over: attention),
+        ] + (1 ... 9).map { ("\($0)", "swarm.answer.option \($0)") }, over: asks),
         "prs": [
             ("r", "github.sync"), ("<Space>", "select.toggle"),
         ],
@@ -447,10 +450,14 @@ public enum DefaultKeys {
         ("t", "attention.filter"), ("T", "attention.sort"), ("r", "github.sync"), ("X", "attention.done.new"),
         ("za", "attention.fold"), ("<C-e>", "attention.reader.down"), ("<C-y>", "attention.reader.up"),
         ("D", "helper.do"), ("Y", "helper.always"), (".", "helper.other"),
-        ("U", "attention.summarize"), ("y", "goal.ask.yes"), ("n", "goal.ask.no"), ("m", "goal.ask.move"), (
-            "i",
-            "goal.ask.ignore"
-        ),
+        ("U", "attention.summarize"), ("i", "goal.ask.ignore"),
+    ]
+
+    static let asks: [(String, String)] = [
+        ("y", "goal.ask.yes"), ("n", "goal.ask.no"), ("m", "goal.ask.move"), ("i", "goal.ask.ignore"),
+        ("<CR>", "open.reader"), ("<Esc>", "asks.leave"),
+        // What acts on the session under the cursor, which is not the one on screen.
+        ("x", "asks.none"), ("zz", "asks.none"), ("gP", "asks.none"), ("gL", "asks.none"),
     ]
 
     /// Views whose own bindings work in VISUAL too, ahead of VISUAL's: in the diff, `a`, `A` and `y` act on the

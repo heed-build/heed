@@ -84,6 +84,6 @@ lenses yet, the other half alone.
 ## Done
 
 A goal is done when it has done-when criteria, every one is met with evidence, and every required lens is at or over
-its bar. heed then marks it done on its own: it says so, and Attention lists it (`goal done`) for three days.
+its bar. heed then marks it done on its own: it says so, and [Needs you](../sessions/sidebar.md#needs-you) lists it (`goal done`) for three days.
 `:goal.reopen` undoes it; heed then waits until something changes (a score, a bar) before calling it done again. Until
 then the Quality bars panel lists what is missing.

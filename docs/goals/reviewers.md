@@ -43,7 +43,7 @@ quiet until there is something new to look at (a new version, a PR's new head). 
 new does not run again either: it would say the same.
 
 Each goal may start `reviewer_runs_per_day` runs a day (6 by default). Past it, the reviewers that were due wait, and
-Attention says so (`reviewers wait`); ↩ on it opens the goal's reviewers. A re-check you press is never held back, but
+Needs you says so (`reviewers wait`); ↩ on it opens the goal's reviewers. A re-check you press is never held back, but
 counts.
 
 ```toml
@@ -65,7 +65,7 @@ fork works too), else at a branch the goal's work is on (an open
 session's, or a closed one's from the ledger). When a session on the goal is open, the reviewer runs in a tab there,
 like get it green, so you can watch it; otherwise it runs headless (claude `-p`, codex `exec`). The worktree and branch
 are removed when it ends; cleanup removes any left behind. A run still going after 30 minutes is stopped.
-When the work is in a repo with no clone on this Mac, Attention says so (`reviewers blocked`) instead.
+When the work is in a repo with no clone on this Mac, Needs you says so (`reviewers blocked`) instead.
 
 It is told the goal (its `GOAL.md`), its bar, what changed since its last review and the objections it raised before,
 and writes its review to `review.json` in a folder of the run's own, outside its worktree

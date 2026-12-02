@@ -669,13 +669,9 @@ struct GoalVersionDiffTests {
         let snapshot = GoalFixtures.snapshot(GoalFixtures.all(now: now))
         let notices = GoalNotice.of(snapshot)
         #expect(notices.map(\.goal) == ["anchors-survive-page-moves"] && notices.first?.proposals == 3)
-        let items = AttentionFeed.items(github: GitHubState(), sessions: [], goals: notices)
-        #expect(items.map(\.id) == ["goal:anchors-survive-page-moves"])
-        #expect(items.first?.reasons == [.goalProposals] && items.first?.kind == .goal && items.first?.wantsYou == true)
-        #expect(items.first?.onGitHub == false)
-        let rules = AttentionRules(lines: ["proposals boost 2", "kind:goal pin", "reason:goalProposals ignore"])
-        #expect(rules.problems.isEmpty)
-        #expect(rules.rules.allSatisfy { $0.matches(items[0], viewer: nil, now: now) })
+        let asks = GoalAttention.proposals(notices)
+        #expect(asks.map(\.id) == ["goal:anchors-survive-page-moves"] && asks.first?.reason == .goalProposals)
+        #expect(asks.first?.title == "Anchors survive page moves: 3 proposals")
     }
 
     @Test func anItemsWorkPromptNamesItsGoalAndFile() {

@@ -101,7 +101,7 @@ struct AttentionFeedTests {
         #expect(items.isEmpty)
     }
 
-    @Test func agentsThatNeedYouAreItemsAndSessionsLinkTheirThreads() {
+    @Test func agentsThatNeedYouAreNeedsYousAndSessionsLinkTheirThreads() {
         let asking = Session(
             id: "s1", title: "Retry limits", repos: [api], branch: "retry", agent: "codex",
             state: ObservedState(.asking), trackedPRs: [PullRef(repo: docs, number: 1)], lastActivity: ago(3)
@@ -114,9 +114,8 @@ struct AttentionFeedTests {
             lastActivity: ago(30)
         )
         let items = AttentionFeed.items(github: GitHubState(pulls: [pull(1)]), sessions: [asking, working, limited])
-        #expect(items.map(\.id) == ["acme/docs#1", "agent:s1", "agent:s3"])
-        #expect(items[1].reasons == [.agentAsking] && items[1].session == "s1" && items[1].agentState == .asking)
-        #expect(items[2].reasons == [.agentLimited])
+        // An agent asking is Needs you's (the sessions list), not an item here; its session still links the thread.
+        #expect(items.map(\.id) == ["acme/docs#1"])
         #expect(items[0].session == "s1")
     }
 
@@ -174,7 +173,6 @@ struct AttentionFeedTests {
         #expect(!AttentionFilter.assigned.matches(item(.issue, [.mentioned])))
         #expect(AttentionFilter.myPRs.matches(item(.pr, [.yourPR])))
         #expect(!AttentionFilter.myPRs.matches(item(.pr, [.reviewRequested])))
-        #expect(AttentionFilter.agents.matches(item(.agent, [.agentBlocked])))
         #expect(AttentionFilter.ci.matches(item(.ci, [.ciFailed])))
         #expect(AttentionFilter.issues.matches(item(.issue, [.mentionedBefore])))
         #expect(AttentionFilter.forYou.matches(item(.issue, [.subscribed])))

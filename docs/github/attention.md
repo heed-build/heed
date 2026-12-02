@@ -5,8 +5,8 @@ description: Everything that wants you, in tabs and sections by what it asks of 
 # Attention
 
 `gm` opens Attention: what wants you, the list on the left and the item under the cursor on the right. GitHub
-notifications, issues assigned to you or mentioning you, your open pull requests, and agents that are asking, blocked
-or rate limited. A thread is one item however many reasons it has: a pull request that asks for your review, mentions
+notifications, issues assigned to you or mentioning you, and your open pull requests. Agents that are asking, blocked
+or rate limited, and goals and swarms that wait on you, are in [Needs you](../sessions/sidebar.md#needs-you). A thread is one item however many reasons it has: a pull request that asks for your review, mentions
 you and failed CI is one row with three reasons.
 
 ![Attention: the tabs, For you in its sections, and the line at the foot](../images/shots/github/attention.png)
@@ -25,7 +25,6 @@ one. `T` switches the sort between recent first and weight then recent, `/` filt
 | Mentions | You or one of your teams was mentioned, mentions from before included |
 | Assigned | Issues assigned to you, assigned-before ones included |
 | My PRs | Your open pull requests, whether or not something about them wants you (`gp`) |
-| Agents | Agents asking, blocked or rate limited |
 | Everything | All of it: every notification and every item the other tabs list. `:inbox` opens it |
 | Muted | What a rule ignores and what you muted, kept 30 days (quieter, after Everything) |
 
@@ -41,10 +40,10 @@ not list every issue in a repo: [Browse](browse.md) (`gb`) does. The names from 
 For you sorts what wants you by what it asks of you:
 
 - **New since 9:45**: someone other than you did something since you last looked: a comment or a review, a new
-  notification, an agent that started asking. The time is when you last left Attention. Each row has a blue dot.
+  notification. The time is when you last left Attention. Each row has a blue dot.
   `X` (or the *all done* on the header) is done with the whole section.
 - **Waiting on you**: an open ask with nothing new since you looked: a review requested, changes requested on your PR,
-  an assignment, a mention, failing checks, an agent waiting. These stay until you act on them. What is only news (a
+  an assignment, a mention, failing checks. These stay until you act on them. What is only news (a
   comment on a thread you follow, a state change) leaves For you once you have looked at it; Everything keeps it.
 - **Mentioned before**: old mentions and assignments no notification is about ([below](#mentioned-before)), folded
   with their count. `za` lists them, `za` again folds them.
@@ -55,7 +54,7 @@ as soon as you have looked. Leaving Attention moves what you read to Waiting on 
 ![For you with Mentioned before unfolded](../images/shots/github/attention-unfolded.png)
 
 Each row says what it is (`PR`, `IS`, `AG`, ...), its repo and number, its title and age; under that why it is there
-(`review requested`, `tagged you`, `agent blocked`, ...), its weight when a [rule](attention-rules.md) boosted it
+(`review requested`, `tagged you`, `CI failed`, ...), its weight when a [rule](attention-rules.md) boosted it
 (`▲▲`), a preview, and on the right [heed's next step](#heeds-next-step) when heed would act on it (`▶ merge it`). For a thread with something new, the preview is the first line of its
 [catch-up summary](#catch-up-summaries) once that is written and up to date, else the newest comment. For one with
 nothing new since you looked it is *nothing new since you looked*.
@@ -63,8 +62,8 @@ nothing new since you looked it is *nothing new since you looked*.
 The count beside Attention in the title bar is For you's New: *7 new*, the threads with something new from someone
 else since you last looked. It goes down as you read them.
 
-Needs you in the sessions sidebar stays as it is, and `ga` still goes to the next session needing you: the agents
-here are the same ones.
+Agents and goals that need you are not here: they are in [Needs you](../sessions/sidebar.md#needs-you), in the
+sessions sidebar, and `ga` goes to the next session needing you.
 
 ## When you looked
 
@@ -87,7 +86,6 @@ For you lists an item when something about it asks for you:
   kind (comments, CI, a release) leaves when you read it;
 - an issue mentioning you or assigned to you, opened within the last 14 days;
 - your PR with failed checks, changes requested, unresolved threads, or ready to merge with merging off;
-- an agent asking, blocked or rate limited, and goals waiting on you.
 
 Heed reads every unread notification (every page, up to 500), and on each sync the threads that changed since the
 last one, read or not, so a thread you read elsewhere stays with what it was instead of vanishing. Read threads are
@@ -100,7 +98,7 @@ Attention leaves out GitHub items not updated in the last two months (`[attentio
 everything). The cut-off goes to GitHub too, so fewer calls are spent: the pull and issue searches carry
 `updated:>=` the cut-off's date, and the notification reads pass `since=`. Items cached from before it drop out as
 well. What you are in stays whatever its age: PRs and issues a session tracks or links, those a goal links or draws
-its items from, and PRs the pilot watches. Agents and goals are not GitHub's and are never cut. It is an advanced
+its items from, and PRs the pilot watches. It is an advanced
 setting: Settings › Attention shows it with Show advanced.
 
 ### Mentioned before
@@ -126,7 +124,7 @@ goes by when the issue was opened.
   comments show only a bot spoke since.
 
 Heed tells who spoke from the thread's last comments, which it fetches when the thread changes. Until they are in, a
-thread with no unread notification stays done. Agents, goals, CI runs and releases come back on any update.
+thread with no unread notification stays done. CI runs and releases come back on any update.
 
 ## Is anything missing?
 
@@ -141,7 +139,7 @@ search stopped at 200 (`mentions 200 of 254`), or GitHub withheld items (SAML). 
 lists, remembered threads included, so the two agree.
 
 Clicking the line, or `:attention.coverage`, opens Coverage in the reader's place: each source (notifications,
-mentions, assigned, your PRs, agents and goals) with how many came against GitHub's own count, how many are listed,
+mentions, assigned and your PRs) with how many came against GitHub's own count, how many are listed,
 folded, done, snoozed or muted (by you or a rule), and when it was fetched. `r` syncs, `⎋` or another click closes
 it.
 
@@ -155,10 +153,9 @@ The right side follows the cursor. An issue or a PR shows in full: where it is a
 for why it is there and its state, [heed's next step](#heeds-next-step) for it (the item's other steps and what
 else you can do with it are under its **Other**), the [rule](attention-rules.md) that matched, the [catch-up summary](#catch-up-summaries) card, then the thread as GitHub renders it, the same cards as the
 [reader](reading.md), with the comments you read folded. Until the thread has loaded its last three comments stand in.
-An agent or one of heed's goal items shows its card with what you can do, as before.
 
 `j` and `k` stay in the list; `⌃e` and `⌃y` scroll the reader by half its height. `↩` opens the full
-[reader](reading.md) (a PR's review threads, checks and feedback), or for an agent its session. Drag the line between
+[reader](reading.md) (a PR's review threads, checks and feedback), Drag the line between
 list and reader to change the split; heed keeps it.
 
 ![The split: For you on the left, the PR under the cursor on the right with what you read folded](../images/shots/github/attention-split.png)
@@ -171,8 +168,8 @@ list and reader to change the split; heed keeps it.
 | `Z` | Snooze for three hours; `:attention.snooze 30m`, `2d` or `tomorrow` for other times. Only heed knows |
 | `M` | Mute the thread on GitHub: no more notifications about it, anywhere. It moves to Muted |
 | `R` | Draft a reply with the model. You read it before anything is posted, and post it or copy it |
-| `gS` | Go to the item's session: the agent's, or the session tracking the PR |
-| `↩`, a double-click | The full [reader](reading.md); for an agent, go to its session. A click on a row opens it in the reader |
+| `gS` | Go to the session tracking the item |
+| `↩`, a double-click | The full [reader](reading.md); a click on a row opens it in the reader |
 | `X` | Done with everything in New since |
 | `za` | List Mentioned before, or fold it again |
 | `U` | Write the thread's [catch-up summary](#catch-up-summaries) again (↻ on the card) |
@@ -244,7 +241,7 @@ time of the newest comment it covers and how many comments it covered.
   writes the summary too when New's run did not cover it.
 - `"off"`: none.
 
-Only issues and pull requests get one: never agents, goals, CI runs or releases. A summary written on open counts
+Only issues and pull requests get one: never CI runs or releases. A summary written on open counts
 against the daily cap like the ahead ones. `U` (or ↻ on the card, `:attention.summarize`) writes it again right away,
 ahead of background calls and past the daily cap.
 

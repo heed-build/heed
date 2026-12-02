@@ -10,7 +10,7 @@ Heed has six views, named along the top with their keys. Every view key starts w
 
 | Key | View |
 |---|---|
-| `gs` | [Sessions](../sessions/index.md) |
+| `gs` | [Sessions](../sessions/index.md); `gN` goes to [Needs you's asks](../sessions/sidebar.md#needs-you) in it |
 | `gm` | [Attention](../github/attention.md) |
 | `gG` | [Goals](../goals/index.md) |
 | `gi` | [Attention](../github/attention.md), on Issues |

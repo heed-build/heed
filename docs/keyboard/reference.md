@@ -24,7 +24,10 @@ This page is generated from the code (`mise run shots`).
 | `group.prev` | `{` | first row of this group, or of the one before |
 | `session.filter` | `/`, `<D-f>` (browse), `<D-f>` (browsebulk) | filter the current view (typed in the status bar) |
 | `filter.clear` |  | clear the current view's filter |
-| `session.attention` | `ga` | next session needing you |
+| `session.attention` | `ga` | next session needing you; none: the first ask that is not a session |
+| `asks.focus` `[text]` | `gN` | Needs you's asks that are not sessions (a goal's, a swarm's): the first, then the next, or the one with the text in it |
+| `asks.leave` | `<Esc>` (asks), `<Esc>` (swarmask) | back from an ask to the session under the cursor |
+| `asks.none` | `x` (asks), `zz` (asks), `gP` (asks), `gL` (asks), `x` (swarmask), `zz` (swarmask), `gP` (swarmask), `gL` (swarmask) | nothing: a key that acts on a session, while an ask is chosen |
 | `session.park` | `zz` | park session |
 | `session.close` | `x` | close session, keep worktree |
 | `session.delete` | `dd` (sessions), `dd` (sessionshelper), `dd` (sessionshelpers), `dd` (sessionsoffer), `dd` (sessionspanel), `dd` (sessionspanelchat), `dd` (sessionspanelpr), `dd` (sessionspromote) | delete session and its worktrees (asks first) |
@@ -146,7 +149,7 @@ This page is generated from the code (`mise run shots`).
 | `links.pick` | `gl` | pick one of the session's PRs and issues to open in the browser |
 | `issue.add` `[url]` | `gI` | link an issue to the session (its URL, or the copied one) |
 | `issue.remove` `[url]` |  | take an issue off the session |
-| `open.reader` | `<CR>` | read the item, issue or PR |
+| `open.reader` | `<CR>`, `<CR>` (asks), `<CR>` (swarmask) | read the item, issue or PR |
 | `cleanup.rules` |  | the cleanup settings (Settings › Worktrees › Cleanup) |
 | `cleanup.run` | `gC` | clean up worktrees now: remove the ones idle past your cleanup settings (lists them and asks first) |
 | `inspector.toggle` | `zi` | collapse / expand the inspector |
@@ -242,7 +245,7 @@ This page is generated from the code (`mise run shots`).
 | `approvals.deny.all` | `N` (approvals) | approvals: deny every request heed can answer |
 | `approvals.allow.read` | `r` (approvals) | approvals: allow every read-only request inside its worktree |
 | `approvals.session` | `gS` (approvals) | approvals: go to the selected request's session |
-| `select.toggle` | `<Space>` (VISUAL), `<Space>` (attention), `<Space>` (attentionhelper), `<Space>` (attentionother), `<Space>` (browse), `<Space>` (browsebulk), `<Space>` (prs), `<Space>` (swarmask), `<Space>` (watch), `<Space>` (watchhelper) | toggle row |
+| `select.toggle` | `<Space>` (VISUAL), `<Space>` (attention), `<Space>` (attentionhelper), `<Space>` (attentionother), `<Space>` (browse), `<Space>` (browsebulk), `<Space>` (prs), `<Space>` (watch), `<Space>` (watchhelper) | toggle row |
 | `history.reopen` | `R` (dashboard), `R` (history), `<CR>` (history), `R` (ledger), `<CR>` (ledger) | reopen: resume, recreating the worktree if needed |
 | `history.again` | `O` (history) | start a new session from this prompt |
 | `history.outcome` `[outcome]` | `t` (history) | History: the next outcome filter, or one by name (all, merged, …) |
@@ -297,10 +300,10 @@ This page is generated from the code (`mise run shots`).
 | `goal.undo` | `u` (goaldoc) | GOAL.md: take back the last change heed made on its own |
 | `goal.sharpen` | `w` (goaldoc), `w` (goalpage), `w` (goals) | GOAL.md: ask a model to sharpen the goal; what it suggests waits for you |
 | `goal.guide` |  | Goals: hide the goal's next-steps card (it comes back if a step it ticked off goes back), or show it again |
-| `goal.ask.yes` | `y` (attention), `y` (attentionother), `y` (swarmask), `y` (unassigned) | yes: on the goal heed proposed (on a suggested goal: make it) |
-| `goal.ask.no` | `n` (attention), `n` (attentionother), `n` (swarmask), `n` (unassigned) | no: not on that goal, and heed learns it (on a suggested goal: drop it) |
-| `goal.ask.move` `<goal>` | `m` (attention), `m` (attentionhelper), `m` (attentionother), `m` (swarmask), `m` (unassigned) | on another goal instead, and heed learns it was not the one it proposed |
-| `goal.ask.ignore` | `i` (attention), `i` (attentionother), `i` (unassigned) | leave things like this on no goal, and heed learns to (an ignore rule) |
+| `goal.ask.yes` | `y` (asks), `y` (swarmask), `y` (unassigned) | yes: on the goal heed proposed (on a suggested goal: make it) |
+| `goal.ask.no` | `n` (asks), `n` (swarmask), `n` (unassigned) | no: not on that goal, and heed learns it (on a suggested goal: drop it) |
+| `goal.ask.move` `<goal>` | `m` (asks), `m` (swarmask), `m` (unassigned) | on another goal instead, and heed learns it was not the one it proposed |
+| `goal.ask.ignore` | `i` (asks), `i` (attention), `i` (attentionother), `i` (unassigned) | leave things like this on no goal, and heed learns to (an ignore rule) |
 | `goal.unassigned.how` | `g?` (unassigned) | Unassigned: show or hide how heed puts work on goals (shown on its own only while nothing waits for you) |
 | `goal.attach.undo` | `u` (goalpage), `u` (goals), `u` (unassigned) | take heed's last attachment off again, and heed learns it (a never rule) |
 | `goal.attach.find` |  | look for the session's goal now: rules, signals, the model when unsure |
@@ -403,13 +406,13 @@ This page is generated from the code (`mise run shots`).
 | `log.agent` | `a` (log) | call log: only the agent of the call under the cursor, or every agent |
 | `log.callers` `[all|caller]` | `p` (log) | call log: every caller, or the next one, or one by name (p picks, again: every caller) |
 | `log.copy` | `y` (log) | copy the command of the call under the cursor |
-| `github.sync` | `r` (attention), `r` (attentionhelper), `r` (attentionother), `r` (pr), `r` (prs), `r` (swarmask), `r` (watch), `r` (watchhelper) | sync GitHub now |
-| `items.start` | `s` (attention), `s` (attentionhelper), `s` (attentionother), `s` (issue), `s` (swarmask) | start one session from the picked items |
-| `items.add` | `a` (attention), `a` (attentionhelper), `a` (attentionother), `a` (issue), `a` (swarmask) | add the picked items to the current session |
-| `attention.done` | `x` (attention), `x` (attentionhelper), `x` (attentionother), `x` (swarmask) | done: mark the thread read on GitHub; it comes back when something new happens |
-| `attention.snooze` `[duration]` | `Z` (attention), `Z` (attentionhelper), `Z` (attentionother), `Z` (swarmask) | snooze: out of the feed until later (3h, or 30m, 2d, tomorrow) |
-| `attention.mute` | `M` (attention), `M` (attentionhelper), `M` (attentionother), `M` (swarmask) | mute the thread on GitHub (no more notifications about it); listed under Muted |
-| `attention.reply` | `R` (attention), `R` (attentionhelper), `R` (attentionother), `R` (swarmask) | draft a reply with the model; you read it before anything is posted |
+| `github.sync` | `r` (attention), `r` (attentionhelper), `r` (attentionother), `r` (pr), `r` (prs), `r` (watch), `r` (watchhelper) | sync GitHub now |
+| `items.start` | `s` (attention), `s` (attentionhelper), `s` (attentionother), `s` (issue) | start one session from the picked items |
+| `items.add` | `a` (attention), `a` (attentionhelper), `a` (attentionother), `a` (issue) | add the picked items to the current session |
+| `attention.done` | `x` (attention), `x` (attentionhelper), `x` (attentionother) | done: mark the thread read on GitHub; it comes back when something new happens |
+| `attention.snooze` `[duration]` | `Z` (attention), `Z` (attentionhelper), `Z` (attentionother) | snooze: out of the feed until later (3h, or 30m, 2d, tomorrow) |
+| `attention.mute` | `M` (attention), `M` (attentionhelper), `M` (attentionother) | mute the thread on GitHub (no more notifications about it); listed under Muted |
+| `attention.reply` | `R` (attention), `R` (attentionhelper), `R` (attentionother) | draft a reply with the model; you read it before anything is posted |
 | `browse.open` | `<CR>` (browse), `<CR>` (browsebulk) | Browse: load the item under the cursor into the reader now |
 | `browse.scope` | `<D-k>` (browse), `gj` (browse), `<D-k>` (browsebulk), `gj` (browsebulk) | Browse: jump to an org or a repo (type to find it) |
 | `browse.scope.next` | `]o` (browse), `]o` (browsebulk) | Browse: the next scope in the rail |
@@ -459,18 +462,18 @@ This page is generated from the code (`mise run shots`).
 | `browse.clone.go` |  | Browse: clone the repo, then start the agent run |
 | `browse.clone.only` | `c` (browse) | Browse: clone the repo and stop there |
 | `browse.clone.folder` | `d` (browse), `d` (browsebulk) | Browse: choose the folder the repo is cloned into |
-| `attention.session` | `gS` (attention), `gS` (attentionhelper), `gS` (attentionother), `gS` (swarmask) | go to the item's session |
-| `attention.filter` `[filter]` | `t` (attention), `t` (attentionhelper), `t` (attentionother), `t` (swarmask) | next Attention tab (Muted after Everything), or the one named |
-| `attention.done.new` | `X` (attention), `X` (attentionother), `X` (swarmask) | done with everything in For you's New since |
-| `attention.fold` | `za` (attention), `za` (attentionhelper), `za` (attentionother), `za` (swarmask) | For you's Mentioned before: list it, or fold it again |
-| `attention.reader.down` | `<C-e>` (attention), `<C-e>` (attentionhelper), `<C-e>` (attentionother), `<C-e>` (swarmask) | scroll Attention's reader down half its height |
-| `attention.reader.up` | `<C-y>` (attention), `<C-y>` (attentionhelper), `<C-y>` (attentionother), `<C-y>` (swarmask) | scroll Attention's reader up half its height |
-| `attention.sort` | `T` (attention), `T` (attentionhelper), `T` (attentionother), `T` (swarmask) | Attention: recent first, or weight then recent |
-| `attention.summarize` | `U` (attention), `U` (attentionhelper), `U` (attentionother), `U` (swarmask) | write the thread's catch-up summary again (↻): what is new since you last looked |
+| `attention.session` | `gS` (attention), `gS` (attentionhelper), `gS` (attentionother) | go to the item's session |
+| `attention.filter` `[filter]` | `t` (attention), `t` (attentionhelper), `t` (attentionother) | next Attention tab (Muted after Everything), or the one named |
+| `attention.done.new` | `X` (attention), `X` (attentionother) | done with everything in For you's New since |
+| `attention.fold` | `za` (attention), `za` (attentionhelper), `za` (attentionother) | For you's Mentioned before: list it, or fold it again |
+| `attention.reader.down` | `<C-e>` (attention), `<C-e>` (attentionhelper), `<C-e>` (attentionother) | scroll Attention's reader down half its height |
+| `attention.reader.up` | `<C-y>` (attention), `<C-y>` (attentionhelper), `<C-y>` (attentionother) | scroll Attention's reader up half its height |
+| `attention.sort` | `T` (attention), `T` (attentionhelper), `T` (attentionother) | Attention: recent first, or weight then recent |
+| `attention.summarize` | `U` (attention), `U` (attentionhelper), `U` (attentionother) | write the thread's catch-up summary again (↻): what is new since you last looked |
 | `attention.coverage` |  | Coverage: what Attention has of each source against GitHub, and where it went |
-| `helper.do` | `D` (attention), `D` (attentionhelper), `D` (attentionother), `D` (swarmask) | do heed's next step for the item (review it, draft a reply, get it green, merge, set up Autopilot, start work) |
-| `helper.always` | `Y` (attention), `Y` (attentionother), `Y` (swarmask) | do heed's next step, and from now on always in this repo (turns its Autopilot capability on) |
-| `helper.other` | `.` (attention), `.` (attentionhelper), `.` (attentionother), `.` (swarmask) | Other: a small menu of the item's other next steps and what else you can do with it |
+| `helper.do` | `D` (attention), `D` (attentionhelper), `D` (attentionother) | do heed's next step for the item (review it, draft a reply, get it green, merge, set up Autopilot, start work) |
+| `helper.always` | `Y` (attention), `Y` (attentionother) | do heed's next step, and from now on always in this repo (turns its Autopilot capability on) |
+| `helper.other` | `.` (attention), `.` (attentionhelper), `.` (attentionother) | Other: a small menu of the item's other next steps and what else you can do with it |
 | `helper.watch` | `gW` | Watch it: the helper on the session's PR in a split under its panes; with more than one, the list of them |
 | `helper.menu.next` | `j` (attentionother), `<Down>` (attentionother), `j` (sessionshelpers), `<Down>` (sessionshelpers) | the next row of the open menu (Other, or the session's helpers) |
 | `helper.menu.prev` | `k` (attentionother), `<Up>` (attentionother), `k` (sessionshelpers), `<Up>` (sessionshelpers) | the previous row of the open menu |

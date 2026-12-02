@@ -680,15 +680,11 @@ struct GoalAttachAttentionTests {
             verdict: AttachVerdict(action: .ask, goal: "a", confidence: 0.6, reason: "why"), at: now
         )
         let ask = AttachItemSource(decision: decision, goalTitle: "A").item
-        #expect(ask.id == "goal-attach:chat:c1" && ask.kind == .goal && ask.reasons == [.goalAttach])
-        #expect(ask.placeholderSummary == "heed is unsure which goal this belongs to.")
+        #expect(ask.id == "goal-attach:chat:c1" && ask.reason == .goalAttach && ask.session == "c1")
+        #expect(ask.summary == "heed is unsure which goal this belongs to.")
         var proposals = ask
-        proposals.reasons = [.goalProposals]
-        #expect(proposals.placeholderSummary == "Changes to the goal's GOAL.md the work suggests: ↩ shows them.")
-        proposals.kind = .agent
-        #expect(proposals.placeholderSummary == "An agent waiting on you.")
-        proposals.kind = .pr
-        #expect(proposals.placeholderSummary == "No summary yet.")
+        proposals.reason = .goalProposals
+        #expect(proposals.summary == "Changes to the goal's GOAL.md the work suggests: ↩ shows them.")
         #expect(GoalAttachAsks.key(of: ask.id) == "chat:c1" && GoalAttachAsks.key(of: "acme/x#1") == nil)
     }
 }

@@ -62,7 +62,7 @@ When a ledger entry of a session or chat on the goal is written, what it found g
 - Edits that only record what happened apply themselves, each as a new version you can undo (`u`, or **undo** beside
   the version): a decision taken, an open question answered, a criterion met with its evidence.
 - Edits that change what the goal is wait for you: a new criterion, a new non-goal, a new open question, a reworded
-  goal. They show beside `GOAL.md`, and the goal gets one item in Attention however many there are.
+  goal. They show beside `GOAL.md`, and the goal gets one ask in Needs you however many there are.
 
 A cheap model call reads each entry against `GOAL.md` for more such edits; whatever it calls them, heed decides which
 kind an edit is. In `GOAL.md`, `y` accepts the first change waiting, `n` says no and `c` rewords it first; each card
@@ -71,12 +71,7 @@ also takes a click, and a right-click. `w` asks a model to sharpen the goal: eve
 Model calls are made only with `[llm] enabled`, through heed's usual daily cap, and at most six a day per goal for the
 planner, the proposer and sharpening together.
 
-## In Attention
+## In Needs you
 
-A goal with changes waiting is one Attention item ("3 proposals"); `↩` opens its `GOAL.md`. Rules match it by
-`proposals`, `reason goalProposals` or `kind goal`:
-
-```toml
-[attention]
-rules = ["proposals boost 2"]
-```
+A goal with changes waiting is one ask in [Needs you](../sessions/sidebar.md#needs-you) ("3 proposals"); `↩` opens its
+`GOAL.md`.

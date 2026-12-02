@@ -39,6 +39,11 @@ time there is something to say, not when Heed starts; System Settings › Notifi
   reminder: several from one sync come as one ("3 things want you in Attention"). Open brings Heed forward on the item.
   `attention = false` turns this off; items already there when Heed started are not notified.
 
+- **Swarm questions.** A question of a goal's swarm that is yours to answer is in
+  [Needs you](../sessions/sidebar.md#needs-you); it notifies as an agent asking does, once, without a grace or a
+  reminder, and several at once come as one ("3 things want you in Needs you"). Open brings Heed forward on the ask. A
+  reminder from the swarm notifies again. Rules do not apply: they are for GitHub.
+
 - **Quiet hours.** `[attention] quiet` names hours with no notifications, in local time (`"22:00-07:00"` crosses
   midnight). What starts needing you meanwhile is not notified when they end, and gets no reminder: Needs you and the
   Dock badge show it. macOS Focus is respected too, by macOS itself.

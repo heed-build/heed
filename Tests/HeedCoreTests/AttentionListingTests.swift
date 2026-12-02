@@ -40,7 +40,6 @@ struct AttentionListingTests {
             .mentions,
             .assigned,
             .myPRs,
-            .agents,
             .everything,
             .muted,
         ])

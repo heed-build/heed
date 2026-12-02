@@ -308,14 +308,12 @@ extension AppModel {
         )
     }
 
-    // MARK: Held spawns in Attention
+    // MARK: Held spawns in Needs you
 
-    /// The goal of the spawn ask under Attention's cursor.
+    /// The goal of the spawn ask Needs you has chosen.
     var heldSpawnGoal: String? {
-        guard view == .attention, let item = attentionSelected?.item, item.reasons.contains(.goalSpawn) else {
-            return nil
-        }
-        return GoalAttention.goal(of: item)
+        guard let ask = askSelected, ask.reason == .goalSpawn else { return nil }
+        return GoalAttention.goal(of: ask)
     }
 
     /// `y` on a spawn ask: what waits starts now, past the cap (you said so).

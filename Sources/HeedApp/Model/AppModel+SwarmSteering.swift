@@ -277,14 +277,14 @@ extension AppModel {
 
     // MARK: The question under the cursor
 
-    /// The swarm question Needs you has under the cursor.
-    var attentionQuestion: (board: SwarmBoard, question: SwarmSteering.Question)? {
-        guard view == .attention, let item = attentionSelected?.item else { return nil }
-        return swarmQuestion(for: item)
+    /// The swarm question Needs you has chosen.
+    var askQuestion: (board: SwarmBoard, question: SwarmSteering.Question)? {
+        guard let ask = askSelected else { return nil }
+        return swarmQuestion(for: ask)
     }
 
-    /// The swarm question an Attention item is, with its board.
-    func swarmQuestion(for item: AttentionItem) -> (board: SwarmBoard, question: SwarmSteering.Question)? {
+    /// The swarm question an ask is, with its board.
+    func swarmQuestion(for item: NeedsYouAsk) -> (board: SwarmBoard, question: SwarmSteering.Question)? {
         guard let (goal, id) = GoalAttention.question(of: item) else { return nil }
         let boards = steeringBoards.values.filter { $0.swarm.goal == goal }
             + [goals.board].compactMap(\.self).filter { $0.swarm.goal == goal }
@@ -297,7 +297,7 @@ extension AppModel {
     /// The question a steering command acts on: Needs you's, else in the plan pane the one the steering row under
     /// the cursor is about, else the first open one (`open`: only an open one).
     func steeringQuestion(open: Bool = true) -> (board: SwarmBoard, question: SwarmSteering.Question)? {
-        if let found = attentionQuestion { return found }
+        if let found = askQuestion { return found }
         guard view == .goals, let board = goals.board else { return nil }
         if goals.pane == .agents || goals.pane == .map {
             return waitingOnYou(board).first.map { (board, $0) }
@@ -363,7 +363,7 @@ extension AppModel {
             }
         }
         guard let (board, question) = found else {
-            return say(view == .attention ? "no swarm question here" : "nobody has asked anything")
+            return say(askSelected != nil ? "no swarm question here" : "nobody has asked anything")
         }
         guard board.swarm.status.active else { return say("that swarm has ended: its answers stay as they are") }
         guard !words.isEmpty else {
@@ -380,7 +380,7 @@ extension AppModel {
     /// `swarm.answer.option <n>`: the question under the cursor answered with its option n.
     func answerSwarmOption(_ word: String?) {
         guard let (board, question) = steeringQuestion(open: false) else {
-            return say(view == .attention ? "no swarm question here" : "nobody asks anything open")
+            return say(askSelected != nil ? "no swarm question here" : "nobody asks anything open")
         }
         let options = question.row.options
         guard let number = Int(word ?? ""), options.indices.contains(number - 1) else {
@@ -433,7 +433,7 @@ extension AppModel {
 
     /// `y` on a swarm question in Needs you: the controller's suggestion taken.
     func takeSuggestion() {
-        guard let (board, question) = attentionQuestion else { return }
+        guard let (board, question) = askQuestion else { return }
         guard let suggestion = SwarmSteering.suggestion(question, rows: board.steering) else {
             return say("no suggestion yet: \(keyText(for: "swarm.controller", in: "swarmask")) asks the controller")
         }
@@ -444,8 +444,7 @@ extension AppModel {
 
     /// The swarm whose PRs Needs you says heed could not move.
     var retargetAsk: SwarmBoard? {
-        guard view == .attention, let item = attentionSelected?.item, GoalAttention.isRetarget(item),
-              let goal = GoalAttention.goal(of: item)
+        guard let ask = askSelected, GoalAttention.isRetarget(ask), let goal = GoalAttention.goal(of: ask)
         else { return nil }
         return steeringBoards.values.first { $0.swarm.goal == goal }
     }
@@ -475,7 +474,7 @@ extension AppModel {
 
     /// `swarm.send <to> <text>`: a message from you to an agent of the selected goal's swarm.
     func sendSwarmMessage(_ words: [String]) {
-        guard let board = goals.board ?? attentionQuestion?.board, board.swarm.status.active else {
+        guard let board = goals.board ?? askQuestion?.board, board.swarm.status.active else {
             return say("no swarm going here")
         }
         guard words.count >= 2 else { return openCommandLine("swarm.send ") }

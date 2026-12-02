@@ -90,7 +90,7 @@ call for the issues updated since the last look, and one for the meta issue's co
 becomes asks and proposals; the goal itself never changes because of something on GitHub.
 
 - **A colleague closes a sub-issue** whose item heed has open: heed asks whether the item is done, in the panel and in
-  Attention. Yes (`Y` on the goal, `y` in Attention) moves the item to Done; no (`K`, `n`) keeps it open, and heed
+  Needs you. Yes (`Y` on the goal, `y` in Needs you) moves the item to Done; no (`K`, `n`) keeps it open, and heed
   reopens the sub-issue. Until you answer, heed leaves that sub-issue's state alone.
 - **A colleague reopens a sub-issue** whose item is done: heed asks whether it is not done. Yes moves the item back to
   Working; no closes the sub-issue again.
@@ -107,5 +107,5 @@ becomes asks and proposals; the goal itself never changes because of something o
 | `goal.tracker [org/name\|none]` | | Set or change the goal's tracker repo |
 | `goal.mirror.sync` | | Sync the goal's issues now and read them back |
 | `goal.mirror.open` | | Open the meta issue, or the sub-issue of the card under the cursor |
-| `goal.mirror.yes` | `Y` (`y` in Attention) | Yes to a colleague's change: the item follows it |
-| `goal.mirror.no` | `K` (`n` in Attention) | No: heed keeps its way and puts the sub-issue back |
+| `goal.mirror.yes` | `Y` (`y` in Needs you) | Yes to a colleague's change: the item follows it |
+| `goal.mirror.no` | `K` (`n` in Needs you) | No: heed keeps its way and puts the sub-issue back |

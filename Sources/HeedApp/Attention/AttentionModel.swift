@@ -138,7 +138,9 @@ final class AttentionModel {
         do {
             marks = try await store.marks()
             details = try await store.details()
-            stored = try await store.items(now: now)
+            // Agents and goals were Attention's before they moved to Needs you; what the store kept of them is not
+            // listed (and is left on disk).
+            stored = try await store.items(now: now).filter { $0.item.kind != .agent && $0.item.kind != .goal }
             // What was written while it loaded stays.
             catchUps = try await store.catchUps().merging(catchUps) { stored, written in
                 written.writtenAt >= stored.writtenAt ? written : stored

@@ -92,8 +92,8 @@ shell tool runs a command at most. With no answer by then it exits 6 and the que
 
 ## Needs you
 
-A question that is yours waits in Needs you (Attention), one item per question, from every agent of every swarm, and
-notifies as an agent asking does. The item shows who asks and about what, each choice with what it would change (when
+A question that is yours waits in [Needs you](../../sessions/sidebar.md#needs-you), one ask per question, from every agent of every swarm, and
+notifies as an agent asking does. The ask shows who asks and about what, each choice with what it would change (when
 the asker said), and the controller's suggestion if you asked for one.
 
 ![A swarm's questions in Needs you](../../images/shots/goals/swarm-needs-you.png)

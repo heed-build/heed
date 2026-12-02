@@ -32,7 +32,7 @@ selects the next request, so pressing `y` again answers that request. `Y` and `N
 agent reads `helper · claude` and its place is the PR the helper works on.
 
 Questions are not approvals. When an agent asks you something (Claude's questions and its plan to approve, Codex asking
-you to choose), its session stays **asking** and appears in Attention › Waiting on you. The question never shows here.
+you to choose), its session stays **asking** and stays in Needs you in the sidebar. The question never shows here.
 
 ![After y: the next one is selected](../images/shots/agents/approvals-next.png)
 
@@ -85,7 +85,7 @@ helper's turn ends, when you cancel the turn (you pause, steer or stop the helpe
 ## On the waiting agent's pane
 
 The waiting agent's pane gets a slim amber strip on top. The strip shows what the agent asks, Allow and Deny for this request, and the key for all
-requests. Attention › Waiting on you keeps listing the session, and the notification's **Allow** answers the same
+requests. Needs you keeps listing the session, and the notification's **Allow** answers the same
 request.
 
 ![The strip on top of the waiting agent's pane](../images/shots/agents/approvals-strip.png)

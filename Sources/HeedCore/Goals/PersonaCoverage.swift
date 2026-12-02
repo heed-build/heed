@@ -204,17 +204,17 @@ public enum PersonaAutoSpawn {
 }
 
 public extension GoalAttention {
-    /// One Attention item per active goal with gaps heed suggests (not spawned on its own): `gaps` maps a goal to the
+    /// One ask per active goal with gaps heed suggests (not spawned on its own): `gaps` maps a goal to the
     /// personas' names.
     static func personaGaps(goals: [HeedGoal], gaps: [String: [String]], at: [String: Date], now: Date)
-        -> [AttentionItem]
+        -> [NeedsYouAsk]
     {
         goals.filter { $0.status == .active }.compactMap { goal in
             guard let names = gaps[goal.id], !names.isEmpty else { return nil }
-            return AttentionItem(
-                id: "goal:\(goal.id):personas", kind: .goal, repo: nil, number: nil,
-                title: "\(goal.title): nobody has looked as \(names.joined(separator: ", ")) yet", url: nil,
-                reasons: [.goalPersonaGap], updatedAt: at[goal.id] ?? now
+            return NeedsYouAsk(
+                id: "goal:\(goal.id):personas",
+                title: "\(goal.title): nobody has looked as \(names.joined(separator: ", ")) yet",
+                reason: .goalPersonaGap, updatedAt: at[goal.id] ?? now
             )
         }
     }

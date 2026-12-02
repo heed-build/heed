@@ -480,7 +480,7 @@ struct PersonaSpawnTests {
         )
         #expect(items.map(\.id) == ["goal:a:personas"])
         #expect(items.first?.title == "A: nobody has looked as Cache specialist, Writer yet")
-        #expect(items.first?.reasons == [.goalPersonaGap])
+        #expect(items.first?.reason == .goalPersonaGap)
         #expect(items.first.flatMap(GoalAttention.goal(of:)) == "a")
     }
 

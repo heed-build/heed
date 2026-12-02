@@ -1,7 +1,8 @@
 import Foundation
 
-/// Builds Attention's items from what heed already has: GitHub notifications, the issue and PR searches, and the
-/// agents that need you (the same sessions as Needs you: one queue). Pure, so the feed is a function of the domain.
+/// Builds Attention's items from what heed already has: GitHub notifications and the issue and PR searches. Agents
+/// and goals that need you are Needs you's (`NeedsYouAsk`, the sessions list). Pure, so the feed is a function of the
+/// domain.
 public enum AttentionFeed {
     /// Every item, deduplicated per thread with all its reasons, newest first.
     ///
@@ -17,8 +18,8 @@ public enum AttentionFeed {
     ///   except the `exempt` threads and any with a session of their own (`AttentionAge`).
     public static func items(
         github: GitHubState, sessions: [Session], details: [String: ThreadDetail] = [:],
-        pilotDriving: Set<PullRef> = [], readyToMerge: Set<PullRef> = [], goals: [GoalNotice] = [],
-        maxAgeDays: Int = 0, exempt: Set<String> = [], now: Date = Clock.now
+        pilotDriving: Set<PullRef> = [], readyToMerge: Set<PullRef> = [], maxAgeDays: Int = 0, exempt: Set<String> = [],
+        now: Date = Clock.now
     ) -> [AttentionItem] {
         var byID: [String: AttentionItem] = [:]
         func add(_ item: AttentionItem) {
@@ -54,21 +55,6 @@ public enum AttentionFeed {
                 isDraft: pull.isDraft, branch: pull.checks.failed > 0 ? pull.headBranch : nil
             ))
         }
-        for session in sessions {
-            guard let reason = agentReason(session.state.state) else { continue }
-            add(AttentionItem(
-                id: "agent:\(session.id)", kind: .agent, repo: session.repos.first, number: nil, title: session.title,
-                url: nil, reasons: [reason], updatedAt: session.lastActivity, agentState: session.state.state,
-                session: session.id
-            ))
-        }
-        for notice in goals {
-            add(AttentionItem(
-                id: "goal:\(notice.goal)", kind: .goal, repo: nil, number: nil,
-                title: "\(notice.title): \(notice.proposals) proposal\(notice.proposals == 1 ? "" : "s")", url: nil,
-                reasons: [.goalProposals], updatedAt: notice.at
-            ))
-        }
 
         let all = byID.values.map { item in
             var item = item
@@ -88,16 +74,6 @@ public enum AttentionFeed {
         }
         return AttentionAge.apply(to: all, days: maxAgeDays, now: now, exempt: exempt)
             .sorted { $0.updatedAt == $1.updatedAt ? $0.id < $1.id : $0.updatedAt > $1.updatedAt }
-    }
-
-    /// The reason an agent in `state` is here, if it is: the Needs you states, and rate limited.
-    public static func agentReason(_ state: AgentState) -> AttentionReason? {
-        switch state {
-        case .blocked: .agentBlocked
-        case .asking: .agentAsking
-        case .limited: .agentLimited
-        default: nil
-        }
     }
 
     static func item(_ note: InboxItem) -> AttentionItem {
@@ -179,10 +155,10 @@ public enum AttentionFeed {
 public enum AttentionFilter: String, CaseIterable, Hashable, Sendable {
     /// The raw values are what `view.attention` and `attention.filter` take: `gp` is `view.attention mine`. The
     /// names before the tabs (`needs`, `tagged`, `inbox`) still work (`named`).
-    case forYou = "foryou", reviews, mentions, assigned, myPRs = "mine", agents, everything = "all", muted, ci, issues
+    case forYou = "foryou", reviews, mentions, assigned, myPRs = "mine", everything = "all", muted, ci, issues
 
     /// The tabs over the list, in order; `t` steps through them and Muted.
-    public static let tabs: [AttentionFilter] = [.forYou, .reviews, .mentions, .assigned, .myPRs, .agents, .everything]
+    public static let tabs: [AttentionFilter] = [.forYou, .reviews, .mentions, .assigned, .myPRs, .everything]
     /// What `t` steps through: the tabs, then Muted.
     public static let cycle: [AttentionFilter] = tabs + [.muted]
 
@@ -208,7 +184,6 @@ public enum AttentionFilter: String, CaseIterable, Hashable, Sendable {
         case .mentions: "Mentions"
         case .assigned: "Assigned"
         case .myPRs: "My PRs"
-        case .agents: "Agents"
         case .everything: "Everything"
         case .muted: "Muted"
         case .ci: "CI"
@@ -226,7 +201,6 @@ public enum AttentionFilter: String, CaseIterable, Hashable, Sendable {
         case .mentions: !item.reasons.isDisjoint(with: [.mentioned, .teamMention, .mentionedBefore])
         case .assigned: !item.reasons.isDisjoint(with: [.assigned, .assignedBefore])
         case .myPRs: item.reasons.contains(.yourPR)
-        case .agents: item.kind == .agent
         case .everything: true
         case .ci: item.reasons.contains(.ciFailed)
         case .issues: item.kind == .issue

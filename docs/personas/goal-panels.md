@@ -89,5 +89,5 @@ Everything also takes the mouse: a click picks a persona, and a right-click offe
 
 A **strong gap** (needed now, with evidence that asked for it, and nobody with that view has looked) is spawned as a
 reviewer without being asked, once per persona, while the goal's `reviewer_runs_per_day` lasts. heed suggests every
-other gap, and strong gaps past the budget, instead: one Attention item per goal (`persona gap`). ↩ on the item opens
+other gap, and strong gaps past the budget, instead: one Needs you ask per goal (`persona gap`). ↩ on the item opens
 the goal's personas. `auto_review = false` in `[goals]` turns the spawning off; the suggestions stay.

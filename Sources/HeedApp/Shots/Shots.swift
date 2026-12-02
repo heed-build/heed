@@ -1326,8 +1326,8 @@ enum Shots {
         Shot(id: "goals/unassigned", keys: "gGU", crop: .goalsUnassigned, cropPadding: 0),
         // The cursor on the suggested goal, its keys showing.
         Shot(id: "goals/suggestion", keys: "gGUj", crop: .goalsUnassigned, cropPadding: 0),
-        // heed's ask in Attention, answered with one key.
-        Shot(id: "goals/attach-ask", keys: "gm/z-order<CR>", crop: .attentionDetail),
+        // heed's ask in Needs you, answered with one key.
+        Shot(id: "goals/attach-ask", keys: typed(":asks.focus z-order") + "<CR>", crop: .center),
         // Reviewers (R): the implementation reviewer under the cursor, its objections and why its score is what it is.
         Shot(id: "goals/reviewers", keys: "gGjR<Tab>j", crop: .goalReviewerList, cropPadding: 0),
         Shot(id: "goals/reviewer-detail", keys: "gGjR<Tab>j<Tab>", crop: .goalReviewerDetail, cropPadding: 8),
@@ -1452,7 +1452,7 @@ enum Shots {
         Shot(id: "goals/swarm-limit", keys: "gGjS", crop: .swarmLimit, cropPadding: 8, prepare: {
             $0.loadRunningSwarmFixture(.pausedAtLimit)
         }),
-        Shot(id: "goals/swarm-limit-ask", keys: "gm/limit<CR>", crop: .attentionDetail, prepare: {
+        Shot(id: "goals/swarm-limit-ask", keys: typed(":asks.focus limit") + "<CR>", crop: .center, prepare: {
             $0.loadRunningSwarmFixture(.pausedAtLimit)
         }),
         // Landing: every task has its PR; the merge order on the right, the two PRs stacked on #412 held after it.
@@ -1489,10 +1489,20 @@ enum Shots {
         ),
         // Steering: the running anchors swarm's questions in Needs you (one with the controller's suggestion), its
         // steering log with the controller's answer you overruled, and one task's agent-to-agent log.
-        Shot(id: "goals/swarm-needs-you", keys: "gm/asks:<CR>", prepare: { $0.loadSteeringFixture() }),
-        Shot(id: "goals/swarm-ask", keys: "gm/cached timings<CR>", crop: .swarmAsk, cropPadding: 8, prepare: {
-            $0.loadSteeringFixture()
-        }),
+        Shot(
+            id: "goals/swarm-needs-you",
+            keys: typed(":asks.focus asks:") + "<CR>",
+            prepare: { $0.loadSteeringFixture() }
+        ),
+        Shot(
+            id: "goals/swarm-ask",
+            keys: typed(":asks.focus cached timings") + "<CR>",
+            crop: .swarmAsk,
+            cropPadding: 8,
+            prepare: {
+                $0.loadSteeringFixture()
+            }
+        ),
         Shot(id: "goals/swarm-steering", keys: "gGjS<Tab><Tab>jjjjj", crop: .swarmSteering, cropPadding: 8, prepare: {
             $0.loadSteeringFixture()
         }),

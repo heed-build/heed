@@ -117,7 +117,13 @@ extension Shots {
 
     static let elements: [Shot] = [
         Shot(id: "sessions/row", size: CGSize(width: 1440, height: 640), crop: .sessionRow, cropPadding: 0, item: "s1"),
-        Shot(id: "sessions/row-host", crop: .sessionRow, cropPadding: 0, item: "s7"),
+        Shot(
+            id: "sessions/row-host",
+            size: CGSize(width: 1440, height: 1300),
+            crop: .sessionRow,
+            cropPadding: 0,
+            item: "s7"
+        ),
         Shot(id: "sessions/foot", crop: .sessionFoot, cropPadding: 0, prepare: { model in
             model.loadSessionPanelFixture(.offer)
             model.loadHelperFixture(line: true)

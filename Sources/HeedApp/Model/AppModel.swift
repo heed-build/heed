@@ -208,10 +208,16 @@ final class AppModel {
     /// redraw. One counter per value, so one value's change never writes the counter it is being read through.
     private(set) var attentionEntriesGeneration = 0
     private(set) var attentionListingGeneration = 0
+    private(set) var asksGeneration = 0
     /// Attention's entries and its listing, worked out once per change of what they read (AppModel+Attention).
     @ObservationIgnored lazy var attentionEntriesKept = Derived<[AttentionEntry]> { [unowned self] in
         attentionEntriesGeneration &+= 1
     }
+
+    /// Needs you's asks that are not sessions, worked out once per change of what they read (AppModel+Asks).
+    @ObservationIgnored lazy var asksKept = Derived<[NeedsYouAsk]> { [unowned self] in asksGeneration &+= 1 }
+    /// Whether the first sync's swarm questions were handed to the notifications (as already seen).
+    @ObservationIgnored var asksNotified = false
 
     @ObservationIgnored lazy var attentionListingKept = Derived<AttentionListing> { [unowned self] in
         attentionListingGeneration &+= 1
@@ -435,6 +441,11 @@ final class AppModel {
     var mode: Mode { engine.mode }
     var pendingKeys: String { engine.pendingDisplay }
 
+    /// The ask Sessions shows in place of a session's panes (AppModel+Asks); nil: the session under the cursor.
+    var askFocus: String? {
+        didSet { if askFocus != oldValue { updateScope() } }
+    }
+
     // Chrome
     var view: AppView = .sessions {
         didSet {
@@ -543,7 +554,8 @@ final class AppModel {
     func updateScope() {
         let scope = overlay == .approvals ? "approvals" : overlay == .diff ? "diff" : issueReader != nil ? "issue"
             : (overlay == .pr || reader != nil) ? "pr" : view == .goals ? goals.scope
-            : view == .attention && attentionQuestion != nil ? "swarmask"
+            : askQuestion != nil ? "swarmask"
+            : askSelected != nil ? "asks"
             : view == .sessions && goalPromotion != nil ? "sessionspromote"
             : view == .browse && pickedIDs(.browse).count >= 2 ? "browsebulk"
             : panelPopoverScope ?? helperScope ?? panelOfferScope ?? view.rawValue
@@ -1184,6 +1196,7 @@ final class AppModel {
             await refreshWatchedDetails()
             await refreshIssueInfo()
             await attentionSynced()
+            noteAsks()
             syncGoalMirrors()
             syncGoalSources()
         } catch {
@@ -2796,6 +2809,8 @@ final class AppModel {
 
     /// Returns true when the key was used by the app, false when it should go on to the terminal.
     func handle(_ stroke: KeyStroke) -> Bool {
+        // An ask that was answered since the last key is gone: its scope goes with it.
+        if let id = askFocus, !needsYouAsks.contains(where: { $0.id == id }) { askFocus = nil }
         let used = handleKey(stroke)
         if tutor != nil { observeTutor(stroke) }
         return used
@@ -3070,7 +3085,16 @@ final class AppModel {
         case "group.prev": moveGroup(forward: false)
         case "session.attention":
             view = .sessions
-            if let next = list.nextNeedingYou(after: cursor) { setCursor(next) } else { flash = "nobody needs you" }
+            if let next = list.nextNeedingYou(after: cursor) {
+                setCursor(next)
+            } else if askFocus == nil, !needsYouAsks.isEmpty {
+                focusAsks()
+            } else {
+                flash = "nobody needs you"
+            }
+        case "asks.focus": focusAsks(matching: command.arguments.joined(separator: " "))
+        case "asks.leave": askFocus = nil
+        case "asks.none": say("that key acts on a session: ⎋ goes back to them")
         case "session.pin": togglePin()
         case "session.rename", "session.autoname": renameSession(command)
         case "session.kind": changeKind(command)
@@ -3721,6 +3745,7 @@ final class AppModel {
             if count > 0 { feedbackCursor = min(max(feedbackCursor + delta, 0), count - 1) }
             return
         }
+        if view == .sessions, moveAsk(by: delta) { return }
         switch view {
         case .repos: setRow((reposFocus == .repos ? columnIndex : repoCursor) + delta)
         case .history: setRow(historyCursor + delta)
@@ -3827,6 +3852,7 @@ final class AppModel {
     }
 
     private func setCursor(_ index: Int) {
+        askFocus = nil
         let count = list.ordered.count
         guard count > 0 else { return }
         let clamped = min(max(index, 0), count - 1)
@@ -5775,27 +5801,18 @@ final class AppModel {
         // Browse's reader is the pane beside the list, which ↩ loads: "Read it" must not open GitHub.
         if view == .browse { return perform(CommandInvocation(name: "browse.open")) }
         if view == .attention, commandTarget == nil { openedAttentionItem() }
-        // An agent in Attention has no thread to read: its session is where you answer it.
-        if view == .attention, commandTarget == nil, attentionSelected?.item.kind == .agent {
-            return attentionGoToSession()
-        }
-        // A goal in Attention: to the goal, its reviewers when they wait.
-        if view == .attention, commandTarget == nil, let item = attentionSelected?.item, item.kind == .goal,
-           !item.reasons.isDisjoint(with: [
-               .goalDone, .goalBudget, .goalReviewBlocked, .goalSpawn, .goalPersonaGap, .goalMirror, .swarmAsk,
-           ]),
-           let goal = GoalAttention.goal(of: item)
-        {
-            view = .goals
-            goals.point(to: goal)
-            if item.reasons.contains(.goalBudget), goals.pane != .reviewers { goals.toggleReviewers() }
-            if item.reasons.contains(.goalSpawn), goals.pane != .board { toggleGoalBoard() }
-            if item.reasons.contains(.goalPersonaGap), goals.pane != .personas { goals.togglePersonas() }
-            if item.reasons.contains(.swarmAsk), goals.pane != .plan { goals.togglePlan() }
-            return
-        }
-        if view == .attention, let item = attentionSelected?.item, item.kind == .goal {
-            return openGoalProposals(item.id)
+        // A goal's ask in Needs you: to the goal, its reviewers when they wait.
+        if view == .sessions, commandTarget == nil, let ask = askSelected {
+            if ask.reason != .goalAttach, ask.reason != .goalProposals, let goal = GoalAttention.goal(of: ask) {
+                view = .goals
+                goals.point(to: goal)
+                if ask.reason == .goalBudget, goals.pane != .reviewers { goals.toggleReviewers() }
+                if ask.reason == .goalSpawn, goals.pane != .board { toggleGoalBoard() }
+                if ask.reason == .goalPersonaGap, goals.pane != .personas { goals.togglePersonas() }
+                if ask.reason == .swarmAsk, goals.pane != .plan { goals.togglePlan() }
+                return
+            }
+            return openGoalProposals(ask.id)
         }
         if let id = commandTarget?.runID, let run = runs.first(where: { $0.id == id }) {
             open(run: run)
@@ -9210,6 +9227,9 @@ final class AppModel {
     func isOnScreen(sessionID: String) -> Bool {
         guard NSApp.isActive, NSApp.windows.contains(where: { $0.identifier == Self.mainWindowID && $0.isVisible })
         else { return false }
+        if sessionID.hasPrefix(Notices.askPrefix) {
+            return view == .sessions && askSelected.map { Notices.askPrefix + $0.id } == sessionID
+        }
         if sessionID.hasPrefix(Notices.attentionPrefix) {
             return view == .attention && attentionSelected.map { Notices.attentionPrefix + $0.id } == sessionID
         }
@@ -9246,6 +9266,9 @@ final class AppModel {
 
     /// A session chosen outside the window (the menu bar): Heed in front, on that session.
     func show(sessionID: String) {
+        if sessionID.hasPrefix(Notices.askPrefix) {
+            return showAsk(String(sessionID.dropFirst(Notices.askPrefix.count)))
+        }
         if sessionID.hasPrefix(Notices.attentionPrefix) {
             return showAttentionItem(String(sessionID.dropFirst(Notices.attentionPrefix.count)))
         }

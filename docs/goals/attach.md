@@ -50,16 +50,16 @@ push the work back to Unassigned. With model calls off, or `attach_model = false
 | Confidence | What heed does |
 |---|---|
 | `attach_auto` (0.85) or more | Attaches it, says so in the status bar; `u` in Goals (`:goal.attach.undo`) undoes |
-| `attach_ask` (0.5) to `attach_auto` | Asks, once: an item in Attention (reason **which goal?**) and in Unassigned |
+| `attach_ask` (0.5) to `attach_auto` | Asks, once: an ask in [Needs you](../sessions/sidebar.md#needs-you) (reason **which goal?**) and in Unassigned |
 | below `attach_ask` | Leaves it in Unassigned |
 
 Two goals within 0.1 of each other are always asked about, however sure.
 
 ### Answering an ask
 
-![An ask in Attention](../images/shots/goals/attach-ask.png)
+![An ask in Needs you](../images/shots/goals/attach-ask.png)
 
-In Attention and in Unassigned, one key answers:
+In Needs you and in Unassigned, one key answers:
 
 | Key | |
 |---|---|
@@ -68,8 +68,8 @@ In Attention and in Unassigned, one key answers:
 | `m` | On another goal (`⇥` completes the goal) |
 | `i` | Ignore things like this: no goal, no ask |
 
-In Attention, `m` on anything that is not an ask still pins, as before. The rule keyword `attach` matches asks in
-`[attention] rules`, so `attach notify` gets you a notification for each.
+In Needs you, `m` and `i` answer only a which-goal ask; on another ask they say so. Attention rules no longer match
+asks: they are not GitHub's.
 
 ## It learns from you
 

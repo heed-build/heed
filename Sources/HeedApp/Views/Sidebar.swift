@@ -116,6 +116,9 @@ struct Sidebar: View {
             ScrollViewReader { proxy in
                 ListScroll {
                     ListStack(alignment: .leading, spacing: 0) {
+                        // Needs you's asks that are not sessions: a goal's, a swarm's.
+                        let asks = model.needsYouAsks
+                        if !asks.isEmpty { AskRows(asks: asks) }
                         ForEach(list.sections, id: \.id) { section in
                             VStack(alignment: .leading, spacing: 0) {
                                 groupHeader(section, pins: list.pins.count)
@@ -183,6 +186,9 @@ struct Sidebar: View {
                 }
                 .onChange(of: model.cursor) {
                     if let id = model.currentSession?.id { proxy.scrollTo(id) }
+                }
+                .onChange(of: model.askFocus) {
+                    if let id = model.askFocus { proxy.scrollTo("ask:\(id)") }
                 }
             }
 

@@ -41,7 +41,7 @@ What only records what happened applies at once, as a new `GOAL.md` version or a
 | `link pr <url, org/repo#n or #n> [--item <id>]` | A PR on the goal, and on an item; `#n` is in the session's repo |
 
 What changes the goal itself waits for you: `propose <section> <text>` makes a proposal, listed under the goal's
-`GOAL.md` and in Attention like the ones the work suggests ([What the work suggests](items.md#what-the-work-suggests)).
+`GOAL.md` and in Needs you like the ones the work suggests ([What the work suggests](items.md#what-the-work-suggests)).
 The section is `goal`, `not-the-goal`, `done-when` or `question` (an open question in `GOAL.md`). Whether an edit
 applies or waits is decided by what it does, never by the command: `propose decision …` records, since a decision only
 records.
@@ -83,7 +83,7 @@ reaches no network and has no GitHub, ssh or cloud login, so `heed goal` cannot 
 stays on its branch. Only claude and codex have that sandbox: with another agent, such a spawn is refused.
 
 Spawning is capped per goal: `spawn_concurrent` going at once (2) and `spawn_per_day` a day (6). Past either, the spawn
-waits for you as one Attention item per goal: `y` starts what waits, `n` drops it, `↩` opens the goal's board. The
+waits for you as one Needs you ask per goal: `y` starts what waits, `n` drops it, `↩` opens the goal's board. The
 command says so with exit code 5.
 
 ```toml
@@ -157,7 +157,7 @@ Every command takes `--json` and then prints one JSON object, also when it fails
 | 2 | Wrong usage; the usage is printed |
 | 3 | Heed is not running, or not reachable from here |
 | 4 | No goal: the session is on none and no `--goal` was given |
-| 5 | Held for you in Attention (a spawn past the cap, a review past the budget) |
+| 5 | Held for you in Needs you (a spawn past the cap, a review past the budget) |
 | 6 | `ask` waited and no answer came; the question stays open (`ask --id <n>` waits again) |
 
 `heed goal --help` prints all of it. The command talks to Heed over the [control socket](../reference/cli.md#the-control-socket)

@@ -15,7 +15,7 @@ private final class TokenCount: Sendable {
     var value: Int { total.withLock { $0 } }
 }
 
-/// What y, n, m and i act on: an ask (in Attention or Unassigned), any decision in Unassigned's feed, or a suggested
+/// What y, n, m and i act on: an ask (in Needs you or Unassigned), any decision in Unassigned's feed, or a suggested
 /// goal.
 enum AttachTarget {
     case decision(AttachDecision)
@@ -100,7 +100,7 @@ extension AppModel {
         id.flatMap { goals.snapshot.goal($0)?.title } ?? id ?? "a goal"
     }
 
-    /// Says what heed did: an attachment with its undo; an ask is in Attention (rules may notify); the rest only when
+    /// Says what heed did: an attachment with its undo; an ask is in Needs you; the rest only when
     /// you asked.
     private func announce(_ decision: AttachDecision, asked: Bool) {
         let title = decision.subject.title
@@ -110,8 +110,8 @@ extension AppModel {
                 "\(title) → \(goalTitle(decision.goal)) (\(decision.verdict.reason)) · \(keyText(for: "goal.attach.undo", in: "goals")) undoes"
             )
         case .ask:
-            noteAttention()
-            if asked { say("not sure: \(title) → \(goalTitle(decision.verdict.goal))? Attention asks (y n m i)") }
+            noteAsks()
+            if asked { say("not sure: \(title) → \(goalTitle(decision.verdict.goal))? Needs you asks (y n m i)") }
         case .leave:
             if asked { say("\(title) stays unassigned: \(decision.verdict.reason)") }
         case .ignore:
@@ -151,7 +151,7 @@ extension AppModel {
 
     /// What y, n, m and i act on here, if anything.
     var attachTarget: AttachTarget? {
-        if view == .attention, let item = attentionSelected?.item, let key = GoalAttachAsks.key(of: item.id) {
+        if let ask = askSelected, let key = GoalAttachAsks.key(of: ask.id) {
             return goals.attach.asks.first { $0.subject.key == key }.map(AttachTarget.decision)
         }
         guard view == .goals, goals.pane == .unassigned, let row = goals.attach.selected else { return nil }
@@ -162,24 +162,25 @@ extension AppModel {
     }
 
     private func notHere(_ command: String) {
-        // A colleague's change on GitHub in Attention: y and n answer it.
-        if view == .attention, command == "goal.ask.yes" || command == "goal.ask.no",
-           attentionSelected?.item.reasons.contains(.goalMirror) == true
-        {
+        // A colleague's change on GitHub in Needs you: y and n answer it.
+        if command == "goal.ask.yes" || command == "goal.ask.no", askSelected?.reason == .goalMirror {
             return answerMirrorAsk(yes: command == "goal.ask.yes")
         }
-        // In Attention these keys keep their old use on everything that is not an ask.
-        if view == .attention, command == "goal.ask.move" { return perform(CommandInvocation(name: "session.pin")) }
+        // i stays bound in Attention until it goes, where it never did anything.
         if view == .attention, command == "goal.ask.ignore" { return }
+        // On an ask that is not a which-goal question there is nothing to move or ignore.
+        if askSelected != nil, command == "goal.ask.move" || command == "goal.ask.ignore" {
+            return say("m and i answer a which-goal ask; this one has y, n or ↩")
+        }
         say(
-            "y n m i answer heed's goal asks: in Attention, or in Goals › Unassigned (\(keyText(for: "goal.unassigned", in: "goals")))"
+            "y n m i answer heed's goal asks: in Needs you, or in Goals › Unassigned (\(keyText(for: "goal.unassigned", in: "goals")))"
         )
     }
 
     /// `goal.ask.yes`: on the goal heed proposed; on a suggestion, the goal is made.
     func answerGoalYes() {
         if let goal = heldSpawnGoal { return startHeldSpawns(goal) }
-        if attentionQuestion != nil { return takeSuggestion() }
+        if askQuestion != nil { return takeSuggestion() }
         if let board = retargetAsk { return answerRetarget(board, yes: true) }
         if let goal = swarmAskGoal { return answerSwarmAsk(goal, yes: true) }
         switch attachTarget {
@@ -192,7 +193,7 @@ extension AppModel {
     /// `goal.ask.no`: not on that goal (heed learns); on a suggestion, it goes away.
     func answerGoalNo() {
         if let goal = heldSpawnGoal { return dropHeldSpawns(goal) }
-        if attentionQuestion != nil { return answerSwarm([]) }
+        if askQuestion != nil { return answerSwarm([]) }
         if let board = retargetAsk { return answerRetarget(board, yes: false) }
         if let goal = swarmAskGoal { return answerSwarmAsk(goal, yes: false) }
         switch attachTarget {

@@ -88,7 +88,7 @@ public struct TutorState: Equatable, Sendable {
     public var goalNextStep = ""
     public var goalMoves = 0
     public var goalSelected = ""
-    /// heed's open goal asks (Unassigned, Attention).
+    /// heed's open goal asks (Unassigned, Needs you).
     public var goalAsks = 0
     /// The selected goal's objections whose risk you accepted.
     public var goalAccepted = 0

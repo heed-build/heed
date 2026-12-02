@@ -36,7 +36,14 @@ public enum Commands {
         .init("group.prev", "first row of this group, or of the one before", .move),
         .init("session.filter", "filter the current view (typed in the status bar)", .move),
         .init("filter.clear", "clear the current view's filter", .move),
-        .init("session.attention", "next session needing you", .move),
+        .init("session.attention", "next session needing you; none: the first ask that is not a session", .move),
+        .init(
+            "asks.focus",
+            "Needs you's asks that are not sessions (a goal's, a swarm's): the first, then the next, or the one with the text in it",
+            .move, arguments: "[text]"
+        ),
+        .init("asks.leave", "back from an ask to the session under the cursor", .move),
+        .init("asks.none", "nothing: a key that acts on a session, while an ask is chosen", .move),
         .init("session.park", "park session", .move),
         .init("session.close", "close session, keep worktree", .move),
         .init("session.delete", "delete session and its worktrees (asks first)", .move),

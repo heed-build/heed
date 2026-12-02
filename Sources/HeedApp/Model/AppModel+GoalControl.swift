@@ -82,7 +82,7 @@ extension AppModel {
         if !plan.overBudget.isEmpty {
             return GoalReply(
                 "held", exit: .waiting,
-                message: "the goal's reviewer runs for today are spent: it waits in Heed's Attention", goal: goal.id
+                message: "the goal's reviewer runs for today are spent: it waits in Heed's Needs you", goal: goal.id
             )
         }
         return GoalReply(
@@ -99,7 +99,7 @@ extension AppModel {
         return session.state.state != .exited && session.state.state != .done
     }
 
-    /// `item spawn`: within the goal's cap it starts; past it, it waits for you in Attention.
+    /// `item spawn`: within the goal's cap it starts; past it, it waits for you in Needs you.
     private func requestSpawn(_ spawn: GoalSpawn, goal: HeedGoal) async -> GoalReply {
         guard let item = goals.snapshot.item(spawn.item) else { return .refused("no item \(spawn.item)") }
         if isFixture || tutor != nil { return .refused("nothing spawns in the fake world", goal: goal.id) }
@@ -111,7 +111,7 @@ extension AppModel {
             goals.hold(GoalHeldSpawn(spawn: spawn, title: item.title, reason: reason, at: Clock.now))
             return GoalReply(
                 "held", exit: .waiting,
-                message: "\(item.id) waits for you in Heed's Attention: \(reason) (y there starts it)",
+                message: "\(item.id) waits for you in Heed's Needs you: \(reason) (y there starts it)",
                 goal: goal.id, item: item.id
             )
         }
@@ -308,14 +308,12 @@ extension AppModel {
         )
     }
 
-    // MARK: Held spawns in Attention
+    // MARK: Held spawns in Needs you
 
-    /// The goal of the spawn ask under Attention's cursor.
+    /// The goal of the spawn ask Needs you has chosen.
     var heldSpawnGoal: String? {
-        guard view == .attention, let item = attentionSelected?.item, item.reasons.contains(.goalSpawn) else {
-            return nil
-        }
-        return GoalAttention.goal(of: item)
+        guard let ask = askSelected, ask.reason == .goalSpawn else { return nil }
+        return GoalAttention.goal(of: ask)
     }
 
     /// `y` on a spawn ask: what waits starts now, past the cap (you said so).

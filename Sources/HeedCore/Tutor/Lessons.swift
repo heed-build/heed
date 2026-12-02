@@ -677,7 +677,7 @@ public extension Tutor {
                     + "{go.start} starts the first parts.",
                 keys: ["{wizard.next}", "{go.start}"], target: "wizardGo",
                 doneLine: "The split is the swarm's approved plan now, and this is the goal's page: the same board, "
-                    + "live, with one next step for you. Anything that needs you lands in Attention."
+                    + "live, with one next step for you. Anything that needs you lands in Needs you."
             ) { start, now, _ in now.goalsStarted > start.goalsStarted },
         ]),
         TutorLesson(id: "log", title: "Call log", minutes: 2, world: .mondayMorning, steps: [

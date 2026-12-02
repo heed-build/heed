@@ -162,9 +162,9 @@ final class GoalsBrowser {
     @ObservationIgnored var seenPaths: [String: Set<String>] = [:]
     /// The custom reviewer's instructions are being typed.
     var spawnTyping = false
-    /// Reviewers due but held back by the day's budget, by goal: an Attention ask.
+    /// Reviewers due but held back by the day's budget, by goal: a Needs you ask.
     private(set) var waiting: [String: [String]] = [:]
-    /// Spawns asked for past a goal's cap (`heed goal item spawn`), by goal: an Attention ask until y or n.
+    /// Spawns asked for past a goal's cap (`heed goal item spawn`), by goal: a Needs you ask until y or n.
     private(set) var heldSpawns: [String: [GoalHeldSpawn]] = [:]
     /// Spawned background runs still working (`run:<id>`), for the cap.
     @ObservationIgnored var spawnRuns: Set<String> = []
@@ -359,7 +359,7 @@ final class GoalsBrowser {
         leftPane()
     }
 
-    /// Goals whose reviewers have nowhere to run, and why: an Attention note.
+    /// Goals whose reviewers have nowhere to run, and why: a Needs you note.
     private(set) var blocked: [String: String] = [:]
 
     func setBlocked(_ goal: String, _ why: String?) {
@@ -748,7 +748,7 @@ final class GoalsBrowser {
             if let fresh = try? await ops.qualities(table: table), fresh != qualities {
                 qualities = fresh
                 clampQualityCursors()
-                // The tutor and Attention follow the scores too.
+                // The tutor and Needs you follow the scores too.
                 changed()
             }
             if let goal = selected?.id, let versions = try? await ops.versions(of: goal) {

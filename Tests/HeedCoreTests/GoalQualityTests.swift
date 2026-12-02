@@ -803,7 +803,7 @@ struct GoalAttentionTests {
             now: now
         )
         #expect(items.map(\.id) == ["goal:done-one:done", "goal:busy-one:budget"])
-        #expect(items.map(\.reasons) == [[.goalDone], [.goalBudget]])
+        #expect(items.map(\.reason) == [.goalDone, .goalBudget])
         #expect(items[1].title.contains("implementation"))
         #expect(GoalAttention.goal(of: items[1]) == "busy-one")
     }
@@ -909,7 +909,7 @@ struct ReviewPlaceTests {
         let items = GoalAttention.items(
             goals: [goal], qualities: [:], waiting: [:], blocked: ["g": "acme/x is not cloned on this Mac"], now: t0
         )
-        #expect(items.map(\.reasons) == [[.goalReviewBlocked]])
+        #expect(items.map(\.reason) == [.goalReviewBlocked])
         #expect(items.first?.title.contains("not cloned") == true)
     }
 }

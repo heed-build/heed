@@ -609,7 +609,7 @@ extension AppModel {
         steeringBoards = goals.boards.filter { $0.key == "\(SwarmFixtures.anchors)/swarm-1" }
         workerActivity = SwarmFixtures.activity(now: Clock.now)
         swarmLastLooked["\(SwarmFixtures.anchors)/swarm-1"] = SwarmFixtures.lastLooked(now: Clock.now)
-        noteAttention()
+        noteAsks()
         updateScope()
     }
 

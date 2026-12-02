@@ -571,7 +571,7 @@ struct SwarmSteeringOpsTests {
         #expect(GoalAttention.question(of: items[1]) == nil)
         #expect(GoalAttention.isRetarget(items[1]))
         #expect(items[1].title.contains("could not move #12 to main"))
-        #expect(items[0].placeholderSummary.contains("1…9"))
+        #expect(items[0].summary.contains("1…9"))
     }
 
     @Test func overrulesOfTheControllerTeachHunch() async throws {
@@ -869,10 +869,17 @@ struct SwarmSteeringKeyTests {
         #expect(try command("i", "swarmask") == "swarm.answer")
         #expect(try command("c", "swarmask") == "swarm.controller")
         #expect(try command("A", "swarmask") == "swarm.similar")
-        // The rest is Attention's.
+        // The rest is the asks': y n m i answer, ⎋ goes back, and what closes or parks a session does nothing.
         #expect(try command("y", "swarmask") == "goal.ask.yes")
-        #expect(try command("x", "swarmask") == "attention.done")
+        #expect(try command("x", "swarmask") == "asks.none")
+        #expect(try command("<Esc>", "swarmask") == "asks.leave")
+        #expect(try command("1", "asks") == nil)
+        #expect(try command("n", "asks") == "goal.ask.no" && command("m", "asks") == "goal.ask.move")
+        #expect(try command("zz", "asks") == "asks.none" && command("<CR>", "asks") == "open.reader")
+        // Attention keeps i, and no longer answers goal asks: they are Needs you's.
+        #expect(try command("y", "attention") == nil && command("m", "attention") == nil)
         #expect(try command("1", "attention") == nil)
+        #expect(DefaultKeys.normal.first { $0.0 == "gN" }?.1 == "asks.focus")
         #expect(try command("c", "goalplan") == "swarm.controller")
         #expect(try command("w", "goalplan") == "swarm.log.who")
         #expect(try command("q", "goalplan") == "swarm.log.jump")

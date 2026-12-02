@@ -5,7 +5,7 @@ import Foundation
 /// amber when something is missing; `:attention.coverage` shows the table.
 public struct AttentionCoverage: Hashable, Sendable {
     public enum Source: String, CaseIterable, Hashable, Sendable {
-        case notifications, mentions, assigned, myPRs, agents, goals
+        case notifications, mentions, assigned, myPRs
 
         public var title: String {
             switch self {
@@ -13,8 +13,6 @@ public struct AttentionCoverage: Hashable, Sendable {
             case .mentions: "Mentions"
             case .assigned: "Assigned"
             case .myPRs: "My PRs"
-            case .agents: "Agents"
-            case .goals: "Goals"
             }
         }
     }
@@ -80,7 +78,6 @@ public struct AttentionCoverage: Hashable, Sendable {
             }
             return counts
         }
-        func ids(_ match: (AttentionItem) -> Bool) -> Set<String> { Set(live.map(\.item).filter(match).map(\.id)) }
         let fetches = github.fetches
         let unread = github.inbox.count(where: \.unread)
         func row(_ source: Source, _ fetch: SourceFetch?, count: Int, _ members: Set<String>) -> Row {
@@ -94,22 +91,11 @@ public struct AttentionCoverage: Hashable, Sendable {
         let assigned = Set(github.issues.filter(\.assigned).map { AttentionItem.threadID($0.repo, $0.number) })
         let mine = Set(github.pulls.filter { $0.state == .open }
             .map { AttentionItem.threadID($0.ref.repo, $0.ref.number) })
-        let agents = ids { $0.kind == .agent }
-        let goals = ids { $0.kind == .goal }
         let rows = [
             row(.notifications, fetches.notifications, count: unread, notified),
             row(.mentions, fetches.mentions, count: mentioned.count, mentioned),
             row(.assigned, fetches.assigned, count: assigned.count, assigned),
             row(.myPRs, fetches.pulls, count: mine.count, mine),
-            Row(
-                source: .agents,
-                fetched: agents.count,
-                total: nil,
-                capped: false,
-                fetchedAt: nil,
-                fates: tally(agents)
-            ),
-            Row(source: .goals, fetched: goals.count, total: nil, capped: false, fetchedAt: nil, fates: tally(goals)),
         ]
         var totals: [Fate: Int] = [:]
         for fate in fates.values {
@@ -169,8 +155,6 @@ public struct AttentionCoverage: Hashable, Sendable {
                     row.capped ? "\(row.fetched) unread fetched, stopped at the cap of \(GitHub.notificationCap)"
                         : "\(row.fetched) of \(row.total ?? row.fetched) unread"
                 )
-            case .agents, .goals:
-                parts.append("\(row.fetched) waiting on you")
             default:
                 parts.append("\(row.fetched) of \(row.total.map(String.init) ?? "?") open")
                 if row.capped { parts.append("\(row.dropped) past the cap of \(GitHub.issueSearchCap)") }

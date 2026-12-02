@@ -470,14 +470,10 @@ extension AppModel {
         }
     }
 
-    /// The Attention item's goal, when it is a swarm's limit ask.
+    /// The ask's goal, when it is a swarm's limit ask.
     var swarmAskGoal: String? {
-        guard view == .attention, let item = attentionSelected?.item, item.reasons.contains(.swarmAsk),
-              item.id.hasSuffix(":swarm")
-        else {
-            return nil
-        }
-        return GoalAttention.goal(of: item)
+        guard let ask = askSelected, ask.reason == .swarmAsk, ask.id.hasSuffix(":swarm") else { return nil }
+        return GoalAttention.goal(of: ask)
     }
 
     /// `swarm.task.pause`: the task under the cursor pauses (its worker stops, its worktree stays) or, paused or

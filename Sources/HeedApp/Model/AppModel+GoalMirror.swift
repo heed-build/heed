@@ -111,8 +111,8 @@ extension AppModel {
     /// what the colleague did. No: heed puts the sub-issue back the way heed has it.
     func answerMirrorAsk(yes: Bool) {
         var goal = mirrorSubject?.id
-        if view == .attention, let item = attentionSelected?.item, item.reasons.contains(.goalMirror) {
-            goal = GoalAttention.goal(of: item)
+        if let ask = askSelected, ask.reason == .goalMirror {
+            goal = GoalAttention.goal(of: ask)
         }
         var ask = goal.flatMap { goals.mirror(of: $0).asks.first }
         if case let .row("goals", key)? = commandTarget, let item = goals.snapshot.item(key),
@@ -253,24 +253,6 @@ extension AppModel {
             }
             await sync.read(comments: through, goal: goal.id)
             return waiting
-        }
-    }
-
-    // MARK: Attention
-
-    /// A colleague's change on GitHub waiting for an answer: one item per goal.
-    var goalMirrorAttention: [AttentionItem] {
-        goals.snapshot.goals.compactMap { goal in
-            let state = goals.mirror(of: goal.id)
-            guard state.on, let first = state.asks.first else { return nil }
-            let asks = state.asks
-            let title = goals.snapshot.item(first.item)?.title ?? first.item
-            let what = first.kind == .done ? "closed on GitHub: done?" : "reopened on GitHub: not done?"
-            return AttentionItem(
-                id: "goal:\(goal.id):mirror", kind: .goal, repo: nil, number: nil,
-                title: "\(goal.title): \(title) \(what)" + (asks.count > 1 ? " (+\(asks.count - 1))" : ""),
-                url: nil, reasons: [.goalMirror], updatedAt: asks.map(\.at).max() ?? goal.updatedAt
-            )
         }
     }
 }

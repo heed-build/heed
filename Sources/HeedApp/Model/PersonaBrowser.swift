@@ -35,7 +35,7 @@ final class PersonaBrowser {
     /// The persona whose file is being edited.
     @ObservationIgnored var drafting: String?
     var spawn = Spawn()
-    /// Gaps heed suggests (not spawned on its own), by goal: an Attention item and the pane's hint.
+    /// Gaps heed suggests (not spawned on its own), by goal: an ask in Needs you and the pane's hint.
     private(set) var suggested: [String: [String]] = [:]
     @ObservationIgnored var starting: Starting?
     /// Each goal's board signature and when it last moved, for the debounce (`PersonaDerivation.due`).

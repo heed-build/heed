@@ -19,7 +19,11 @@ struct MainWindow: View {
                         } else {
                             Sidebar(width: geometry.size.width < 1000 ? 260 : 330).shotRegion(.sidebar)
                         }
-                        CenterArea().shotRegion(.center)
+                        if let ask = model.askSelected {
+                            AskDetail(ask: ask).frame(maxWidth: .infinity).shotRegion(.center)
+                        } else {
+                            CenterArea().shotRegion(.center)
+                        }
                         // The inspector gives way first on narrow windows; `zi` hides it outright.
                         if model.inspectorVisible, geometry.size.width >= 1180 { Inspector().shotRegion(.inspector) }
                     case .repos:

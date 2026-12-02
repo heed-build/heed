@@ -283,8 +283,7 @@ extension AppModel {
 
     /// `goal.reopen`: undo heed marking the goal done; it stays open until what made it done changes.
     func reopenGoal() {
-        let id = (view == .goals ? goals.selected?.id : nil) ?? attentionSelected
-            .flatMap { GoalAttention.goal(of: $0.item) }
+        let id = (view == .goals ? goals.selected?.id : nil) ?? askSelected.flatMap { GoalAttention.goal(of: $0) }
         guard let id, let goal = goals.snapshot.goal(id) else { return say("no goal here") }
         guard goal.status == .done else { return say("\(goal.title) is not done") }
         let now = Clock.now
@@ -316,7 +315,7 @@ extension AppModel {
         }
     }
 
-    /// Plans and starts the goal's reviewers for `trigger`; the over-budget ones wait in Attention. The plan, for
+    /// Plans and starts the goal's reviewers for `trigger`; the over-budget ones wait in Needs you. The plan, for
     /// `heed goal review request`; nil when nothing was planned.
     @discardableResult
     func runReviewers(goal: HeedGoal, trigger: ReviewTrigger, only: Set<String>? = nil) -> ReviewPlan? {
@@ -665,10 +664,10 @@ extension AppModel {
         }
     }
 
-    /// Goals' Attention items: goals heed marked done, reviewers waiting for budget, spawns waiting past the cap,
+    /// Goals' asks in Needs you: goals heed marked done, reviewers waiting for budget, spawns waiting past the cap,
     /// swarms
     /// paused at a limit.
-    var goalAttentionItems: [AttentionItem] {
+    var goalAttentionItems: [NeedsYouAsk] {
         GoalAttention.items(
             goals: goals.snapshot.goals, qualities: goals.qualities, waiting: goals.waiting, blocked: goals.blocked,
             spawns: goals.heldSpawns, swarms: goals.snapshot.swarms,

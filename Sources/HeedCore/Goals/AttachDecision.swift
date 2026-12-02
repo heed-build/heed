@@ -142,8 +142,8 @@ public struct AttachDay: Hashable, Sendable {
     }
 }
 
-/// heed's open asks as Attention items (reason `goalAttach`, kind `goal`): one per thing, answered there with y, n, m
-/// or i. Asks about things on a goal by now (you put them there yourself) are gone.
+/// heed's open asks as Needs you asks (reason `goalAttach`): one per thing, answered there with y, n, m or i. Asks
+/// about things on a goal by now (you put them there yourself) are gone.
 public enum GoalAttachAsks {
     public static let prefix = "goal-attach:"
 
@@ -165,21 +165,21 @@ public enum GoalAttachAsks {
     }
 }
 
-/// One ask, ready to be an Attention item.
+/// One ask, ready to be a Needs you ask.
 public struct AttachItemSource: Hashable, Sendable {
     public var decision: AttachDecision
     public var goalTitle: String
 
-    public var item: AttentionItem {
+    public var item: NeedsYouAsk {
         let subject = decision.subject
         let repo = subject.repos.first.flatMap { slug -> Repo? in
             let parts = slug.split(separator: "/", maxSplits: 1).map(String.init)
             return parts.count == 2 ? Repo(org: parts[0], name: parts[1]) : nil
         }
-        return AttentionItem(
-            id: GoalAttachAsks.prefix + subject.key, kind: .goal, repo: repo, number: nil,
-            title: "\(subject.title) → \(goalTitle)?", url: nil, reasons: [.goalAttach], updatedAt: decision.at,
-            branch: subject.branch.isEmpty ? nil : subject.branch, session: subject.id
+        return NeedsYouAsk(
+            id: GoalAttachAsks.prefix + subject.key, title: "\(subject.title) → \(goalTitle)?", reason: .goalAttach,
+            updatedAt: decision.at, repo: repo, branch: subject.branch.isEmpty ? nil : subject.branch,
+            session: subject.id
         )
     }
 }

@@ -81,6 +81,8 @@ public enum MenuBar {
         "browse.clone.go": "the clone card's first button in Browse's reader, and ↩ on it",
         "browse.clone.only": "the clone card's Just clone button in Browse's reader",
         "browse.clone.folder": "the clone card's change link in Browse's reader",
+        "asks.leave": "a click on a session goes back to it, as ⎋ does",
+        "asks.none": "a key that does nothing while an ask is chosen",
         "helper.do": "heed's next step is the proposal's button in Attention's reader",
         "helper.always": "the proposal's Always button in Attention's reader",
         "helper.other": "the proposal's Other button in Attention's reader",
@@ -651,7 +653,7 @@ public enum MenuBar {
                 scoped("In Unassigned", [
                     ("Yes, on that goal", "goal.ask.yes"), ("No, not that goal", "goal.ask.no"),
                     ("On another goal…", "goal.ask.move"), ("Ignore things like this", "goal.ask.ignore"),
-                ], in: ["unassigned", "attention"]),
+                ], in: ["unassigned", "asks"]),
                 scoped("In the call log", [
                     ("Next kind", "log.kind"), ("Only failed", "log.failed"), ("Only slow", "log.slow"),
                     ("Only GitHub writes", "log.writes"), ("Only this caller", "log.caller"),
@@ -725,6 +727,7 @@ public enum MenuBar {
             }
             return Menu("Go", [
                 item("Next session needing you", "session.attention"),
+                item("Asks that are not sessions", "asks.focus"),
                 item("What agents ask permission for", "approvals.open"),
                 item("Previous session", "session.back"),
                 item("Back", "jump.back"),

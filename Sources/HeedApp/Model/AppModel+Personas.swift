@@ -378,8 +378,8 @@ extension AppModel {
         }
     }
 
-    /// Gaps heed suggests, one Attention item per goal.
-    var personaAttentionItems: [AttentionItem] {
+    /// Gaps heed suggests, one ask per goal.
+    var personaAttentionItems: [NeedsYouAsk] {
         var names: [String: [String]] = [:]
         for (goal, ids) in goals.personas.suggested {
             let rows = goals.personas.boards[goal]?.derivation?.needs ?? []

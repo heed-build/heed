@@ -388,9 +388,9 @@ struct GoalSpawnCapTests {
         ]
         let items = GoalAttention.items(goals: [goal], qualities: [:], waiting: [:], spawns: ["g": held], now: now)
         #expect(items.map(\.id) == ["goal:g:spawn"])
-        #expect(items[0].reasons == [.goalSpawn] && items[0].title.contains("2 spawns wait"))
+        #expect(items[0].reason == .goalSpawn && items[0].title.contains("2 spawns wait"))
         #expect(GoalAttention.goal(of: items[0]) == "g")
-        #expect(items[0].placeholderSummary.contains("y starts it"))
+        #expect(items[0].summary.contains("y starts it"))
     }
 }
 

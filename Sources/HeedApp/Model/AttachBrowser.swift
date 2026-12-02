@@ -109,7 +109,7 @@ extension GoalsBrowser {
         let rules = await ops.rules()
         let before = attach.asks.count
         attach.load(decisions: decisions, rules: rules, linked: Set(snapshot.links.map(\.key)))
-        // The tutor and Attention follow the asks.
+        // The tutor and Needs you follow the asks.
         if attach.asks.count != before { changed() }
     }
 

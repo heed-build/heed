@@ -43,7 +43,7 @@ public extension Tutor {
         ) { start, now, _ in now.panes > start.panes },
         TutorStep(
             "Views",
-            say: "Each view is g and a letter: {view.browse} Browse, {view.autopilot} Autopilot, {view.repos} Repos. Visit two, then {view.sessions} comes home.",
+            say: "Each view is g and a letter: {view.browse} Browse, {view.autopilot} Autopilot, {view.goals} Goals. Visit two, then {view.sessions} comes home.",
             keys: ["{view.autopilot}", "{view.browse}", "{view.sessions}"], target: "viewTabs",
             doneLine: "Views stay where you left them: switching back finds the same row."
         ) { _, now, seen in Set(seen.map(\.view)).count >= 3 && now.view == "sessions" },
@@ -247,21 +247,22 @@ public extension Tutor {
                 doneLine: "t narrows it to one capability, r to one repo; ↩ opens the PR or session."
             ) { _, now, _ in now.view == "done" },
         ]),
-        TutorLesson(id: "repos", title: "Repos", minutes: 4, world: .mondayMorning, steps: [
+        TutorLesson(id: "repos", title: "Worktrees", minutes: 4, world: .mondayMorning, steps: [
             TutorStep(
                 "Read the table",
-                say: "Every worktree of every repo, grouped by repo, with its session, changes, PR and age. "
+                say: "Browse's Worktrees tab: every worktree of the repo (of every repo, on All), with its session, changes, PR and age. "
                     + "{row.next} walks it.",
                 keys: ["{row.next}"], target: "worktreeTable",
                 doneLine: "A worktree with no session says so: ↩ imports it."
             ) { start, now, _ in now.cursor - start.cursor >= 2 },
             TutorStep(
                 "Pick a repo",
-                say: "The column on the left is a filter. {repos.focus repos} moves there, then {row.next} picks "
-                    + "a repo: its card says how main stands against origin and whether merging is set up.",
-                keys: ["{repos.focus repos}", "{row.next}"], target: "repoColumn",
-                doneLine: "{repos.focus worktrees} goes back to its worktrees; All shows every one again."
-            ) { _, now, _ in now.reposFocus == "repos" && now.pickedRepo != nil },
+                say: "The rail on the left picks the repo: {browse.scope.next} moves to the next one, and the table narrows "
+                    +
+                    "to it. The row above the table says how main stands against origin and whether merging is set up.",
+                keys: ["{browse.scope.next}"], target: "browseRail",
+                doneLine: "All checkouts shows every worktree again; {browse.tab} goes to the repo's issues and PRs."
+            ) { _, now, _ in now.pickedRepo != nil },
             TutorStep(
                 "Add or clone",
                 say: "{repo.add} opens Add or clone: your GitHub repos and your orgs', each saying where it already "
@@ -271,9 +272,8 @@ public extension Tutor {
             ) { _, now, seen in seen.contains(where: \.addRepoOpen) && !now.addRepoOpen },
             TutorStep(
                 "Create one",
-                say: "{repos.focus worktrees} goes back to the table. {worktree.new} starts work in the repo under "
-                    + "the cursor. ⎋ twice closes it.",
-                keys: ["{repos.focus worktrees}", "{worktree.new}", "⎋"], target: "dialog",
+                say: "{worktree.new} starts work in the repo under the cursor. ⎋ twice closes it.",
+                keys: ["{worktree.new}", "⎋"], target: "dialog",
                 doneLine: "Start work, with the repo already picked."
             ) { _, now, seen in seen.contains(where: \.startWorkOpen) && !now.startWorkOpen },
             TutorStep(

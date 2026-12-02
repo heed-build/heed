@@ -188,7 +188,7 @@ public enum Commands {
         .init("autopilot.everywhere", "Autopilot: turn the capability on in every repo", .selection),
         .init(
             "autopilot.open",
-            "Autopilot: what the card did (Can do), the repo in Repos (Where), read the PR (Now and Done)",
+            "Autopilot: what the card did (Can do), the repo's worktrees (Where), read the PR (Now and Done)",
             .selection
         ),
         .init("autopilot.settings", "Autopilot: open the Settings page of the capability", .selection),
@@ -197,7 +197,6 @@ public enum Commands {
             arguments: "[capability]"
         ),
         .init("autopilot.repo", "Done: every repo, or the next one (or one by name)", .selection, arguments: "[repo]"),
-        .init("view.repos", "repos & worktrees", .views),
         .init(
             "view.log",
             "the call log: every command and GitHub call heed made, how long it took, how it ended",
@@ -1207,10 +1206,10 @@ public enum Commands {
         ),
         .init("repo.reveal", "show the repo's folder in Finder", .selection),
         .init(
-            "repos.focus",
-            "Repos: between the repo column and the worktree table (repos, worktrees, or the other one)",
+            "browse.tab",
+            "Browse: between a repo's Issues & PRs and its Worktrees (or one by name)",
             .selection,
-            arguments: "[repos|worktrees]"
+            arguments: "[issues|worktrees]"
         ),
         .init("repo.scan", "refresh: rescan the repo roots", .selection),
         .init("worktree.new", "start work in the repo under the cursor", .selection),

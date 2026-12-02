@@ -16,7 +16,6 @@ public enum CommandAliases {
         "prs",
         "watch",
         "autopilot",
-        "repos",
         "insights",
         "history",
         "timeline",
@@ -47,6 +46,8 @@ public enum CommandAliases {
         Alias(name: "otel", runs: "history.telemetry", arguments: nil),
         Alias(name: "audit", runs: "history.audit", arguments: nil),
         Alias(name: "trace", runs: "session.trace", arguments: "[session]"),
+        Alias(name: "repos", runs: "browse.tab worktrees", arguments: nil),
+        Alias(name: "worktrees", runs: "browse.tab worktrees", arguments: nil),
     ] + views.map { Alias(name: $0, runs: "view \($0)", arguments: nil) }
 
     public static func resolve(_ line: String) -> CommandInvocation {
@@ -70,6 +71,7 @@ public enum CommandAliases {
         case "telemetry", "otel": return CommandInvocation(name: "history.telemetry")
         case "audit": return CommandInvocation(name: "history.audit")
         case "trace": return CommandInvocation(name: "session.trace", arguments: args)
+        case "repos", "worktrees": return CommandInvocation(name: "browse.tab", arguments: ["worktrees"])
         default:
             if views.contains(typed.name) { return CommandInvocation(name: "view", arguments: [typed.name]) }
             if let current = Commands.renamed[typed.name] { return CommandInvocation(name: current, arguments: args) }

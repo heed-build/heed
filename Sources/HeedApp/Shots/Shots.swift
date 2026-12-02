@@ -95,7 +95,7 @@ enum Shots {
         Shot(id: "concepts/session-inspector", crop: .inspector, cropPadding: 0),
         Shot(id: "concepts/session-panes", crop: .panes, cropPadding: 0),
         Shot(id: "concepts/states", size: CGSize(width: 1440, height: 640), crop: .sidebar),
-        Shot(id: "concepts/worktrees", keys: "gr", crop: .worktreeTable),
+        Shot(id: "concepts/worktrees", worktrees: .all, crop: .worktreeTable),
         Shot(id: "concepts/mode-normal", crop: .statusBar, cropPadding: 0),
         Shot(id: "concepts/mode-insert", keys: "i", crop: .statusBar, cropPadding: 0),
         Shot(id: "concepts/mode-visual", keys: "gsv", crop: .statusBar, cropPadding: 0),
@@ -116,7 +116,7 @@ enum Shots {
         Shot(id: "landing/prs", chrome: false, keys: ":prs<CR>"),
         Shot(id: "landing/green", chrome: false, keys: "gwN"),
         Shot(id: "landing/merged", chrome: false, keys: "gwN/anchors<CR>"),
-        Shot(id: "landing/worktrees", chrome: false, keys: "gr4jvj"),
+        Shot(id: "landing/worktrees", chrome: false, keys: "4jvj", worktrees: .all),
         Shot(id: "landing/resume", chrome: false, prepare: { $0.showResumeForFixture() }),
         Shot(id: "landing/hosts", chrome: false, keys: "G"),
         Shot(id: "landing/diff", chrome: false, keys: "gd"),
@@ -237,8 +237,8 @@ enum Shots {
             cropPadding: 10,
             prepare: { $0.beginTutor(lesson: "tour", step: 3) }
         ),
-        Shot(id: "landing/t-repos", chrome: false, keys: "gra", crop: .addRepo, cropPadding: 0),
-        Shot(id: "landing/t-worktrees", chrome: false, keys: "gr", crop: .cleanupBar, cropPadding: 6),
+        Shot(id: "landing/t-repos", chrome: false, keys: "a", worktrees: .all, crop: .addRepo, cropPadding: 0),
+        Shot(id: "landing/t-worktrees", chrome: false, worktrees: .all, crop: .cleanupBar, cropPadding: 6),
     ]
 
     /// The docs' home page.
@@ -509,7 +509,7 @@ enum Shots {
             prepare: { $0.loadHelperFixture() }
         ),
         Shot(id: "landing/m-brief", chrome: false, keys: "ghM", crop: .mindmapDetail, cropPadding: 0),
-        Shot(id: "landing/t-wt", chrome: false, keys: "gr", crop: .worktreeTable, cropPadding: 0),
+        Shot(id: "landing/t-wt", chrome: false, worktrees: .all, crop: .worktreeTable, cropPadding: 0),
         Shot(id: "landing/t-zmx", chrome: false, crop: .dialog, prepare: { $0.showFirstRun(report: firstRunReport) }),
         Shot(id: "landing/t-anywhere", subject: .panel, size: CGSize(width: 1100, height: 820), keys: "o" + prompt),
         Shot(
@@ -640,9 +640,9 @@ enum Shots {
             prepare: { $0.perform(CommandInvocation(name: "host.roots", arguments: ["devbox"])) }
         ),
         // Repos with a host column: a registered and a discovered worktree on @devbox.
-        Shot(id: "hosts/repos", keys: "gr"),
+        Shot(id: "hosts/repos", worktrees: .all),
         // @ narrows a view to one host.
-        Shot(id: "hosts/filter", keys: "gr@dev<CR>", crop: .worktreeTable),
+        Shot(id: "hosts/filter", keys: "@dev<CR>", worktrees: .all, crop: .worktreeTable),
         // A session on @devbox: the pane strip, the sidebar rail and chip, the status bar's host segment.
         Shot(id: "hosts/session", keys: "G"),
     ]
@@ -718,14 +718,14 @@ enum Shots {
         Shot(id: "github/delivery", keys: "go", crop: .delivery),
         Shot(id: "github/prompt", keys: "go", crop: .promptPreview, prepare: withGreenInstructions),
         // The setup wizard on the fake world's invented history: the Repos column's status, then each step.
-        Shot(id: "github/repo-setup-repos", keys: "grhj", crop: .repoCard),
-        Shot(id: "github/repo-setup-1-sampling", keys: "gr", crop: .dialog, prepare: { model in
+        Shot(id: "github/repo-setup-repos", worktrees: .firstRepo, crop: .repoHeader),
+        Shot(id: "github/repo-setup-1-sampling", worktrees: .all, crop: .dialog, prepare: { model in
             model.showRepoSetupSampling(Fixtures.main.repos[0].repo)
         }),
-        Shot(id: "github/repo-setup-1-sample", keys: "grM", crop: .dialog),
-        Shot(id: "github/repo-setup-2-propose", size: tall, keys: "grM<CR>", crop: .dialog),
-        Shot(id: "github/repo-setup-3-validate", keys: "grM<CR><CR>", crop: .dialog),
-        Shot(id: "github/repo-setup-4-write", keys: "grM<CR><CR><CR>", crop: .dialog),
+        Shot(id: "github/repo-setup-1-sample", keys: "M", worktrees: .all, crop: .dialog),
+        Shot(id: "github/repo-setup-2-propose", size: tall, keys: "M<CR>", worktrees: .all, crop: .dialog),
+        Shot(id: "github/repo-setup-3-validate", keys: "M<CR><CR>", worktrees: .all, crop: .dialog),
+        Shot(id: "github/repo-setup-4-write", keys: "M<CR><CR><CR>", worktrees: .all, crop: .dialog),
     ]
 
     /// Tall enough for the wizard's whole proposal.
@@ -759,6 +759,10 @@ enum Shots {
     /// Browse (`gb`): an org's open items with the thread beside them, and the quick jump with a big org's warning.
     static let browse: [Shot] = [
         Shot(id: "github/browse", keys: "gb"),
+        // A repo: its header over the list and the reader, the tabs, how it stands, the actions as glyphs.
+        Shot(id: "github/browse-repo", keys: "gb", prepare: { model in
+            model.browse.go(to: .repo(Repo(org: "acme", name: "docs-toolkit")))
+        }),
         // A fresh install: no scope chosen, so the queries run inside every org with a checkout.
         Shot(id: "github/browse-fresh", keys: "gb", prepare: { model in
             model.browse.scopes = []
@@ -913,41 +917,45 @@ enum Shots {
     }
 
     static let worktrees: [Shot] = [
-        // A repo picked in the column (h, then j): its card, then its worktrees.
+        // A repo picked in the rail: its header (tabs, how it stands, actions), its worktrees, cleanup at the foot.
         Shot(
-            id: "worktrees/repos", keys: "grhj",
-            highlight: [.repoColumn, .cleanupBar, .repoCard, .worktreeTable]
+            id: "worktrees/repos", worktrees: .firstRepo,
+            highlight: [.browseRail, .repoHeader, .worktreeTable, .cleanupBar]
         ),
         // All worktrees, grouped by repo.
-        Shot(id: "worktrees/repos-all", keys: "gr"),
-        Shot(id: "worktrees/repos-filtered", keys: "gr/fix<CR>", crop: .worktreeTable),
+        Shot(id: "worktrees/repos-all", worktrees: .all),
+        Shot(id: "worktrees/repos-filtered", keys: "/fix<CR>", worktrees: .all, crop: .worktreeTable),
         // No repos under the roots yet: where to look, and the next step.
-        Shot(id: "worktrees/repos-empty", size: CGSize(width: 1440, height: 760), keys: "gr", fixture: "empty"),
-        Shot(id: "worktrees/repo-column", size: short, keys: "grhj", crop: .repoColumn),
-        Shot(id: "worktrees/repo-card", keys: "grhj", crop: .repoCard),
+        Shot(id: "worktrees/repos-empty", size: CGSize(width: 1440, height: 760), worktrees: .all, fixture: "empty"),
+        Shot(id: "worktrees/repo-header", size: short, worktrees: .firstRepo, crop: .repoHeader),
         // Add or clone: your GitHub repos and your orgs', where each already is; typing narrows, space picks.
-        Shot(id: "worktrees/add-repo", keys: "gra", crop: .addRepo),
-        Shot(id: "worktrees/add-repo-picked", keys: "gra" + "acme/an<Space><C-n><Space>", crop: .addRepo),
-        Shot(id: "worktrees/add-repo-org", keys: "gra<Tab><Tab>", crop: .addRepo),
-        Shot(id: "worktrees/add-repo-typed", keys: "gra" + "acme/brand-new", crop: .addRepo),
-        Shot(id: "worktrees/add-repo-folder", keys: "gra" + "~/Projects/side-project", crop: .addRepo),
+        Shot(id: "worktrees/add-repo", keys: "a", worktrees: .all, crop: .addRepo),
+        Shot(
+            id: "worktrees/add-repo-picked",
+            keys: "a" + "acme/an<Space><C-n><Space>",
+            worktrees: .all,
+            crop: .addRepo
+        ),
+        Shot(id: "worktrees/add-repo-org", keys: "a<Tab><Tab>", worktrees: .all, crop: .addRepo),
+        Shot(id: "worktrees/add-repo-typed", keys: "a" + "acme/brand-new", worktrees: .all, crop: .addRepo),
+        Shot(id: "worktrees/add-repo-folder", keys: "a" + "~/Projects/side-project", worktrees: .all, crop: .addRepo),
         // Many orgs: two rows of chips at most, the rest behind "+N more", the chosen org always shown.
-        Shot(id: "worktrees/add-repo-many-orgs", keys: "gra", crop: .addRepo, prepare: { manyOrgs($0) }),
+        Shot(id: "worktrees/add-repo-many-orgs", keys: "a", worktrees: .all, crop: .addRepo, prepare: { manyOrgs($0) }),
         Shot(
             id: "worktrees/add-repo-many-orgs-picked",
-            keys: "gra" + String(repeating: "<Tab>", count: 14),
+            keys: "a" + String(repeating: "<Tab>", count: 14), worktrees: .all,
             crop: .addRepo,
             prepare: { manyOrgs($0) }
         ),
         Shot(
             id: "worktrees/add-repo-many-orgs-menu",
-            keys: "gra<C-o><C-n><C-n>",
+            keys: "a<C-o><C-n><C-n>", worktrees: .all,
             crop: .addRepo,
             prepare: { manyOrgs($0) }
         ),
         Shot(
             id: "worktrees/add-repo-many-orgs-narrow",
-            keys: "gra",
+            keys: "a", worktrees: .all,
             crop: .addRepo,
             prepare: { manyOrgs($0, width: 700) }
         ),
@@ -956,18 +964,18 @@ enum Shots {
         Shot(id: "worktrees/import-worktree-filtered", keys: "Iwgantt", crop: .picker),
         Shot(id: "worktrees/import-path", keys: "Ip" + "code/wt/docs-toolkit/toc", crop: .picker),
         Shot(id: "worktrees/import-agent", keys: "Ia", crop: .picker),
-        Shot(id: "worktrees/remove", keys: "gr4jvjd", crop: .confirm),
-        Shot(id: "worktrees/cleanup-off", keys: "gr", crop: .cleanupBar),
-        Shot(id: "worktrees/cleanup", keys: "gr", crop: .cleanupBar, prepare: { model in
+        Shot(id: "worktrees/remove", keys: "4jvjd", worktrees: .all, crop: .confirm),
+        Shot(id: "worktrees/cleanup-off", worktrees: .all, crop: .cleanupBar),
+        Shot(id: "worktrees/cleanup", worktrees: .all, crop: .cleanupBar, prepare: { model in
             model.applyConfig(source: "[cleanup]\nenabled = true\nidle_days = 3\n")
         }),
         // A chat closed 40 days ago: its scratch folder goes with the cleanup too.
-        Shot(id: "worktrees/cleanup-chats", keys: "gr", crop: .cleanupBar, prepare: withOldChat),
-        Shot(id: "worktrees/cleanup-chats-confirm", keys: "grgC", crop: .confirm, prepare: withOldChat),
+        Shot(id: "worktrees/cleanup-chats", worktrees: .all, crop: .cleanupBar, prepare: withOldChat),
+        Shot(id: "worktrees/cleanup-chats-confirm", keys: "gC", worktrees: .all, crop: .confirm, prepare: withOldChat),
         // Work saved 120 days ago, past keep_archive_days: cleanup drops it, and says so first.
-        Shot(id: "worktrees/cleanup-archives", keys: "grgC", crop: .confirm, prepare: withOldArchive),
-        Shot(id: "worktrees/setup", keys: "gr", crop: .setupBanner, prepare: withSetupProposals),
-        Shot(id: "worktrees/setup-review", keys: "grS", crop: .confirm, prepare: withSetupProposals),
+        Shot(id: "worktrees/cleanup-archives", keys: "gC", worktrees: .all, crop: .confirm, prepare: withOldArchive),
+        Shot(id: "worktrees/setup", worktrees: .all, crop: .setupBanner, prepare: withSetupProposals),
+        Shot(id: "worktrees/setup-review", keys: "S", worktrees: .all, crop: .confirm, prepare: withSetupProposals),
     ]
 
     /// Cleanup on, and a chat closed 40 days ago whose scratch folder is still there.
@@ -1480,7 +1488,7 @@ enum Shots {
         Shot(id: "keyboard/hints-sessions", keys: "f"),
         Shot(id: "keyboard/hints-list", size: short, keys: ":prs<CR>f", crop: .list),
         Shot(id: "keyboard/command-line", keys: ":vie", crop: .commandLine),
-        Shot(id: "keyboard/visual", size: short, keys: "grvjj", crop: .worktreeTable),
+        Shot(id: "keyboard/visual", size: short, keys: "vjj", worktrees: .all, crop: .worktreeTable),
     ]
 
     /// A config.toml with a few settings changed across the pages, one of them a value heed refuses (quiet hours

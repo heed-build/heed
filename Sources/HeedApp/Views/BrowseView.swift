@@ -3,7 +3,7 @@ import SwiftUI
 
 /// `gb`: the issues and PRs of an org, a repo or a Project. The rail on the left keeps saved queries and scopes with
 /// their counts; the list in the middle is the query's items, cached first and fresh as GitHub answers; the reader
-/// on the right is the thread under the cursor, as Attention reads one. Wide windows show all three; narrower ones
+/// on the right is the thread under the cursor. Wide windows show all three; narrower ones
 /// give the rail its icons only and drop the reader.
 struct BrowseView: View {
     @Environment(AppModel.self) private var model
@@ -25,11 +25,34 @@ struct BrowseView: View {
         let item = rows.indices.contains(cursor) ? rows[cursor] : nil
         let railWidth = CGFloat(layout == .wide ? BrowseLayout.fullRail : layout == .half ? BrowseLayout.iconRail : 0)
         let pushed = layout != .wide && browse.reading && item != nil && picked.count < 2
+        let worktrees = model.view == .repos
         HStack(alignment: .top, spacing: 0) {
             if layout.hasRail {
                 BrowseRail(compact: layout != .wide).frame(width: railWidth).shotRegion(.browseRail)
                 Theme.line.frame(width: 1)
             }
+            VStack(spacing: 0) {
+                // The repo's header (its tabs, how it stands, its actions): over the lists of a repo, and over the
+                // Worktrees tab for any scope. Not over a reader pushed full width, which has its own bar.
+                if worktrees || browse.query.listsOneRepo, !pushed { BrowseRepoHeader(compact: layout != .wide) }
+                if worktrees {
+                    ReposView()
+                } else {
+                    listAndReader(
+                        layout: layout, width: width - railWidth, rows: rows, cursor: cursor, picked: picked,
+                        item: item, pushed: pushed
+                    )
+                }
+            }
+        }
+        .overlay { if layout == .third, browse.jumpSheet { BrowseJumpSheet() } }
+    }
+
+    private func listAndReader(
+        layout: BrowseLayout, width: CGFloat, rows: [BrowseItem], cursor: Int, picked: Set<String>, item: BrowseItem?,
+        pushed: Bool
+    ) -> some View {
+        HStack(alignment: .top, spacing: 0) {
             if pushed, let item {
                 VStack(spacing: 0) {
                     BrowseReaderBar(layout: layout, index: cursor, count: rows.count)
@@ -40,7 +63,7 @@ struct BrowseView: View {
                 }
             } else {
                 listColumn(layout: layout, rows: rows, cursor: cursor, picked: picked)
-                    .frame(width: layout == .wide ? ((width - railWidth) * 0.56).rounded() : nil)
+                    .frame(width: layout == .wide ? (width * 0.56).rounded() : nil)
                     .frame(maxWidth: layout == .wide ? nil : .infinity)
                     .shotRegion(.browseList)
                 if layout == .wide {
@@ -60,7 +83,6 @@ struct BrowseView: View {
                 }
             }
         }
-        .overlay { if layout == .third, browse.jumpSheet { BrowseJumpSheet() } }
     }
 
     private func listColumn(layout: BrowseLayout, rows: [BrowseItem], cursor: Int, picked: Set<String>) -> some View {
@@ -266,12 +288,7 @@ struct BrowseRail: View {
                 }
                 ForEach(browse.queries) { saved in queryRow(saved) }
                     .padding(.bottom, 8)
-                header("Scopes") {
-                    Text(model.keyText(for: "browse.scope", in: "browse")).font(Theme.mono(9.5))
-                        .foregroundStyle(Theme.fg3)
-                        .padding(.horizontal, 5).padding(.vertical, 1)
-                        .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.line))
-                }
+                header("Repos") { AddRepoGlyph() }
                 allCheckoutsRow
                 let rail = browse.railScopes
                 let shown = showEmptyRepos
@@ -292,14 +309,35 @@ struct BrowseRail: View {
             .padding(.top, 10)
         }
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Theme.bg)
-        .overlay(alignment: .bottom) {
-            // The icon rail has no ⌘K row: the search at its foot opens the jump.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             if compact {
+                // The icon rail has no ⌘K row: the search at its foot opens the jump.
                 Image(systemName: "magnifyingglass").font(.system(size: 14)).foregroundStyle(Theme.fg2)
                     .frame(width: 52, height: 44).contentShape(Rectangle())
                     .clickRuns(CommandInvocation(name: "browse.scope"))
+            } else {
+                foot
             }
+        }
+        .background(Theme.bg)
+    }
+
+    /// Where heed looks for repos, and the way to look again.
+    private var foot: some View {
+        VStack(spacing: 0) {
+            Theme.line.frame(height: 1)
+            HStack(spacing: 6) {
+                Text("Found under \(model.settings.repoRoots.joined(separator: ", ")).")
+                    .lineLimit(1).truncationMode(.tail)
+                if model.view == .repos { KeyCap(text: model.keyText(for: "repo.scan", in: "repos")) }
+                Text(model.view == .repos ? "rescans" : "Rescan").fixedSize()
+            }
+            .font(Theme.ui(11.5))
+            .foregroundStyle(Theme.fg3)
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .clickRuns(CommandInvocation(name: "repo.scan"))
         }
     }
 
@@ -342,7 +380,7 @@ struct BrowseRail: View {
         .frame(maxWidth: .infinity, alignment: compact ? .center : .leading)
         .background(active ? Theme.bg3 : .clear)
         .contentShape(Rectangle())
-        .tap { model.browse.run(saved); model.browseOpenedQuery() }
+        .tap { model.browse.run(saved); model.browseOpenedQuery(query: true) }
         .rightClickMenu { model.rightClickBrowseRail() } _: { model.browseQueryMenu(saved) }
     }
 
@@ -388,6 +426,11 @@ struct BrowseRail: View {
                     .font(Theme.ui(indent ? 13 : 13.5)).foregroundStyle(indent ? Theme.fg2 : Theme.fg)
                     .lineLimit(1)
                     .minimumScaleFactor(0.78)
+                // A session in this repo needs you: a quiet amber diamond, as the title bar's.
+                if case let .repo(repo) = scope, model.repoNeedsYou(repo) {
+                    Image(systemName: "diamond.fill").font(.system(size: 7)).foregroundStyle(Theme.block)
+                        .help("A session here needs you")
+                }
                 Spacer(minLength: 4)
                 Text(verbatim: browse.count(of: scope).map(BrowseNumber.compact) ?? "–").font(Theme.mono(11))
                     .foregroundStyle(Theme.fg3)
@@ -481,7 +524,10 @@ struct BrowseHeader: View {
         let browse = model.browse
         let query = browse.query
         FlowLayout(spacing: 8) {
-            if let scope = query.scope { scopeChip(scope) } else if !query.hasOwnPlace { allCheckoutsChip }
+            // A repo is named by the header above (its tile, its tabs), so the chip is for the other scopes.
+            if let scope = query.scope { if !query.listsOneRepo { scopeChip(scope) } } else if !query.hasOwnPlace {
+                allCheckoutsChip
+            }
             chip("Type", typeText(query))
             ForEach(Array(query.tokens.enumerated()), id: \.offset) { index, token in
                 if let text = tokenChip(token) { chip(text.0, text.1, removable: index) }
@@ -831,7 +877,8 @@ struct BrowseRow: View {
             TypeTag(item: item)
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 6) {
-                    RepoChip(repo: item.repo).fixedSize()
+                    // A list of one repo has the repo in its header: the pill names it only where rows mix repos.
+                    if !model.browse.query.listsOneRepo { RepoChip(repo: item.repo).fixedSize() }
                     if !model.browseIsCloned(item.repo) {
                         Image(systemName: "icloud").font(.system(size: 10)).foregroundStyle(Theme.fg3)
                             .help("not cloned on this Mac")

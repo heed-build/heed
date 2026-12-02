@@ -22,7 +22,7 @@ public enum DefaultKeys {
         ("'1", "pin.jump 1"), ("'2", "pin.jump 2"), ("'3", "pin.jump 3"), ("'4", "pin.jump 4"), ("'5", "pin.jump 5"),
         ("'6", "pin.jump 6"), ("'7", "pin.jump 7"), ("'8", "pin.jump 8"), ("'9", "pin.jump 9"),
         ("gN", "asks.focus"), ("gG", "view.goals"), ("'g", "goal.jump"), ("gP", "goal.promote"), ("gL", "panel.ask"),
-        ("gh", "view.insights"), ("gr", "view.repos"), ("gw", "view.autopilot"), ("gM", "merge.queue"), (
+        ("gh", "view.insights"), ("gw", "view.autopilot"), ("gM", "merge.queue"), (
             "gH",
             "host.open"
         ),
@@ -114,9 +114,10 @@ public enum DefaultKeys {
         "repos": [
             ("o", "worktree.new"), ("r", "repo.scan"), ("dd", "select.remove"),
             ("<CR>", "select.open"), ("S", "setup.review"), ("M", "repo.setup"),
-            // The repo column and the table: h l between them, ⇥ to the other; a adds or clones a repo.
-            ("h", "repos.focus repos"), ("l", "repos.focus worktrees"), ("<Tab>", "repos.focus"),
-            ("<S-Tab>", "repos.focus"), ("a", "repo.add"), ("<D-o>", "repo.reveal"),
+            // Worktrees, the second tab of a repo in Browse: ⇥ goes back to its issues, a adds or clones a repo, ]o and
+            // [o move the rail's scope as in the issues.
+            ("<Tab>", "browse.tab"), ("<S-Tab>", "browse.tab"), ("a", "repo.add"), ("<D-o>", "repo.reveal"),
+            ("]o", "browse.scope.next"), ("[o", "browse.scope.prev"),
         ],
         // Insights › History: ↩ and a double-click reopen, as R does. e unfolds every event as its own line (the old
         // timeline); t r w K c narrow it by outcome, repo, where, kind and removed worktrees.
@@ -423,6 +424,11 @@ public enum DefaultKeys {
         ("<Esc>", "browse.run.close"), ("s", "browse.run.keep"), ("i", "browse.run.steer"),
         ("P", "browse.run.review.post"), ("E", "browse.run.review.edit"), ("X", "browse.run.review.discard"),
         ("c", "browse.clone.only"), ("d", "browse.clone.folder"),
+        // The repo's header: ⇥ the other tab (Worktrees), + adds or clones a repo, M sets up merging and green, ⌘O
+        // shows
+        // the folder in Finder (gR opens the repo on GitHub).
+        ("<Tab>", "browse.tab"), ("<S-Tab>", "browse.tab"), ("+", "repo.add"), ("M", "repo.setup"),
+        ("<D-o>", "repo.reveal"),
         // Pick: space toggles, v a range (⎋ keeps it), a every item in the view, ⎋ clears.
         ("a", "browse.select.all"),
         // Copy: y the link (every picked one's, a line each), Y org/repo#number. gB opens it on GitHub, gR its repo.

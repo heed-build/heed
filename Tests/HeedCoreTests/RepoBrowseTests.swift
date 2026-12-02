@@ -2,7 +2,7 @@ import Foundation
 @testable import HeedCore
 import Testing
 
-/// The Repos view's repo column as a filter, and what each repo's line says from what heed already has.
+/// The Worktrees tab's repo filter, and what each repo's line says from what heed already has.
 struct RepoBrowseTests {
     private let toolkit = Repo(org: "acme", name: "docs-toolkit")
     private let markgraph = Repo(org: "globex", name: "markgraph")
@@ -17,22 +17,6 @@ struct RepoBrowseTests {
         #expect(RepoFilter.rows(rows, repo: nil) == rows)
         #expect(RepoFilter.rows(rows, repo: markgraph).map(\.branch) == ["c"])
         #expect(RepoFilter.rows(rows, repo: scratch).isEmpty)
-    }
-
-    @Test func theColumnMovesFromAllThroughTheReposAndStopsAtItsEnds() {
-        let repos = [toolkit, markgraph]
-        #expect(RepoFilter.index(of: nil, in: repos) == 0)
-        #expect(RepoFilter.index(of: markgraph, in: repos) == 2)
-        // A repo no longer listed is All.
-        #expect(RepoFilter.index(of: scratch, in: repos) == 0)
-        #expect(RepoFilter.moved(nil, by: 1, in: repos) == toolkit)
-        #expect(RepoFilter.moved(toolkit, by: 1, in: repos) == markgraph)
-        #expect(RepoFilter.moved(markgraph, by: 1, in: repos) == markgraph)
-        #expect(RepoFilter.moved(toolkit, by: -1, in: repos) == nil)
-        #expect(RepoFilter.moved(nil, by: -3, in: repos) == nil)
-        // G and gg: the last and the first rows.
-        #expect(RepoFilter.repo(at: .max, in: repos) == markgraph)
-        #expect(RepoFilter.repo(at: 0, in: []) == nil)
     }
 
     @Test func allGroupsTheRowsByRepo() {

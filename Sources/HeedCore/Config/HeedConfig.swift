@@ -1087,7 +1087,7 @@ public enum ConfigLoader {
     # When heed first starts an agent in a repo, offer (once per repo) to trust it ahead of time: for Claude Code, so it
     # does not ask in every new worktree, and for mise when the repo's config sets [env]. Local repos only.
     offer_trust = true
-    # After Add or clone (a in Repos) adds or clones a repo: open Repo setup for it (get it merged, get it green),
+    # After Add or clone (a on the Worktrees tab) adds or clones a repo: open Repo setup for it (get it merged, get it green),
     # open Start work in it, or nothing more. The dialog's "then" starts on this.
     after_add = "setup"                # setup | start_work | add
 
@@ -1568,7 +1568,7 @@ public enum ConfigLoader {
 
     # Setup per repo (or per org): commands each new worktree runs before its agent starts, joined with &&. Unset, heed
     # proposes what it detects (mise install when the repo uses mise, else its lockfiles' installs) and runs nothing
-    # until you approve it in Repos (S); [] runs nothing and stops the proposal. Files .worktreeinclude names (gitignored
+    # until you approve it on the Worktrees tab (S); [] runs nothing and stops the proposal. Files .worktreeinclude names (gitignored
     # ones only) are copied from the main checkout into each new worktree either way.
     # [repos."acme/docs-toolkit"]
     # setup = ["pnpm install"]

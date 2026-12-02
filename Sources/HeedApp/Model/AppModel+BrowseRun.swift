@@ -105,7 +105,7 @@ extension AppModel {
 
     private func finishCloneOnly(_ id: String, _ text: String) {
         browse.runs.remove(id)
-        say(text + ": it is in Repos")
+        say(text + ": it is on the Worktrees tab")
     }
 
     /// d on the clone card: the folder it goes into.

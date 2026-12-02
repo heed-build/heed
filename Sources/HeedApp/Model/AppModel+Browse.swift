@@ -7,11 +7,35 @@ extension AppModel {
     /// Whether this is the fake world: no IO, and its own Mac.
     var isFixtureWorld: Bool { isFixture }
 
-    /// A click on a rail row: the list starts again at the top.
-    func browseOpenedQuery() {
+    /// A click on a rail row: the list starts again at the top. A query or a For you row belongs to the Issues & PRs
+    /// tab, so it leaves the Worktrees tab; a scope keeps the tab you are on, and the table follows it.
+    func browseOpenedQuery(query: Bool = false) {
         browse.reading = false
         itemCursor[.browse] = 0
+        if query, view == .repos { view = .browse }
+        if view == .repos { pickWorktreeScope(browse.scope) }
         browseSelectionChanged()
+    }
+
+    /// The tab of the repo Browse is on (`browse.tab`, ⇥): Issues & PRs, or Worktrees. With an argument (`issues`,
+    /// `worktrees`) it goes there; without, to the other.
+    func openBrowseTab(_ argument: String?) {
+        let current: BrowseTab = view == .repos ? .worktrees : .issues
+        let next = argument.flatMap { BrowseTab(rawValue: $0) } ?? current.other
+        guard view == .browse || view == .repos else { view = .browse; return }
+        switch next {
+        case .worktrees:
+            pickWorktreeScope(browse.scope)
+            view = .repos
+        case .issues: view = .browse
+        }
+    }
+
+    /// The Worktrees tab on `repo`: Browse goes to it (its scope, the rail's pick) and the table narrows to it.
+    func showWorktrees(of repo: Repo?) {
+        if let repo { browse.go(to: .repo(repo)) } else { browse.go(to: nil) }
+        pickWorktreeScope(browse.scope)
+        view = .repos
     }
 
     var browseRows: [BrowseItem] { browse.rows }
@@ -266,6 +290,7 @@ extension AppModel {
     }
 
     private func browseQueryChanged() {
+        if view == .repos { pickWorktreeScope(browse.scope) }
         browse.reading = false
         itemCursor[.browse] = 0
         browseSelectionChanged()
@@ -375,6 +400,7 @@ extension AppModel {
         case let .run(saved):
             browse.palette = nil
             browse.run(saved)
+            if view == .repos { view = .browse }
             browseQueryChanged()
         case let .searchGitHub(words):
             // ⌘K is the one dialog for "get me to X or find Y": the words go to the add-filter card as typed there.

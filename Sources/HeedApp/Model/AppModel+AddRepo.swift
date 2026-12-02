@@ -1,14 +1,15 @@
 import AppKit
 import HeedCore
 
-/// Repos › Add or clone (`a`, `:repo.add`): the dialog's lists from `gh repo list` (cached, asked off the main actor),
+/// Add or clone (`a` in Worktrees, `+` in Browse, `:repo.add`): the dialog's lists from `gh repo list` (cached, asked
+/// off the main actor),
 /// the typed entry looked up as Start work does, a folder completed as `Ip` does, and on ⌘↩ the clones and adds, then
 /// the chosen "then" (`[worktrees] after_add`).
 extension AppModel {
     /// Opens the dialog on the last lists heed has, and asks gh for fresher ones.
     /// `prefill` types a slug into the field (Browse: "clone it first").
     func openAddRepo(prefill: String? = nil) {
-        if view != .repos { view = .repos }
+        if view != .repos, view != .browse { view = .browse }
         let fake = isFixture || tutor != nil
         let cache = fake ? (shotRepoLists ?? fixtureRepoLists) : loadedRepoListCache()
         let orgs = AddRepoForm.orgs(records: repos, listed: cache.orgs, viewer: nil)
@@ -219,9 +220,7 @@ extension AppModel {
     /// Repos on the first added repo, then the "then": Repo setup (a GitHub repo), Start work in it, or nothing.
     func afterAdding(_ added: [Repo], then: AfterAdd) {
         guard let first = added.first else { return }
-        view = .repos
-        focusRepos("repos")
-        pickRepo(first)
+        showWorktrees(of: first)
         let others = added.count > 1 ? "; added \(added.count - 1) more" : ""
         switch then {
         case .setup where first.org != "local":

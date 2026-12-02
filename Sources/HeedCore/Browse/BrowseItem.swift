@@ -40,7 +40,7 @@ public struct BrowseItem: Identifiable, Hashable, Sendable, Codable {
         updatedAt: Date = .distantPast, hasLinkedPull: Bool = false, isDraft: Bool = false, checks: Checks? = nil,
         review: ReviewDecision? = nil, requestedReviewers: [String]? = nil
     ) {
-        id = "\(repo.slug)#\(number)".lowercased()
+        id = Self.threadID(repo, number)
         self.kind = kind
         self.repo = repo
         self.number = number
@@ -62,6 +62,9 @@ public struct BrowseItem: Identifiable, Hashable, Sendable, Codable {
         self.review = review
         self.requestedReviewers = requestedReviewers
     }
+
+    /// The id of a thread: one per number in a repo (issues and PRs share numbers), `org/repo#12`, lowercased.
+    public static func threadID(_ repo: Repo, _ number: Int) -> String { "\(repo.slug)#\(number)".lowercased() }
 
     /// `acme/docs#12`.
     public var place: String { "\(repo.slug)#\(number)" }

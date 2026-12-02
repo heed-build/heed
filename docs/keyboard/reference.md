@@ -111,7 +111,6 @@ This page is generated from the code (`mise run shots`).
 | `autopilot.where` | `W` (autopilot), `W` (done), `W` (watch), `W` (watchhelper), `W` (where) | Autopilot's Where: each repo, and which capabilities are on there |
 | `autopilot.now` | `N` (autopilot), `N` (done), `N` (watch), `N` (watchhelper), `N` (where) | Autopilot's Now: stalled PRs first, then what each capability is working on |
 | `autopilot.done` | `D` (autopilot), `D` (done), `D` (watch), `D` (watchhelper), `D` (where) | Autopilot's Done: what heed did on its own, by day |
-| `view.repos` | `gr` | repos & worktrees |
 | `view.log` |  | the call log: every command and GitHub call heed made, how long it took, how it ended |
 | `view.timeline` |  | Insights' History with every event as its own line (what the timeline was) |
 | `view.dashboard` |  | Insights' dashboard: what the work amounted to over a range |
@@ -228,7 +227,7 @@ This page is generated from the code (`mise run shots`).
 | `autopilot.ask` | `a` (where) | Autopilot: have the capability ask you first here |
 | `autopilot.off` | `x` (autopilot), `x` (where) | Autopilot: turn the capability off here |
 | `autopilot.everywhere` | `Y` (autopilot) | Autopilot: turn the capability on in every repo |
-| `autopilot.open` | `<CR>` (autopilot), `<CR>` (done), `<CR>` (watch), `<CR>` (watchhelper), `<CR>` (where) | Autopilot: what the card did (Can do), the repo in Repos (Where), read the PR (Now and Done) |
+| `autopilot.open` | `<CR>` (autopilot), `<CR>` (done), `<CR>` (watch), `<CR>` (watchhelper), `<CR>` (where) | Autopilot: what the card did (Can do), the repo's worktrees (Where), read the PR (Now and Done) |
 | `autopilot.settings` | `S` (autopilot), `S` (where) | Autopilot: open the Settings page of the capability |
 | `autopilot.what` `[capability]` | `t` (done) | Done: every capability, or the next one (or one by name) |
 | `autopilot.repo` `[repo]` | `r` (done) | Done: every repo, or the next one (or one by name) |
@@ -408,8 +407,8 @@ This page is generated from the code (`mise run shots`).
 | `items.add` | `a` (issue) | add the picked items to the current session |
 | `browse.open` | `<CR>` (browse), `<CR>` (browsebulk) | Browse: load the item under the cursor into the reader now |
 | `browse.scope` | `<D-k>` (browse), `gj` (browse), `<D-k>` (browsebulk), `gj` (browsebulk) | Browse: jump to an org or a repo (type to find it) |
-| `browse.scope.next` | `]o` (browse), `]o` (browsebulk) | Browse: the next scope in the rail |
-| `browse.scope.prev` | `[o` (browse), `[o` (browsebulk) | Browse: the previous scope in the rail |
+| `browse.scope.next` | `]o` (browse), `]o` (browsebulk), `]o` (repos) | Browse: the next scope in the rail |
+| `browse.scope.prev` | `[o` (browse), `[o` (browsebulk), `[o` (repos) | Browse: the previous scope in the rail |
 | `browse.scope.toggle` | `za` (browse), `za` (browsebulk) | Browse: open or close the repos under the current org in the rail |
 | `browse.query.next` | `]q` (browse), `]q` (browsebulk) | Browse: the next saved query |
 | `browse.query.prev` | `[q` (browse), `[q` (browsebulk) | Browse: the previous saved query |
@@ -510,16 +509,16 @@ This page is generated from the code (`mise run shots`).
 | `diff.ask.now` | `A` (diff) | ask the agent about this hunk (or the selected lines) now |
 | `diff.copy` | `y` (diff) | copy path:line (path:first-last for selected lines) |
 | `diff.edit` | `e` (diff) | open the file in the editor |
-| `repo.add` `[path]` | `a` (repos) | add or clone a repo: the dialog, or the repo at a path added (kept in repo_paths outside the roots) |
-| `repo.reveal` | `<D-o>` (repos) | show the repo's folder in Finder |
-| `repos.focus` `[repos|worktrees]` | `h` (repos), `l` (repos), `<Tab>` (repos), `<S-Tab>` (repos) | Repos: between the repo column and the worktree table (repos, worktrees, or the other one) |
+| `repo.add` `[path]` | `+` (browse), `+` (browsebulk), `a` (repos) | add or clone a repo: the dialog, or the repo at a path added (kept in repo_paths outside the roots) |
+| `repo.reveal` | `<D-o>` (browse), `<D-o>` (browsebulk), `<D-o>` (repos) | show the repo's folder in Finder |
+| `browse.tab` `[issues|worktrees]` | `<Tab>` (browse), `<S-Tab>` (browse), `<Tab>` (browsebulk), `<S-Tab>` (browsebulk), `<Tab>` (repos), `<S-Tab>` (repos) | Browse: between a repo's Issues & PRs and its Worktrees (or one by name) |
 | `repo.scan` | `r` (repos) | refresh: rescan the repo roots |
 | `worktree.new` | `o` (repos) | start work in the repo under the cursor |
 | `setup.review` | `S` (repos) | the setup heed detected for the repo's new worktrees: approve, edit or never |
 | `setup.approve` |  | approve the detected setup for the repo's new worktrees |
 | `setup.never` |  | no setup for the repo's new worktrees, and no more proposals |
 | `setup.edit` |  | edit the repo's setup commands (Settings, Orgs & repos) |
-| `repo.setup` `[repo]` | `M` (repos), `M` (where) | set up get it merged and get it green for the repo: sample its history, propose, validate, write config |
+| `repo.setup` `[repo]` | `M` (browse), `M` (browsebulk), `M` (repos), `M` (where) | set up get it merged and get it green for the repo: sample its history, propose, validate, write config |
 | `select.remove` | `d` (VISUAL), `dd` (repos) | remove the selected worktrees, or the one under the cursor (asks first) |
 | `select.pin` | `m` (VISUAL) | pin selected |
 | `select.copy` | `y` (VISUAL) | copy paths |

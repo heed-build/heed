@@ -1,90 +1,22 @@
 import HeedCore
 import SwiftUI
 
-/// Repos: the repo column on the left is a filter (All, then each repo, with how its main stands and what its setup
-/// lacks); on the right, cleanup up top, the picked repo's card with its actions, then its worktrees (all of them,
-/// grouped by repo, for All). The cleanup settings live in Settings › Worktrees › Cleanup.
+/// Browse's Worktrees tab (the old Repos view): the worktrees of the repo Browse is on (an org's, or every one on All
+/// checkouts), with their session, changes, PR and age. The rail and the repo's header are Browse's; cleanup sits
+/// pinned at the foot so a long list scrolls under it. Cleanup's settings live in Settings › Worktrees › Cleanup.
 struct ReposView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        HStack(spacing: 0) {
-            repoColumn.shotRegion(.repoColumn)
-            VStack(spacing: 0) {
-                CleanupBar(plan: model.sweepPlan).shotRegion(.cleanupBar)
-                if let record = model.pickedRecord {
-                    RepoCard(record: record, summary: model.repoSummaries[record.id] ?? RepoSummary())
-                        .shotRegion(.repoCard)
-                }
-                if let (record, proposal) = setupUnderCursor {
-                    SetupBanner(record: record, proposal: proposal).shotRegion(.setupBanner)
-                }
-                table.shotRegion(.worktreeTable)
+        VStack(spacing: 0) {
+            if let (record, proposal) = setupUnderCursor {
+                SetupBanner(record: record, proposal: proposal).shotRegion(.setupBanner)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Theme.bg)
+            table.shotRegion(.worktreeTable)
+            CleanupBar(plan: model.sweepPlan).shotRegion(.cleanupBar)
         }
-    }
-
-    // MARK: The repo column
-
-    private var repoColumn: some View {
-        let summaries = model.repoSummaries
-        let focused = model.reposFocus == .repos
-        return VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                SectionHeader(title: "Repos · \(model.sortedRepos.count)")
-                Spacer(minLength: 4)
-                RepoButton(label: "Add or clone", command: "repo.add", primary: true)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            ListScroll {
-                VStack(alignment: .leading, spacing: 0) {
-                    allRow(focused: focused)
-                    ForEach(model.sortedRepos) { record in
-                        RepoColumnRow(
-                            record: record, count: model.worktreeRowCounts[record.repo.slug] ?? 0,
-                            summary: summaries[record.id] ?? RepoSummary(),
-                            picked: model.pickedRepo == record.repo, focused: focused
-                        )
-                    }
-                }
-            }
-            Spacer(minLength: 0)
-            Theme.line.frame(height: 1)
-            HStack(spacing: 6) {
-                Text("Found under \(model.settings.repoRoots.joined(separator: ", ")).")
-                    .lineLimit(1).truncationMode(.tail)
-                KeyCap(text: model.keyText(for: "repo.scan", in: "repos"))
-                Text("rescans").fixedSize()
-            }
-            .font(Theme.ui(11.5))
-            .foregroundStyle(Theme.fg3)
-            .padding(16)
-            .clickRuns(CommandInvocation(name: "repo.scan"))
-        }
-        .frame(width: 290)
-        .background(Theme.bg2)
-        .overlay(alignment: .trailing) { Theme.line.frame(width: 1) }
-    }
-
-    private func allRow(focused: Bool) -> some View {
-        let picked = model.pickedRepo == nil
-        return HStack(spacing: 8) {
-            Color.clear.frame(width: 16, height: 1)
-            Text("All worktrees").font(Theme.mono(12.5)).foregroundStyle(picked ? Theme.fg : Theme.fg2)
-            Spacer()
-            Text("\(model.allWorktreeRowCount)").font(Theme.mono(11.5)).foregroundStyle(Theme.fg3)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 9)
-        .background(picked ? Theme.bg3 : .clear)
-        .overlay(alignment: .leading) {
-            if picked, focused { Theme.block.frame(width: 2) }
-        }
-        .contentShape(Rectangle())
-        .tap { model.clickRepo(nil) }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.bg)
     }
 
     // MARK: The worktree table
@@ -117,14 +49,12 @@ struct ReposView: View {
             if rows.isEmpty { empty }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
-        .padding(16)
+        .padding(.horizontal, 16)
     }
 
     private func row(_ worktree: Worktree, index: Int, selected: Set<String>) -> some View {
         let session = model.session(for: worktree)
-        let isCursor = index == model.repoCursor && model.reposFocus == .worktrees
+        let isCursor = index == model.repoCursor
         return WorktreeRow(
             worktree: worktree,
             session: session,
@@ -142,11 +72,9 @@ struct ReposView: View {
         .hint(model.hintLabel(for: .row(.repos, index)))
         .contentShape(Rectangle())
         .tap {
-            model.focusRepos("worktrees")
             model.clickRow(.repos, index)
         }
         .simultaneousGesture(TapGesture(count: 2).onEnded {
-            model.focusRepos("worktrees")
             model.clickRow(.repos, index, open: true)
         })
         .rightClickMenu { model.rightClickRow(.repos, index) } _: {
@@ -243,151 +171,15 @@ private struct RepoButton: View {
     }
 }
 
-/// One repo in the column: its tile, name and worktree count, and a line on how it stands.
-private struct RepoColumnRow: View {
-    @Environment(AppModel.self) private var model
-    let record: RepoRecord
-    let count: Int
-    let summary: RepoSummary
-    let picked: Bool
-    let focused: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                OrgTile(org: record.repo.org, color: record.repo.color, size: 16)
-                Text(record.repo.name).font(Theme.mono(12.5)).foregroundStyle(picked ? Theme.fg : Theme.fg2)
-                    .lineLimit(1).truncationMode(.middle)
-                Spacer()
-                Text("\(count)").font(Theme.mono(11.5)).foregroundStyle(Theme.fg3)
-            }
-            SummaryText(parts: summary.parts).font(Theme.mono(11)).lineLimit(1).truncationMode(.tail)
-                .padding(.leading, 24)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .background(picked ? Theme.bg3 : .clear)
-        .overlay(alignment: .leading) {
-            if picked, focused { Theme.block.frame(width: 2) }
-        }
-        .contentShape(Rectangle())
-        .tap { model.clickRepo(record.repo) }
-        .rightClickMenu { model.rightClickNamed() } _: { model.repoMenu(record.repo) }
-    }
-}
-
-/// A summary's parts joined with ` · `, each in its tone.
-private struct SummaryText: View {
-    let parts: [RepoSummary.Part]
-
-    var body: some View {
-        parts.enumerated().reduce(Text("")) { line, item in
-            let part = Text(item.element.text).foregroundColor(Self.color(item.element.tone))
-            return item.offset == 0 ? part : Text("\(line)\(Text(" · ").foregroundColor(Theme.fg3))\(part)")
-        }
-    }
-
-    static func color(_ tone: RepoSummary.Tone) -> Color {
-        switch tone {
-        case .plain: Theme.fg2
-        case .good: Theme.done
-        case .warning: Theme.block
-        case .dim: Theme.fg3
-        }
-    }
-}
-
-/// The picked repo: where it is, how main stands against origin, its remote and hosts, get it merged and get it green
-/// with Set up, and its actions.
-private struct RepoCard: View {
-    @Environment(AppModel.self) private var model
-    let record: RepoRecord
-    let summary: RepoSummary
-
-    var body: some View {
-        let repo = record.repo
-        let onGitHub = repo.org != "local"
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                OrgTile(org: repo.org, color: repo.color, size: 22)
-                Text(repo.name).font(Theme.mono(17, weight: .semibold)).lineLimit(1)
-                Text(record.location.hostName.map { "@\($0):\(record.path)" } ?? Paths.tilde(record.path))
-                    .font(Theme.mono(12)).foregroundStyle(Theme.fg3).lineLimit(1).truncationMode(.head)
-                Spacer(minLength: 8)
-                if onGitHub { RepoButton(label: "GitHub", command: "open.repo", target: .repo(repo)) }
-                if record.location.isLocal {
-                    RepoButton(label: "Finder", command: "repo.reveal", target: .repo(repo))
-                }
-            }
-            HStack(spacing: 16) {
-                Text(summary.mainLong ?? "main: not read yet").foregroundStyle(Theme.fg2)
-                fact("remote", onGitHub ? repo.slug : "none")
-                if !summary.hosts.isEmpty {
-                    fact("also on", summary.hosts.map { "@\($0)" }.joined(separator: " "))
-                }
-                if let last = summary.lastWorked { fact("last worked", last) }
-            }
-            .font(Theme.ui(12.5))
-            if onGitHub {
-                let readiness = model.setupStatus(for: repo)
-                HStack(spacing: 16) {
-                    ReadinessText(line: readiness.merging)
-                    ReadinessText(line: readiness.green)
-                    RepoButton(
-                        label: readiness.merging.state == .notSetUp || readiness.green.state == .notSetUp
-                            ? "Set up" : "Set up again",
-                        command: "repo.setup", target: .repo(repo)
-                    )
-                    Spacer(minLength: 0)
-                }
-            }
-        }
-        .padding(16)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
-        .padding(.horizontal, 16)
-        .padding(.top, 4)
-    }
-
-    private func fact(_ label: String, _ value: String) -> some View {
-        HStack(spacing: 5) {
-            Text(label).foregroundStyle(Theme.fg3)
-            Text(value).font(Theme.mono(12)).foregroundStyle(Theme.fg)
-        }
-    }
-}
-
-/// Cleanup, up top: what it does under your settings, what it would do now, and the two buttons.
+/// Cleanup, pinned at the foot: what it does under your settings (and, when on, what it would do now), and the two
+/// buttons. A long list of worktrees scrolls under it.
 private struct CleanupBar: View {
     @Environment(AppModel.self) private var model
     let plan: SweepPlan
 
     var body: some View {
         let rule = model.config.cleanup
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 10) {
-                StateGlyph(state: rule.enabled && !plan.skips.isEmpty ? .blocked : .idle)
-                Group {
-                    if rule.enabled {
-                        Text("Cleanup removes worktrees idle \(rule.idleDays) d")
-                            + Text(rule.askBeforeSweep ? ", when you say so" : ", hourly").foregroundColor(Theme.fg3)
-                    } else {
-                        Text("Cleanup is off") + Text(": worktrees stay until you remove them")
-                            .foregroundColor(Theme.fg3)
-                    }
-                }
-                .font(Theme.ui(12.5))
-                .lineLimit(1)
-                Text("dirty or unpushed work is never removed").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
-                    .lineLimit(1)
-                Spacer(minLength: 8)
-                RepoButton(
-                    label: "Cleanup settings",
-                    command: "cleanup.rules",
-                    key: model.keyText(for: "settings.open")
-                )
-                RepoButton(label: "Clean up worktrees", command: "cleanup.run")
-            }
+        VStack(alignment: .leading, spacing: 8) {
             if rule.enabled {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(plan.summary).font(Theme.ui(12)).foregroundStyle(Theme.fg2)
@@ -415,14 +207,36 @@ private struct CleanupBar: View {
                     }
                 }
                 .font(Theme.mono(11.5))
-                .padding(.leading, 30)
+            }
+            HStack(spacing: 10) {
+                Group {
+                    if rule.enabled {
+                        Text("Cleanup: worktrees with no activity for \(rule.idleDays) days are removed")
+                            + Text(rule.askBeforeSweep ? ", when you say so" : ", hourly").foregroundColor(Theme.fg3)
+                    } else {
+                        Text("Cleanup: worktrees stay until you remove them · ")
+                            + Text("off").foregroundColor(Theme.block)
+                    }
+                }
+                .font(Theme.ui(12.5))
+                .foregroundStyle(Theme.fg2)
+                .lineLimit(1)
+                Text("dirty or unpushed work is never removed").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                RepoButton(label: "Clean up worktrees", command: "cleanup.run")
+                RepoButton(
+                    label: "Cleanup settings",
+                    command: "cleanup.rules",
+                    key: model.keyText(for: "settings.open")
+                )
             }
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 24)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
-        .padding(.bottom, 12)
+        .background(Theme.bg)
+        .overlay(alignment: .top) { Theme.line.frame(height: 1) }
     }
 }
 

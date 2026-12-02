@@ -394,6 +394,9 @@ final class BrowseModel {
         )
     }
 
+    /// The tab's number: what the scope holds; nil for All checkouts (the rail says how many orgs).
+    func scopeCount(_ scope: BrowseScope?) -> Int? { scope.flatMap { count(of: $0) } }
+
     /// nil (a dash) when the query would not be asked.
     func count(of saved: SavedQuery, now: Date = Clock.now) -> Int? {
         let asked = effective(saved)

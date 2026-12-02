@@ -7,16 +7,16 @@ description: "The setup wizard: heed reads how a repo merges and how its CI fail
 Get it merged and get it green have a dozen settings per repo. The setup wizard reads the repo's own history and
 proposes the settings, each with the reason. You start from what the repo already does rather than from defaults.
 
-Pick a repo in the [Repos view](../worktrees/repos.md) (`gr`). The repo's card says where the repo stands and has a **Set up** button
-(the repo column says **not set up** or **merging ⚠** until the repo is set up):
+Pick a repo in [Browse](../worktrees/repos.md) (`gb`). The repo's header says where the repo stands and has a **Set up** glyph (`M`)
+(it says **not set up** or **merging ⚠** until the repo is set up):
 
-![A repo's card in Repos: its merging and green status, and Set up](../images/shots/github/repo-setup-repos.png)
+![A repo's header in Browse: its merging and green status, and its Set up glyph](../images/shots/github/repo-setup-repos.png)
 
 - **merging: not set up** (nothing in config decides it), **off**, **heed · squash** in green when it is set, or
   **⚠** and what is wrong, such as auto-merge turned on in heed while the repo does not allow it.
 - **green: ask · 3 rounds**, with the run agent and model when set.
 
-`M` in Repos (`:repo.setup`, or `:repo.setup org/name`) opens the wizard for the repo under the cursor. The button and a
+`M` in Browse (`:repo.setup`, or `:repo.setup org/name`) opens the wizard for the repo under the cursor. The glyph and a
 right-click on a repo (or on one of its worktrees) open the wizard for that repo. `⎋` closes the wizard at any step without writing.
 
 ## 1. Sample

@@ -262,8 +262,7 @@ extension AppModel {
             perform(CommandInvocation(name: "autopilot.done", arguments: [autopilotBrowser.capability.rawValue]))
         case .autopilotWhere:
             guard let repo = autopilotWhereRepo else { return }
-            view = .repos
-            pickRepo(repo)
+            showWorktrees(of: repo)
         case .watch:
             perform(CommandInvocation(name: "open.reader"))
         case .autopilotDone:

@@ -234,7 +234,7 @@ extension AppModel {
             return readForPersonas()
         }
         let local = repos.filter(\.location.isLocal).map(\.repo.slug).sorted { $0.lowercased() < $1.lowercased() }
-        guard !local.isEmpty else { return say("no repo on this Mac to read: add one in Repos") }
+        guard !local.isEmpty else { return say("no repo on this Mac to read: add one with Add or clone") }
         let org = currentSession?.repos.first?.org ?? Self.busiestOrg(local)
         let looking = local.filter { Self.org(of: $0) == org }.prefix(3)
         personaUI.adding = PersonaLibraryBrowser.Adding(

@@ -38,11 +38,11 @@ Single keys are kept for what you do many times an hour; anything rarer is two k
 | `⌃w…` | Panes and tabs (`⌃w c` closes the tab) |
 | `dd` | Remove (it asks first) |
 
-A key means the same thing in every view where it means anything: `x` closes a session and dismisses a feedback item; `o` always starts work, picking the repo under the cursor in Repos.
+A key means the same thing in every view where it means anything: `x` closes a session and dismisses a feedback item; `o` always starts work, picking the repo under the cursor on the Worktrees tab.
 
 ## Views have their own keys
 
-Some keys only mean something in one view: `s` starts a session in Browse, `dd` removes a worktree in Repos. Those
+Some keys only mean something in one view: `s` starts a session in Browse, `dd` removes a worktree on the Worktrees tab. Those
 come first there; elsewhere the same key is free or means something else. The status bar always lists the keys that
 matter in the view you are in, and `?` shows every command: its key where you are, or its `:name` when it has none.
 

@@ -42,6 +42,8 @@ struct Shot {
     var size = CGSize(width: 1440, height: 900)
     /// Keys typed into the fake world first, in vim notation.
     var keys = ""
+    /// Browse's Worktrees tab, opened before the keys: on all checkouts, or on the repo the rail lists first.
+    var worktrees: Worktrees?
     /// More keys, each typed once what the ones before started has finished (a goal made, then sharpened).
     var then: [String] = []
     /// Crop to this region (with padding) instead of the whole frame.
@@ -55,6 +57,11 @@ struct Shot {
     var prepare: (@MainActor (AppModel) -> Void)?
     /// The fake world drawn (`Fixtures.named`): `main`, or `empty` for what a first launch shows.
     var fixture = "main"
+
+    enum Worktrees {
+        case all
+        case firstRepo
+    }
 }
 
 /// `HEED_SHOTS=<dir>`: renders every shot (or those whose id starts with `HEED_SHOTS_ONLY`) offscreen from the fake
@@ -115,6 +122,11 @@ enum ShotRunner {
         ShotMode.item = shot.item
         let model = AppModel(domain: Fixtures.named(shot.fixture) ?? Fixtures.main, isFixture: true)
         shot.prepare?(model)
+        switch shot.worktrees {
+        case .all?: model.showWorktrees(of: nil)
+        case .firstRepo?: model.showWorktrees(of: model.sortedRepos.first?.repo)
+        case nil: break
+        }
         for stroke in (try? KeyNotation.parse(shot.keys)) ?? [] {
             _ = model.handle(stroke)
         }

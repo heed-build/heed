@@ -21,7 +21,7 @@ enum TutorCheck {
         ],
         "prs": ["<CR>", "<Space>", "s", "<Esc>"],
         "watch": ["gw", "l", "W", "N", "j", "z?<Esc>", "zp", "vjzp", "jjjjzm", "gM", "<Esc>zw", "D"],
-        "repos": ["G", "hj", "a<Esc>", "lo<Esc><Esc>", "Gddn", "gCn", "M<CR><CR><Esc>"],
+        "repos": ["G", "]o", "a<Esc>", "o<Esc><Esc>", "Gddn", "gCn", "M<CR><CR><Esc>"],
         "history": ["j", "t", "ee", "LH", "DH", "MH", "UH", "R"],
         "log": ["t", "tt", "ttx"],
         "goals": [

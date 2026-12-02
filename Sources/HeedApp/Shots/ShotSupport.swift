@@ -17,7 +17,7 @@ enum ShotRegion: String, CaseIterable {
     case sidebar, rail, center, tabStrip, panes, inspector, needsYou
     case dialog, confirm, picker, leaderHints, commandLine, filterPill, help
     case tutorBanner, tutorCard, tutorReminder, inferenceReminder, nudgePill
-    case repoColumn, worktreeTable, repoCard, cleanupBar, setupBanner, addRepo
+    case worktreeTable, repoHeader, cleanupBar, setupBanner, addRepo
     case list, syncBanner
     case helperSplit, helperCloseOut, helperTiles, helperLine, helperList
     case resumeBanner, unheardBanner, sizeCard, growthLine, promotion, panelLine, panelPopover

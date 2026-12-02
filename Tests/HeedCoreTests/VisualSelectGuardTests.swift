@@ -33,7 +33,7 @@ struct VisualSelectGuardTests {
 
     @Test func otherListsSayWhereTheCommandWorks() {
         #expect(VisualSelectGuard
-            .decide(command: "select.remove", view: "prs") == .say("select.remove works in Repos"))
+            .decide(command: "select.remove", view: "prs") == .say("select.remove works on the Worktrees tab"))
     }
 
     @Test func theStatusLineCountsThePicksOfTheListYouAreIn() {

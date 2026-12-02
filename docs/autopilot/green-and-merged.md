@@ -390,7 +390,7 @@ needing you, and its merge queue leaves it alone. `zp` pauses for an hour (`[pil
 ## Elsewhere
 
 heed shows the same state wherever a PR appears: next to a session's PR count in the sidebar, on the inspector's PR card, in
-the PRs view's **Watch** column, and by the PR number in Repos.
+the PRs view's **Watch** column, and by the PR number on the Worktrees tab.
 
 ![The inspector's PR cards, each with what the pilot is doing for it](../images/shots/watch/inspector.png)
 

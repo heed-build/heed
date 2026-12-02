@@ -108,19 +108,10 @@ struct NotificationsPage: View {
                 )
             }
         }
-        SettingsCard(title: "Attention") {
-            SettingRow("notifications.attention", label: "Notify for Attention items") {
-                ConfigSwitch(path: ["notifications", "attention"], isOn: notifications.attention)
-            }
-            CardNote {
-                Text("Rules and their weights:")
-                PageLink(page: .attention)
-            }
-        }
         SettingsCard(title: "Quiet hours") {
             SettingRow(
                 "attention.quiet",
-                detail: "One window for sessions and Attention, like 22:00-07:00; empty for "
+                detail: "One window for every notification, like 22:00-07:00; empty for "
                     + "none. What needed you meanwhile shows in Needs you and on the Dock."
             ) {
                 ConfigTextField(

@@ -33,7 +33,7 @@ struct TutorTests {
         #expect(Tutor.tour.steps.count == 9)
         #expect(Tutor.tour.steps.first?.title == "Two modes")
         #expect(Tutor.viewLessons.map(\.id) == [
-            "sessions", "start-work", "attention", "inbox", "issues", "prs", "watch", "repos", "history", "goals",
+            "sessions", "start-work", "prs", "watch", "repos", "history", "goals",
             "first-goal", "log", "agents", "hosts",
             "diff",
         ])

@@ -28,8 +28,7 @@ public enum SettingsProfile: String, CaseIterable, Sendable, Identifiable {
             "Get it green and get it merged on, with a self-review; goals found and reviewers run on their own; the "
                 + "menu bar item."
         case .focus:
-            "Notifications for blocked only, quiet hours 18:00-09:00, no reminder, no Dock badge, no Attention "
-                + "notifications."
+            "Notifications for blocked only, quiet hours 18:00-09:00, no reminder, no Dock badge."
         case .minimal:
             "No model calls, no ledger summaries, no screen recording, no GitHub writes by heed. heed watches and shows."
         }
@@ -70,7 +69,6 @@ public enum SettingsProfile: String, CaseIterable, Sendable, Identifiable {
                 ("attention.quiet", .text("18:00-09:00")),
                 ("notifications.reminder_minutes", .integer(0)),
                 ("ui.dock_state", .bool(false)),
-                ("notifications.attention", .bool(false)),
             ]
         case .minimal:
             return [

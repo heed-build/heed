@@ -73,7 +73,7 @@ public enum BrowseWorkPrompts {
 
     /// One prompt for several picked items (`s` on a selection): the issues one pull request per repo should close,
     /// each with its `Closes` line, in the order picked. Titles stay fenced. `instructions` are the repos' own
-    /// `start_instructions`, after the list and before the `Closes` lines, as Attention's prompt puts them.
+    /// `start_instructions`, after the list and before the `Closes` lines, as the work prompts put them.
     /// `related`: heed found the items hang together (`BrowseGrouping`). When it did not, the prompt says so and asks
     /// for a pull request per issue. Items in several repos say so: the session has a worktree in each, and the
     /// pull requests go one per repo, since one pull request cannot span repos.

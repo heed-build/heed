@@ -12,7 +12,7 @@ public enum MenuBar {
         public var session: ContextMenus.SessionFacts?
         /// The PR in front: the one open in the PR overlay or the reader, or the PRs or Watch row under the cursor.
         public var pull: ContextMenus.PullFacts?
-        /// The view you are on (`sessions`, `attention`, `history`…).
+        /// The view you are on (`sessions`, `history`…).
         public var view = "sessions"
         /// What keys read now: the view's name, or `diff`, `pr` or `issue` while an overlay or the reader is open.
         public var scope = "sessions"
@@ -83,9 +83,6 @@ public enum MenuBar {
         "browse.clone.folder": "the clone card's change link in Browse's reader",
         "asks.leave": "a click on a session goes back to it, as ⎋ does",
         "asks.none": "a key that does nothing while an ask is chosen",
-        "helper.do": "heed's next step is the proposal's button in Attention's reader",
-        "helper.always": "the proposal's Always button in Attention's reader",
-        "helper.other": "the proposal's Other button in Attention's reader",
         "helper.watch": "the helper line at the foot of the session's panes, and the helper's row under the session",
         "helper.takeover": "the session's helper line, and each row of its list, has Take it over",
         "helper.menu.next": "a menu's own row moving: its rows take clicks",
@@ -131,15 +128,11 @@ public enum MenuBar {
         "goal.promote.dismiss": "the Make it a goal popover's own keys (gP), and the line's ✕",
         "row.halfpage.down": "moving the cursor: the mouse clicks rows and scrolls",
         "browse.open": "↩ on a row: the row's own key, which the mouse does by clicking it",
-        "attention.reader.down": "scrolling Attention's reader: the mouse scrolls it",
-        "attention.reader.up": "scrolling Attention's reader: the mouse scrolls it",
-        "view.inbox": "the Inbox is Attention's Everything tab: View › Attention, then the tab",
-        "view.issues": "the Issues view is Attention's issues (gi): View › Attention, then the tab",
         "row.halfpage.up": "moving the cursor: the mouse clicks rows and scrolls",
         "group.next": "moving the cursor: the mouse clicks rows and scrolls",
         "group.prev": "moving the cursor: the mouse clicks rows and scrolls",
         "select.toggle": "picks the row under the cursor; the menu bar has no row of its own",
-        "view": "each view has its own item (view.sessions, view.attention…)",
+        "view": "each view has its own item (view.sessions, view.browse…)",
         "overlay.close": "⎋ closes what is open",
         "mode.normal": "⎋, or a click outside the terminal, leaves INSERT",
         "command.submit": "a key of the command line itself",
@@ -427,7 +420,6 @@ public enum MenuBar {
             }
             return Menu("View", [
                 view("Sessions", "view.sessions", "sessions"),
-                view("Attention", "view.attention", "attention"),
                 view("Browse", "view.browse", "browse"),
                 view("Pull requests", "view.prs", "prs"),
                 view("Autopilot", "view.autopilot", "autopilot"),
@@ -459,13 +451,6 @@ public enum MenuBar {
                 item("Close what is done…", "sessions.close.ready"),
                 item("Inspector", "inspector.toggle", checked: facts.inspectorShown),
                 .separator,
-                scoped("In Attention", [
-                    ("Done", "attention.done"), ("Snooze…", "attention.snooze"), ("Mute thread", "attention.mute"),
-                    ("Draft a reply…", "attention.reply"), ("Go to its session", "attention.session"),
-                    ("Next tab", "attention.filter"), ("Sort", "attention.sort"),
-                    ("Done with everything new", "attention.done.new"), ("Fold Mentioned before", "attention.fold"),
-                    ("Rewrite the summary", "attention.summarize"), ("Coverage", "attention.coverage"),
-                ], in: ["attention"]),
                 scoped("In Browse", [
                     ("Jump to an org or repo…", "browse.scope"), ("Next scope", "browse.scope.next"),
                     ("Previous scope", "browse.scope.prev"), ("Open or close the org", "browse.scope.toggle"),
@@ -486,9 +471,9 @@ public enum MenuBar {
                     ("Label all…", "browse.bulk.label"), ("Assign all to me", "browse.bulk.assign"),
                     ("Comment on all…", "browse.bulk.comment"), ("Close all as…", "browse.bulk.close"),
                 ], in: ["browsebulk"]),
-                scoped("In Attention and the issue reader", [
+                scoped("In the issue reader", [
                     ("Start a session from it", "items.start"), ("Add it to this session", "items.add"),
-                ], in: ["attention", "issue"]),
+                ], in: ["issue"]),
                 scoped("In Repos", [
                     ("Start work in this repo", "worktree.new"), ("Open or import", "select.open"),
                     ("Copy path", "select.copy"), ("Pin its session", "select.pin"), ("Remove…", "select.remove"),

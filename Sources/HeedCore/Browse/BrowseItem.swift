@@ -7,7 +7,7 @@ public struct BrowseItem: Identifiable, Hashable, Sendable, Codable {
     public enum State: String, Hashable, Sendable, Codable { case open, closed, merged }
     public enum Checks: String, Hashable, Sendable, Codable { case passing, failing, pending }
 
-    /// `org/repo#12`, lowercased: the same id Attention gives the thread.
+    /// `org/repo#12`, lowercased: one per thread.
     public var id: String
     public var kind: Kind
     public var repo: Repo
@@ -40,7 +40,7 @@ public struct BrowseItem: Identifiable, Hashable, Sendable, Codable {
         updatedAt: Date = .distantPast, hasLinkedPull: Bool = false, isDraft: Bool = false, checks: Checks? = nil,
         review: ReviewDecision? = nil, requestedReviewers: [String]? = nil
     ) {
-        id = AttentionItem.threadID(repo, number)
+        id = "\(repo.slug)#\(number)".lowercased()
         self.kind = kind
         self.repo = repo
         self.number = number

@@ -82,19 +82,6 @@ struct CoreBench {
         #expect(timing.median < 0.03, "median \(timing.median)")
     }
 
-    /// Attention's recompute: the feed from the domain, then ranked by the rules.
-    @Test func attentionEntries() {
-        let world = World.shared
-        let rules = AttentionRules(lines: Fixtures.attentionRules)
-        let timing = Bench.time(runs: 50) {
-            let items = AttentionFeed.items(github: world.github, sessions: world.sessions)
-            let entries = AttentionRanking.entries(live: items, rules: rules, marks: [:], viewer: "me", now: Clock.now)
-            precondition(!entries.isEmpty)
-        }
-        Self.report("AttentionFeed.items + AttentionRanking.entries, 200 PRs", timing)
-        #expect(timing.median < 0.08, "median \(timing.median)")
-    }
-
     /// The screen-reading tick guesses each session's state from its pane: 50 lines of 200 columns.
     @Test func screenGuess() {
         let patterns = ScreenGuess.patterns(for: AgentProfile(name: "x", command: "x"))

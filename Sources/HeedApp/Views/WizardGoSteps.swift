@@ -262,7 +262,7 @@ private struct WhatHappens: View {
                 .padding(.top, 6)
             }
             (Text("Then: the goal's page shows the board moving and one next step for you; anything that needs you "
-                    + "lands in Attention and ")
+                    + "lands in Needs you and ")
                 + Text(model.keyText(for: "approvals.open")).font(Theme.mono(11.5)) + Text("."))
                 .font(Theme.ui(13.5)).foregroundStyle(Theme.fg2)
                 .fixedSize(horizontal: false, vertical: true)

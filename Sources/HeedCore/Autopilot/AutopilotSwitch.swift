@@ -79,13 +79,6 @@ public enum AutopilotSwitch {
         case .goals:
             guard choice != .ask else { throw .noChoice("goals asks on its own when it is not sure") }
             return [Write(["goals", "attach"], .bool(choice == .on))]
-        case .summaries:
-            let value = switch choice {
-            case .on: "ahead"
-            case .ask: "open"
-            case .off: "off"
-            }
-            return [Write(["attention", "summaries"], .string(value))]
         case .resume:
             switch choice {
             case .ask: throw .noChoice("continue has no ask-first")
@@ -161,8 +154,6 @@ public enum AutopilotSwitch {
                 if key == "enabled" { config.cleanup.enabled = write.value?.bool ?? false }
                 if key == "ask_before_sweep" { config.cleanup.askBeforeSweep = write.value?.bool ?? false }
             case "goals" where key == "attach": config.goals.attach.enabled = write.value?.bool ?? true
-            case "attention" where key == "summaries":
-                config.attention.summaries = write.value?.string.flatMap(AttentionSummaryMode.init) ?? .ahead
             case "sessions" where key == "continue_prompt":
                 config.work.continuePrompt = write.value?.string ?? continuePrompt
             case "sessions" where key == "name_sessions": config.work.nameSessions = write.value?.bool ?? true

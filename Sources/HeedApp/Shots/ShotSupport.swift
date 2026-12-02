@@ -19,7 +19,7 @@ enum ShotRegion: String, CaseIterable {
     case tutorBanner, tutorCard, tutorReminder, inferenceReminder, nudgePill
     case repoColumn, worktreeTable, repoCard, cleanupBar, setupBanner, addRepo
     case list, syncBanner
-    case helperSplit, helperCloseOut, helperTiles, nextStep, helperLine, helperList, otherMenu
+    case helperSplit, helperCloseOut, helperTiles, helperLine, helperList
     case resumeBanner, unheardBanner, sizeCard, growthLine, promotion, panelLine, panelPopover
     case pipeline, delivery, promptPreview, reader
     case diffFiles, diffBody
@@ -36,7 +36,6 @@ enum ShotRegion: String, CaseIterable {
          autopilotRail, autopilotStalled
     case browseRail, browseList, browseDetail, browsePalette, browseBuilder, browseRead, browseWork, browseRun,
          browseBulk
-    case attentionTabs, attentionList, attentionDetail, attentionCoverage, attentionSummary
     case goalsList, goalsOverview, goalsDoc, goalVersions, goalForm, sessionGoal, inspectorGoal
     case historyPaneTabs, historyPaneBar, mindmapColumns, mindmapDetail, standupList, standupDetail, goalPaneTabs,
          goalPaneBar, goalGuide, goalLeft,
@@ -56,7 +55,7 @@ enum ShotRegion: String, CaseIterable {
     case wizardSplit, splitBoard, splitWho, splitFold, splitDefine, goalPage, goalPageNext
     case wizardCareful, wizardGo, goWhatHappens
     case settingsTabs, settingsSection, settingsRow
-    case sessionRow, sessionFoot, prRow, inspectorPR, inspectorIssues, approvalRow, attentionRow
+    case sessionRow, sessionFoot, prRow, inspectorPR, inspectorIssues, approvalRow
     case startWorkChips, startWorkPrompt, splitPart, pilotChecklist, diffNote
     case contextMenu, menuBarMenu, notificationBanner, hostStrip
 }

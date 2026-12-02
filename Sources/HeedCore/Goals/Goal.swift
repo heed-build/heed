@@ -223,7 +223,7 @@ public struct GoalSettings: Equatable, Sendable {
     public var tellAgents = true
     /// `attach`, `attach_auto`, `attach_ask`, `attach_model`: how heed finds new work's goal.
     public var attach = AttachSettings()
-    /// Reviewer runs a goal may start on its own in a day; past it, heed asks in Attention. A re-check you press is
+    /// Reviewer runs a goal may start on its own in a day; past it, heed asks in Needs you. A re-check you press is
     /// never held back, but counts.
     public var reviewerRunsPerDay = 6
     /// `[goals.bars]`: the lenses each stakes and flag requires, and their bars (`GoalBarTable`).

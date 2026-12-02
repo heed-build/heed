@@ -161,18 +161,29 @@ struct HookPathTests {
         #expect(decoded.pull(PullRef(repo: repo, number: 2))?.ref.number == 2)
     }
 
-    // MARK: Rules parsed once
+    // MARK: What Attention left in config.toml
 
-    @Test func parsedRulesFollowTheirLines() {
-        var settings = AttentionSettings(rules: ["mention boost 3"])
-        #expect(settings.parsedRules == AttentionRules(lines: ["mention boost 3"]))
-        #expect(settings.parsedRules.rules.count == 1)
-        settings.rules = ["mention boost 3", "assigned ignore"]
-        #expect(settings.parsedRules == AttentionRules(lines: ["mention boost 3", "assigned ignore"]))
-        #expect(settings.parsedRules.rules.count == 2)
-        settings.rules.removeAll()
-        #expect(settings.parsedRules.rules.isEmpty)
-        #expect(settings == AttentionSettings())
+    @Test func aFileFromBeforeAttentionWentLoadsWithoutAProblem() throws {
+        let old = """
+        [notifications]
+        attention = false
+
+        [attention]
+        quiet = "22:00-07:00"
+        rules = ["mention boost 3", "this is not a rule"]
+        summaries = "open"
+        max_age_days = 30
+
+        [keys.attention]
+        x = "session.close"
+        """
+        let (config, problems) = ConfigLoader.decode(old)
+        #expect(problems.isEmpty, "\(problems)")
+        let loaded = try #require(config)
+        // What still means something is kept; the rules and the keys are read and ignored.
+        #expect(loaded.attention.quiet?.description == "22:00-07:00")
+        #expect(loaded.attention.maxAgeDays == 30)
+        #expect(loaded.scopedKeys["attention"] == nil)
     }
 
     // MARK: Presence written on change only

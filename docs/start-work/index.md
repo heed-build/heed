@@ -87,7 +87,7 @@ To pick up the same session where it stopped instead, reopen it from History wit
 ## Other ways in
 
 - [From anywhere](from-anywhere.md): `⌃⌥Space` opens it over any app.
-- [From GitHub](from-github.md): `s` on Attention items starts a session from them.
+- [From GitHub](from-github.md): `s` on picked Browse items starts a session from them.
 - [Starting again](#again): `O` starts from a previous session's prompt.
 
 ## In this section
@@ -97,6 +97,6 @@ To pick up the same session where it stopped instead, reopen it from History wit
 - [Branch names](branch-names.md): how heed names the branch and the worktree.
 - [Agent and options](agent-and-options.md): the agent, and the options that change how a session starts.
 - [From anywhere](from-anywhere.md): a global shortcut opens Start work over any app.
-- [From GitHub](from-github.md): start a session from Attention items.
+- [From GitHub](from-github.md): start a session from Browse items.
 
 **Next:** [Sessions](../sessions/index.md).

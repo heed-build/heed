@@ -4,7 +4,7 @@ import Foundation
 /// markdown a real thread has (code, tables, task lists, images, mentions). All invented.
 public extension Fixtures {
     /// The readers' conversations, by `ThreadConversation.key`: the PR in the reader (#2841), the issue it closes
-    /// (#2830) and the PR Attention's detail shows (#2845).
+    /// (#2830) and the PR the readers show (#2845).
     static var conversations: [String: ThreadConversation] {
         let all = [fixPull, anchorsIssue, linkPull]
         return Dictionary(uniqueKeysWithValues: all.map { ($0.key, $0) })
@@ -152,7 +152,7 @@ public extension Fixtures {
         )
     }
 
-    // MARK: docs-toolkit#2845, the PR Attention shows
+    // MARK: docs-toolkit#2845, the PR the readers show
 
     private static var linkPull: ThreadConversation {
         let body = """

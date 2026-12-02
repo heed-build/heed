@@ -7,7 +7,7 @@ public struct AttachSettings: Equatable, Sendable {
     public var enabled = true
     /// `attach_auto`: at or above this, attach without asking (with undo).
     public var auto = 0.85
-    /// `attach_ask`: at or above this (and below `auto`), ask with one key in Attention; below, leave it Unassigned.
+    /// `attach_ask`: at or above this (and below `auto`), ask with one key in Needs you; below, leave it Unassigned.
     public var ask = 0.5
     /// `attach_model`: ask the cheap model when the signals are unsure or two goals are close.
     public var model = true

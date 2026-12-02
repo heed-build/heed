@@ -41,10 +41,9 @@ struct ConfigureTests {
         #expect(plan.confirms.map(\.entryID) == ["notifications.blocked"])
         #expect(plan.sets.map(\.entryID) == [
             "notifications.asking", "attention.quiet", "notifications.reminder_minutes", "ui.dock_state",
-            "notifications.attention",
         ])
         #expect(plan.keeps.isEmpty)
-        #expect(plan.summary == "sets 5 · keeps 0")
+        #expect(plan.summary == "sets 4 · keeps 0")
         #expect(plan.sets.first?.from == .bool(true))
         #expect(plan.sets.first?.to == .bool(false))
     }
@@ -57,7 +56,7 @@ struct ConfigureTests {
         #expect(Set(plan.keeps.map(\.entryID)) == ["notifications.reminder_minutes", "ui.dock_state"])
         #expect(!plan.sets.map(\.entryID).contains("notifications.reminder_minutes"))
         #expect(!plan.sets.map(\.entryID).contains("ui.dock_state"))
-        #expect(plan.summary == "sets 3 · keeps 2")
+        #expect(plan.summary == "sets 2 · keeps 2")
         // A value written out at heed's default (the shipped config.toml lists most) is not yours: asking still goes.
         #expect(plan.sets.map(\.entryID).contains("notifications.asking"))
 
@@ -122,7 +121,7 @@ struct ConfigureTests {
         let changes = draft.changes(.default, chosen: ChosenSettings())
         #expect(changes.map(\.key) == [
             "sessions.persist", "ui.dock_state", "notifications.asking", "notifications.reminder_minutes",
-            "notifications.attention", "attention.quiet",
+            "attention.quiet",
         ])
         #expect(changes.first { $0.key == "attention.quiet" }?.to == .text("22:00-07:00"))
         #expect(try draft.value(

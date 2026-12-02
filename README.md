@@ -67,9 +67,8 @@ first screen for the tour, or `:tutor` any time.
 - **Worktrees that tidy up.** Create, list and remove worktrees across repos; cleanup removes only what has been quiet
   for days, never dirty or unpushed work, and saves each one's commits and changes as a git ref first, so History can
   reopen it.
-- **Attention.** `gm` is one feed of everything that wants you: GitHub notifications, review requests, mentions (your
-  teams' too), your PRs and the agents waiting on you, one row per thread with every reason. Rules in config.toml boost,
-  lower, pin, ignore or notify.
+- **Needs you.** Agents asking or blocked, and what goals and swarms ask of you (a which-goal question, a swarm's
+  question, a spawn held past its cap), in one queue at the top of Sessions (`gN`).
 - **Chats.** `gc` starts an agent in a folder, no repo or branch, for a question; `:promote` turns it into work.
 - **History.** What ended, with its outcome (`gh`), and from there a timeline of what happened by day (`T`), a ledger
   with a short summary of each piece of work (`L`), and a dashboard of what it amounted to (`D`).
@@ -150,8 +149,8 @@ Both build with docs-builder's design-system layout (`FEATURE_NAVIGATION_PREVIEW
 - The Dock icon (`[ui] dock_state`, on by default) gets a badge in the state's colour (blocked, else asking) with the
   count.
 - A notification (`[notifications]`, on by default) when a session, a helper tab or a PR has needed you for 30
-  seconds, unless Heed is in front on it, and one reminder after 15 minutes; a burst comes as one. Attention items a
-  rule says to notify about get one too. None during quiet hours (`[attention] quiet`). Open brings Heed forward on
+  seconds, unless Heed is in front on it, and one reminder after 15 minutes; a burst comes as one. A swarm's question that is
+  yours gets one too. None during quiet hours (`[attention] quiet`). Open brings Heed forward on
   the session; a Claude permission prompt also gets Allow.
 
 The brand pack (icon, logo, menu bar template, social preview, org avatars) lives in `design/brand/`.

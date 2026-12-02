@@ -1,6 +1,6 @@
 import Foundation
 
-/// `goals.sqlite`, beside `attention.sqlite`: the goals, their `GOAL.md` versions and what belongs to each. Its own
+/// `goals.sqlite`: the goals, their `GOAL.md` versions and what belongs to each. Its own
 /// file, so its schema moves on its own. Goals are never deleted, only archived.
 ///
 /// Owned by `GoalOps`, the actor every change goes through: one connection, touched only there, and an operation's

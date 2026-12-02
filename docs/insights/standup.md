@@ -41,7 +41,7 @@ standup_questions = ["What did I ship?", "What needs review?"]
 personal_questions = ["What did I learn?"]
 ```
 
-When a report is ready, heed posts a notification (outside [quiet hours](../github/attention.md)); Open goes to the report. When the Mac slept or heed was quit past a report's time, heed writes the missed report once, when heed next looks. `S` writes one now for
+When a report is ready, heed posts a notification (outside [quiet hours](../outside-the-window/notifications.md)); Open goes to the report. When the Mac slept or heed was quit past a report's time, heed writes the missed report once, when heed next looks. `S` writes one now for
 the org shown.
 
 ## Keys

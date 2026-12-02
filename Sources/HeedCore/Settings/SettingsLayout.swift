@@ -1,7 +1,7 @@
 import Foundation
 
 // How Settings lays the catalog out: each page's sections in order (the catalog's, plus the few that hold no setting
-// of their own: Model calls' setup, Attention's try-before-you-save), the settings that only show while another is
+// of their own: Model calls' setup), the settings that only show while another is
 // on, the names `:settings.open` takes, and the tree in the sidebar with its folding and arrow keys.
 
 public extension SettingsPage {
@@ -10,7 +10,7 @@ public extension SettingsPage {
     var sections: [String] {
         switch self {
         case .general: ["Appearance", "Sessions", "Outside the window"]
-        case .notifications: ["Sessions", "Approvals", "Attention", "Quiet hours", "Nudges"]
+        case .notifications: ["Sessions", "Approvals", "Quiet hours", "Nudges"]
         case .updates: ["Updates"]
         case .agents, .personas, .pilot, .orgsAndRepos, .hosts: []
         case .modelCalls: ["Set up", "Model calls", "Limits", "Usage", "Reminder"]
@@ -19,7 +19,6 @@ public extension SettingsPage {
         case .goals: ["Agents", "Reviewers", "Items", "From a session", "GitHub mirror"]
         case .history: ["Ledger", "While you were away", "Mindmap", "Memory", "Standup", "OpenTelemetry", "Call log"]
         case .github: ["GitHub", "Browse"]
-        case .attention: ["Rules", "Try before you save", "Summaries", "Age", "Weights"]
         case .tools: ["Found", "Tools"]
         case .keys: ["Modes", "Global shortcuts", "Bindings"]
         }
@@ -55,7 +54,6 @@ public extension SettingsPage {
             + "repos override them in Orgs & repos."
         case .orgsAndRepos: "Orgs and repos can override the defaults: color, setup, goal trackers, and every Autopilot "
             + "setting. A repo takes its org's values unless it sets its own."
-        case .attention: "What matters in Attention: rules that boost, lower, mute, pin or notify, and its summaries."
         case .hosts: "Machines heed drives over your own ssh, or over your tailnet."
         case .tools: "The commands heed runs, and where it found them."
         case .keys: "Modes, the global shortcuts, and every binding. Bindings are edited in config.toml."
@@ -84,7 +82,7 @@ public extension SettingsPage {
     /// The names of the sections Settings had before its pages, and a few short ones.
     static let aliases: [String: SettingsPage] = [
         "colors": .orgsAndRepos, "repos": .orgsAndRepos, "orgs": .orgsAndRepos, "cleanup": .worktrees,
-        "modes": .keys, "rules": .attention, "ssh": .hosts, "inference": .modelCalls, "llm": .modelCalls,
+        "modes": .keys, "ssh": .hosts, "inference": .modelCalls, "llm": .modelCalls,
         "hunch": .decisions, "notify": .notifications, "ledger": .history, "zmx": .tools, "update": .updates,
         "nudges": .notifications, "whatsnew": .notifications,
     ]

@@ -289,7 +289,7 @@ public enum HeedPlugin {
             "",
             "0 done or proposed, 1 refused (nothing changed, the message says why), 2 wrong usage, 3 heed not "
                 + "reachable, 4 this session is on no goal (`heed goal attach <goal>` or `--goal <id>`), 5 held for "
-                + "the owner in heed's Attention (a spawn over the goal's cap), 6 `heed goal ask` waited and no "
+                + "the owner in heed's Needs you (a spawn over the goal's cap), 6 `heed goal ask` waited and no "
                 + "answer came (the question stays open: `heed goal ask --id N` waits again).",
             "",
         ]

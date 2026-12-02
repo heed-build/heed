@@ -5,7 +5,7 @@ description: Your open pull requests, their checks and reviews, and what heed do
 # Pull requests
 
 `:prs` opens the list of your open PRs, and the PRs your sessions track. heed syncs the list from GitHub with `gh`.
-`gp` opens [Attention](attention.md) on My PRs instead, which sorts the same PRs by what wants you.
+[Browse](browse.md) (`gb`) lists the PRs of what you have checked out, with what is waiting on you.
 
 ![Pull requests: repo and number, title and branch, checks, review, and what heed does for each PR](../images/shots/github/prs.png)
 

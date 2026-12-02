@@ -95,35 +95,4 @@ struct SessionHelperLineTests {
         #expect(before.signature != after.signature)
         #expect(after.text.hasSuffix("step 2 of 2"))
     }
-
-    @Test func theRowSaysAStepOnlyWhenHeedWouldAct() {
-        #expect(NextStep.merge.chip == "▶ merge it")
-        #expect(NextStep.review.chip == "▶ review")
-        #expect(NextStep.getGreen(steps: [], merge: true).chip == "▶ green + merge")
-        #expect(NextStep.setUpAutopilot(repo).chip == "▶ set up")
-        #expect(NextStep.startWork.chip == "▶ start")
-        #expect(NextStep.helping(.green).chip == "▶ heed is on it")
-        #expect(NextStep.nothing("waiting on others").chip == nil)
-    }
-
-    @Test func otherListsTheOtherStepsThenTheActions() {
-        let pr = AttentionItem(
-            id: "x", kind: .pr, repo: repo, number: 1, title: "t", url: "https://github.com/acme/docs-toolkit/pull/1",
-            reasons: [.reviewRequested], updatedAt: t0, notificationID: "n1"
-        )
-        let entries = OtherMenu.entries(pr, own: .review, proposed: .review)
-        // Reply is the action (R), not a step as well.
-        #expect(entries.map(\.label) == [
-            "Review", "Reply", "Start a session", "Done", "Snooze", "Mute", "GitHub",
-        ])
-        let issue = AttentionItem(
-            id: "y", kind: .issue, repo: repo, number: 2, title: "t", url: nil, reasons: [.mentioned],
-            updatedAt: t0, session: "s1"
-        )
-        let moved = OtherMenu.entries(issue, own: .draftReply, proposed: .startWork)
-        #expect(moved.prefix(1) == [.own(.draftReply)])
-        #expect(!moved.contains(.step(.startWork)))
-        #expect(moved.map(\.label).contains("Go to its session") && !moved.map(\.label).contains("Mute"))
-        #expect(OtherMenu.entries(issue, own: .draftReply, proposed: .draftReply).first == .step(.startWork))
-    }
 }

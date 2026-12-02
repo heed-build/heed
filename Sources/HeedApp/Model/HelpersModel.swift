@@ -10,14 +10,14 @@ import Observation
 final class HelpersModel {
     /// Every helper, newest first, until you close it out (closed ones stay for the session, folded in Now).
     var runs: [HelperRun] = []
-    /// The helper open in a split: under Attention's reader, under the session's panes (Watch it), or under Now's
+    /// The helper open in a split: under the session's panes (Watch it), or under Now's
     /// tiles.
     var shown: String?
     /// The split takes the whole column.
     var zoomed = false
     /// Steering: what you are typing to the helper shown (`i`), or nil. While it is open, keys type into it.
     var steer: EditableText?
-    /// Helpers whose split you closed in Attention (`⎋`): the item shows its proposal line only.
+    /// Helpers whose split you closed (`⎋`): they stay on the session's line, not drawn.
     var hidden: Set<String> = []
     /// The close-out shows the helper's whole diff (`d`).
     var showDiff = false
@@ -25,13 +25,6 @@ final class HelpersModel {
     var diff: [String: [FileDiff]] = [:]
     /// Now's live tiles: the one under the cursor, or nil when the cursor is in the PR list.
     var tile: Int?
-    /// Which of an Attention item's steps `.` moved the proposal to (0: heed's own), by item id.
-    var proposal: [String: Int] = [:]
-    /// How many times `.` moved a proposal (what the tutor checks).
-    var otherSteps = 0
-    /// The proposal's Other menu (`.`): the item it is open for, and the row under its cursor.
-    var otherMenu: String?
-    var otherRow = 0
     /// The session's helper list (`gW` with more than one): open, and the row under its cursor.
     var listOpen = false
     var listRow = 0

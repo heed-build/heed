@@ -71,7 +71,7 @@ public enum AutopilotCoverage {
             let names = settings.reviewers
             if names.isEmpty { return AutopilotCell(.off, "none") }
             return AutopilotCell(.on, names.count == 1 ? names[0] : "\(names.count) asked")
-        case .cleanup, .goals, .summaries, .resume, .names:
+        case .cleanup, .goals, .resume, .names:
             return global(capability, config: config)
         }
     }
@@ -84,12 +84,6 @@ public enum AutopilotCoverage {
             return config.cleanup.askBeforeSweep ? AutopilotCell(.ask, "ask") : AutopilotCell(.on, "on")
         case .goals:
             return config.goals.attach.enabled ? AutopilotCell(.on, "on") : AutopilotCell(.off, "off")
-        case .summaries:
-            return switch config.attention.summaries {
-            case .ahead: AutopilotCell(.on, "ahead")
-            case .open: AutopilotCell(.ask, "on open")
-            case .off: AutopilotCell(.off, "off")
-            }
         case .resume:
             return config.work.continuePrompt.isEmpty ? AutopilotCell(.off, "off") : AutopilotCell(.on, "on")
         case .names:

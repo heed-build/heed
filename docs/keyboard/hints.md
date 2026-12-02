@@ -25,9 +25,9 @@ Typing a letter that starts no label cancels hints. Nothing moves.
 ## What gets labelled
 
 - **Sessions.** The labels go on every session in the sidebar and every pane of the open tab.
-- **Other views.** The labels go on the list's rows: Attention, PRs, Autopilot, Repos, History, the ledger, the Mindmap, the call log, Goals and the rest.
+- **Other views.** The labels go on the list's rows: Browse, PRs, Autopilot, Repos, History, the ledger, the Mindmap, the call log, Goals and the rest.
 
-![Hints on Attention's issues](../images/shots/keyboard/hints-list.png)
+![Hints on the PRs list](../images/shots/keyboard/hints-list.png)
 
 ## What `F` does
 
@@ -36,7 +36,7 @@ Typing a letter that starts no label cancels hints. Nothing moves.
 | On | `F` does |
 |---|---|
 | A pane | Enters INSERT, with the keyboard in that pane |
-| A row in Attention, PRs or Autopilot's Now | Opens the row in the reader |
+| A row in Browse, PRs or Autopilot's Now | Opens the row in the reader |
 | A repo in Repos | Opens the worktree's session, or imports it |
 | A goal | Opens the goal |
 | A session in the sidebar, or a row in History | Moves the cursor, as `f` does |

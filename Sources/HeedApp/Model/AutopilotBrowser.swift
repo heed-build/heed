@@ -41,7 +41,7 @@ final class AutopilotBrowser {
 
     /// Where's columns: the per-repo capabilities, then the global ones a repo's work goes through (Continue and Names
     /// are about sessions, not repos: Can do has them).
-    static let whereColumns: [Capability] = [.green, .merge, .copilot, .reviewers, .cleanup, .goals, .summaries]
+    static let whereColumns: [Capability] = [.green, .merge, .copilot, .reviewers, .cleanup, .goals]
 
     var whereCapability: Capability { Self.whereColumns[min(column, Self.whereColumns.count - 1)] }
 

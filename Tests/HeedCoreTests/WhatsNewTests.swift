@@ -78,12 +78,7 @@ struct WhatsNewTests {
         #expect(newest == ["Browse"])
         #expect(WhatsNew.items(since: "0.47.0", upTo: "0.48.0").settings.map(\.id).contains("browse.reads"))
         let threads = WhatsNew.items(since: "0.38.0", upTo: "0.39.0").features.map(\.title)
-        #expect(threads == [
-            "Catch up on a thread", "Threads read like GitHub", "Attention says what it has", "Attention, split",
-        ])
-        // Its setting is new in the same version.
-        let settings039 = WhatsNew.items(since: "0.38.0", upTo: "0.39.0").settings.map(\.id)
-        #expect(settings039.contains("attention.summaries"))
+        #expect(threads == ["Threads read like GitHub"])
         let settings = WhatsNew.items(since: nil, upTo: "0.37.0").features.map(\.title)
         #expect(settings.contains("Settings as a tree"))
         #expect(settings.contains("Search every setting"))

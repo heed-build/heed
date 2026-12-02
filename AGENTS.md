@@ -61,7 +61,7 @@
 ## Measuring the app
 
 - `Perf` (`Sources/HeedCore/Store/Perf.swift`) puts os_signpost intervals on the hot paths, subsystem `build.heed.app`,
-  category `perf`: `commit`, `rebuildList`, `readScreens`, `attentionEntries`, `audit.refilter`, `domain.flush`,
+  category `perf`: `commit`, `rebuildList`, `readScreens`, `audit.refilter`, `domain.flush`,
   `telemetry.costs`, and startup: up to the cached domain drawn (`start.toCache`, inside it `start.callLog`,
   `start.loadDomain`, `start.openLog`, `start.adopt`, `start.replace`), and up to the panes' terminals made
   (`start.toPanes`, inside it also `start.detectTools`, `start.llm`, `start.telemetry`, `start.livePanes`). Add one with `let perf = Perf.begin("name")` and `defer { perf.end() }`; while

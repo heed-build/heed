@@ -248,7 +248,7 @@ public enum GoalEdits {
     }
 }
 
-/// A goal with scope edits waiting for you: one Attention item, however many there are.
+/// A goal with scope edits waiting for you: one ask, however many there are.
 public struct GoalNotice: Hashable, Sendable {
     public var goal: String
     public var title: String

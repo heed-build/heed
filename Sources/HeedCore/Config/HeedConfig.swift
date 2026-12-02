@@ -544,7 +544,7 @@ public enum ConfigLoader {
             guard let value = root.value(at: path), value.string?.lowercased() != "involved" else { return }
             problems.append(ConfigProblem(
                 path: path.joined(separator: "."),
-                message: "no longer used: the Issues view is gone, and Attention lists the issues assigned to you or mentioning you"
+                message: "no longer used: the Issues view is gone"
             ))
         }
         retiredIssues(["issues", "default"])
@@ -731,7 +731,6 @@ public enum ConfigLoader {
         if let flag = bool(["notifications", "enabled"]) { config.notifications.enabled = flag }
         if let flag = bool(["notifications", "asking"]) { config.notifications.asking = flag }
         if let flag = bool(["notifications", "blocked"]) { config.notifications.blocked = flag }
-        if let flag = bool(["notifications", "attention"]) { config.notifications.attention = flag }
         if let seconds = integer(["notifications", "grace_seconds"], range: 0 ... 3600) {
             config.notifications.graceSeconds = seconds
         }
@@ -752,21 +751,6 @@ public enum ConfigLoader {
                 problems.append(ConfigProblem(
                     path: "attention.quiet",
                     message: "expected \"HH:MM-HH:MM\" (24-hour, like \"22:00-07:00\"), or \"\""
-                ))
-            }
-        }
-        if let lines = strings(["attention", "rules"]) {
-            config.attention.rules = lines
-            for problem in AttentionRules(lines: lines).problems {
-                problems.append(ConfigProblem(path: "attention.rules", message: problem.description))
-            }
-        }
-        if let text = string(["attention", "summaries"]) {
-            if let mode = AttentionSummaryMode(rawValue: text) {
-                config.attention.summaries = mode
-            } else {
-                problems.append(ConfigProblem(
-                    path: "attention.summaries", message: "expected \"ahead\", \"open\" or \"off\""
                 ))
             }
         }
@@ -1070,10 +1054,12 @@ public enum ConfigLoader {
                     config.keys[mode] = entries
                 } else if DefaultKeys.scoped[name] != nil || name == "prs" {
                     config.scopedKeys[name] = entries
+                } else if name == "attention" {
+                    // Attention is gone; a file that still binds keys for it loads, and they do nothing.
                 } else if ["inbox", "issues"].contains(name) {
                     problems.append(ConfigProblem(
                         path: "keys.\(name)",
-                        message: "no longer used: the \(name == "inbox" ? "Inbox" : "Issues") view is gone; Attention's keys are [keys.attention]"
+                        message: "no longer used: the \(name == "inbox" ? "Inbox" : "Issues") view is gone"
                     ))
                 } else {
                     problems.append(ConfigProblem(path: "keys.\(name)", message: "not a mode or a view"))
@@ -1300,8 +1286,6 @@ public enum ConfigLoader {
     enabled = true
     asking = true
     blocked = true
-    # Attention items a rule says to notify about (notify, or boost 3), several from one sync as one notification.
-    attention = true
     # Only once it has needed you this long, so a prompt that clears itself stays quiet; 0 notifies at once.
     grace_seconds = 30
     # One reminder if it still needs you this long after the notification, then nothing until it comes back; 0: none.
@@ -1316,27 +1300,8 @@ public enum ConfigLoader {
     # Quiet hours: no notifications from start to end, local time, 24-hour ("22:00-07:00"); "" for none. What needed
     # you meanwhile is not notified when they end: Needs you and the Dock badge show it. macOS Focus applies as well.
     quiet = ""
-    # What matters in Attention, one rule a line, first match wins: what to match, then boost 1-3, lower, ignore, pin
-    # or notify. Inputs: mention, review, assigned, ci, mine, agent, user:me, team:org/slug (team:? when unknown),
-    # requested:me|team, author (a login, me, bot, bot:name, human), label, repo, branch, kind, draft, ready,
-    # size >n, age >7d, turn mine|theirs, reason, any. Globs (*, ?) and a|b work in values. Ignored items stay
-    # under Muted for 30 days. Settings › Attention edits them and shows what an edit would change.
-    # rules = [
-    #   "mention user:me             boost 3",
-    #   "review requested:me         boost 2",
-    #   "mention team:acme/docs-eng  boost 2",
-    #   "mention team:acme/everyone  ignore",
-    #   "author bot:dependabot       ignore",
-    #   "label \"blocker\"             pin",
-    #   "agent blocked|asking        boost 3",
-    #   "ci branch:main              lower",
-    # ]
-    # Catch-up summaries in the reader: what is new in a thread since you last looked (the whole thread when you never
-    # did), written by heed's model calls ([llm]). "ahead": for every thread in For you's New, newest first, within
-    # the daily cap, and on open for the rest; "open": only when you open a thread; "off": none.
-    summaries = "ahead"
-    # GitHub items (PRs, issues, notifications) not updated within this many days are left out of Attention, and not
-    # asked of GitHub either. 0 shows everything. Sessions' PRs and issues, goals' and the ones the pilot watches stay.
+    # GitHub items (PRs, issues, notifications) not updated within this many days are not asked of GitHub. 0 asks for
+    # everything.
     max_age_days = 60
 
     [browse]
@@ -1456,7 +1421,7 @@ public enum ConfigLoader {
     setup_reminder = true
 
     [decisions]
-    # Who answers heed's typed questions (Attention's suggested weights, goal items, quality profiles): "local"
+    # Who answers heed's typed questions (goal items, quality profiles): "local"
     # (Apple's on-device model, free and on this Mac only, macOS 26 with Apple Intelligence), "hunch" (a Laya
     # checkpoint on this Mac, see [hunch]), "model" (a model call through [llm]) or "off". Unset: a model call, and the
     # title bar reminds you to choose.
@@ -1466,7 +1431,7 @@ public enum ConfigLoader {
     # The Laya checkpoint Hunch runs, downloaded from Settings › Decisions & Hunch: "english" (the default) or
     # "multilingual".
     # checkpoint = "english"
-    # Learn from your corrections (Attention actions, goal attach answers, labelled screen snapshots): a head trained
+    # Learn from your corrections (goal attach answers, labelled screen snapshots): a head trained
     # on this Mac, adopted only when it does no worse on examples it never saw. Unset: on once a model is downloaded.
     # learn = true
 
@@ -1513,7 +1478,7 @@ public enum ConfigLoader {
     tell_agents = true
     # New sessions and chats find their goal on their own: from free signals (worktree and branch family, files, PRs,
     # the prompt against GOAL.md, repo, recency), and a cheap model call when those are unsure. At attach_auto or
-    # more heed attaches (u undoes); from attach_ask it asks with one key in Attention; below, the work stays in
+    # more heed attaches (u undoes); from attach_ask it asks with one key in Needs you; below, the work stays in
     # Unassigned. Your corrections become lines in goals/attach.rules. attach_model = false: signals only.
     attach = true
     attach_auto = 0.85
@@ -1521,13 +1486,13 @@ public enum ConfigLoader {
     attach_model = true
     # Reviewers look at a goal's work on their own when it changes (a PR opened, updated or merged, a new GOAL.md
     # version) and nightly, only for the lenses the goal requires, and go quiet once at their bar until something
-    # new. This many runs per goal per day; past it heed asks in Attention. false: only when you press re-check.
+    # new. This many runs per goal per day; past it heed asks in Needs you. false: only when you press re-check.
     auto_review = true
     reviewer_runs_per_day = 6
     # The agent reviewers run as. Empty: the agent of the goal's session the run's tab opens in.
     reviewer_agent = ""
     # heed goal item spawn: sessions (or background runs) an agent may start on a goal's items, at once and per day.
-    # Past either, heed asks in Attention (y starts them, n drops them).
+    # Past either, heed asks in Needs you (y starts them, n drops them).
     spawn_concurrent = 2
     spawn_per_day = 6
     # Make it a goal (gP) asks the session's agent for a handoff first (what is done, decided, open and next), so the
@@ -1705,8 +1670,6 @@ public struct NotificationSettings: Equatable, Sendable {
     public var enabled = true
     public var asking = true
     public var blocked = true
-    /// Attention items a rule says to notify about.
-    public var attention = true
     /// How long something must keep needing you before it notifies, so a prompt that clears itself stays quiet. 0:
     /// at once (after the few seconds that gather a burst into one).
     public var graceSeconds = 30

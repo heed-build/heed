@@ -107,7 +107,7 @@ public enum GoalExit: Int32, Codable, Sendable {
     case unreachable = 3
     /// No goal to work on: the session is on none and no `--goal` was given.
     case noGoal = 4
-    /// Held for you: over the goal's spawn cap, asked in Attention.
+    /// Held for you: over the goal's spawn cap, asked in Needs you.
     case waiting = 5
     /// `ask` waited its timeout and no answer came: the question stays open (`heed goal ask --id <n>` waits again).
     case timedOut = 6
@@ -173,7 +173,7 @@ public enum GoalCommandLine {
     heed swarm send|note|answer (heed swarm --help): messages to other agents, progress notes, answers
 
     Item ids are <goal>/<slug> or just <slug>. Exit codes: 0 done, proposed or answered, 1 refused, 2 usage, 3
-    Heed not reachable, 4 no goal (attach first or pass --goal), 5 held for you in Attention, 6 no answer before
+    Heed not reachable, 4 no goal (attach first or pass --goal), 5 held for you in Needs you, 6 no answer before
     the timeout (the question stays open).
     """
 

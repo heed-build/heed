@@ -159,23 +159,12 @@ public enum Commands {
             "view",
             "switch view",
             .views,
-            arguments: "<sessions|attention|browse|inbox|issues|prs|watch|repos|insights|history|timeline|ledger|dashboard|mindmap|standup|goals|log>"
+            arguments: "<sessions|browse|prs|watch|repos|insights|history|timeline|ledger|dashboard|mindmap|standup|goals|log>"
         ),
         .init("view.sessions", "sessions", .views),
         .init(
-            "view.attention",
-            "attention: what wants you, with why, the thread beside it (a tab: foryou, reviews, mentions, mine, ...)",
-            .views, arguments: "[filter]"
-        ),
-        .init(
             "view.browse",
             "browse: the issues and PRs of an org or a repo, searched on GitHub, the thread beside them",
-            .views
-        ),
-        .init("view.inbox", "Attention's Everything tab, where the inbox went", .views),
-        .init(
-            "view.issues",
-            "Attention's issues: assigned to you or mentioning you, where the Issues view went",
             .views
         ),
         .init("view.prs", "pull requests", .views),
@@ -355,7 +344,7 @@ public enum Commands {
         .init(
             "settings.open",
             "open Settings, on a page (general, notifications, updates, agents, model-calls, decisions, worktrees, "
-                + "goals, history, github, pilot, orgs, attention, hosts, tools, keys; the old colors, cleanup, "
+                + "goals, history, github, pilot, orgs, hosts, tools, keys; the old colors, cleanup, "
                 + "inference still work); orgs and pilot take a tab (green, merged, reviews, instructions), agents an "
                 + "agent and a tab (sessions, model-calls)",
             .views,
@@ -953,21 +942,6 @@ public enum Commands {
         .init("github.sync", "sync GitHub now", .selection),
         .init("items.start", "start one session from the picked items", .selection),
         .init("items.add", "add the picked items to the current session", .selection),
-        .init(
-            "attention.done", "done: mark the thread read on GitHub; it comes back when something new happens",
-            .selection
-        ),
-        .init(
-            "attention.snooze", "snooze: out of the feed until later (3h, or 30m, 2d, tomorrow)", .selection,
-            arguments: "[duration]"
-        ),
-        .init(
-            "attention.mute", "mute the thread on GitHub (no more notifications about it); listed under Muted",
-            .selection
-        ),
-        .init(
-            "attention.reply", "draft a reply with the model; you read it before anything is posted", .selection
-        ),
         .init("browse.open", "Browse: load the item under the cursor into the reader now", .selection),
         .init("browse.scope", "Browse: jump to an org or a repo (type to find it)", .selection),
         .init("browse.scope.next", "Browse: the next scope in the rail", .selection),
@@ -1107,36 +1081,6 @@ public enum Commands {
         .init("browse.clone.go", "Browse: clone the repo, then start the agent run", .selection),
         .init("browse.clone.only", "Browse: clone the repo and stop there", .selection),
         .init("browse.clone.folder", "Browse: choose the folder the repo is cloned into", .selection),
-        .init("attention.session", "go to the item's session", .selection),
-        .init(
-            "attention.filter", "next Attention tab (Muted after Everything), or the one named", .selection,
-            arguments: "[filter]"
-        ),
-        .init("attention.done.new", "done with everything in For you's New since", .selection),
-        .init("attention.fold", "For you's Mentioned before: list it, or fold it again", .selection),
-        .init("attention.reader.down", "scroll Attention's reader down half its height", .selection),
-        .init("attention.reader.up", "scroll Attention's reader up half its height", .selection),
-        .init("attention.sort", "Attention: recent first, or weight then recent", .selection),
-        .init(
-            "attention.summarize",
-            "write the thread's catch-up summary again (↻): what is new since you last looked", .selection
-        ),
-        .init(
-            "attention.coverage", "Coverage: what Attention has of each source against GitHub, and where it went",
-            .selection
-        ),
-        .init(
-            "helper.do", "do heed's next step for the item (review it, draft a reply, get it green, merge, set up "
-                + "Autopilot, start work)", .selection
-        ),
-        .init(
-            "helper.always", "do heed's next step, and from now on always in this repo (turns its Autopilot "
-                + "capability on)", .selection
-        ),
-        .init(
-            "helper.other", "Other: a small menu of the item's other next steps and what else you can do with it",
-            .selection
-        ),
         .init(
             "helper.watch", "Watch it: the helper on the session's PR in a split under its panes; with more than "
                 + "one, the list of them", .selection

@@ -104,7 +104,7 @@ public enum GitHub {
 
     /// The notifications, merged into `previous`: every unread one (each page, up to the cap), and the threads
     /// updated since the last fetch, read or not (`all=true&since=`), so a thread read elsewhere stays, unread false,
-    /// instead of vanishing. Read threads older than Attention's 30 days drop out. With `maxAgeDays` (`[attention]
+    /// instead of vanishing. Read threads older than 30 days drop out. With `maxAgeDays` (`[attention]
     /// max_age_days`, 0 for no cap) neither read goes back past it: unread ones pass `since=` too.
     public static func notifications(
         previous: [InboxItem] = [], lastFetch: Date? = nil, maxAgeDays: Int = 0, now: Date = Date(), caller: String
@@ -170,7 +170,7 @@ public enum GitHub {
     /// Read threads not updated within `retention` drop out; unread ones stay whatever their age.
     static func mergeNotifications(
         previous: [InboxItem], unread: [InboxItem], unreadComplete: Bool, recent: [InboxItem], now: Date,
-        retention: TimeInterval = AttentionStore.retention
+        retention: TimeInterval = 30 * 86400
     ) -> [InboxItem] {
         var byID = Dictionary(previous.map { ($0.id, $0) }) { _, last in last }
         if unreadComplete {
@@ -191,7 +191,7 @@ public enum GitHub {
     }
 
     /// The search for your open PRs. It never carries the age cap: these PRs also feed sessions' rails, goals and
-    /// the pilot, so an old open PR of yours must still be fetched. Attention drops it from its feed by age itself.
+    /// the pilot, so an old open PR of yours must still be fetched.
     static func pullSearchText(maxAgeDays _: Int, now _: Date) -> String {
         "is:open is:pr author:@me archived:false"
     }
@@ -469,101 +469,6 @@ public enum GitHub {
         return Set(result.stdout.split(separator: "\n").map {
             "\(repo.org)/\($0.trimmingCharacters(in: .whitespaces))".lowercased()
         })
-    }
-
-    // MARK: Thread details
-
-    /// How many threads one details call asks for.
-    static let detailsBatch = 20
-
-    /// Author, labels, draft, size and the last comments of each thread (`urls`: issue and PR pages, with the update
-    /// each is fetched for), in batches of 20 `resource(url:)` lookups. A batch that fails is left out (tried again
-    /// next sync); a thread GitHub withholds (SAML) gets an empty detail.
-    public static func threadDetails(
-        _ urls: [(url: String, updatedAt: Date)], caller: String
-    ) async -> [ThreadDetail] {
-        var details: [ThreadDetail] = []
-        for batch in urls.chunked(detailsBatch) {
-            let variables = Dictionary(uniqueKeysWithValues: batch.enumerated()
-                .map { ("u\($0.offset)", $0.element.url) })
-            guard let data = try? await graphql(
-                threadDetailsQuery(count: batch.count), operation: "threadDetails", variables: variables,
-                caller: caller
-            ) else { continue }
-            details += parseThreadDetails(data, asked: batch)
-        }
-        return details
-    }
-
-    static func threadDetailsQuery(count: Int) -> String {
-        let comments = "comments(last: 3) { nodes { author { __typename login } bodyText createdAt } }"
-        let common = "url updatedAt author { __typename login } labels(first: 10) { nodes { name } } bodyText \(comments)"
-        let fields = "... on Issue { \(common) } ... on PullRequest { \(common) isDraft additions deletions headRefName "
-            + "reviews(last: 3) { nodes { author { __typename login } bodyText state submittedAt } } }"
-        let variables = (0 ..< count).map { "$u\($0): URI!" }.joined(separator: ", ")
-        let lookups = (0 ..< count).map { "r\($0): resource(url: $u\($0)) { \(fields) }" }.joined(separator: " ")
-        return "query(\(variables)) { \(lookups) }"
-    }
-
-    static func parseThreadDetails(_ data: Data, asked: [(url: String, updatedAt: Date)]) -> [ThreadDetail] {
-        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let answer = json["data"] as? [String: Any] else { return [] }
-        return asked.enumerated().compactMap { index, wanted -> ThreadDetail? in
-            // Withheld (SAML) or gone: an empty detail, so it is not asked for again until the thread changes.
-            guard let node = answer["r\(index)"] as? [String: Any], node["url"] is String else {
-                return ThreadDetail(url: wanted.url, updatedAt: wanted.updatedAt)
-            }
-            let author = node["author"] as? [String: Any]
-            let labels = (GraphQLNodes.objects((node["labels"] as? [String: Any])?["nodes"]))?
-                .compactMap { $0["name"] as? String } ?? []
-            func entries(_ key: String, at dateKey: String) -> [ThreadDetail.Comment] {
-                (((node[key] as? [String: Any])?["nodes"] as? [Any]) ?? []).compactMap { value in
-                    guard let entry = value as? [String: Any] else { return nil }
-                    let author = entry["author"] as? [String: Any]
-                    let login = author?["login"] as? String ?? "ghost"
-                    var text = (entry["bodyText"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                    if text.isEmpty, let state = entry["state"] as? String {
-                        text = state.lowercased().replacingOccurrences(of: "_", with: " ")
-                    }
-                    guard !text.isEmpty else { return nil }
-                    return ThreadDetail.Comment(
-                        author: login, text: text, at: date(entry[dateKey] as? String),
-                        isBot: author?["__typename"] as? String == "Bot"
-                    )
-                }
-            }
-            let comments = (entries("comments", at: "createdAt") + entries("reviews", at: "submittedAt"))
-                .sorted { $0.at < $1.at }.suffix(3)
-            let additions = node["additions"] as? Int, deletions = node["deletions"] as? Int
-            let body = (node["bodyText"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            return ThreadDetail(
-                url: wanted.url, author: author?["login"] as? String,
-                authorIsBot: author?["__typename"] as? String == "Bot", labels: labels,
-                isDraft: node["isDraft"] as? Bool,
-                size: additions.flatMap { added in deletions.map { added + $0 } },
-                headBranch: node["headRefName"] as? String, body: String(body.prefix(600)), comments: Array(comments),
-                updatedAt: max(wanted.updatedAt, date(node["updatedAt"] as? String))
-            )
-        }
-    }
-
-    /// Marks a notification thread read.
-    public static func markRead(threadID: String, caller: String) async throws {
-        let result = try await gh(
-            ["api", "-X", "PATCH", "notifications/threads/\(threadID)"], operation: "PATCH notifications/threads",
-            write: true, timeout: .seconds(20), caller: caller
-        )
-        guard result.succeeded else { throw Failure(description: Self.explain(result)) }
-    }
-
-    /// Mutes a notification thread: its subscription is set to ignored, so GitHub stops notifying about it (everywhere,
-    /// not only in heed).
-    public static func muteThread(threadID: String, caller: String) async throws {
-        let result = try await gh(
-            ["api", "-X", "PUT", "notifications/threads/\(threadID)/subscription", "-F", "ignored=true"],
-            operation: "PUT notifications/threads/subscription", write: true, timeout: .seconds(20), caller: caller
-        )
-        guard result.succeeded else { throw Failure(description: Self.explain(result)) }
     }
 
     /// Comments on an issue or PR (they share the issue comments API).

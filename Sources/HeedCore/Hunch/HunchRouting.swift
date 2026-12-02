@@ -60,7 +60,7 @@ public enum HunchRouting {
         case .hunch, .none: "nothing: they go unanswered"
         }
         return "Hunch answers yes/no statements, scales of up to \(maxScoreLevels) levels and choices of up to "
-            + "\(maxChoiceOptions) short options (Attention's suggested weights). Choices among more or longer "
+            + "\(maxChoiceOptions) short options (a scale of weights). Choices among more or longer "
             + "options (a goal's items, reviewers' objections) go to \(rest)."
     }
 }

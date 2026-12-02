@@ -427,7 +427,7 @@ struct BrowseWorkSection: View {
 
     private var footer: String {
         if isOpenPull {
-            return "Get it green and get it merged follow the PR in heed's tracking, so it shows in Attention and Autopilot. "
+            return "Get it green and get it merged follow the PR in heed's tracking, so it shows in Autopilot. "
                 + "Review and Chat run in a temporary worktree that is removed when you close it."
         }
         var text = "Runs in a temporary worktree that is removed when you close it. Anything it pushes stays on its branch."

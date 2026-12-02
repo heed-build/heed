@@ -3,7 +3,7 @@ import Foundation
 /// What the tutor can see of the app after each key: enough to tell whether a step was done, nothing more.
 public struct TutorState: Equatable, Sendable {
     public var mode: Mode = .normal
-    /// `sessions`, `attention`, `prs`, `repos`, `history`, `dashboard`.
+    /// `sessions`, `prs`, `repos`, `history`, `dashboard`.
     public var view = "sessions"
     /// The row the cursor is on in the current view's list.
     public var cursor = 0
@@ -51,8 +51,6 @@ public struct TutorState: Equatable, Sendable {
     /// Items picked (space) in the current view.
     public var picked = 0
     public var unread = 0
-    /// Attention's filter (`needs`, `muted`, ...).
-    public var attentionFilter = ""
     /// The open PR's feedback items by stage, and deliveries waiting for an idle agent.
     public var queued = 0
     public var sent = 0
@@ -71,8 +69,6 @@ public struct TutorState: Equatable, Sendable {
     public var mergeQueue = false
     /// The pilot's explainer (`pilot.why`) is open; tracked PRs heed watches.
     public var explainOpen = false
-    /// Times `.` proposed another of an Attention item's next steps.
-    public var otherSteps = 0
     public var watching = 0
     /// The call log's filters: the kind shown (`""` for all), and whether only failed calls show.
     public var logKind = ""
@@ -147,7 +143,7 @@ public enum TutorWorld: String, CaseIterable, Sendable {
 }
 
 /// One thing to do. `say` and `keys` take `{command}` placeholders, drawn as that command's key in your keymap
-/// (`{view.attention}` → `gm`); anything else in `keys` is shown as written.
+/// (`{view.browse}` → `gb`); anything else in `keys` is shown as written.
 public struct TutorStep: Sendable {
     public let title: String
     public let say: String

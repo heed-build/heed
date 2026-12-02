@@ -428,7 +428,7 @@ struct ReaderView: View {
                             Theme.line.frame(height: 1).padding(.vertical, 4)
                             if let conversation = model.conversation(ref.repo, ref.number) {
                                 ThreadConversationView(
-                                    conversation: conversation, seenAt: model.seenAt(ref.repo, ref.number)
+                                    conversation: conversation, seenAt: nil
                                 ) {
                                     if let detail { review(ref, detail) }
                                 }

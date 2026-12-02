@@ -1,7 +1,7 @@
 import HeedCore
 import SwiftUI
 
-// Settings › GitHub: GitHub and Autopilot (Orgs & repos and Attention have their own files).
+// Settings › GitHub: GitHub and Autopilot (Orgs & repos has its own file).
 
 struct GitHubPage: View {
     @Environment(AppModel.self) private var model
@@ -12,6 +12,12 @@ struct GitHubPage: View {
                 NumberField(
                     path: ["github", "poll_seconds"], value: model.config.githubPollSeconds, unit: "s",
                     range: 15 ... 3600, step: 15
+                )
+            }
+            SettingRow("attention.max_age_days", unit: "days") {
+                NumberField(
+                    path: ["attention", "max_age_days"], value: model.config.attention.maxAgeDays, unit: "days",
+                    range: 0 ... AttentionAge.maxDays, step: 30
                 )
             }
         }

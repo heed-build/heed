@@ -15,7 +15,7 @@ the PRs as heed works on them. This page explains how each part works and how yo
   and *Not watched*. Autopilot's Done lists merged and closed PRs. `{` `}` jump between cards.
 - **Middle**, the PR under the cursor: one line on where the PR stands, its **green** checklist, its open items, and its
   **timeline**, which lists everything heed noticed and did for the PR.
-- **Right**, the **merge queues** with when each runs next, what cleanup, summaries and goals are doing, and the
+- **Right**, the **merge queues** with when each runs next, what cleanup and goals are doing, and the
   **activity** across all PRs, newest first (`zi` hides the pane).
 
 ## Green
@@ -216,8 +216,7 @@ with `--admin`, and only when every rule above held on the commit heed merges.
 With merging off, heed still checks whether a PR it has fetched could be merged. The PR must be open, not a draft, with no conflicts, up to
 date when the repo requires it, its required checks passed, approved (or no review required), nothing else blocking it
 on GitHub, no open threads, none of `hold_labels`, quiet for `quiet_minutes`, and GitHub's auto-merge not already on.
-When every condition holds, the PR's card, its sidebar row and the PRs view say **Ready to merge**, and the PR shows in
-[Attention](../github/attention.md) as *ready to merge*. You have two actions from there, by key or by click:
+When every condition holds, the PR's card, its sidebar row and the PRs view say **Ready to merge**. You have two actions from there, by key or by click:
 
 - **merge now** (`zM`, `:pilot.merge.now`): `gh pr merge` with the PR's method, on the head commit heed checked.
   `merge_now = "ask"` (the default) first shows the PR, the method and anything not met, and `"auto"` merges at once. Merge now
@@ -300,8 +299,8 @@ never set follow the settings.
 ## Runs
 
 Get it green never types into your session's agent. By default each round goes to a [helper](helpers.md). A round starts when heed sends on its own with
-`green = "auto"`, when you press `zg` with items queued, or when you press `D` on the PR in Attention. The helper is an
-agent heed starts over ACP in a worktree of its own. heed draws the helper in Attention under the reader, in Autopilot › Now
+`green = "auto"`, when you press `zg` with items queued. The helper is an
+agent heed starts over ACP in a worktree of its own. heed draws the helper in Autopilot › Now
 as a live tile, and under the session's panes with `gW`. The helper pushes and replies only once you approve its close-out.
 Each PR has one helper at a time, and heed sends what queues meanwhile once you close out the helper. heed tells the session tracking the PR on a
 line at the foot of its panes and never types into the session.

@@ -34,7 +34,8 @@ public struct HunchExample: Codable, Hashable, Sendable, Identifiable {
 
 /// The kinds of thing heed learns, each from one of your actions.
 public enum HunchFamily: String, Codable, CaseIterable, Sendable {
-    /// What you did with an Attention item (done, snooze, mute, boost): its suggested weight.
+    /// What you did with an Attention item (done, snooze, mute, boost): its suggested weight. Attention is gone: no new
+    /// ones are made, and the ones kept still train.
     case attention
     /// Your answers to a goal's attach proposals, and your moves and undos: whether a thing belongs to a goal.
     case attach
@@ -56,9 +57,9 @@ public enum HunchFamily: String, Codable, CaseIterable, Sendable {
     }
 }
 
-/// Builds and keeps the training set from what heed already records: Attention's `label` rows (with the `decide`
-/// rows of the same items), goal attach decisions you answered, moved or undid, and labelled screen snapshots
-/// (`[local] record_screens`). Nothing here is asked of you: each example is something you did anyway.
+/// Builds and keeps the training set from what heed already records: goal attach decisions you answered, moved or
+/// undid, and labelled screen snapshots (`[local] record_screens`). Nothing here is asked of you: each example is
+/// something you did anyway.
 public enum HunchTrainingSet {
     /// Examples kept at most, newest first, and at most per family, so one kind cannot crowd out the others.
     public static let maxExamples = 4000
@@ -73,42 +74,6 @@ public enum HunchTrainingSet {
     /// Whether a thing belongs to a goal, as Hunch is asked it.
     public static func attachQuestion(goal: String) -> Question {
         .noul(instructions: "This work belongs to the goal \"\(goal)\".")
-    }
-
-    // MARK: Attention
-
-    /// Your Attention actions as levels of `AttentionDecide`'s weight: mute says ignore, snooze lower, done normal,
-    /// boost boost 1. Done and snooze are weaker hints than mute and boost, so they count half.
-    public static let attentionLevels: [String: (level: String, weight: Double)] = [
-        "mute": ("ignore", 1), "snooze": ("lower", 0.5), "done": ("normal", 0.5), "boost": ("boost 1", 1),
-    ]
-
-    /// `labels`: Attention's `label` rows; `decisions`: `decide` rows that may hold the same items' state (a label
-    /// without its own state takes the newest one asked before it). The newest label of an item wins.
-    public static func attention(labels: [LoggedCall], decisions: [LoggedCall]) -> [HunchExample] {
-        var stateBySubject: [String: [(Date, String)]] = [:]
-        for row in decisions where row.kind == .decide && row.command == "decide" {
-            guard let subject = row.detail["subject"], let state = row.detail["state"], !state.isEmpty else {
-                continue
-            }
-            stateBySubject[subject, default: []].append((row.at, state))
-        }
-        var newest: [String: HunchExample] = [:]
-        for row in labels where row.kind == .decide && row.command == "label" {
-            guard let subject = row.detail["subject"], let label = row.detail["label"],
-                  let mapped = attentionLevels[label]
-            else { continue }
-            let state = row.detail["state"].flatMap { $0.isEmpty ? nil : $0 }
-                ?? stateBySubject[subject]?.filter { $0.0 <= row.at }.max { $0.0 < $1.0 }?.1
-            guard let state else { continue }
-            let example = HunchExample(
-                id: "attention:\(subject)", family: .attention, state: trimmed(state, keepEnd: false),
-                question: AttentionDecide.questions["weight"]!, answer: mapped.level, weight: mapped.weight, at: row.at
-            )
-            if let other = newest[example.id], other.at > example.at { continue }
-            newest[example.id] = example
-        }
-        return Array(newest.values)
     }
 
     // MARK: Goal attach

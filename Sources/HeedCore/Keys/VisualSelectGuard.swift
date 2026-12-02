@@ -1,7 +1,7 @@
 import Foundation
 
 /// VISUAL's `d`, `o`, `m` and `y` (`select.remove`, `select.open`, `select.pin`, `select.copy`) were written for Repos'
-/// worktree rows, but VISUAL is also entered in Browse, Attention, PRs and Watch, where the same keys read the Repos
+/// worktree rows, but VISUAL is also entered in Browse, PRs and Watch, where the same keys read the Repos
 /// cursor. What each does where it is pressed.
 public enum VisualSelectGuard {
     public enum Decision: Equatable, Sendable {
@@ -42,8 +42,6 @@ public enum VisualSelectGuard {
             if let open { parts.append("\(open) open on GitHub") }
             if let copy { parts.append("\(copy) copy link") }
             return (parts + ["⎋ cancel"]).joined(separator: " · ")
-        case "attention":
-            return "\(selected) selected · space toggle · ⎋ cancel"
         default:
             return nil
         }

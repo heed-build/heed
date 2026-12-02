@@ -6,7 +6,7 @@ description: Fixes for the problems people run into most.
 
 ## gh is not signed in
 
-The first-run screen and Attention say so. Run `gh auth login` in any terminal; Heed notices without a restart.
+The first-run screen and the status bar say so. Run `gh auth login` in any terminal; Heed notices without a restart.
 
 ## git or gh is "not found"
 
@@ -14,7 +14,7 @@ Heed searches your login shell's PATH and the usual install locations. If it sti
 it: `[tools] git = "/opt/homebrew/bin/git"`. `heed tools` in a terminal shows what Heed finds and why. See
 [Finding git and gh](configuration/tools.md).
 
-![Attention with the offline banner under the tabs, saying gh could not resolve host api.github.com](images/shots/github/offline.png)
+![The PRs view with the offline banner under the tabs, saying gh could not resolve host api.github.com](images/shots/github/offline.png)
 
 ## Some pull requests or issues are missing
 
@@ -41,13 +41,11 @@ took and how it ended. `x` shows only the failed ones, `s` the slow ones.
 
 ![The status bar's problem line when config.toml has a value heed refused](images/shots/configuration/problem.png)
 
-## The ledger or Attention has no summaries
+## The ledger or Browse's read has no summaries
 
 They come from Heed's [model calls](agents/model-calls.md), through an agent CLI you are logged in to. Settings ›
 Agents shows which agents take part, and **Test** makes one call to see what goes wrong; `:log` lists every model call
 as `llm`.
-
-![A catch-up summary that failed: claude rate limited](images/shots/github/attention-summary-failed.png)
 
 ## The Start work panel closes right away, or tiles
 
@@ -58,12 +56,12 @@ A tiling window manager is managing it. Add a rule for the window titled `Heed S
 
 `U` in Goals opens [Unassigned](goals/attach.md): what heed decided lately and why. `u` undoes heed's last attachment,
 and `:goal.attach` puts a session on the right goal; each correction becomes a line in `goals/attach.rules`, so it
-learns. Work heed was unsure about waits in Attention as **which goal?**. To have it attach more or ask less, change
+learns. Work heed was unsure about waits in [Needs you](sessions/sidebar.md#needs-you) as **which goal?**. To have it attach more or ask less, change
 `attach_auto` and `attach_ask` under `[goals]`; `attach = false` turns finding goals off.
 
 ## A goal's reviewers never run
 
-Attention says why. **reviewers wait**: the goal used its `reviewer_runs_per_day`. **reviewers blocked**: the work is
+Needs you says why. **reviewers wait**: the goal used its `reviewer_runs_per_day`. **reviewers blocked**: the work is
 in a repo with no clone on this Mac. A reviewer at or over its bar stays quiet until something
 changes, and with `auto_review = false` they run only when you press `r`. With no session on the goal open, a reviewer
 runs headless, which only claude and codex can: set `[goals] reviewer_agent`. See [Reviewers](goals/reviewers.md).

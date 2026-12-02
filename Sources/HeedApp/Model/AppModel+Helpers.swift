@@ -2,162 +2,25 @@ import AppKit
 import Foundation
 import HeedCore
 
-/// Helpers on the app model: heed's next step for an Attention item and its one key, and the helpers themselves,
-/// agents heed starts over ACP (`ACPClient`) in worktrees of their own, drawn in a split it owns. A helper never
+/// Helpers on the app model: the helpers themselves, agents heed starts over ACP (`ACPClient`) in worktrees of their
+/// own, drawn in a split it owns. A helper never
 /// types into your session and never pushes or posts until you approve its close-out (or the repo's Always).
-/// The domain is `HeedCore`'s (`HelperRun`, `NextStep`, `HelperPrompt`, `HelperGit`); this runs the IO, off the main
+/// The domain is `HeedCore`'s (`HelperRun`, `HelperPrompt`, `HelperGit`); this runs the IO, off the main
 /// actor, and the keys.
 extension AppModel {
-    // MARK: heed's next step
-
-    /// What decides an item's next step, from the domain.
-    func nextStepFacts(_ item: AttentionItem) -> NextStep.Facts {
-        var facts = NextStep.Facts(viewer: github.viewer)
-        guard let repo = item.repo, let number = item.number else { return facts }
-        let ref = PullRef(repo: repo, number: number)
-        if let helper = helpers.current(on: ref) { facts.helper = helper.kind }
-        guard item.kind == .pr else { return facts }
-        let open = (feedback[ref.description]?.items ?? []).filter { $0.status != .resolved }
-        var checks: [String] = open.compactMap { item in
-            if case let .check(name) = item.kind { return name }
-            return nil
-        }
-        var comments = open.count { if case .review = $0.kind { true } else { false } }
-        let detail = pullDetails[ref.description]
-        if checks.isEmpty, comments == 0, let detail {
-            checks = detail.failingChecks.map(\.name)
-            comments = detail.threads.count { !$0.isResolved }
-        }
-        facts.failingChecks = Array(NSOrderedSet(array: checks)) as? [String] ?? checks
-        facts.reviewComments = comments
-        facts.approvalsNeeded = detail?.reviewDecision == "REVIEW_REQUIRED" ? 1 : 0
-        if detail?.mergeable == "CONFLICTING" { facts.conflictBase = detail?.baseBranch }
-        facts.status = pilotStatus(for: ref)
-        facts.mergeOn = pilot(for: ref).merge != .off
-        facts.autopilotSetUp = config.pilot.repos[repo.slug] != nil || config.pilot.orgs[repo.org] != nil
-        return facts
-    }
-
-    /// heed's own step for an item.
-    func nextStep(for item: AttentionItem) -> NextStep? { NextStep.of(item, facts: nextStepFacts(item)) }
-
-    /// The step the proposal shows: heed's own, or another `.` moved it to.
-    func proposedStep(for item: AttentionItem) -> NextStep? {
-        let own = nextStep(for: item)
-        guard let pick = helpers.proposal[item.id], pick > 0 else { return own }
-        let others = NextStep.others(item, proposed: own)
-        return others.indices.contains(pick - 1) ? others[pick - 1] : own
-    }
-
-    /// `D`: heed's next step for the item under the cursor. `always` (Y) first turns the step's Autopilot capability
-    /// on for the repo, so heed does it by itself from now on.
-    func doNextStep(always: Bool) {
-        guard view == .attention, let item = attentionSelected?.item else { return flash = "no item here" }
-        guard let step = proposedStep(for: item) else { return flash = "heed has no next step for this" }
-        if always {
-            guard let capability = step.capability, let repo = item.repo else {
-                return flash = "\(step.title) has no Always: it is yours to send each time"
-            }
-            do {
-                try writeAutopilot(AutopilotSwitch.writes(
-                    capability, .on, repo: repo, config: config,
-                    facts: autopilotFacts[repo.slug] ?? AutopilotRepoFacts()
-                ))
-            } catch let AutopilotSwitch.Refusal.noChoice(why) {
-                return flash = why
-            } catch {}
-        }
-        guard let repo = item.repo, let number = item.number else { return }
-        let ref = PullRef(repo: repo, number: number)
-        switch step {
-        case .review: startReview(ref, title: item.title)
-        case .draftReply: perform(CommandInvocation(name: "attention.reply"))
-        case .getGreen, .resolveConflict: getItGreen(ref)
-        case .merge: perform(CommandInvocation(name: "pilot.merge.now"))
-        case let .setUpAutopilot(repo): perform(CommandInvocation(name: "repo.setup", arguments: [repo.slug]))
-        case .startWork: perform(CommandInvocation(name: "items.start"))
-        case .helping:
-            if let helper = helpers.current(on: ref) { openHelper(helper.id) }
-        case let .nothing(why): flash = "\(why): nothing to do"
-        }
-        if always, let capability = step.capability {
-            flash = "\(capability.title) on in \(repo.name): heed does this by itself from now on"
-        }
-    }
-
-    /// `.`: Other, a small menu of the item's other next steps and what else you can do with it; again closes it.
-    func otherNextStep() {
-        guard view == .attention, let item = attentionSelected?.item, item.repo != nil, item.number != nil,
-              item.kind == .pr || item.kind == .issue
-        else { return flash = "no other step for this" }
-        if helpers.otherMenu == item.id { return helpers.otherMenu = nil }
-        helpers.otherMenu = item.id
-        helpers.otherRow = 0
-        helpers.otherSteps += 1
-    }
-
-    /// A command's key as it works in `scope` with no menu over it: Other lists Attention's keys while its own `↩`
-    /// shadows the reader's.
+    /// A command's key as it works in `scope`, whatever scope is on screen.
     func keyText(for command: String, asIn scope: String) -> String {
         KeyLabels.label(
             for: command, keymaps: engine.keymaps, scoped: engine.scopedKeymaps, scope: scope, mode: mode
         )?.text ?? ":\(command)"
     }
 
-    /// The Other menu's rows for an item.
-    func otherMenuEntries(for item: AttentionItem) -> [OtherMenu.Entry] {
-        OtherMenu.entries(item, own: nextStep(for: item), proposed: proposedStep(for: item))
-    }
-
-    /// The item Other is open for, when it is the one under the cursor.
-    var otherMenuItem: AttentionItem? {
-        guard view == .attention, let item = attentionSelected?.item, helpers.otherMenu == item.id else { return nil }
-        return item
-    }
-
-    /// A row of Other: propose that step (heed's own again, or another), or run that action.
-    func pickOther(_ entry: OtherMenu.Entry, for item: AttentionItem) {
-        helpers.otherMenu = nil
-        switch entry {
-        case .own:
-            helpers.proposal[item.id] = 0
-            flash = "back to heed's own step"
-        case let .step(step):
-            let others = NextStep.others(item, proposed: nextStep(for: item))
-            guard let index = others.firstIndex(of: step) else { return }
-            helpers.proposal[item.id] = index + 1
-            flash = "proposed instead: \(step.title)"
-        case let .action(action):
-            perform(CommandInvocation(name: action.command))
-        }
-        updateScope()
-    }
-
-    /// Get it green from Attention: every new item of the PR queued, then sent (a helper, by default). A comment
-    /// from outside the repo is left for you to queue on its own (`space` in the PR overlay).
-    private func getItGreen(_ ref: PullRef) {
-        var pipeline = feedback[ref.description] ?? PullFeedback(ref: ref)
-        for index in pipeline.items.indices
-            where pipeline.items[index].status == .new && !pipeline.items[index].fromOutside
-        {
-            pipeline.items[index].status = .queued
-        }
-        commit(.feedbackChanged(pipeline))
-        deliver(ref, explicit: true)
-    }
-
     // MARK: Which helper shows
 
-    /// The helper drawn in the current view's split: in Attention the item under the cursor's (unless you closed
-    /// it), in Sessions the one you watch (Watch it), in Now the tile you opened.
+    /// The helper drawn in the current view's split: in Sessions the one you watch (Watch it), in Now the tile you
+    /// opened.
     var visibleHelper: HelperRun? {
         switch view {
-        case .attention:
-            guard let item = attentionSelected?.item, let repo = item.repo, let number = item.number,
-                  let helper = helpers.current(on: PullRef(repo: repo, number: number)),
-                  !helpers.hidden.contains(helper.id)
-            else { return nil }
-            return helper
         case .sessions:
             guard let helper = helpers.run(helpers.shown),
                   currentSession.map({ $0.trackedPRs.contains(helper.ref) || $0.id == helper.sessionID }) == true
@@ -168,14 +31,12 @@ extension AppModel {
         }
     }
 
-    /// The scope helper keys take while a helper's split shows: over Attention's, over Now's, or on their own. A
-    /// small menu open (Other, the session's helpers) goes first.
+    /// The scope helper keys take while a helper's split shows: over Now's, or on their own. The session's helper list
+    /// open goes first.
     var helperScope: String? {
-        if otherMenuItem != nil { return "attentionother" }
         if view == .sessions, helpers.listOpen { return "sessionshelpers" }
         guard visibleHelper != nil else { return nil }
         switch view {
-        case .attention: return "attentionhelper"
         case .watch: return "watchhelper"
         default: return "sessionshelper"
         }
@@ -220,22 +81,15 @@ extension AppModel {
     // MARK: Commands
 
     func performHelper(_ command: CommandInvocation) {
-        // A click on a menu's row (or its Take it over) names the row.
-        if let row = command.arguments.first.flatMap(Int.init) {
-            if otherMenuItem != nil { helpers.otherRow = row } else if helpers.listOpen { helpers.listRow = row }
-        }
+        // A click on the list's row (or its Take it over) names the row.
+        if let row = command.arguments.first.flatMap(Int.init), helpers.listOpen { helpers.listRow = row }
         switch command.name {
-        case "helper.do": doNextStep(always: false)
-        case "helper.always": doNextStep(always: true)
-        case "helper.other": otherNextStep()
         case "helper.watch": watchHelper()
         case "helper.takeover": takeOverHelper()
         case "helper.menu.next": moveMenu(by: 1)
         case "helper.menu.prev": moveMenu(by: -1)
         case "helper.menu.pick": pickMenu()
-        case "helper.menu.close":
-            helpers.otherMenu = nil
-            helpers.listOpen = false
+        case "helper.menu.close": helpers.listOpen = false
         case "helper.dismiss": dismissHelpers()
         case "helper.tile.next": moveTile(by: 1)
         case "helper.tile.prev": moveTile(by: -1)
@@ -293,22 +147,14 @@ extension AppModel {
 
     /// `j` `k` in the open menu.
     private func moveMenu(by step: Int) {
-        if let item = otherMenuItem {
-            let count = otherMenuEntries(for: item).count
-            helpers.otherRow = min(max(helpers.otherRow + step, 0), max(count - 1, 0))
-        } else if view == .sessions, helpers.listOpen, let session = currentSession {
+        if view == .sessions, helpers.listOpen, let session = currentSession {
             let count = helperLine(for: session)?.entries.count ?? 0
             helpers.listRow = min(max(helpers.listRow + step, 0), max(count - 1, 0))
         }
     }
 
-    /// `↩` in the open menu: Other's row, or the session list's helper (watched).
+    /// `↩` in the open list: the session list's helper (watched).
     private func pickMenu() {
-        if let item = otherMenuItem {
-            let entries = otherMenuEntries(for: item)
-            guard entries.indices.contains(helpers.otherRow) else { return }
-            return pickOther(entries[helpers.otherRow], for: item)
-        }
         guard view == .sessions, helpers.listOpen, let entry = selectedListEntry else { return }
         helpers.listOpen = false
         openHelper(entry.id)
@@ -475,7 +321,7 @@ extension AppModel {
         helpers.runs.insert(helper, at: 0)
         helpers.items[id] = items
         helpers.records[id] = record
-        if view == .attention || view == .watch { openHelper(id) }
+        if view == .watch { openHelper(id) }
         func fail(_ why: String) -> String? {
             let effects = helpers.apply(id, .couldNotStart(why), at: Clock.now)
             flash = "helper on #\(ref.number): \(why)"

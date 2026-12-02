@@ -82,14 +82,12 @@ other two ways, a background tab or the session's own agent. Both stay for agent
 
 ## Where you see it
 
-- **Attention:** once you approve heed's next step for a PR, the helper opens in a split under the reader. The PR's row
-  says `▶ heed is on it`, right on its reasons line.
 - **Autopilot › Now:** a live tile per helper above the PRs. The tile shows what the helper does now, its plan as pips, the files it touched,
   its last tool calls, and what it asks. `h` `l` move between tiles, `↩` opens one in a split.
 - **Sessions:** a session tracking the PR gets one line at the foot of its panes, just above the status bar (below).
   A row under the session in the sidebar says the same.
 
-![A helper under Attention's reader: its plan, its story with a diff, and a permission it asks](../images/shots/attention/helper.png)
+![A helper in a split under the session's panes (gW): its plan, its story with a diff, and a permission it asks](../images/shots/sessions/helper-split.png)
 
 The split shows the agent's plan on the left (when the agent sends one; otherwise the split says so). The middle holds the agent's story with the
 small diffs its edits made and any permission it waits on. The right shows the agent's tokens and cost against the cap, the
@@ -108,7 +106,7 @@ What the helper asks is also in the approvals (`gy`), with every other agent's a
 
 `zo` zooms the split over the whole column:
 
-![A zoomed helper over Attention's reader: its plan, its story with two diffs, the permission it asks (Allow, Always, Deny), and its files and cost](../images/shots/attention/helper-zoom.png)
+![A zoomed helper: its plan, its story with two diffs, the permission it asks (Allow, Always, Deny), and its files and cost](../images/shots/sessions/helper-zoom.png)
 
 ### The session's helper line
 
@@ -145,7 +143,7 @@ When the helper's turn ends, the split shows what the helper did, from its last 
 it changed, and the replies heed will post on the review threads it addressed (for a review, the comments and its
 verdict).
 
-![A helper's close-out: what it did, what heed will post, and what you do with it](../images/shots/attention/helper-done.png)
+![A helper's close-out: what it did, what heed will post, and what you do with it](../images/shots/sessions/helper-done.png)
 
 | Key | |
 |---|---|

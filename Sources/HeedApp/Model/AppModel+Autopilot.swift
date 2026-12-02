@@ -43,15 +43,9 @@ extension AppModel {
         for (key, detail) in pullDetails where titles[key] == nil {
             titles[key] = detail.title.display
         }
-        let items = Dictionary(attentionEntries.map { ($0.id, $0.item) }) { first, _ in first }
-        let catchUps = attention.catchUps.map { id, summary in
-            AutopilotCatchUp(
-                id: id, summary: summary, title: items[id]?.title ?? "a thread", repo: items[id]?.repo?.slug
-            )
-        }
         let goalTitles = Dictionary(goals.snapshot.goals.map { ($0.id, $0.title) }) { first, _ in first }
         return AutopilotRecord(
-            pilotLog: pilotLog, titles: titles, catchUps: catchUps, attach: goals.attach.decisions,
+            pilotLog: pilotLog, titles: titles, attach: goals.attach.decisions,
             goalTitles: goalTitles, sessions: sessions, continuePrompt: settings.continuePrompt
         )
     }
@@ -281,8 +275,6 @@ extension AppModel {
                 select(sessionID: id)
             } else if entry.capability == .goals {
                 perform(CommandInvocation(name: "view.goals"))
-            } else if entry.capability == .summaries {
-                perform(CommandInvocation(name: "view.attention"))
             }
         default: break
         }

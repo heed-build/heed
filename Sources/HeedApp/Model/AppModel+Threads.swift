@@ -1,19 +1,14 @@
 import Foundation
 import HeedCore
 
-/// The readers' threads: GitHub's rendered bodies and comments, fetched off the main actor when a reader (or
-/// Attention's detail) opens a thread, and kept for the session.
+/// The readers' threads: GitHub's rendered bodies and comments, fetched off the main actor when a reader opens a
+/// thread, and kept for the session.
 extension AppModel {
     /// How many threads stay in memory; the oldest fetched goes first.
     static let conversationsKept = 40
 
     func conversation(_ repo: Repo, _ number: Int) -> ThreadConversation? {
         threads[ThreadConversation.key(repo: repo, number: number)]?.value
-    }
-
-    /// When you last looked at the thread in Attention's reader: the comments before fold, "new · N" marks the rest.
-    func seenAt(_ repo: Repo, _ number: Int) -> Date? {
-        attention.seen.threads[ThreadConversation.key(repo: repo, number: number)]
     }
 
     /// Fetches a thread's conversation unless one fetched in the last minute is still current (`updatedAt`: when

@@ -86,31 +86,12 @@ public enum WhatsNew {
                 + "how agent-ready) and Fix, Implement, Chat and Review on one item or a group.",
             showMe: .command("view.browse")
         ),
-        // 0.39: Attention catches you up on a thread.
-        WhatsNewFeature(
-            "0.39.0", "Catch up on a thread",
-            "The reader's card says what is new since you last looked, written ahead for New and on open for the "
-                + "rest; it always says its state (up to date, stale, failed and why), and U writes it again.",
-            showMe: .setting("attention.summaries")
-        ),
         // 0.39: the readers render threads as GitHub does.
         WhatsNewFeature(
             "0.39.0", "Threads read like GitHub",
-            "The PR and issue readers, and Attention's detail, show the description and every comment as GitHub "
-                + "renders them: code, tables, task lists, images. Links open in your browser.",
-            showMe: .command("view.attention")
-        ),
-        WhatsNewFeature(
-            "0.39.0", "Attention says what it has",
-            "Every unread notification and read ones for 30 days, old mentions folded, done until someone else acts; "
-                + "a line at the foot says how much of GitHub's it has, :attention.coverage per source.",
-            showMe: .command("attention.coverage")
-        ),
-        WhatsNewFeature(
-            "0.39.0", "Attention, split",
-            "Tabs over the list, For you in New since you looked, Waiting on you and Mentioned before, and the thread "
-                + "beside it with what you read folded. :inbox is its Everything tab.",
-            showMe: .command("view.attention")
+            "The PR and issue readers show the description and every comment as GitHub renders them: code, tables, "
+                + "task lists, images. Links open in your browser.",
+            showMe: .command("view.browse")
         ),
         // 0.37: the Settings redesign, and what merged alongside it.
         WhatsNewFeature(

@@ -39,7 +39,7 @@ struct SettingsLayoutTests {
     @Test(arguments: [
         ("general", SettingsPage.general), ("agents", .agents), ("colors", .orgsAndRepos), ("repos", .orgsAndRepos),
         ("orgs", .orgsAndRepos), ("cleanup", .worktrees), ("worktrees", .worktrees), ("keys", .keys),
-        ("modes", .keys), ("pilot", .pilot), ("attention", .attention), ("rules", .attention), ("hosts", .hosts),
+        ("modes", .keys), ("pilot", .pilot), ("hosts", .hosts),
         ("ssh", .hosts), ("inference", .modelCalls), ("decisions", .decisions), ("llm", .modelCalls),
         ("model-calls", .modelCalls), ("modelCalls", .modelCalls), ("Notifications", .notifications),
         ("history", .history), ("tools", .tools), ("updates", .updates), ("goals", .goals), ("github", .github),
@@ -106,13 +106,15 @@ struct SettingsLayoutTests {
         let tree = SettingsTree(page: .notifications)
         let lines = tree.visible
         #expect(lines.first == .group(.heed))
-        #expect(Array(lines.prefix(9)) == [
+        #expect(Array(lines.prefix(8)) == [
             .group(.heed), .page(.general), .page(.notifications), .section(.notifications, "Sessions"),
-            .section(.notifications, "Approvals"), .section(.notifications, "Attention"),
-            .section(.notifications, "Quiet hours"), .section(.notifications, "Nudges"), .page(.updates),
+            .section(.notifications, "Approvals"), .section(.notifications, "Quiet hours"), .section(
+                .notifications,
+                "Nudges"
+            ), .page(.updates),
         ])
-        // 5 groups, 17 pages, 5 sections.
-        #expect(lines.count == 5 + 17 + 5)
+        // 5 groups, 16 pages, 4 sections.
+        #expect(lines.count == 5 + 16 + 4)
         // A page with one section lists none.
         #expect(SettingsTree(page: .updates).children(of: .page(.updates)).isEmpty)
     }

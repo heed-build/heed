@@ -469,7 +469,7 @@ struct PersonaSpawnTests {
         #expect(config.persona == nil)
     }
 
-    @Test func gapsHeedSuggestsAreOneAttentionItemPerGoal() {
+    @Test func gapsHeedSuggestsAreOneAskPerGoal() {
         let goals = [
             HeedGoal(id: "a", title: "A", createdAt: t0),
             HeedGoal(id: "b", title: "B", status: .done, createdAt: t0),

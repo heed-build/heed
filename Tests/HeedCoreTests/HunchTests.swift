@@ -100,11 +100,21 @@ struct HunchDownloadTests {
 }
 
 struct HunchRoutingTests {
-    private let weight = AttentionDecide.questions["weight"]!
+    /// A scale of six levels, the longest Hunch takes.
+    private let weight = Question.score(
+        instructions: "How much does this want them?", levels: [
+            "ignore",
+            "lower",
+            "normal",
+            "boost 1",
+            "boost 2",
+            "boost 3",
+        ]
+    )
 
     @Test func hunchTakesStatementsScalesAndAFewShortOptions() {
         #expect(HunchRouting.hunchTakes(.noul(instructions: "It is stuck.")))
-        #expect(HunchRouting.hunchTakes(weight), "Attention's six levels are Hunch's")
+        #expect(HunchRouting.hunchTakes(weight), "six levels are Hunch's")
         #expect(HunchRouting.hunchTakes(.choice(instructions: "x", options: ["a", "b", "c", "d", "e"])))
         #expect(!HunchRouting.hunchTakes(.choice(instructions: "x", options: ["a", "b", "c", "d", "e", "f"])))
         #expect(!HunchRouting.hunchTakes(.score(instructions: "x", levels: (1 ... 7).map(String.init))))
@@ -212,65 +222,6 @@ private actor RecordingDecider: Decider {
 
 struct HunchTrainingSetTests {
     private let day = Date(timeIntervalSince1970: 1_900_000_000)
-
-    private func label(_ subject: String, _ label: String, at: TimeInterval, state: String? = nil) -> LoggedCall {
-        var detail = ["subject": subject, "label": label]
-        if let state { detail["state"] = state }
-        return LoggedCall(
-            at: day.addingTimeInterval(at), kind: .decide, caller: "attention.label", command: "label", duration: 0,
-            detail: detail
-        )
-    }
-
-    private func asked(_ subject: String, state: String, at: TimeInterval) -> LoggedCall {
-        LoggedCall(
-            at: day.addingTimeInterval(at), kind: .decide, caller: "attention.rank", command: "decide", duration: 0,
-            detail: ["subject": subject, "state": state]
-        )
-    }
-
-    @Test func attentionActionsBecomeWeightsOfTheItemsState() throws {
-        let examples = HunchTrainingSet.attention(
-            labels: [
-                label("pr-1", "mute", at: 100, state: "a noisy bot thread"),
-                label("pr-2", "boost", at: 100),
-                label("pr-3", "snooze", at: 100),
-                label("pr-4", "flag", at: 100, state: "x"),
-            ],
-            decisions: [
-                asked("pr-2", state: "old review request", at: 10),
-                asked("pr-2", state: "review request", at: 50),
-                asked("pr-2", state: "after the label", at: 200),
-            ]
-        ).sorted { $0.id < $1.id }
-        // pr-3 has no state anywhere, pr-4's label teaches nothing: both left out.
-        #expect(examples.map(\.id) == ["attention:pr-1", "attention:pr-2"])
-        #expect(examples[0].answer == "ignore" && examples[0].weight == 1 && examples[0].state == "a noisy bot thread")
-        // The newest state asked before the label.
-        #expect(examples[1].answer == "boost 1" && examples[1].state == "review request")
-        #expect(examples[1].question == AttentionDecide.questions["weight"])
-        #expect(examples.allSatisfy { $0.family == .attention })
-    }
-
-    @Test func aLabelRowCarriesTheItemAsTheDeciderSeesIt() throws {
-        let item = AttentionItem(
-            id: "acme/widgets#7", kind: .pr, repo: Repo(org: "acme", name: "widgets"), number: 7,
-            title: "Retry uploads", url: nil, reasons: [.reviewRequested], updatedAt: day
-        )
-        let call = AttentionLabel.mute.call(for: item, rule: nil, suggestion: nil, at: day, state: "Retry uploads …")
-        #expect(call.detail["state"] == "Retry uploads …")
-        #expect(AttentionLabel.mute.call(for: item, rule: nil, suggestion: nil, at: day).detail["state"] == nil)
-        let examples = HunchTrainingSet.attention(labels: [call], decisions: [])
-        #expect(examples.first?.state == "Retry uploads …" && examples.first?.answer == "ignore")
-    }
-
-    @Test func theNewestLabelOfAnItemWins() {
-        let examples = HunchTrainingSet.attention(
-            labels: [label("pr-1", "snooze", at: 100, state: "s"), label("pr-1", "done", at: 300, state: "s")],
-            decisions: []
-        )
-        #expect(examples.count == 1 && examples[0].answer == "normal" && examples[0].weight == 0.5)
-    }
 
     private func decision(
         _ id: Int64, _ state: AttachDecision.State, proposed: String?, goal: String?, action: AttachAction = .ask

@@ -339,7 +339,7 @@ struct IssueReaderView: View {
                     Theme.line.frame(height: 1)
                     if let conversation {
                         ThreadConversationView(
-                            conversation: conversation, seenAt: model.seenAt(issue.repo, issue.number)
+                            conversation: conversation, seenAt: nil
                         )
                     } else {
                         fallback(issue)

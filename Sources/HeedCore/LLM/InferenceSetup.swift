@@ -80,14 +80,13 @@ public struct InferenceSetup: Equatable, Sendable {
     /// What needs a model call.
     public static let inferenceFeatures = [
         "Insights' ledger summaries",
-        "Attention's thread summaries and drafted replies",
+        "Browse's read of an item",
         "goal plans, edits, personas and walk-throughs",
         "finding new work's goal when the signals are unsure",
     ]
 
     /// What needs a decision.
     public static let decisionFeatures = [
-        "Attention's suggested weights for items no rule matched",
         "telling a new goal item from one the board has",
         "goal quality profiles and matching reviewers' objections",
     ]

@@ -40,8 +40,7 @@ public enum DefaultKeys {
         ("g>", "tab.move.right"), ("g<lt>", "tab.move.left"),
         // A helper on the session's PR: watch it in a split, or take it over (the band over its panes says so).
         ("gW", "helper.watch"), ("gO", "helper.takeover"),
-        ("gs", "view.sessions"), ("gm", "view.attention"), ("gi", "view.attention issues"), ("gb", "view.browse"),
-        ("gp", "view.attention mine"),
+        ("gs", "view.sessions"), ("gb", "view.browse"),
         ("gl", "links.pick"), ("gI", "issue.add"), ("go", "overlay.item"), ("]p", "pr.next"), ("[p", "pr.prev"), (
             "gd",
             "overlay.diff"
@@ -292,20 +291,17 @@ public enum DefaultKeys {
             ("H", "history.list"), ("L", "history.ledger"), ("D", "history.dashboard"), ("M", "history.mindmap"),
             ("U", "history.standup"), ("T", "history.telemetry"), ("A", "history.audit"), ("C", "history.calls"),
         ],
-        "attention": attention,
         "browse": browse,
         "browsebulk": laid(browseBulk, over: browse),
-        // A helper's split, open under Attention's reader, under a session's panes (gW) or under Now's tiles: i tells
-        // it
-        // something, p pauses it, zx stops it, zo zooms it, ⎋ closes the split; y Y n answer what it asks; once done,
-        // ⌘↩ pushes and replies, P pushes only, X twice throws it away, gd shows its diff.
-        "attentionhelper": laid(helper, over: attention),
-        // The proposal's Other (.): j k move, ↩ does the row, ⎋ or . closes it. The actions' own keys work as ever.
-        "attentionother": laid(menu, over: attention),
+        // A helper's split, open under a session's panes (gW) or under Now's tiles: i tells it something, p pauses it,
+        // zx
+        // stops it, zo zooms it, ⎋ closes the split; y Y n answer what it asks; once done, ⌘↩ pushes and replies, P
+        // pushes
+        // only, X twice throws it away, gd shows its diff.
+        "watchhelper": laid(helper, over: watch),
         // Sessions with one of Needs you's asks chosen (a goal's, a swarm's; j k go to it and on to the sessions): y n
         // m i answer it as in Goals > Unassigned, ↩ goes to its goal. The keys that act on a session do nothing here.
         "asks": asks,
-        "watchhelper": laid(helper, over: watch),
         // Needs you with a swarm's question chosen: 1…9 pick an option, i types an answer, c asks the controller, A
         // makes your next answer the answer to similar questions too; y takes the controller's suggestion (n types
         // another). Everything else is the asks'.
@@ -396,14 +392,12 @@ public enum DefaultKeys {
         ("<D-CR>", "helper.push"), ("P", "helper.push.only"), ("X", "helper.throwaway"), ("gd", "helper.diff"),
     ]
 
-    /// A small menu's keys: Other in Attention's reader, the session's helpers.
+    /// A small menu's keys: the session's helpers.
     static let menu: [(String, String)] = [
         ("j", "helper.menu.next"), ("k", "helper.menu.prev"), ("<Down>", "helper.menu.next"),
         ("<Up>", "helper.menu.prev"), ("<CR>", "helper.menu.pick"), ("<Esc>", "helper.menu.close"),
     ]
 
-    /// Attention's own keys. heed's goal asks have one key each; on other items m pins as before. D does heed's next
-    /// step for the item, Y does it and turns it on for the repo from now on, . proposes the next other step.
     /// Browse: the rail is ⌘K and `]o` `[o` (scopes) and `]q` `[q` (queries); the list is the usual j k, space, ↩ and
     /// /. U has heed read the items, F I C R send an agent at the one under the cursor (Fix, Implement, Chat, Review),
     /// t tells one in your own words; w narrows the list to the items with an agent on them, W to those a session was
@@ -442,15 +436,6 @@ public enum DefaultKeys {
         ("s", "browse.bulk.session"), ("S", "browse.bulk.each"), ("G", "browse.bulk.goal"),
         ("1", "browse.bulk.label"), ("A", "browse.bulk.assign"), ("c", "browse.bulk.comment"),
         ("x", "browse.bulk.close"),
-    ]
-
-    static let attention: [(String, String)] = [
-        ("<Space>", "select.toggle"), ("s", "items.start"), ("a", "items.add"), ("x", "attention.done"),
-        ("Z", "attention.snooze"), ("M", "attention.mute"), ("R", "attention.reply"), ("gS", "attention.session"),
-        ("t", "attention.filter"), ("T", "attention.sort"), ("r", "github.sync"), ("X", "attention.done.new"),
-        ("za", "attention.fold"), ("<C-e>", "attention.reader.down"), ("<C-y>", "attention.reader.up"),
-        ("D", "helper.do"), ("Y", "helper.always"), (".", "helper.other"),
-        ("U", "attention.summarize"), ("i", "goal.ask.ignore"),
     ]
 
     static let asks: [(String, String)] = [

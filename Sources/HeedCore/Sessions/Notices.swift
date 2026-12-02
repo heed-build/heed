@@ -7,7 +7,7 @@ import Foundation
 ///
 /// The app notes changes as they happen and drains when `next` comes: the timing is all here, against the `now` it is
 /// given, so tests drive it with a fake clock. Entries are keyed by id and carry their own timing, so another input
-/// (attention items, coalesced per sync) can note its own without sharing the sessions' grace.
+/// (swarm questions, coalesced per sync) can note its own without sharing the sessions' grace.
 public struct Notices: Equatable, Sendable {
     /// What in Needs you an entry is: one queue, several sources.
     public enum Kind: String, Equatable, Sendable {
@@ -17,8 +17,6 @@ public struct Notices: Equatable, Sendable {
         case helper
         /// A PR of a session needs you (`PilotStatus.stuck`): feedback to send and nowhere to send it.
         case pull
-        /// An Attention item a rule says to notify about (`notify`, `boost 3`).
-        case attention
         /// An ask that is not a session (a swarm's question): the other source of Needs you.
         case ask
     }
@@ -55,7 +53,7 @@ public struct Notices: Equatable, Sendable {
         public var label: String {
             switch kind {
             case .pull: "needs you"
-            case .attention, .ask: "wants you"
+            case .ask: "wants you"
             default: state.rawValue
             }
         }
@@ -94,8 +92,6 @@ public struct Notices: Equatable, Sendable {
         public var title: String {
             switch self {
             case let .one(entry): entry.title
-            case let .summary(entries) where entries.allSatisfy { $0.kind == .attention }:
-                "\(entries.count) things want you in Attention"
             case let .summary(entries) where entries.allSatisfy { $0.kind == .ask }:
                 "\(entries.count) things want you in Needs you"
             case let .summary(entries):
@@ -179,7 +175,7 @@ public struct Notices: Equatable, Sendable {
                 "reminder": entry.reminder ? "true" : "false",
             ]
             let subject = entry.kind == .session ? nil : entry.id
-            if entry.kind == .attention || entry.kind == .ask {
+            if entry.kind == .ask {
                 return LoggedEvent(at: at, kind: .notification, subject: subject, text: text, payload: payload)
             }
             if let session {

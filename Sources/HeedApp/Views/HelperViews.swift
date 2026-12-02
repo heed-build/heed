@@ -111,8 +111,6 @@ struct HelperMeterPill: View {
 struct HelperSplit: View {
     @Environment(AppModel.self) private var model
     let helper: HelperRun
-    /// Under Attention's reader the header shows less: the reader above says what the PR is.
-    var compact = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -170,7 +168,7 @@ struct HelperSplit: View {
     }
 
     private var details: String {
-        var parts = compact ? ["branch \(helper.branch)"] : [tilde(helper.worktree), "branch \(helper.branch)"]
+        var parts = [tilde(helper.worktree), "branch \(helper.branch)"]
         if helper.sessionID != nil { parts.append("your session was told") }
         if case let .failed(why) = helper.phase { parts = [why] }
         return parts.joined(separator: " · ")
@@ -671,142 +669,6 @@ struct HelperCloseOutView: View {
     }
 
     private var scope: String { model.helperScope ?? "sessionshelper" }
-}
-
-// MARK: Attention
-
-/// heed's next step in the reader: the one proposal, its steps, and its keys (D, Y, .).
-struct NextStepProposal: View {
-    @Environment(AppModel.self) private var model
-    let item: AttentionItem
-    let step: NextStep
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 16) {
-            Image(systemName: "play.fill")
-                .font(.system(size: 18))
-                .foregroundStyle(Theme.busy)
-                .frame(width: 44, height: 44)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Theme.busy.opacity(0.14)))
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Heed's next step: \(step.title)").font(Theme.ui(14.5, weight: .semibold))
-                    .fixedSize(horizontal: false, vertical: true)
-                if step.steps.isEmpty {
-                    Text(note).font(Theme.ui(12)).foregroundStyle(Theme.fg3).fixedSize(
-                        horizontal: false,
-                        vertical: true
-                    )
-                } else {
-                    FlowLayout(spacing: 6) {
-                        ForEach(step.steps, id: \.self) { text in
-                            Text(text).font(Theme.mono(11.5)).foregroundStyle(Theme.fg2)
-                                .padding(.horizontal, 8).frame(height: 22)
-                                .background(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.line))
-                        }
-                    }
-                }
-            }
-            Spacer(minLength: 12)
-            if let button = step.button {
-                CommandButton(label: button, command: "helper.do", scope: scope, primary: true)
-            }
-            if step.capability != nil, let repo = item.repo {
-                CommandButton(label: "Always in \(repo.name)", command: "helper.always", scope: scope)
-            }
-            CommandButton(label: "Other", command: "helper.other", scope: scope)
-        }
-        .padding(16)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.busy.opacity(0.05)))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.busy.opacity(0.35)))
-        .shotRegion(.nextStep)
-    }
-
-    /// What it promises, and when helpers cannot run, why not and what fixes it.
-    private var note: String {
-        if case .review = step, let availability = model.helpers.availability, !availability.isReady {
-            return availability.text
-        }
-        return step.note
-    }
-
-    private var scope: String { model.helperScope ?? "attention" }
-}
-
-/// The reader's actions when heed has no step to propose (or a helper's split is open): one slim line, each with its
-/// key, so they stay a click away. Why there is nothing to do leads it.
-struct ReaderActionsLine: View {
-    @Environment(AppModel.self) private var model
-    let item: AttentionItem
-    let step: NextStep?
-
-    var body: some View {
-        HStack(spacing: 12) {
-            if case let .nothing(why) = step {
-                Text("\(why) · nothing to do").font(Theme.ui(12)).foregroundStyle(Theme.fg3).lineLimit(1).fixedSize()
-            }
-            FlowLayout(spacing: 4) {
-                ForEach(OtherMenu.actions(item), id: \.self) { action in
-                    HStack(spacing: 5) {
-                        Text(action.label).foregroundStyle(Theme.fg2)
-                        KeyCap(text: key(action))
-                    }
-                    .font(Theme.ui(12))
-                    .padding(.horizontal, 7)
-                    .frame(height: 22)
-                    .clickRuns(CommandInvocation(name: action.command))
-                }
-            }
-        }
-        .padding(.vertical, 2)
-        .shotRegion(.nextStep)
-    }
-
-    private func key(_ action: OtherMenu.Action) -> String {
-        model.keyText(for: action.command, asIn: action.scope ?? "attention")
-    }
-}
-
-/// Other (`.`): the item's other next steps (picking one proposes it), then what else you can do with it, each with
-/// its key. `j` `k` move, `↩` or a click does the row, `⎋` or `.` closes it.
-struct OtherMenuView: View {
-    @Environment(AppModel.self) private var model
-    let item: AttentionItem
-
-    var body: some View {
-        let entries = model.otherMenuEntries(for: item)
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(entries.enumerated()), id: \.offset) { index, entry in
-                let on = index == model.helpers.otherRow
-                HStack(spacing: 10) {
-                    Text(entry.label).font(Theme.ui(12.5, weight: on ? .semibold : .regular))
-                        .foregroundStyle(isStep(entry) ? Theme.busy : Theme.fg)
-                    Spacer(minLength: 16)
-                    if case let .action(action) = entry {
-                        KeyCap(text: model.keyText(for: action.command, asIn: action.scope ?? "attention"))
-                    }
-                }
-                .padding(.horizontal, 12)
-                .frame(height: 28)
-                .background(on ? Theme.bg3 : .clear)
-                .contentShape(Rectangle())
-                .clickRuns(CommandInvocation(name: "helper.menu.pick", arguments: ["\(index)"]))
-                if index + 1 < entries.count, isStep(entry), !isStep(entries[index + 1]) {
-                    Theme.line.frame(height: 1).padding(.vertical, 3)
-                }
-            }
-        }
-        .padding(.vertical, 6)
-        .frame(width: 320, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
-        .frame(maxWidth: .infinity, alignment: .trailing)
-        .shotRegion(.otherMenu)
-    }
-
-    private func isStep(_ entry: OtherMenu.Entry) -> Bool {
-        if case .action = entry { return false }
-        return true
-    }
 }
 
 // MARK: Autopilot › Now

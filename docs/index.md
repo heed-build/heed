@@ -32,7 +32,7 @@ machines into the same window.
 
 ![Autopilot: the PRs heed is getting green, and what it did this week](images/shots/landing/green.png)
 
-[GitHub](github/index.md) gathers everything that wants you into Attention, and feeds review comments back to the agent
+[GitHub](github/index.md) lets you search what you have checked out, and feeds review comments back to the agent
 that wrote the code. [Autopilot](autopilot/index.md) gets PRs green, merges them by your rules, and answers
 permission asks with one key.
 

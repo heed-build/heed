@@ -53,10 +53,7 @@ way the [goal wizard's plan](../goals/first-goal.md) does, on claude's `opus`.
   with what it was about, so what you do next can be compared with it. The confidence is the model's own and
   uncalibrated: Heed never takes an action that cannot be undone on it.
 
-Today they write the [ledger](../insights/ledger.md)'s summaries, and in [Attention](../github/attention.md) a
-[catch-up summary](../github/attention.md#catch-up-summaries) of what is new in a thread since you last looked
-(ahead for New, on open for the rest, per `[attention] summaries`), a drafted reply (shown in full before anything is posted) and a suggested weight for items no
-[rule](../github/attention-rules.md) matched. With `[llm] enabled = false`, none of that happens and the rest of Heed
+Today they write the [ledger](../insights/ledger.md)'s summaries and [Browse](../github/browse.md)'s read of an item. With `[llm] enabled = false`, none of that happens and the rest of Heed
 works as before.
 
 ## How a call runs

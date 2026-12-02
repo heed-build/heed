@@ -32,27 +32,11 @@ public struct AutopilotEntry: Hashable, Sendable, Identifiable {
     }
 }
 
-/// A catch-up summary heed wrote, with what it was about.
-public struct AutopilotCatchUp: Hashable, Sendable {
-    public var id: String
-    public var summary: CatchUpSummary
-    public var title: String
-    public var repo: String?
-
-    public init(id: String, summary: CatchUpSummary, title: String, repo: String? = nil) {
-        self.id = id
-        self.summary = summary
-        self.title = title
-        self.repo = repo
-    }
-}
-
 /// What Done reads.
 public struct AutopilotRecord: Sendable {
     public var pilotLog: [PilotEvent] = []
     /// PR titles by `PullRef.description`.
     public var titles: [String: String] = [:]
-    public var catchUps: [AutopilotCatchUp] = []
     public var attach: [AttachDecision] = []
     /// Goal titles by id.
     public var goalTitles: [String: String] = [:]
@@ -60,13 +44,12 @@ public struct AutopilotRecord: Sendable {
     public var continuePrompt = ""
 
     public init(
-        pilotLog: [PilotEvent] = [], titles: [String: String] = [:], catchUps: [AutopilotCatchUp] = [],
+        pilotLog: [PilotEvent] = [], titles: [String: String] = [:],
         attach: [AttachDecision] = [], goalTitles: [String: String] = [:], sessions: [Session] = [],
         continuePrompt: String = ""
     ) {
         self.pilotLog = pilotLog
         self.titles = titles
-        self.catchUps = catchUps
         self.attach = attach
         self.goalTitles = goalTitles
         self.sessions = sessions
@@ -102,16 +85,6 @@ public enum AutopilotDone {
                 text: "Put \(decision.subject.title) on \(title)", detail: decision.verdict.reason,
                 repo: decision.subject.repos.first, session: decision.subject.kind == .session
                     ? decision.subject.id : nil
-            ))
-        }
-        for catchUp in record.catchUps {
-            let summary = catchUp.summary
-            let covered = "\(summary.count) comment\(summary.count == 1 ? "" : "s")"
-            entries.append(AutopilotEntry(
-                id: "summary-\(catchUp.id)-\(summary.writtenAt.timeIntervalSince1970)", at: summary.writtenAt,
-                capability: .summaries, text: "Caught you up on \(catchUp.title)",
-                detail: [covered, summary.agent, summary.model].compactMap(\.self).joined(separator: " · "),
-                repo: catchUp.repo
             ))
         }
         for session in record.sessions {

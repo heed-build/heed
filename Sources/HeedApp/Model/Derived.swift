@@ -3,8 +3,7 @@ import Observation
 import os
 
 /// A value worked out from observed state, kept until something it read changes, or for a second at most (it may read
-/// the clock). The title bar's Attention badge, its counts and its list all start from the same entries, on every
-/// redraw: worked out once, they are read many times.
+/// the clock). Needs you's asks, which the sidebar reads on every redraw: worked out once, they are read many times.
 ///
 /// Whoever reads the value also observes `generation`, which the cache moves on as soon as an input changes, so a view
 /// that got the kept value redraws as it would have had it worked the value out itself.

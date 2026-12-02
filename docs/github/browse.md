@@ -4,9 +4,10 @@ description: Search the issues and PRs of an org or a repo on GitHub, see heed's
 
 # Browse
 
-Browse is where you find the work: `gb` opens the
-issues and pull requests of an org or a repo, searched on GitHub, with the thread beside the list and four
-agents a key away. Read this page top to bottom and you know what Browse can do.
+`gb` opens the issues and pull requests of an org or a repo, searched on GitHub, with the thread beside the list and four
+agents a key away. **For you** at the top of the rail is where the work that comes to you is: what waits on you, what is
+new since you looked, your review requests, what is assigned to you, where you are mentioned and your PRs. Read this
+page top to bottom and you know what Browse can do.
 
 ![Browse: queries and scopes on the left, the list in the middle, the thread and the agent buttons on the right](../images/shots/github/browse.png)
 
@@ -37,11 +38,47 @@ last one takes the org away.
   pull requests of orgs you have no checkout in from Browse's own cache (`browse.sqlite`), along with heed's reads of them.
   Saved queries and pinned scopes stay.
 
-## Layout and the rail
+## For you
+
+`gF` (or the rail's **For you**) opens the work that comes to you. Each entry is an ordinary Browse query over the same
+scope, with the same list, the same thread and the same `F` `I` `C` `R`: it is not a separate place.
+
+| Entry | What GitHub is asked |
+|---|---|
+| **Waiting on you** | Review requested of you, changes requested on your PRs, and what is assigned to you (three searches, merged) |
+| **New since you looked** | What involves you or asks your review, and changed after you looked ([below](#new-since-you-looked)) |
+| **Review requested** | `review-requested:@me` on pull requests |
+| **Assigned to you** | `assignee:@me` |
+| **Mentioned** | `mentions:@me` |
+| **My PRs** | Your open pull requests |
+
+![For you: what is new since you looked, each with why it is here](../images/shots/github/browse-foryou-new.png)
+
+Every search runs inside what you have checked out (see above), is capped to the last 3 months like any other, and goes
+through the same gate: For you never searches all of GitHub. GitHub's search has no OR across these qualifiers, so an
+entry that needs several asks each and merges the answers, a thread once. A row says why it is there as chips (*review
+requested*, *your PR*, *changes requested*, *CI failed*, *assigned*, *mentioned*, *merged*). The filters you add with `/`
+go into each of the entry's searches, and `x` takes the last of them off.
+
+The numbers in the rail come from each entry's last answer. While Browse is in front, heed asks for one entry about
+every 5 seconds, the oldest first, and none that is younger than 5 minutes. There are no rules to write and nothing is
+summarised, snoozed or muted: an entry is a query, and what is not there is not what it asks.
+
+### New since you looked
+
+Heed keeps, per thread, when you last looked at it, in `browse.sqlite` on this Mac (never on GitHub). A thread is new
+when it changed after you looked and the last comment or review on it is not yours:
+
+- **The first time**, everything that was already there counts as seen: nothing is new before you first opened For you.
+- **Opening a row looks at it.** Its blue dot goes, and the row stays in the list until you ask again or leave the entry.
+- **Your own comments never undo a seen.** You comment on a thread you looked at, and it is not new again; someone's
+  answer after yours is.
+- **`Z`** (or *all done* over the list) looks at everything new at once.
+
 
 Three panes, left to right:
 
-- **The rail.** Queries on top, your repos under them.
+- **The rail.** For you on top, then Queries, then your repos.
 - **The list.** One row per issue or pull request, newest update first. A list of one repo leaves the repo's pill off
   its rows, since the header names it; a list of several repos (All checkouts, an org, a query of your own) keeps it.
 - **The reader.** The thread under the cursor, as GitHub renders it, with heed's read and the agent buttons.
@@ -477,6 +514,8 @@ Where you are, what you picked and the query survive a resize.
 | `⇥` | `browse.tab` | Switch a repo between Issues & PRs and Worktrees |
 | `+` | `repo.add` | [Add or clone](../worktrees/repos.md#add-or-clone) a repo |
 | `M` `⌘O` | `repo.setup` `repo.reveal` | Set up merging and green for the repo; show its folder in Finder |
+| `gF` | `browse.foryou` | For you: the first entry, then the next |
+| `Z` | `browse.seen.all` | In For you: done with everything new |
 | `]o` `[o` | `browse.scope.next` `browse.scope.prev` | Next and previous scope |
 | `za` | `browse.scope.toggle` | Open or close the repos under the org you are in (the rail's chevron) |
 | `]q` `[q` | `browse.query.next` `browse.query.prev` | Next and previous saved query |

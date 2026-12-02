@@ -12,6 +12,7 @@ Heed has six views, named along the top with their keys. Every view key starts w
 |---|---|
 | `gs` | [Sessions](../sessions/index.md); `gN` goes to [Needs you's asks](../sessions/sidebar.md#needs-you) in it |
 | `gG` | [Goals](../goals/index.md) |
+| `gF` | [Browse](../github/browse.md#for-you)'s For you: what waits on you, what is new |
 | `gb` | [Browse](../github/browse.md): the issues and PRs of an org or a repo, searched on GitHub, and each repo's [Worktrees](../worktrees/index.md) (`⇥`) |
 | `gw` | [Autopilot](../autopilot/index.md): Can do `C`, Where `W`, Now `N`, Done `D` |
 | `gh` | [Insights](../insights/index.md), on its [dashboard](../insights/dashboard.md) |

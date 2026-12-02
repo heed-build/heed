@@ -116,6 +116,68 @@ public extension Fixtures {
             updatedAt: ago(days: 60)
         )
 
+        // MARK: For you
+
+        static func thread(
+            _ repo: Repo, _ number: Int, _ title: String, kind: BrowseItem.Kind = .issue, author: String = "mara-k",
+            state: BrowseItem.State = .open, assignees: [String] = [], hours: Double, actor: String? = nil,
+            review: ReviewDecision? = nil, checks: BrowseItem.Checks? = nil, reviewers: [String]? = nil
+        ) -> BrowseItem {
+            BrowseItem(
+                repo: repo, number: number, kind: kind,
+                title: ExternalText(
+                    title,
+                    source: kind == .pull ? .pullTitle : .issueTitle,
+                    author: .init(login: author, trust: .member)
+                ),
+                state: state, author: author, assignees: assignees, comments: 2,
+                createdAt: Clock.now.addingTimeInterval(-hours * 3600 - 86400 * 3),
+                updatedAt: Clock.now.addingTimeInterval(-hours * 3600), checks: checks, review: review,
+                requestedReviewers: reviewers, lastActor: actor
+            )
+        }
+
+        /// Threads only For you lists (the fake world keeps them apart so no other list changes). You are `you`.
+        public static let forYouItems: [BrowseItem] = [
+            thread(
+                acmeDocs, 2860, "Cache anchor tables between builds", kind: .pull, hours: 1, actor: "mara-k",
+                reviewers: ["you"]
+            ),
+            thread(
+                acmeDocs, 2841, "Fix heading ids in the TOC", kind: .pull, author: "you", hours: 4, actor: "jdoe",
+                checks: .failing, reviewers: []
+            ),
+            thread(
+                acmeIngest, 112, "Bound the retry queue", kind: .pull, author: "you", hours: 48, actor: "jdoe",
+                review: .changesRequested, reviewers: []
+            ),
+            thread(
+                acmeMarkgraph, 12, "Arrow heads render detached at small zoom", hours: 0.7, actor: "lena"
+            ),
+            thread(
+                acmeDocs, 2859, "Archive the 7.x guides", kind: .pull, author: "you", state: .merged, hours: 3,
+                actor: "jdoe", reviewers: []
+            ),
+        ]
+
+        /// What each entry's last answer listed.
+        public static var forYouIDs: [BrowseForYou.Kind: [String]] {
+            func id(_ item: BrowseItem) -> String { item.id }
+            let pull = forYouItems
+            let assigned = items.first { $0.number == 2830 }!
+            return [
+                .waiting: [pull[0], assigned, pull[2]].map(id),
+                .new: [pull[3], pull[0], pull[4]].map(id),
+                .reviewRequested: [id(pull[0])],
+                .assigned: [id(assigned)],
+                .mentioned: [id(pull[3])],
+                .mine: [pull[1], pull[2]].map(id),
+            ]
+        }
+
+        /// Looked at a day ago: what changed since is new, unless the last word was yours.
+        public static var seen: BrowseSeen { BrowseSeen(baseline: Clock.now.addingTimeInterval(-86400)) }
+
         /// The cache: the ten the list shows, and the closed one a read points at.
         public static let cached: [BrowseItem] = items + [closedAnchors]
 

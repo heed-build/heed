@@ -105,6 +105,8 @@ final class BrowseModel {
     /// When each saved query's count was last asked of GitHub, so the rail's refresh is slow.
     @ObservationIgnored var countedAt: [String: Date] = [:]
     @ObservationIgnored var countsTask: Task<Void, Never>?
+    @ObservationIgnored var forYouTask: Task<Void, Never>?
+    @ObservationIgnored var forYouCountedAt: [BrowseForYou.Kind: Date] = [:]
     @ObservationIgnored private var pruneTask: Task<Void, Never>?
     /// What Browse works inside: the orgs and repos checked out, as `repos` says now (never stored).
     private(set) var checkouts = BrowseCheckouts(records: [])
@@ -132,7 +134,7 @@ final class BrowseModel {
     /// What happens once a fetch landed: the ahead reads of the view.
     @ObservationIgnored var landed: (() -> Void)?
     @ObservationIgnored private var fetchTask: Task<Void, Never>?
-    @ObservationIgnored private var started = false
+    @ObservationIgnored private(set) var started = false
 
     init(fixture: Bool) {
         self.fixture = fixture
@@ -179,6 +181,80 @@ final class BrowseModel {
 
     var scope: BrowseScope? { query.scope }
 
+    // MARK: For you
+
+    /// The For you entry the list is on, read from the query's marker.
+    var forYou: BrowseForYou.Kind? { BrowseForYou.kind(of: query) }
+
+    /// What each entry's last answer listed (thread ids), kept in `browse.sqlite` so the list draws at once.
+    private(set) var forYouIDs: [BrowseForYou.Kind: [String]] = [:]
+    /// Which threads you have looked at, and since when nothing is new.
+    private(set) var seen = BrowseSeen()
+
+    /// The fake world's threads that only For you lists, so no other list there changes.
+    private(set) var fixtureForYou: [BrowseItem] = []
+
+    /// The threads looked at since the list was opened: they stay in "new since you looked" until the list is asked
+    /// for again, so a row you open does not vanish under the cursor.
+    private(set) var lookedThisVisit: Set<String> = []
+
+    /// The cached items an entry's last answer listed, and for "new" only the new ones (and those you just opened).
+    private func pool(_ kind: BrowseForYou.Kind) -> [BrowseItem] {
+        let ids = Set(forYouIDs[kind] ?? [])
+        // The fake world's own threads win over a cached one with the same id.
+        var seenIDs = Set<String>()
+        return (fixtureForYou + items).filter { seenIDs.insert($0.id).inserted }.filter { item in
+            ids.contains(item.id) && (BrowseForYou.keeps(kind, item, viewer: viewer, seen: seen)
+                || lookedThisVisit.contains(item.id))
+        }
+    }
+
+    /// The rows of an entry, as its list draws them: the answer narrowed to open items inside the age cap, and for
+    /// "new since you looked" to what changed after you looked.
+    func forYouRows(_ kind: BrowseForYou.Kind, now: Date = Clock.now) -> [BrowseItem] {
+        let filter = BrowseFilter(
+            query: BrowseQuery(), viewer: viewer, maxAgeDays: settings.maxAgeDays, reads: reads, checkouts: checkouts
+        )
+        return pool(kind).filter { filter.matches($0, now: now) }
+    }
+
+    /// The rail's number for an entry: what its list holds, nil (a dash) when Browse would not search.
+    func count(of kind: BrowseForYou.Kind, now: Date = Clock.now) -> Int? {
+        guard BrowseFetch.refusal(for: BrowseForYou.query(kind), checkouts: checkouts) == nil else { return nil }
+        return forYouRows(kind, now: now).count
+    }
+
+    /// Whether a thread is new to you: the blue dot on its row in a For you list.
+    func isUnseen(_ item: BrowseItem) -> Bool { seen.isNew(item, viewer: viewer) }
+
+    /// Opens an entry: its answer so far draws at once, and GitHub is asked.
+    func runForYou(_ kind: BrowseForYou.Kind) {
+        lookedThisVisit = []
+        query = BrowseForYou.query(kind)
+        activeQuery = nil
+        changed()
+    }
+
+    /// You looked at these threads: they are not new until something changes after now (and not by you).
+    func markSeen(_ looked: [BrowseItem], at time: Date = Date(), hold: Bool = true) {
+        let ids = looked.filter { seen.isNew($0, viewer: viewer) }.map(\.id)
+        guard !ids.isEmpty else { return }
+        for id in ids {
+            seen.marks[id] = time
+        }
+        if hold { lookedThisVisit.formUnion(ids) } else { lookedThisVisit.subtract(ids) }
+        refilter()
+        let store = store
+        Task { try? await store?.markSeen(ids, at: time) }
+    }
+
+    /// `x all done`: everything new in the list is looked at.
+    func markAllSeen() {
+        lookedThisVisit = []
+        markSeen(allRows, hold: false)
+        refilter()
+    }
+
     /// Why the query is not asked, or nil: its org is not checked out, or nothing is.
     var refusal: BrowseFetchError? { BrowseFetch.refusal(for: query, checkouts: checkouts) }
 
@@ -219,6 +295,8 @@ final class BrowseModel {
 
     /// The cached items the query can show: with no place of its own it is the checked-out orgs' items only.
     private func visible(_ query: BrowseQuery) -> [BrowseItem] {
+        // A For you entry is its own answer, never the whole cache: the cache holds what other lists fetched.
+        if let kind = BrowseForYou.kind(of: query) { return pool(kind) }
         guard query.scope == nil, !query.hasOwnPlace else { return items }
         return items.filter { checkouts.contains(org: $0.repo.org) }
     }
@@ -257,6 +335,10 @@ final class BrowseModel {
             scopes = try await store.scopes()
             items = try await store.items()
             reads = try await store.reads()
+            seen = try await store.seen()
+            for kind in BrowseForYou.Kind.allCases {
+                forYouIDs[kind] = try await store.forYouIDs(kind)
+            }
             if let last = try await store.last() {
                 query = last.query
                 query.scope = last.scope
@@ -289,6 +371,10 @@ final class BrowseModel {
         newQueries = data.newQueries
         query = data.last.query
         checkouts = BrowseCheckouts(records: data.records)
+        forYouIDs = data.forYouIDs
+        fixtureForYou = data.forYouItems
+        seen = data.seen
+        viewer = "you"
         rail = BrowseRailExpansion(open: data.expanded, seen: data.expanded)
         meta = Meta(total: data.total, capped: true, hidden: 0, fetchedAt: Clock.now)
         started = true
@@ -523,12 +609,21 @@ final class BrowseModel {
         let asked = query
         let days = settings.maxAgeDays
         let checkouts = checkouts
+        // A For you entry is several searches (GitHub's has no OR across them), each through the same gate.
+        let kind = BrowseForYou.kind(of: asked)
         load = .loading
         silent = landing == .refresh
         fetchTask = Task { [weak self] in
             do {
-                let result = try await BrowseFetch.search(asked, maxAgeDays: days, checkouts: checkouts)
+                let result: BrowseFetch.Result = if let kind {
+                    try await BrowseFetch.searchAll(
+                        BrowseForYou.searches(kind, over: asked), maxAgeDays: days, checkouts: checkouts
+                    )
+                } else {
+                    try await BrowseFetch.search(asked, maxAgeDays: days, checkouts: checkouts)
+                }
                 guard !Task.isCancelled, let self else { return }
+                if let kind { keepForYou(kind, result.items) }
                 land(result, for: asked, landing)
             } catch is CancellationError {
                 return
@@ -540,6 +635,28 @@ final class BrowseModel {
                 load = .failed((error as? CustomStringConvertible)?.description ?? error.localizedDescription)
             }
         }
+    }
+
+    /// A quiet answer: its items join the cache and the entry's list, and the list on screen is redrawn from them.
+    func absorb(_ listed: [BrowseItem], for kind: BrowseForYou.Kind) {
+        var byID = Dictionary(items.map { ($0.id, $0) }) { _, last in last }
+        for item in listed {
+            byID[item.id] = item
+        }
+        items = Array(byID.values)
+        keepForYou(kind, listed)
+        let store = store
+        Task { try? await store?.record(listed, now: Date()) }
+        // The list on screen keeps its rows while an item is held: only a list that is not this entry's is redrawn.
+        if forYou != kind { refilter() }
+    }
+
+    /// What an entry's answer listed: kept in memory and on disk, before the list is drawn from it.
+    private func keepForYou(_ kind: BrowseForYou.Kind, _ listed: [BrowseItem]) {
+        let ids = listed.map(\.id)
+        forYouIDs[kind] = ids
+        let store = store
+        Task { try? await store?.setForYouIDs(ids, for: kind) }
     }
 
     /// What the refresh policy reads of this model: how old the last answer for this scope and query is, whether a

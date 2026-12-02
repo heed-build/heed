@@ -32,13 +32,16 @@ public struct BrowseItem: Identifiable, Hashable, Sendable, Codable {
     public var review: ReviewDecision?
     /// The logins whose review is requested on a pull request (nil: not known, as in items cached before this).
     public var requestedReviewers: [String]?
+    /// Who commented or reviewed last (nil: nobody has, or not known as in items cached before this): what keeps your
+    /// own comment from making the thread new to you again.
+    public var lastActor: String?
 
     public init(
         repo: Repo, number: Int, kind: Kind = .issue, title: ExternalText, url: String? = nil, state: State = .open,
         author: String? = nil, authorIsBot: Bool = false, labels: [String] = [], assignees: [String] = [],
         milestone: String? = nil, projects: [String] = [], comments: Int = 0, createdAt: Date = .distantPast,
         updatedAt: Date = .distantPast, hasLinkedPull: Bool = false, isDraft: Bool = false, checks: Checks? = nil,
-        review: ReviewDecision? = nil, requestedReviewers: [String]? = nil
+        review: ReviewDecision? = nil, requestedReviewers: [String]? = nil, lastActor: String? = nil
     ) {
         id = Self.threadID(repo, number)
         self.kind = kind
@@ -61,6 +64,7 @@ public struct BrowseItem: Identifiable, Hashable, Sendable, Codable {
         self.checks = checks
         self.review = review
         self.requestedReviewers = requestedReviewers
+        self.lastActor = lastActor
     }
 
     /// The id of a thread: one per number in a repo (issues and PRs share numbers), `org/repo#12`, lowercased.

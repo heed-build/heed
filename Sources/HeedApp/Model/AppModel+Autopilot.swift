@@ -45,7 +45,8 @@ extension AppModel {
         }
         let goalTitles = Dictionary(goals.snapshot.goals.map { ($0.id, $0.title) }) { first, _ in first }
         return AutopilotRecord(
-            pilotLog: pilotLog, titles: titles, attach: goals.attach.decisions,
+            pilotLog: pilotLog, titles: titles, summaries: AutopilotSummary.written(ledger.recent),
+            attach: goals.attach.decisions,
             goalTitles: goalTitles, sessions: sessions, continuePrompt: settings.continuePrompt
         )
     }
@@ -274,6 +275,8 @@ extension AppModel {
                 select(sessionID: id)
             } else if entry.capability == .goals {
                 perform(CommandInvocation(name: "view.goals"))
+            } else if entry.capability == .summaries {
+                perform(CommandInvocation(name: "history.ledger"))
             }
         default: break
         }

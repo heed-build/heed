@@ -32,11 +32,40 @@ public struct AutopilotEntry: Hashable, Sendable, Identifiable {
     }
 }
 
+/// A ledger summary heed wrote (a version of the entry), with what it was about.
+public struct AutopilotSummary: Hashable, Sendable {
+    public var id: String
+    public var title: String
+    public var repo: String?
+    /// Why it was written: `PR opened`, `idle`, `on demand`.
+    public var trigger: String?
+    public var writtenAt: Date
+
+    public init(id: String, title: String, repo: String? = nil, trigger: String? = nil, writtenAt: Date) {
+        self.id = id
+        self.title = title
+        self.repo = repo
+        self.trigger = trigger
+        self.writtenAt = writtenAt
+    }
+
+    /// The summaries among these versions that heed wrote by itself: a version you edited or a rename is not its work.
+    public static func written(_ versions: [LedgerVersion]) -> [AutopilotSummary] {
+        versions.filter { $0.trigger != "edited" && $0.trigger != "renamed" }.map { version in
+            AutopilotSummary(
+                id: version.id, title: version.entry.title, repo: version.entry.repos.first,
+                trigger: version.trigger, writtenAt: version.writtenAt
+            )
+        }
+    }
+}
+
 /// What Done reads.
 public struct AutopilotRecord: Sendable {
     public var pilotLog: [PilotEvent] = []
     /// PR titles by `PullRef.description`.
     public var titles: [String: String] = [:]
+    public var summaries: [AutopilotSummary] = []
     public var attach: [AttachDecision] = []
     /// Goal titles by id.
     public var goalTitles: [String: String] = [:]
@@ -44,12 +73,13 @@ public struct AutopilotRecord: Sendable {
     public var continuePrompt = ""
 
     public init(
-        pilotLog: [PilotEvent] = [], titles: [String: String] = [:],
+        pilotLog: [PilotEvent] = [], titles: [String: String] = [:], summaries: [AutopilotSummary] = [],
         attach: [AttachDecision] = [], goalTitles: [String: String] = [:], sessions: [Session] = [],
         continuePrompt: String = ""
     ) {
         self.pilotLog = pilotLog
         self.titles = titles
+        self.summaries = summaries
         self.attach = attach
         self.goalTitles = goalTitles
         self.sessions = sessions
@@ -85,6 +115,12 @@ public enum AutopilotDone {
                 text: "Put \(decision.subject.title) on \(title)", detail: decision.verdict.reason,
                 repo: decision.subject.repos.first, session: decision.subject.kind == .session
                     ? decision.subject.id : nil
+            ))
+        }
+        for summary in record.summaries {
+            entries.append(AutopilotEntry(
+                id: "summary-\(summary.id)", at: summary.writtenAt, capability: .summaries,
+                text: "Summarized \(summary.title)", detail: summary.trigger ?? "", repo: summary.repo
             ))
         }
         for session in record.sessions {

@@ -57,6 +57,7 @@ struct AutopilotTests {
         #expect(summary.text == "on in 1 of 3 repos · 1 ask")
         #expect(abs(summary.fraction - 0.5) < 0.001)
         #expect(AutopilotCoverage.summary(.cleanup, repos: [docs], config: config).text == "off")
+        #expect(AutopilotCoverage.summary(.summaries, repos: [docs], config: config).text == "4 triggers")
     }
 
     @Test func offCountIsCapabilitiesOffSomewhere() {
@@ -121,13 +122,16 @@ struct AutopilotTests {
             subject: subject, trigger: .started,
             verdict: AttachVerdict(action: .ask, goal: "g1", confidence: 0.6, reason: "maybe"), at: ago(5)
         )
+        let summary = AutopilotSummary(id: "i1", title: "A thread", trigger: "PR opened", writtenAt: ago(6))
         let record = AutopilotRecord(
+            summaries: [summary],
             attach: [attached, asked], goalTitles: ["g1": "Arrows"], sessions: [named, yours], continuePrompt: "Go on."
         )
         let entries = AutopilotDone.entries(record)
-        #expect(entries.map(\.capability) == [.names, .resume, .goals])
+        #expect(entries.map(\.capability) == [.names, .resume, .goals, .summaries])
         #expect(entries[0].text == "Named a session Arrow fix" && entries[0].detail == "was fix arrows")
         #expect(entries[2].text == "Put Arrow fix on Arrows")
+        #expect(entries[3].text == "Summarized A thread" && entries[3].detail == "PR opened")
     }
 
     @Test func daysGroupNewestFirstWithTotals() throws {
@@ -237,7 +241,7 @@ struct AutopilotTests {
             )
             #expect(AutopilotCoverage.cell(capability, repo: repo, config: applied).state == .on)
         }
-        let globals: [Capability] = [.cleanup, .goals, .resume, .names]
+        let globals: [Capability] = [.cleanup, .goals, .summaries, .resume, .names]
         for capability in globals {
             try AutopilotSwitch.apply(
                 AutopilotSwitch.writes(capability, .off, repo: nil, config: applied),
@@ -248,6 +252,42 @@ struct AutopilotTests {
             #expect(AutopilotCoverage.global(capability, config: applied).state == .on)
         }
         #expect(applied.work.continuePrompt == AutopilotSwitch.continuePrompt)
+    }
+
+    @Test func summariesFollowSummaryWhenAndNothingElse() throws {
+        var applied = config
+        applied.ledger.when = [.prOpened]
+        #expect(AutopilotCoverage.global(.summaries, config: applied) == AutopilotCell(.on, "1 trigger"))
+        applied.ledger.when = []
+        #expect(AutopilotCoverage.global(.summaries, config: applied) == AutopilotCell(.off, "off"))
+        // On from nothing is the default triggers; on again keeps the ones you chose; off is none.
+        try AutopilotSwitch.apply(AutopilotSwitch.writes(.summaries, .on, repo: nil, config: applied), to: &applied)
+        #expect(applied.ledger.when == LedgerSettings().when)
+        applied.ledger.when = [.idle]
+        let kept = try AutopilotSwitch.writes(.summaries, .on, repo: nil, config: applied)
+        #expect(kept == [AutopilotSwitch.Write(["summary", "when"], .array([.string("idle")]))])
+        let off = try AutopilotSwitch.writes(.summaries, .off, repo: nil, config: applied)
+        #expect(off == [AutopilotSwitch.Write(["summary", "when"], .array([]))])
+        #expect(throws: AutopilotSwitch.Refusal.self) {
+            try AutopilotSwitch.writes(.summaries, .ask, repo: nil, config: applied)
+        }
+    }
+
+    @Test func doneListsTheSummariesHeedWroteAndNotYourEditsOrRenames() {
+        func version(_ trigger: String, _ at: Double) -> LedgerVersion {
+            LedgerVersion(
+                session: "s1", writtenAt: ago(at), trigger: trigger,
+                entry: LedgerEntry(id: "s1", title: "Arrow fix", repos: ["acme/docs"], startedAt: ago(9), summary: "S")
+            )
+        }
+        let written = AutopilotSummary.written([
+            version("PR opened", 8), version("renamed", 7), version("edited", 6), version("on demand", 5),
+        ])
+        #expect(written.map(\.trigger) == ["PR opened", "on demand"])
+        let entries = AutopilotDone.entries(AutopilotRecord(summaries: written))
+        #expect(entries.map(\.capability) == [.summaries, .summaries])
+        #expect(entries
+            .contains { $0.text == "Summarized Arrow fix" && $0.detail == "on demand" && $0.repo == "acme/docs" })
     }
 
     @Test func everyCapabilityTellsItsWholeStory() {

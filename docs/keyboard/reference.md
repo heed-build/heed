@@ -372,6 +372,8 @@ This page is generated from the code (`mise run shots`).
 | `eval.rewalk` `[lens]` | `r` (goalevals) | walk again now, in a fresh clone: the lens picked (after a fix, to see whether it helped) |
 | `eval.lens` `<1|-1|lens>` | `h` (goalevals), `l` (goalevals) | Evaluations: pick a lens, the next (1), the one before (-1) or one by name |
 | `ledger.summarize` | `S` (ledger) | write the ledger summary of this work now |
+| `ledger.version.older` | `<lt>` (ledger) | ledger: show the version of this entry before the one shown |
+| `ledger.version.newer` | `>` (ledger) | ledger: show the version of this entry after the one shown |
 | `mindmap.in` | `l` (mindmap) | Mindmap: into what the node under the cursor holds |
 | `mindmap.out` | `h` (mindmap) | Mindmap: out to the node that holds this one |
 | `mindmap.less` | `-` (mindmap) | Mindmap: draw one level less to the right |

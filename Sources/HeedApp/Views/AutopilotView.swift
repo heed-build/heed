@@ -11,6 +11,7 @@ extension Capability {
         case .reviewers: "person.2"
         case .cleanup: "delete.backward"
         case .goals: "diamond"
+        case .summaries: "text.alignleft"
         case .resume: "arrow.clockwise"
         case .names: "pencil"
         }
@@ -25,6 +26,7 @@ extension Capability {
         case .reviewers: OrgPalette.teal.foreground
         case .cleanup: Theme.block
         case .goals: OrgPalette.lime.foreground
+        case .summaries: Theme.fg2
         case .resume: OrgPalette.sky.foreground
         case .names: OrgPalette.pink.foreground
         }
@@ -45,7 +47,7 @@ struct CapabilityTile: View {
     }
 }
 
-/// How much of a capability is on, as a bar in its tint (not a CoverageBar).
+/// How much of a capability is on, as a bar in its tint (not Attention's CoverageBar).
 struct CapabilityBar: View {
     let fraction: Double
     let tint: Color

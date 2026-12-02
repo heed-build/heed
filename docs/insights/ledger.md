@@ -27,6 +27,31 @@ heed adds your `summary_instructions` (Settings › Autopilot › Instructions, 
 
 ![An abandoned spike's entry: its summary, one follow-up, its facts with the agent time marked as an estimate, its files, and the keys](../images/shots/history/ledger-detail.png)
 
+## Versions
+
+The ledger keeps the latest entry, and every version of its summary besides. An entry that has been written more than
+once says **N versions** under its decisions, each with why it was written (when the PR opened, on demand, idle,
+renamed, edited by you) and how long ago:
+
+![An entry's versions: three, the second shown, and what it changed from the first](../images/shots/history/ledger-versions.png)
+
+`<` shows the version before the one shown and `>` the one after (`ledger.version.older`, `ledger.version.newer`); a click
+on a row shows it too. The version's title, summary, decisions and follow-ups take the place of the entry's, and under the
+list heed says what changed from the version before it: the title (`Title: old → new`), that the summary was rewritten,
+and each decision and follow-up added (`+`) or removed (`−`). The facts below, the diff, the files and the outcome, stay
+the entry's own, as they are now.
+
+A version is written with the entry, in the same step, when:
+
+- the entry has a summary and its last attempt did not fail (a failed attempt keeps the summary before it and writes
+  nothing), and
+- the title, the summary, the decisions or the follow-ups differ from the latest version's.
+
+So writing again with the same words adds nothing, and neither does the outcome or the diff moving on. A rename that
+shows the next time the entry is written is a version of its own (*renamed*), and so is your edit (*edited*). All the
+versions of a session are kept, and they stay as long as its ledger entry does, which heed never deletes. The first time
+this build opens an older `heed.sqlite`, it starts every entry's history with the summary it holds.
+
 ## When it is written
 
 ```toml
@@ -52,6 +77,7 @@ written; the daily caps of `[llm]` apply.
 | `S` | Write the summary again now (`ledger.summarize`) |
 | `E` | Edit it: the command line opens with the summary typed (`ledger.edit`) |
 | `R` | Reopen the session, when it is in History |
+| `<` `>` | Show the version before or after the one shown |
 | `/` | Search titles, summaries, decisions and follow-ups |
 
 An edited summary says so, and stays until you write it again.

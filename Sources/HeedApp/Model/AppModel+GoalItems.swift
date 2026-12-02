@@ -289,7 +289,7 @@ extension AppModel {
         }
     }
 
-    /// Attention's goal item: its GOAL.md, with the changes waiting.
+    /// A goal's proposals ask: its GOAL.md, with the changes waiting.
     func openGoalProposals(_ attentionID: String) {
         let goal = String(attentionID.dropFirst("goal:".count))
         view = .goals

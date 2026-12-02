@@ -315,7 +315,7 @@ extension AppModel {
         }
     }
 
-    /// Plans and starts the goal's reviewers for `trigger`; the over-budget ones wait in Attention. The plan, for
+    /// Plans and starts the goal's reviewers for `trigger`; the over-budget ones wait in Needs you. The plan, for
     /// `heed goal review request`; nil when nothing was planned.
     @discardableResult
     func runReviewers(goal: HeedGoal, trigger: ReviewTrigger, only: Set<String>? = nil) -> ReviewPlan? {

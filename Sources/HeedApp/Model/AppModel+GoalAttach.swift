@@ -15,7 +15,7 @@ private final class TokenCount: Sendable {
     var value: Int { total.withLock { $0 } }
 }
 
-/// What y, n, m and i act on: an ask (in Attention or Unassigned), any decision in Unassigned's feed, or a suggested
+/// What y, n, m and i act on: an ask (in Needs you or Unassigned), any decision in Unassigned's feed, or a suggested
 /// goal.
 enum AttachTarget {
     case decision(AttachDecision)
@@ -100,7 +100,7 @@ extension AppModel {
         id.flatMap { goals.snapshot.goal($0)?.title } ?? id ?? "a goal"
     }
 
-    /// Says what heed did: an attachment with its undo; an ask is in Attention (rules may notify); the rest only when
+    /// Says what heed did: an attachment with its undo; an ask is in Needs you; the rest only when
     /// you asked.
     private func announce(_ decision: AttachDecision, asked: Bool) {
         let title = decision.subject.title
@@ -110,8 +110,8 @@ extension AppModel {
                 "\(title) → \(goalTitle(decision.goal)) (\(decision.verdict.reason)) · \(keyText(for: "goal.attach.undo", in: "goals")) undoes"
             )
         case .ask:
-            noteAttention()
-            if asked { say("not sure: \(title) → \(goalTitle(decision.verdict.goal))? Attention asks (y n m i)") }
+            noteAsks()
+            if asked { say("not sure: \(title) → \(goalTitle(decision.verdict.goal))? Needs you asks (y n m i)") }
         case .leave:
             if asked { say("\(title) stays unassigned: \(decision.verdict.reason)") }
         case .ignore:

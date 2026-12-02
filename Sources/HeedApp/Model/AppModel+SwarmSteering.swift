@@ -43,7 +43,7 @@ extension AppModel {
         keepSteering(fresh)
     }
 
-    /// The boards Needs you reads, when they changed: Attention and its notifications follow.
+    /// The boards Needs you reads, when they changed: its notifications follow.
     func keepSteering(_ fresh: [String: SwarmBoard]) {
         guard fresh != steeringBoards else { return }
         steeringBoards = fresh
@@ -53,7 +53,7 @@ extension AppModel {
         if let selected = goals.board, let board = fresh[selected.swarm.id], board != selected {
             Task { await goals.reloadBoard() }
         }
-        noteAttention()
+        noteAsks()
         updateScope()
     }
 
@@ -588,7 +588,7 @@ extension AppModel {
         guard isFixture else { return }
         loadRunningSwarmFixture(.steering)
         steeringBoards = goals.boards.filter { $0.key == "\(SwarmFixtures.anchors)/swarm-1" }
-        noteAttention()
+        noteAsks()
         updateScope()
     }
 }

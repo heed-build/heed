@@ -152,7 +152,7 @@ extension AppModel {
                     draft: split, choices: choices, care: care, fleet: goals.wizard.fleet, now: now
                 )
                 say("started: \(forecast.startNow) part\(forecast.startNow == 1 ? "" : "s") now, "
-                    + "\(forecast.hoursText); what needs you lands in Attention and gy")
+                    + "\(forecast.hoursText); what needs you lands in Needs you and gy")
             case let .failure(error): failed(goal, error)
             }
         }

@@ -135,6 +135,37 @@ extension BrowseModel {
         }
     }
 
+    /// For you's numbers, the same way: while Browse is in front, one entry every `pause` seconds, the oldest first,
+    /// none younger than `stale` seconds. Each asks its searches through the same gate and fills the entry's answer
+    /// quietly (the list you are on is not touched); never in the fake world.
+    func startForYouCounts(front: @escaping @MainActor () -> Bool, pause: Double = 5, stale: Double = 300) {
+        guard !fixture, forYouTask == nil else { return }
+        forYouTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self, front() else { break }
+                let now = Date()
+                let due = BrowseForYou.Kind.allCases
+                    .filter { now.timeIntervalSince(forYouCountedAt[$0] ?? .distantPast) > stale }
+                    .min { (forYouCountedAt[$0] ?? .distantPast) < (forYouCountedAt[$1] ?? .distantPast) }
+                if let kind = due, started {
+                    forYouCountedAt[kind] = now
+                    await refreshForYouQuietly(kind)
+                }
+                try? await Task.sleep(for: .seconds(pause))
+            }
+            self?.forYouTask = nil
+        }
+    }
+
+    private func refreshForYouQuietly(_ kind: BrowseForYou.Kind) async {
+        let asked = BrowseForYou.query(kind)
+        guard BrowseFetch.refusal(for: asked, checkouts: checkouts) == nil else { return }
+        guard let result = try? await BrowseFetch.searchAll(
+            BrowseForYou.searches(kind, over: asked), maxAgeDays: settings.maxAgeDays, checkouts: checkouts
+        ) else { return }
+        absorb(result.items, for: kind)
+    }
+
     /// Asks GitHub for one saved query's count now (the rail's menu), whatever its age. Queries with heed's own filters
     /// count what is cached and read, so there is nothing to ask; the fake world asks nothing.
     func refreshCount(of saved: SavedQuery) {

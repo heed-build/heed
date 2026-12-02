@@ -89,6 +89,14 @@ public actor BrowseStore {
         );
         CREATE INDEX reads_read_at ON reads (read_at);
         """),
+        // For you: when each thread was last looked at, per thread. Local to this Mac, never written to GitHub.
+        SQLiteMigration(sql: """
+        CREATE TABLE seen (
+            id TEXT PRIMARY KEY,
+            seen_at REAL NOT NULL
+        );
+        CREATE INDEX seen_at ON seen (seen_at);
+        """),
     ]
 
     // MARK: Items
@@ -153,6 +161,64 @@ public actor BrowseStore {
             try? JSONDecoder.heed.decode(BrowseRead.self, from: row[0].data ?? Data())
         }
         return Dictionary(rows.compactMap { $0 }.map { ($0.itemID, $0) }) { _, last in last }
+    }
+
+    // MARK: For you
+
+    /// How long a look is kept: a thread that has been quiet that long is not new again by being forgotten.
+    public static let seenRetention: TimeInterval = 180 * 24 * 60 * 60
+
+    /// When each thread was last looked at, and the day Browse first looked at all: set now the first time it is asked,
+    /// so what was already there is not new.
+    public func seen(now: Date = Date()) throws -> BrowseSeen {
+        let rows = try database.query("SELECT id, seen_at FROM seen") { row -> (String, Date)? in
+            guard let id = row[0].text, let at = row[1].date else { return nil }
+            return (id, at)
+        }
+        var seen = BrowseSeen(marks: Dictionary(rows.compactMap(\.self)) { _, last in last })
+        if let stored = try database.scalar("SELECT value FROM state WHERE name = 'foryou-baseline'")?.text,
+           let at = Double(stored)
+        {
+            seen.baseline = Date(timeIntervalSince1970: at)
+        } else {
+            try database.run(
+                "INSERT OR REPLACE INTO state (name, value) VALUES ('foryou-baseline', ?1)",
+                [.text(String(now.timeIntervalSince1970))]
+            )
+            seen.baseline = now
+        }
+        return seen
+    }
+
+    /// Notes that these threads were looked at, at `at`. A later look replaces an earlier one; an earlier one never
+    /// replaces a later.
+    public func markSeen(_ ids: [String], at: Date) throws {
+        guard !ids.isEmpty else { return }
+        try database.transaction {
+            let upsert = try database.prepare("""
+            INSERT INTO seen (id, seen_at) VALUES (?1, ?2)
+            ON CONFLICT (id) DO UPDATE SET seen_at = MAX(seen_at, ?2)
+            """)
+            for id in ids {
+                try upsert.bind([.text(id), SQLiteValue(at)])
+                try upsert.run()
+            }
+        }
+    }
+
+    /// What an entry's last answer listed, so the list draws at once on the next launch.
+    public func forYouIDs(_ kind: BrowseForYou.Kind) throws -> [String] {
+        guard let data = try database.scalar("SELECT value FROM state WHERE name = ?", [.text("foryou:" + kind.word)])?
+            .data
+        else { return [] }
+        return (try? JSONDecoder.heed.decode([String].self, from: data)) ?? []
+    }
+
+    public func setForYouIDs(_ ids: [String], for kind: BrowseForYou.Kind) throws {
+        try database.run(
+            "INSERT INTO state (name, value) VALUES (?1, ?2) ON CONFLICT (name) DO UPDATE SET value = ?2",
+            [.text("foryou:" + kind.word), .text(Self.json(ids))]
+        )
     }
 
     // MARK: Saved queries
@@ -246,6 +312,9 @@ public actor BrowseStore {
         )
         try database.run(
             "DELETE FROM reads WHERE read_at < ?", [SQLiteValue(now.addingTimeInterval(-Self.readRetention))]
+        )
+        try database.run(
+            "DELETE FROM seen WHERE seen_at < ?", [SQLiteValue(now.addingTimeInterval(-Self.seenRetention))]
         )
     }
 

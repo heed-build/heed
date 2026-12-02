@@ -40,7 +40,7 @@ public enum DefaultKeys {
         ("g>", "tab.move.right"), ("g<lt>", "tab.move.left"),
         // A helper on the session's PR: watch it in a split, or take it over (the band over its panes says so).
         ("gW", "helper.watch"), ("gO", "helper.takeover"),
-        ("gs", "view.sessions"), ("gb", "view.browse"),
+        ("gs", "view.sessions"), ("gF", "browse.foryou"), ("gb", "view.browse"),
         ("gl", "links.pick"), ("gI", "issue.add"), ("go", "overlay.item"), ("]p", "pr.next"), ("[p", "pr.prev"), (
             "gd",
             "overlay.diff"
@@ -428,6 +428,8 @@ public enum DefaultKeys {
         // shows
         // the folder in Finder (gR opens the repo on GitHub).
         ("<Tab>", "browse.tab"), ("<S-Tab>", "browse.tab"), ("+", "repo.add"), ("M", "repo.setup"),
+        // For you: gF goes there (again: the next entry), Z is done with everything new.
+        ("Z", "browse.seen.all"),
         ("<D-o>", "repo.reveal"),
         // Pick: space toggles, v a range (⎋ keeps it), a every item in the view, ⎋ clears.
         ("a", "browse.select.all"),

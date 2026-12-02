@@ -945,6 +945,17 @@ public enum Commands {
         .init("browse.scope", "Browse: jump to an org or a repo (type to find it)", .selection),
         .init("browse.scope.next", "Browse: the next scope in the rail", .selection),
         .init("browse.scope.prev", "Browse: the previous scope in the rail", .selection),
+        .init(
+            "browse.foryou",
+            "Browse: For you, the work that comes to you (waiting, new, review, assigned, mentioned, mine); no argument: the next",
+            .selection,
+            arguments: "[waiting|new|review|assigned|mentioned|mine]"
+        ),
+        .init(
+            "browse.seen.all",
+            "Browse, in For you: done with everything new, nothing new until it changes",
+            .selection
+        ),
         .init("browse.scope.toggle", "Browse: open or close the repos under the current org in the rail", .selection),
         .init("browse.query.next", "Browse: the next saved query", .selection),
         .init("browse.query.prev", "Browse: the previous saved query", .selection),

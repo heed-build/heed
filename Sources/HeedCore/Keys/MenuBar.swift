@@ -451,6 +451,7 @@ public enum MenuBar {
                 item("Inspector", "inspector.toggle", checked: facts.inspectorShown),
                 .separator,
                 scoped("In Browse", [
+                    ("For you", "browse.foryou"), ("Done with everything new", "browse.seen.all"),
                     ("Jump to an org or repo…", "browse.scope"), ("Next scope", "browse.scope.next"),
                     ("Previous scope", "browse.scope.prev"), ("Open or close the org", "browse.scope.toggle"),
                     ("Next saved query", "browse.query.next"),

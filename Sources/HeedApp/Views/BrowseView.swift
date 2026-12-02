@@ -279,6 +279,13 @@ struct BrowseRail: View {
         let browse = model.browse
         Scrolling {
             VStack(alignment: .leading, spacing: 0) {
+                header("For you") {
+                    Text(model.keyText(for: "browse.foryou")).font(Theme.mono(9.5)).foregroundStyle(Theme.fg3)
+                        .padding(.horizontal, 5).padding(.vertical, 1)
+                        .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.line))
+                }
+                ForEach(BrowseForYou.Kind.allCases) { kind in forYouRow(kind) }
+                    .padding(.bottom, 8)
                 header("Queries") {
                     if browse.newCount > 0 {
                         Text("\(browse.newCount) NEW").font(Theme.mono(9.5)).foregroundStyle(Theme.fg3)
@@ -355,6 +362,33 @@ struct BrowseRail: View {
         }
     }
 
+    /// One of For you's entries: its glyph, its name and how many are in it, a blue dot while something is.
+    private func forYouRow(_ kind: BrowseForYou.Kind) -> some View {
+        let browse = model.browse
+        let active = browse.forYou == kind
+        let count = browse.count(of: kind)
+        let dot = kind.dots && (count ?? 0) > 0
+        return HStack(spacing: 10) {
+            Image(systemName: kind.glyph.symbol).font(.system(size: 13)).foregroundStyle(kind.glyph.tint.color)
+                .frame(width: 20)
+                .overlay(alignment: .topTrailing) {
+                    if compact, dot { Circle().fill(Theme.busy).frame(width: 6, height: 6).offset(x: 5, y: -3) }
+                }
+            if !compact {
+                Text(kind.title).font(Theme.ui(13)).foregroundStyle(Theme.fg).lineLimit(1)
+                if dot { Circle().fill(Theme.busy).frame(width: 6, height: 6) }
+                Spacer(minLength: 4)
+                Text(verbatim: count.map(BrowseNumber.compact) ?? "–").font(Theme.mono(11)).foregroundStyle(Theme.fg3)
+            }
+        }
+        .padding(.horizontal, compact ? 0 : 14).padding(.vertical, 6)
+        .frame(maxWidth: .infinity, alignment: compact ? .center : .leading)
+        .background(active ? Theme.bg3 : .clear)
+        .contentShape(Rectangle())
+        .help(kind.title)
+        .tap { model.perform(CommandInvocation(name: "browse.foryou", arguments: [kind.word])) }
+    }
+
     private func queryRow(_ saved: SavedQuery) -> some View {
         let browse = model.browse
         let active = browse.activeQuery == saved.id
@@ -387,7 +421,7 @@ struct BrowseRail: View {
     /// No scope: the queries run inside every org with a checkout.
     private var allCheckoutsRow: some View {
         let browse = model.browse
-        let active = browse.scope == nil
+        let active = browse.scope == nil && browse.forYou == nil
         return HStack(spacing: 10) {
             Image(systemName: "square.stack.3d.up").font(.system(size: 11, weight: .bold)).foregroundStyle(Theme.fg)
                 .frame(width: 20, height: 20)
@@ -524,13 +558,18 @@ struct BrowseHeader: View {
         let browse = model.browse
         let query = browse.query
         FlowLayout(spacing: 8) {
-            // A repo is named by the header above (its tile, its tabs), so the chip is for the other scopes.
-            if let scope = query.scope { if !query.listsOneRepo { scopeChip(scope) } } else if !query.hasOwnPlace {
+            if browse.forYou != nil {
+                // For you runs inside what is checked out, like any query with no place of its own.
+                let orgs = browse.checkouts.orgs.count
+                chip("For you", "all checkouts · \(orgs == 1 ? "1 org" : "\(orgs) orgs")")
+            } else if let scope = query.scope {
+                if !query.listsOneRepo { scopeChip(scope) }
+            } else if !query.hasOwnPlace {
                 allCheckoutsChip
             }
-            chip("Type", typeText(query))
+            if browse.forYou == nil { chip("Type", typeText(query)) }
             ForEach(Array(query.tokens.enumerated()), id: \.offset) { index, token in
-                if let text = tokenChip(token) { chip(text.0, text.1, removable: index) }
+                if !BrowseForYou.isMarker(token), let text = tokenChip(token) { chip(text.0, text.1, removable: index) }
             }
             chip(
                 "Age",
@@ -708,37 +747,57 @@ struct BrowseCount: View {
         let browse = model.browse
         let capped = browse.settings.maxAgeDays > 0 && !browse.query.showOlder && !browse.query.hasOwnActivity
         HStack(spacing: 8) {
-            // GitHub's count says nothing of heed's own filters: with one, the count is what is here.
-            if browse.refusal != nil {
-                Text("–").font(Theme.ui(12.5, weight: .semibold))
-            } else {
-                let total = browse.query.localTokens.isEmpty ? browse.meta?.total ?? browse.rows.count : browse.rows
-                    .count
-                Text(verbatim: BrowseNumber.compact(total)).font(Theme.ui(12.5, weight: .semibold))
-                    .help(BrowseNumber.exact(total))
-            }
-            Text(capped ? "open · last \(browse.cap)" : "open").font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
-                .lineLimit(1)
-            if browse.settings.maxAgeDays > 0, !browse.query.hasOwnActivity {
-                Text(browse.query.showOlder ? "Back to \(browse.cap) ▸" : "Show older ▸")
-                    .font(Theme.ui(12.5)).foregroundStyle(Theme.busy)
+            if let kind = browse.forYou {
+                Text(verbatim: BrowseNumber.compact(browse.rows.count)).font(Theme.ui(12.5, weight: .semibold))
+                Text(kind == .new ? "new since you looked" : kind.title.lowercased())
+                    .font(Theme.ui(12.5)).foregroundStyle(Theme.fg2).lineLimit(1)
+                if kind == .new, browse.rows.contains(where: { browse.isUnseen($0) }) {
+                    HStack(spacing: 4) {
+                        KeyCap(text: model.keyText(for: "browse.seen.all", in: "browse"))
+                        Text("all done").font(Theme.ui(12.5)).foregroundStyle(Theme.busy)
+                    }
                     .contentShape(Rectangle())
-                    .tap { model.perform(CommandInvocation(name: "browse.older")) }
-            }
-            Spacer()
-            ForEach(browse.offeredFilters, id: \.self) { filter in workToggle(filter, browse) }
-            // A refresh on its own is quiet: no "asking GitHub", only how old the list is.
-            if browse.refusal != nil {
-                EmptyView()
-            } else if browse.load == .loading, !browse.silent {
-                Text("asking GitHub…").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
-            } else if let meta = browse.meta, meta.groupsTotal > meta.groups {
-                Text(
-                    "first \(meta.groups) of \(meta.groupsTotal) org groups; narrow with \(model.keyText(for: "browse.scope", in: "browse"))"
-                )
-                .font(Theme.ui(12)).foregroundStyle(Theme.fg3)
-            } else if let at = browse.meta?.fetchedAt {
-                BrowseUpdatedAgo(at: at)
+                    .tap { model.perform(CommandInvocation(name: "browse.seen.all")) }
+                }
+                Spacer()
+                if browse.load == .loading, !browse.silent {
+                    Text("asking GitHub…").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                } else if let at = browse.meta?.fetchedAt {
+                    BrowseUpdatedAgo(at: at)
+                }
+            } else {
+                // GitHub's count says nothing of heed's own filters: with one, the count is what is here.
+                if browse.refusal != nil {
+                    Text("–").font(Theme.ui(12.5, weight: .semibold))
+                } else {
+                    let total = browse.query.localTokens.isEmpty ? browse.meta?.total ?? browse.rows.count : browse.rows
+                        .count
+                    Text(verbatim: BrowseNumber.compact(total)).font(Theme.ui(12.5, weight: .semibold))
+                        .help(BrowseNumber.exact(total))
+                }
+                Text(capped ? "open · last \(browse.cap)" : "open").font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
+                    .lineLimit(1)
+                if browse.settings.maxAgeDays > 0, !browse.query.hasOwnActivity {
+                    Text(browse.query.showOlder ? "Back to \(browse.cap) ▸" : "Show older ▸")
+                        .font(Theme.ui(12.5)).foregroundStyle(Theme.busy)
+                        .contentShape(Rectangle())
+                        .tap { model.perform(CommandInvocation(name: "browse.older")) }
+                }
+                Spacer()
+                ForEach(browse.offeredFilters, id: \.self) { filter in workToggle(filter, browse) }
+                // A refresh on its own is quiet: no "asking GitHub", only how old the list is.
+                if browse.refusal != nil {
+                    EmptyView()
+                } else if browse.load == .loading, !browse.silent {
+                    Text("asking GitHub…").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                } else if let meta = browse.meta, meta.groupsTotal > meta.groups {
+                    Text(
+                        "first \(meta.groups) of \(meta.groupsTotal) org groups; narrow with \(model.keyText(for: "browse.scope", in: "browse"))"
+                    )
+                    .font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                } else if let at = browse.meta?.fetchedAt {
+                    BrowseUpdatedAgo(at: at)
+                }
             }
         }
         .padding(.horizontal, 16).padding(.vertical, 9)
@@ -888,11 +947,18 @@ struct BrowseRow: View {
                     Spacer(minLength: 0)
                 }
                 FlowLayout(spacing: 5) {
+                    // In For you: why it is here, then the labels.
+                    if let kind = model.browse.forYou {
+                        ForEach(BrowseForYou.reasons(for: item, kind: kind, viewer: model.browse.viewer), id: \.self) {
+                            BrowseTag(text: $0, tint: Theme.busy)
+                        }
+                    }
                     ForEach(item.labels, id: \.self) { LabelPill(name: $0) }
-                    if let viewer = model.github.viewer ?? (model.isFixtureWorld ? "you" : nil),
+                    if model.browse.forYou == nil,
+                       let viewer = model.github.viewer ?? (model.isFixtureWorld ? "you" : nil),
                        item.assignees.contains(where: { $0.caseInsensitiveCompare(viewer) == .orderedSame })
                     {
-                        ReasonTag(text: "assigned to you", tint: Theme.busy)
+                        BrowseTag(text: "assigned to you", tint: Theme.busy)
                     }
                     if item.kind == .issue, item.hasLinkedPull {
                         HStack(spacing: 4) {
@@ -900,16 +966,16 @@ struct BrowseRow: View {
                             Text("open PR").font(Theme.ui(11.5))
                         }.foregroundStyle(Theme.fg2)
                     }
-                    if item.kind == .pull, item.isDraft { ReasonTag(text: "draft", tint: Theme.fg3) }
+                    if item.kind == .pull, item.isDraft { BrowseTag(text: "draft", tint: Theme.fg3) }
                     let origin = model.browse.origins[item]
                     if !origin.sessions.isEmpty {
-                        ReasonTag(
+                        BrowseTag(
                             text: origin.sessions.count == 1 ? "session" : "\(origin.sessions.count) sessions",
                             tint: Theme.done
                         )
                     }
                     if !origin.goals.isEmpty {
-                        ReasonTag(
+                        BrowseTag(
                             text: origin.goals.count == 1 ? "goal" : "\(origin.goals.count) goals",
                             tint: Theme.ask
                         )
@@ -935,6 +1001,12 @@ struct BrowseRow: View {
         .padding(.leading, 8).padding(.trailing, 16).padding(.vertical, 9)
         .overlay(alignment: .leading) { if index == cursor { Theme.busy.frame(width: 2) } }
         .overlay(alignment: .topLeading) { BrowseFreshPip(id: item.id) }
+        .overlay(alignment: .topLeading) {
+            // In For you, a thread that is new to you has the blue dot until you open it.
+            if model.browse.forYou != nil, model.browse.isUnseen(item) {
+                Circle().fill(Theme.busy).frame(width: 6, height: 6).padding(.leading, 6).padding(.top, 14)
+            }
+        }
         .background(rowBackground)
         .overlay(alignment: .leading) {
             // An agent is on it: a bar in the run's colour, stronger on the row you are on.
@@ -952,6 +1024,19 @@ struct BrowseRow: View {
             return run.effectiveVerb.tint.opacity(index == cursor ? 0.24 : 0.12)
         }
         return index == cursor ? Theme.bg3 : .clear
+    }
+}
+
+/// A small outlined tag on a row: why it is here, or what it is.
+struct BrowseTag: View {
+    let text: String
+    var tint = Theme.fg2
+
+    var body: some View {
+        Text(text).font(Theme.mono(10.5)).foregroundStyle(tint)
+            .padding(.horizontal, 6).padding(.vertical, 1)
+            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(tint.opacity(0.45)))
+            .fixedSize()
     }
 }
 

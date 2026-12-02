@@ -759,6 +759,9 @@ enum Shots {
     /// Browse (`gb`): an org's open items with the thread beside them, and the quick jump with a big org's warning.
     static let browse: [Shot] = [
         Shot(id: "github/browse", keys: "gb"),
+        // For you: what waits on you, and what is new since you looked (the blue dots), as ordinary Browse lists.
+        Shot(id: "github/browse-foryou", keys: "gF"),
+        Shot(id: "github/browse-foryou-new", keys: "gFgF"),
         // A repo: its header over the list and the reader, the tabs, how it stands, the actions as glyphs.
         Shot(id: "github/browse-repo", keys: "gb", prepare: { model in
             model.browse.go(to: .repo(Repo(org: "acme", name: "docs-toolkit")))

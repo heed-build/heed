@@ -91,7 +91,7 @@ public enum BrowseFetch {
     labels(first: 10) { nodes { name } }
     assignees(first: 5) { nodes { login } }
     milestone { title }
-    comments { totalCount }
+    comments(last: 1) { totalCount nodes { author { login } createdAt } }
     """
 
     /// The search, `size` nodes a page. `light` leaves out what costs GitHub the most on a pull request (checks,
@@ -100,6 +100,7 @@ public enum BrowseFetch {
         let heavy = """
         reviewRequests(first: 10) { nodes { requestedReviewer { ... on User { login } } } }
           closingIssuesReferences(first: 1) { totalCount }
+          reviews(last: 1) { nodes { author { login } submittedAt } }
           commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
         """
         return """
@@ -140,6 +141,32 @@ public enum BrowseFetch {
         var merged = merge(results, cap: cap, now: now)
         merged.groups = asked.texts.count
         merged.groupsTotal = asked.total
+        return merged
+    }
+
+    /// Several searches as one: each is asked as `search` asks it (the same gate, groups and ladder), and the answers
+    /// are merged, newest update first, a thread once. For a list that no single GitHub query can say, such as what
+    /// waits on you (GitHub's search has no OR across these qualifiers).
+    public static func searchAll(
+        _ queries: [BrowseQuery], maxAgeDays: Int, cap: Int = defaultCap, now: Date = Date(),
+        checkouts: BrowseCheckouts, memory: BrowseFetchMemory = .shared,
+        sleep: BrowseFetchPolicy.Sleeper = BrowseFetchPolicy.realSleep
+    ) async throws -> Result {
+        var results: [Result] = []
+        var groups = 1
+        var groupsTotal = 1
+        for query in queries {
+            try Task.checkCancellation()
+            let result = try await search(
+                query, maxAgeDays: maxAgeDays, cap: cap, now: now, checkouts: checkouts, memory: memory, sleep: sleep
+            )
+            groups = max(groups, result.groups)
+            groupsTotal = max(groupsTotal, result.groupsTotal)
+            results.append(result)
+        }
+        var merged = merge(results, cap: cap, now: now)
+        merged.groups = groups
+        merged.groupsTotal = groupsTotal
         return merged
     }
 
@@ -320,8 +347,23 @@ public enum BrowseFetch {
                 ? ((node["reviewRequests"] as? [String: Any])?["nodes"] as? [Any] ?? [])
                 .compactMap {
                     (($0 as? [String: Any])?["requestedReviewer"] as? [String: Any])?["login"] as? String
-                } : nil
+                } : nil,
+            lastActor: lastActor(node)
         )
+    }
+
+    /// Who acted last on a thread: the later of its last comment and (for a pull request) its last review. Nil when
+    /// neither is there or neither says who.
+    static func lastActor(_ node: [String: Any]) -> String? {
+        func last(_ key: String, _ time: String) -> (login: String?, at: Date)? {
+            guard let found = ((node[key] as? [String: Any])?["nodes"] as? [Any])?.first as? [String: Any] else {
+                return nil
+            }
+            let login = (found["author"] as? [String: Any])?["login"] as? String
+            return (login, GitHub.date(found[time] as? String))
+        }
+        let acts = [last("comments", "createdAt"), last("reviews", "submittedAt")].compactMap(\.self)
+        return acts.max { $0.at < $1.at }?.login
     }
 
     // MARK: How many repos an owner has

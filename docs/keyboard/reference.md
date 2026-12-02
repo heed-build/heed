@@ -409,6 +409,8 @@ This page is generated from the code (`mise run shots`).
 | `browse.scope` | `<D-k>` (browse), `gj` (browse), `<D-k>` (browsebulk), `gj` (browsebulk) | Browse: jump to an org or a repo (type to find it) |
 | `browse.scope.next` | `]o` (browse), `]o` (browsebulk), `]o` (repos) | Browse: the next scope in the rail |
 | `browse.scope.prev` | `[o` (browse), `[o` (browsebulk), `[o` (repos) | Browse: the previous scope in the rail |
+| `browse.foryou` `[waiting|new|review|assigned|mentioned|mine]` | `gF` | Browse: For you, the work that comes to you (waiting, new, review, assigned, mentioned, mine); no argument: the next |
+| `browse.seen.all` | `Z` (browse), `Z` (browsebulk) | Browse, in For you: done with everything new, nothing new until it changes |
 | `browse.scope.toggle` | `za` (browse), `za` (browsebulk) | Browse: open or close the repos under the current org in the rail |
 | `browse.query.next` | `]q` (browse), `]q` (browsebulk) | Browse: the next saved query |
 | `browse.query.prev` | `[q` (browse), `[q` (browsebulk) | Browse: the previous saved query |

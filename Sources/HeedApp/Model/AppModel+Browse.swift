@@ -17,6 +17,24 @@ extension AppModel {
         browseSelectionChanged()
     }
 
+    /// `browse.foryou [entry]` (`gF`): Browse's For you list, the entry by name, else the first, else the next. From
+    /// anywhere: the view comes to Browse.
+    func openForYou(_ argument: String?) {
+        let all = BrowseForYou.Kind.allCases
+        let next: BrowseForYou.Kind = if let argument, let kind = BrowseForYou.Kind(word: argument) {
+            kind
+        } else if let current = browse.forYou, let index = all.firstIndex(of: current) {
+            all[(index + 1) % all.count]
+        } else {
+            all[0]
+        }
+        view = .browse
+        browse.configure(config.browse, viewer: github.viewer)
+        refreshBrowseCheckouts()
+        browse.runForYou(next)
+        browseOpenedQuery(query: true)
+    }
+
     /// The tab of the repo Browse is on (`browse.tab`, ⇥): Issues & PRs, or Worktrees. With an argument (`issues`,
     /// `worktrees`) it goes there; without, to the other.
     func openBrowseTab(_ argument: String?) {
@@ -108,6 +126,7 @@ extension AppModel {
         browse.adopt = { [weak self] outcome in self?.browseAdopted(outcome) }
         browseAutoRefresh(.viewSwitch)
         browse.startCounts { [weak self] in self?.view == .browse }
+        browse.startForYouCounts { [weak self] in self?.view == .browse || self?.view == .repos }
         browseSelectionChanged()
         queueAheadBrowseReads()
     }
@@ -178,6 +197,8 @@ extension AppModel {
             guard view == .browse, browseSelected?.id == item.id else { return }
             loadConversation(item.repo, item.number, updatedAt: item.updatedAt)
             browseReadOnOpen(item)
+            // Reading a thread in For you is looking at it: it is not new until something changes (not by you).
+            if browse.forYou != nil { browse.markSeen([item]) }
         }
     }
 
@@ -195,6 +216,13 @@ extension AppModel {
                 return run.phase == .needsClone ? browseCloneGo() : browseRunSteer()
             }
             loadConversation(item.repo, item.number)
+        case "browse.foryou": openForYou(command.arguments.first)
+        case "browse.seen.all":
+            guard browse.forYou != nil
+            else { return say("Done is for the For you lists: \(keyText(for: "browse.foryou"))") }
+            let count = browse.rows.count { browse.isUnseen($0) }
+            browse.markAllSeen()
+            say(count == 0 ? "nothing new" : "\(count) looked at: nothing is new until it changes")
         case "browse.scope": openBrowsePalette()
         case "browse.scope.next": browse.nextScope(by: 1); browseQueryChanged()
         case "browse.scope.prev": browse.nextScope(by: -1); browseQueryChanged()
@@ -206,9 +234,16 @@ extension AppModel {
         case "browse.query.prev": browse.nextQuery(by: -1); browseQueryChanged()
         case "browse.filter.add": openBrowseBuilder()
         case "browse.filter.remove":
-            guard !browse.query.tokens.isEmpty else { return say("no filter to remove") }
             var next = browse.query
-            next.tokens.removeLast()
+            if browse.forYou != nil {
+                // The entry itself is not a filter: only what was added on top of it comes off.
+                guard let last = next.tokens.lastIndex(where: { !BrowseForYou.isMarker($0) && $0 != .state(.open) })
+                else { return say("no filter to remove") }
+                next.tokens.remove(at: last)
+            } else {
+                guard !next.tokens.isEmpty else { return say("no filter to remove") }
+                next.tokens.removeLast()
+            }
             browse.applyBuilder(next)
             browseQueryChanged()
         case "browse.query.save":

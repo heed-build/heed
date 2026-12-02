@@ -918,85 +918,6 @@ public enum Fixtures {
                 unresolvedThreads: threads, updatedAt: ago(Double(number % 60))
             )
         }
-        let inbox = [
-            InboxItem(
-                id: "n1",
-                kind: .pr,
-                repo: docsToolkit,
-                number: 2845,
-                title: "Add link validation to assembler",
-                reason: "review_requested",
-                unread: true,
-                updatedAt: ago(4),
-                url: nil
-            ),
-            InboxItem(
-                id: "n2",
-                kind: .ci,
-                repo: docsToolkit,
-                number: nil,
-                title: "lint failed on #2841",
-                reason: "ci_activity",
-                unread: true,
-                updatedAt: ago(9),
-                url: nil
-            ),
-            InboxItem(
-                id: "n3",
-                kind: .pr,
-                repo: docsWebsite,
-                number: 1920,
-                title: "2 new review comments",
-                reason: "comment",
-                unread: true,
-                updatedAt: ago(12),
-                url: nil
-            ),
-            InboxItem(
-                id: "n4",
-                kind: .issue,
-                repo: docsToolkit,
-                number: 2830,
-                title: "Anchors lost when a page is moved",
-                reason: "assign",
-                unread: true,
-                updatedAt: ago(60),
-                url: nil
-            ),
-            InboxItem(
-                id: "n5",
-                kind: .issue,
-                repo: docsToolkit,
-                number: 2833,
-                title: "Redirect loop on /reference",
-                reason: "mention",
-                unread: true,
-                updatedAt: ago(120),
-                url: nil
-            ),
-            InboxItem(
-                id: "n6",
-                kind: .pr,
-                repo: markgraph,
-                number: 187,
-                title: "Arrowhead markers on sequence diagrams",
-                reason: "review_requested",
-                unread: true,
-                updatedAt: ago(180),
-                url: nil
-            ),
-            InboxItem(
-                id: "n7",
-                kind: .issue,
-                repo: ingest,
-                number: 94,
-                title: "Backpressure drops events under burst",
-                reason: "assign",
-                unread: true,
-                updatedAt: ago(300),
-                url: nil
-            ),
-        ]
         let issues = [
             Issue(
                 repo: docsToolkit,
@@ -1069,7 +990,7 @@ public enum Fixtures {
             ),
             pull(docsToolkit, 2852, "Docs nav spike", "docs-nav-spike", CheckSummary(passed: 1, pending: 2), nil),
         ]
-        return GitHubState(viewer: "you", inbox: inbox, issues: issues, pulls: pulls, syncedAt: ago(0.3), status: .ok)
+        return GitHubState(viewer: "you", issues: issues, pulls: pulls, syncedAt: ago(0.3), status: .ok)
     }()
 
     /// design/screens/History.png: closed sessions over the last week.

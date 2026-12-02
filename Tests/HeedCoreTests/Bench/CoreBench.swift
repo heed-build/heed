@@ -38,11 +38,6 @@ struct CoreBench {
                     checks: CheckSummary(passed: 10, failed: index % 4 == 0 ? 1 : 0),
                     unresolvedThreads: index % 3, updatedAt: now.addingTimeInterval(Double(-index * 600))
                 ))
-                github.inbox.append(InboxItem(
-                    id: "n\(index)", kind: .pr, repo: repo, number: 1000 + index, title: "Change number \(index)",
-                    reason: index % 2 == 0 ? "review_requested" : "mention", unread: index % 3 != 0,
-                    updatedAt: now.addingTimeInterval(Double(-index * 300)), url: nil
-                ))
             }
             for index in 0 ..< 50 {
                 let repo = repos[index % repos.count]

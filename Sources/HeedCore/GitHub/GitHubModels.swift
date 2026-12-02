@@ -1,57 +1,42 @@
 import Foundation
 
-/// Everything Heed knows from GitHub, as domain values. Cached with the rest of the domain, so the Inbox, Issues and
-/// PRs views draw instantly on launch and keep working offline.
+/// Everything Heed knows from GitHub, as domain values. Cached with the rest of the domain, so the PRs view draws
+/// instantly on launch and keeps working offline. A cache from before Attention went also holds the notifications, the
+/// teams and what each fetch brought: they are not read, and are not written again.
 public struct GitHubState: Hashable, Sendable, Codable {
     public var viewer: String?
-    public var inbox: [InboxItem]
     public var issues: [Issue]
     public var pulls: [PullRequest] { didSet { pullIndex = PullIndex(pulls) } }
     public var syncedAt: Date?
     public var status: SyncStatus
-    /// The teams you are on, refreshed daily: what `team_mention`s are attributed against.
-    public var teams: ViewerTeams
-    /// Which team each `team_mention` and `review_requested` thread came through, by thread id.
-    public var teamMentions: TeamMentionCache
-    /// What the last fetch of each source brought, against what GitHub says it has (for the sync's own line).
-    public var fetches: GitHubFetches
     /// `pulls` by ref, kept with it: `pull(_:)` is asked for every tracked PR on every sidebar rebuild.
     private var pullIndex = PullIndex([])
 
     public init(
-        viewer: String? = nil, inbox: [InboxItem] = [], issues: [Issue] = [], pulls: [PullRequest] = [],
-        syncedAt: Date? = nil, status: SyncStatus = .never, teams: ViewerTeams = ViewerTeams(),
-        teamMentions: TeamMentionCache = TeamMentionCache(), fetches: GitHubFetches = GitHubFetches()
+        viewer: String? = nil, issues: [Issue] = [], pulls: [PullRequest] = [], syncedAt: Date? = nil,
+        status: SyncStatus = .never
     ) {
         self.viewer = viewer
-        self.inbox = inbox
         self.issues = issues
         self.pulls = pulls
         self.syncedAt = syncedAt
         self.status = status
-        self.teams = teams
-        self.teamMentions = teamMentions
-        self.fetches = fetches
         pullIndex = PullIndex(pulls)
     }
 
     private enum CodingKeys: String, CodingKey {
-        case viewer, inbox, issues, pulls, syncedAt, status, teams, teamMentions, fetches
+        case viewer, issues, pulls, syncedAt, status
     }
 
-    /// Caches from before team attribution still load.
+    /// Caches from before this decode as they did: the keys that went (`inbox`, `teams`, `teamMentions`, `fetches`)
+    /// are ignored.
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         viewer = try container.decodeIfPresent(String.self, forKey: .viewer)
-        inbox = try container.decode([InboxItem].self, forKey: .inbox)
         issues = try container.decode([Issue].self, forKey: .issues)
         pulls = try container.decode([PullRequest].self, forKey: .pulls)
         syncedAt = try container.decodeIfPresent(Date.self, forKey: .syncedAt)
         status = try container.decode(SyncStatus.self, forKey: .status)
-        teams = try container.decodeIfPresent(ViewerTeams.self, forKey: .teams) ?? ViewerTeams()
-        teamMentions = try container.decodeIfPresent(TeamMentionCache.self, forKey: .teamMentions)
-            ?? TeamMentionCache()
-        fetches = try container.decodeIfPresent(GitHubFetches.self, forKey: .fetches) ?? GitHubFetches()
         pullIndex = PullIndex(pulls)
     }
 
@@ -82,48 +67,6 @@ struct PullIndex: Hashable, Sendable {
     func hash(into _: inout Hasher) {}
 }
 
-/// One fetch of a GitHub source: how many items it brought, against GitHub's own count where GitHub gives one.
-public struct SourceFetch: Hashable, Sendable, Codable {
-    public var fetched: Int
-    /// GitHub's total: a search's `issueCount`; for notifications, the unread ones when every page was read. Nil when
-    /// not known (the cap stopped the notifications before the last page).
-    public var total: Int?
-    /// The cap stopped the fetch before GitHub ran out.
-    public var capped: Bool
-    public var at: Date
-
-    public init(fetched: Int, total: Int?, capped: Bool, at: Date) {
-        self.fetched = fetched
-        self.total = total
-        self.capped = capped
-        self.at = at
-    }
-
-    /// What GitHub has that heed did not fetch: the total less what came, when the total is known.
-    public var dropped: Int { max(0, (total ?? fetched) - fetched) }
-}
-
-/// The last fetch of each source; nil until it was fetched once.
-public struct GitHubFetches: Hashable, Sendable, Codable {
-    /// Unread notifications: `fetched` is how many came, `total` GitHub's unread count when every page was read.
-    public var notifications: SourceFetch?
-    /// The open issues mentioning you, and those assigned to you (the issue searches).
-    public var mentions: SourceFetch?
-    public var assigned: SourceFetch?
-    /// Your open pull requests.
-    public var pulls: SourceFetch?
-
-    public init(
-        notifications: SourceFetch? = nil, mentions: SourceFetch? = nil, assigned: SourceFetch? = nil,
-        pulls: SourceFetch? = nil
-    ) {
-        self.notifications = notifications
-        self.mentions = mentions
-        self.assigned = assigned
-        self.pulls = pulls
-    }
-}
-
 public enum SyncStatus: Hashable, Sendable, Codable {
     case never
     case ok
@@ -133,67 +76,6 @@ public enum SyncStatus: Hashable, Sendable, Codable {
     case offline(String)
 
     public var isOffline: Bool { if case .offline = self { true } else { false } }
-}
-
-public struct InboxItem: Identifiable, Hashable, Sendable, Codable {
-    public enum Kind: String, Hashable, Sendable, Codable {
-        case pr = "PR", issue = "ISSUE", ci = "CI", release = "RELEASE", discussion = "DISCUSSION", other = "OTHER"
-    }
-
-    /// The notification thread id (for marking read).
-    public var id: String
-    public var kind: Kind
-    public var repo: Repo
-    public var number: Int?
-    public var title: String
-    /// GitHub's reason: `review_requested`, `assign`, `mention`, `author`, `ci_activity`, `subscribed`, ...
-    public var reason: String
-    public var unread: Bool
-    public var updatedAt: Date
-    /// The web page for the subject, when it has one.
-    public var url: String?
-    /// The subject's API URL (`https://api.github.com/repos/o/r/pulls/12`), as the notification gave it.
-    public var subjectAPI: String?
-    /// The viewer's teams (`org/slug`, lowercased) this thread reached you through: the team mentioned, for a
-    /// `team_mention`; the team asked to review, for a `review_requested`. Empty when none or not (yet) known.
-    public var teams: Set<String>
-
-    public init(
-        id: String, kind: Kind, repo: Repo, number: Int?, title: String, reason: String, unread: Bool,
-        updatedAt: Date, url: String?, subjectAPI: String? = nil, teams: Set<String> = []
-    ) {
-        self.id = id
-        self.kind = kind
-        self.repo = repo
-        self.number = number
-        self.title = title
-        self.reason = reason
-        self.unread = unread
-        self.updatedAt = updatedAt
-        self.url = url
-        self.subjectAPI = subjectAPI
-        self.teams = teams
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case id, kind, repo, number, title, reason, unread, updatedAt, url, subjectAPI, teams
-    }
-
-    /// Caches from before team attribution still load.
-    public init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        id = try container.decode(String.self, forKey: .id)
-        kind = try container.decode(Kind.self, forKey: .kind)
-        repo = try container.decode(Repo.self, forKey: .repo)
-        number = try container.decodeIfPresent(Int.self, forKey: .number)
-        title = try container.decode(String.self, forKey: .title)
-        reason = try container.decode(String.self, forKey: .reason)
-        unread = try container.decode(Bool.self, forKey: .unread)
-        updatedAt = try container.decode(Date.self, forKey: .updatedAt)
-        url = try container.decodeIfPresent(String.self, forKey: .url)
-        subjectAPI = try container.decodeIfPresent(String.self, forKey: .subjectAPI)
-        teams = try container.decodeIfPresent(Set<String>.self, forKey: .teams) ?? []
-    }
 }
 
 public struct Issue: Identifiable, Hashable, Sendable, Codable {

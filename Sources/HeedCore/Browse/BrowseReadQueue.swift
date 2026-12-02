@@ -10,7 +10,7 @@ public enum BrowseReadState: Hashable, Sendable {
     /// The item changed after the read; the old read stays, dimmed, with a re-read on offer.
     case stale(BrowseRead)
     case failed(SummaryFailure, previous: BrowseRead?)
-    case off(SummaryCardState.Off)
+    case off(SummaryOff)
 
     public static func of(
         read: BrowseRead?, item: BrowseItem, run: SummaryRun?, failure: SummaryFailure?, mode: AttentionSummaryMode,

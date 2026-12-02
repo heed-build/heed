@@ -8,8 +8,6 @@ public enum GitHub {
         public var value: Value
         /// Items GitHub withheld (SAML).
         public var hidden: Int
-        /// The sources it fetched, against what GitHub says it has.
-        public var fetches = GitHubFetches()
     }
 
     public struct Failure: Error, CustomStringConvertible {
@@ -18,25 +16,19 @@ public enum GitHub {
 
     // MARK: Sync
 
-    /// A sync of `parts` (all of them by default): notifications, your open PRs (plus `tracked` ones), and the issues
-    /// assigned to you or mentioning you, fetched concurrently. The parts not
-    /// asked for keep their `previous` data; the login is fetched once, and again on a full sync. Throws only when gh
-    /// itself is unusable (missing, signed out, offline).
+    /// A sync of `parts` (all of them by default): your open PRs (plus `tracked` ones) and the issues assigned to you
+    /// or mentioning you, fetched concurrently. The parts not asked for keep their `previous` data; the login is
+    /// fetched once, and again on a full sync. Throws only when gh itself is unusable (missing, signed out, offline).
     public static func sync(
         parts: Set<GitHubPart> = Set(GitHubPart.allCases),
         tracked: [PullRef],
         previous: GitHubState,
-        refreshTeams: Bool = false,
         maxAgeDays: Int = 0,
         now: Date = Date(),
         caller: String
     ) async throws -> GitHubState {
         let full = parts == Set(GitHubPart.allCases)
         async let viewer = fetch(full || previous.viewer == nil) { try await viewer(caller: caller) }
-        async let inbox = fetch(parts.contains(.inbox)) { try await notifications(
-            previous: previous.inbox, lastFetch: previous.fetches.notifications?.at, maxAgeDays: maxAgeDays, now: now,
-            caller: caller
-        ) }
         async let pulls = fetch(parts.contains(.pulls)) { try await pullRequests(
             tracked: tracked, maxAgeDays: maxAgeDays, now: now, caller: caller
         ) }
@@ -44,7 +36,6 @@ public enum GitHub {
             maxAgeDays: maxAgeDays, now: now, caller: caller
         ) }
         let login = try await viewer ?? previous.viewer
-        let fetchedInbox = try await inbox
         let fetchedPulls = try await pulls
         let fetchedIssues = try await issues
         let hidden = (fetchedPulls?.hidden ?? 0) + (fetchedIssues?.hidden ?? 0)
@@ -59,27 +50,9 @@ public enum GitHub {
         } else {
             .ok
         }
-        var teams = previous.teams
-        var mentions = previous.teamMentions
-        var inboxItems = fetchedInbox?.value ?? previous.inbox
-        var fetches = previous.fetches
-        if let fetchedInbox {
-            (teams, mentions) = await attributeTeams(
-                inbox: fetchedInbox.value, teams: teams, cache: mentions, refresh: refreshTeams, now: now,
-                caller: caller
-            )
-            inboxItems = mentions.applied(to: fetchedInbox.value)
-            fetches.notifications = fetchedInbox.fetches.notifications
-        }
-        if let fetchedIssues {
-            fetches.mentions = fetchedIssues.fetches.mentions
-            fetches.assigned = fetchedIssues.fetches.assigned
-        }
-        if let fetchedPulls { fetches.pulls = fetchedPulls.fetches.pulls }
         return GitHubState(
-            viewer: login, inbox: inboxItems, issues: fetchedIssues?.value ?? previous.issues,
-            pulls: fetchedPulls?.value ?? previous.pulls, syncedAt: now, status: status, teams: teams,
-            teamMentions: mentions, fetches: fetches
+            viewer: login, issues: fetchedIssues?.value ?? previous.issues,
+            pulls: fetchedPulls?.value ?? previous.pulls, syncedAt: now, status: status
         )
     }
 
@@ -93,101 +66,6 @@ public enum GitHub {
         )
         guard result.succeeded else { throw Failure(description: Self.explain(result)) }
         return result.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    /// How many notifications one read of them takes at most (ten pages of 50, GitHub's largest page).
-    public static let notificationCap = 500
-    /// How far back the first fetch reads threads that are read already; later ones read since the last fetch.
-    public static let firstReadWindow: TimeInterval = 14 * 86400
-    /// How far before the last fetch a `since=` starts, so nothing updated while it ran falls between two.
-    static let sinceMargin: TimeInterval = 5 * 60
-
-    /// The notifications, merged into `previous`: every unread one (each page, up to the cap), and the threads
-    /// updated since the last fetch, read or not (`all=true&since=`), so a thread read elsewhere stays, unread false,
-    /// instead of vanishing. Read threads older than 30 days drop out. With `maxAgeDays` (`[attention]
-    /// max_age_days`, 0 for no cap) neither read goes back past it: unread ones pass `since=` too.
-    public static func notifications(
-        previous: [InboxItem] = [], lastFetch: Date? = nil, maxAgeDays: Int = 0, now: Date = Date(), caller: String
-    ) async throws -> Fetched<[InboxItem]> {
-        let unreadPath = notificationsPath(unreadSince: AttentionAge.since(days: maxAgeDays, now: now))
-        let unread = try await pages(cap: notificationCap) { page in
-            try await notificationPage("\(unreadPath)&page=\(page)", page: page, caller: caller)
-        }
-        var sinceDate = lastFetch?.addingTimeInterval(-sinceMargin) ?? now.addingTimeInterval(-firstReadWindow)
-        if let cutoff = AttentionAge.cutoff(days: maxAgeDays, now: now) { sinceDate = max(sinceDate, cutoff) }
-        let since = sinceDate.formatted(.iso8601)
-        let recent = try await pages(cap: notificationCap) { page in
-            try await notificationPage(
-                "notifications?all=true&since=\(since)&per_page=50&page=\(page)", page: page, caller: caller
-            )
-        }
-        if unread.capped || recent.capped {
-            NSLog("heed: notifications stopped at the cap of \(notificationCap); older ones were not read")
-        }
-        let inbox = mergeNotifications(
-            previous: previous, unread: unread.items, unreadComplete: !unread.capped, recent: recent.items, now: now
-        )
-        let fetch = SourceFetch(
-            fetched: unread.items.count, total: unread.capped ? nil : unread.items.count, capped: unread.capped,
-            at: now
-        )
-        return Fetched(value: inbox, hidden: 0, fetches: GitHubFetches(notifications: fetch))
-    }
-
-    /// The unread read's path up to the page number: with `unreadSince`, only threads updated since then.
-    static func notificationsPath(unreadSince: String?) -> String {
-        "notifications?" + (unreadSince.map { "since=\($0)&" } ?? "") + "per_page=50"
-    }
-
-    private static func notificationPage(_ path: String, page: Int, caller: String) async throws -> [InboxItem] {
-        let result = try await gh(
-            ["api", path], operation: "GET notifications", variables: page > 1 ? ["page": "\(page)"] : [:],
-            timeout: .seconds(30), caller: caller,
-            items: { ((try? JSONSerialization.jsonObject(with: Data($0.utf8))) as? [Any])?.count }
-        )
-        guard result.succeeded else { throw Failure(description: Self.explain(result)) }
-        return parseNotifications(Data(result.stdout.utf8))
-    }
-
-    /// Reads pages 1, 2, ... until one comes back short of `perPage`, or `cap` items are in: what came, and whether
-    /// the cap stopped it (the last page was full, so GitHub may have more).
-    static func pages<T>(
-        perPage: Int = 50, cap: Int, _ page: (Int) async throws -> [T]
-    ) async throws -> (items: [T], capped: Bool) {
-        var items: [T] = []
-        var number = 1
-        while true {
-            let batch = try await page(number)
-            items += batch
-            if batch.count < perPage { return (items, false) }
-            if items.count >= cap { return (Array(items.prefix(cap)), true) }
-            number += 1
-        }
-    }
-
-    /// `previous` brought up to date: the threads fetched replace what heed had; when `unread` is every unread
-    /// thread GitHub has (the cap did not stop it), a known thread not among them was read elsewhere and stays, read.
-    /// Read threads not updated within `retention` drop out; unread ones stay whatever their age.
-    static func mergeNotifications(
-        previous: [InboxItem], unread: [InboxItem], unreadComplete: Bool, recent: [InboxItem], now: Date,
-        retention: TimeInterval = 30 * 86400
-    ) -> [InboxItem] {
-        var byID = Dictionary(previous.map { ($0.id, $0) }) { _, last in last }
-        if unreadComplete {
-            let ids = Set(unread.map(\.id))
-            for id in byID.keys where !ids.contains(id) {
-                byID[id]?.unread = false
-            }
-        }
-        for item in recent + unread {
-            var item = item
-            // Teams are attributed once per thread, after the fetch: keep what was worked out.
-            if item.teams.isEmpty, let known = byID[item.id] { item.teams = known.teams }
-            byID[item.id] = item
-        }
-        let cutoff = now.addingTimeInterval(-retention)
-        return byID.values.filter { $0.unread || $0.updatedAt >= cutoff }
-            .sorted { $0.updatedAt == $1.updatedAt ? $0.id < $1.id : $0.updatedAt > $1.updatedAt }
     }
 
     /// The search for your open PRs. It never carries the age cap: these PRs also feed sessions' rails, goals and
@@ -209,10 +87,6 @@ public enum GitHub {
             caller: caller
         )
         var (pulls, hidden) = parsePullSearch(mine)
-        let page = searchPage(mine)
-        let fetch = SourceFetch(
-            fetched: pulls.count, total: page.total, capped: (page.total ?? 0) > pulls.count, at: Date()
-        )
         let missing = tracked.filter { ref in !pulls.contains { $0.ref == ref } }
         if !missing.isEmpty {
             let data = try await graphql(
@@ -225,10 +99,7 @@ public enum GitHub {
             pulls += extra
             hidden += extraHidden
         }
-        return Fetched(
-            value: pulls.sorted { $0.updatedAt > $1.updatedAt }, hidden: hidden,
-            fetches: GitHubFetches(pulls: fetch)
-        )
+        return Fetched(value: pulls.sorted { $0.updatedAt > $1.updatedAt }, hidden: hidden)
     }
 
     /// How many issues one search reads at most (four pages of 50), newest update first.
@@ -244,10 +115,7 @@ public enum GitHub {
         let mine = try await assigned
         let mentions = try await mentioned
         let merged = mergeIssues(assigned: mine.issues, mentioned: mentions.issues)
-        return Fetched(
-            value: merged, hidden: mine.hidden + mentions.hidden,
-            fetches: GitHubFetches(mentions: mentions.fetch(at: now), assigned: mine.fetch(at: now))
-        )
+        return Fetched(value: merged, hidden: mine.hidden + mentions.hidden)
     }
 
     static func issueSearchBase(maxAgeDays: Int, now: Date) -> String {
@@ -259,10 +127,6 @@ public enum GitHub {
         var hidden = 0
         var total: Int?
         var capped = false
-
-        func fetch(at date: Date) -> SourceFetch {
-            SourceFetch(fetched: issues.count, total: total, capped: capped, at: date)
-        }
     }
 
     /// One issue search, page after page (`after:` the last cursor) up to `cap`, newest update first.
@@ -315,160 +179,6 @@ public enum GitHub {
             byID[issue.id] = merged
         }
         return byID.values.sorted { $0.updatedAt == $1.updatedAt ? $0.id < $1.id : $0.updatedAt > $1.updatedAt }
-    }
-
-    // MARK: Teams
-
-    /// The teams you are on (`gh api user/teams`, every page: one call). Without the `read:org` scope GitHub refuses
-    /// the call: no teams, and a note saying how to fix it. Throws when gh itself fails.
-    public static func viewerTeams(now: Date = Date(), caller: String) async throws -> ViewerTeams {
-        let result = try await gh(
-            [
-                "api",
-                "user/teams",
-                "--paginate",
-                "--jq",
-                #".[] | [.organization.login, .slug, (.parent.slug // "")] | @tsv"#,
-            ],
-            operation: "GET user/teams", timeout: .seconds(30), caller: caller,
-            items: { $0.split(separator: "\n").count }
-        )
-        guard result.succeeded else {
-            let text = result.stderr + result.stdout
-            if text.contains("read:org") || text.contains("HTTP 403") {
-                return ViewerTeams(fetchedAt: now, note: ViewerTeams.missingScopeNote)
-            }
-            throw Failure(description: Self.explain(result))
-        }
-        return ViewerTeams(teams: parseViewerTeams(result.stdout), fetchedAt: now)
-    }
-
-    /// How many team searches go in one GraphQL call: a dozen came back as HTTP 502.
-    static let teamSearchBatch = 6
-    /// How many threads are worked out per sync at most, so a first sync over a full inbox stays cheap.
-    public static let teamAttributionLimit = 10
-
-    /// Works out which of your teams each `team_mention` and `review_requested` thread in `inbox` came through, for
-    /// the threads `cache` does not know yet: refreshes your teams first when they are stale (daily) or `refresh` asks
-    /// and a thread needs them. Never throws: what fails is tried again next sync, or settled as unknown.
-    ///
-    /// A team mention is looked up with one search per team of the repo's org, `repo:o/r team:o/slug` (batched, and
-    /// shared by every thread in that repo); the team is mentioned when the thread is in its results. Search finding
-    /// nothing falls back to the thread's text. A review request asks the PR's requested reviewers.
-    public static func attributeTeams(
-        inbox: [InboxItem], teams: ViewerTeams, cache: TeamMentionCache, refresh: Bool = false,
-        limit: Int = teamAttributionLimit, now: Date = Date(), caller: String
-    ) async -> (ViewerTeams, TeamMentionCache) {
-        var cache = cache
-        var teams = teams
-        cache.seen(inbox, now: now)
-        let pending = Array(inbox.filter { cache.needs($0) }.prefix(limit))
-        guard !pending.isEmpty else { return (teams, cache) }
-        if refresh || teams.isStale(now: now), let fresh = try? await viewerTeams(now: now, caller: caller) {
-            teams = fresh
-        }
-        guard teams.available else { return (teams, cache) }
-
-        for item in pending where item.reason == "review_requested" {
-            guard item.kind == .pr, let number = item.number else {
-                cache.record(item, teams: [], source: .unknown, now: now)
-                continue
-            }
-            let ours = Set(teams.teams(in: item.repo.org).map(\.id))
-            do {
-                let requested = try await requestedTeams(repo: item.repo, number: number, caller: caller)
-                cache.record(item, teams: requested.intersection(ours), source: .reviewers, now: now)
-            } catch {
-                cache.failed(item, now: now)
-            }
-        }
-
-        let mentions = pending.filter { $0.reason == "team_mention" }
-        for repo in Array(Set(mentions.map(\.repo))).sorted(by: { $0.slug < $1.slug }) {
-            let threads = mentions.filter { $0.repo == repo }
-            let orgTeams = teams.teams(in: repo.org)
-            guard !orgTeams.isEmpty else {
-                for item in threads {
-                    cache.record(item, teams: [], source: .unknown, now: now)
-                }
-                continue
-            }
-            let found = await searchTeams(repo: repo, teams: orgTeams, caller: caller)
-            for item in threads {
-                let url = item.url?.lowercased()
-                let searched = Set(found.filter { url != nil && $0.value.contains(url!) }.keys)
-                if !searched.isEmpty {
-                    cache.record(item, teams: searched, source: .search, now: now)
-                    continue
-                }
-                guard let number = item.number else {
-                    cache.record(item, teams: [], source: .unknown, now: now)
-                    continue
-                }
-                do {
-                    let text = try await threadText(repo: repo, number: number, caller: caller)
-                    let named = TeamMentions.parse(text).intersection(orgTeams.map(\.id))
-                    cache.record(item, teams: named, source: named.isEmpty ? .unknown : .text, now: now)
-                } catch {
-                    cache.failed(item, now: now)
-                }
-            }
-        }
-        return (teams, cache)
-    }
-
-    /// Each of `teams` that answered, with the threads (web URLs, lowercased) in `repo` that mention it. A batch that
-    /// fails (HTTP 502, a timeout) is tried again in pairs; what still fails is left out.
-    static func searchTeams(repo: Repo, teams: [GitHubTeam], caller: String) async -> [String: Set<String>] {
-        var found: [String: Set<String>] = [:]
-        for batch in teams.chunked(teamSearchBatch) {
-            if let answer = try? await teamSearch(repo: repo, teams: batch, caller: caller) {
-                found.merge(answer) { $0.union($1) }
-                continue
-            }
-            guard batch.count > 2 else { continue }
-            for pair in batch.chunked(2) {
-                if let answer = try? await teamSearch(repo: repo, teams: pair, caller: caller) {
-                    found.merge(answer) { $0.union($1) }
-                }
-            }
-        }
-        return found
-    }
-
-    private static func teamSearch(repo: Repo, teams: [GitHubTeam], caller: String) async throws
-        -> [String: Set<String>]
-    {
-        let data = try await graphql(
-            teamSearchQuery(count: teams.count), operation: "teamSearch",
-            variables: teamSearchVariables(repo: repo, teams: teams), caller: caller
-        )
-        return parseTeamSearch(data, teams: teams)
-    }
-
-    /// The thread's body, comments and (for a PR) reviews and review comments, as one text.
-    static func threadText(repo: Repo, number: Int, caller: String) async throws -> String {
-        let data = try await graphql(
-            threadTextQuery, operation: "threadText",
-            variables: ["owner": repo.org, "name": repo.name, "number": String(number)], caller: caller
-        )
-        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let thread = ((json["data"] as? [String: Any])?["repository"] as? [String: Any])?["issueOrPullRequest"]
-        else { throw Failure(description: "no thread \(repo.slug)#\(number)") }
-        return bodies(in: thread).joined(separator: "\n")
-    }
-
-    /// The teams (`org/slug`, lowercased) asked to review a PR. REST, as GraphQL hides teams you cannot see.
-    static func requestedTeams(repo: Repo, number: Int, caller: String) async throws -> Set<String> {
-        let result = try await gh(
-            ["api", "repos/\(repo.slug)/pulls/\(number)/requested_reviewers", "--jq", ".teams[].slug"],
-            operation: "GET pulls/requested_reviewers", timeout: .seconds(20), caller: caller,
-            items: { $0.split(separator: "\n").count }
-        )
-        guard result.succeeded else { throw Failure(description: Self.explain(result)) }
-        return Set(result.stdout.split(separator: "\n").map {
-            "\(repo.org)/\($0.trimmingCharacters(in: .whitespaces))".lowercased()
-        })
     }
 
     /// Comments on an issue or PR (they share the issue comments API).
@@ -896,70 +606,7 @@ public enum GitHub {
     } } } }
     """
 
-    /// One aliased search per team (`t0`…), each over the thread's repo: `$qN` is `repo:o/r team:o/slug`.
-    static func teamSearchQuery(count: Int) -> String {
-        let variables = (0 ..< count).map { "$q\($0): String!" }.joined(separator: ", ")
-        let searches = (0 ..< count).map {
-            "t\($0): search(type: ISSUE, first: 100, query: $q\($0)) { issueCount nodes { ... on Issue { url } ... on PullRequest { url } } }"
-        }.joined(separator: " ")
-        return "query(\(variables)) { \(searches) }"
-    }
-
-    static func teamSearchVariables(repo: Repo, teams: [GitHubTeam]) -> [String: String] {
-        Dictionary(uniqueKeysWithValues: teams.enumerated().map { index, team in
-            ("q\(index)", "repo:\(repo.slug) team:\(team.org)/\(team.slug)")
-        })
-    }
-
-    static let threadTextQuery = """
-    query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) {
-      issueOrPullRequest(number: $number) {
-        ... on Issue { body comments(last: 100) { nodes { body } } }
-        ... on PullRequest { body comments(last: 100) { nodes { body } }
-          reviews(last: 50) { nodes { body comments(first: 50) { nodes { body } } } } }
-    } } }
-    """
-
     // MARK: Parsing (pure, tested)
-
-    /// `org\tslug\tparent` lines (parent empty for a top-level team).
-    static func parseViewerTeams(_ text: String) -> [GitHubTeam] {
-        text.split(separator: "\n").compactMap { line in
-            let fields = line.split(separator: "\t", omittingEmptySubsequences: false).map {
-                $0.trimmingCharacters(in: .whitespaces)
-            }
-            guard fields.count >= 2, !fields[0].isEmpty, !fields[1].isEmpty else { return nil }
-            let parent = fields.count > 2 && !fields[2].isEmpty ? fields[2] : nil
-            return GitHubTeam(org: fields[0], slug: fields[1], parent: parent)
-        }
-    }
-
-    /// For each team whose search answered, the URLs (lowercased) it returned. A search GitHub withheld or failed
-    /// (null, SAML) is left out, so it neither confirms nor rules out a mention.
-    static func parseTeamSearch(_ data: Data, teams: [GitHubTeam]) -> [String: Set<String>] {
-        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let answer = json["data"] as? [String: Any] else { return [:] }
-        var found: [String: Set<String>] = [:]
-        for (index, team) in teams.enumerated() {
-            guard let search = answer["t\(index)"] as? [String: Any],
-                  let nodes = search["nodes"] as? [Any] else { continue }
-            let urls = nodes.compactMap { (($0 as? [String: Any])?["url"] as? String)?.lowercased() }
-            found[team.id, default: []].formUnion(urls)
-        }
-        return found
-    }
-
-    /// Every `body` string anywhere in a JSON value, in document order.
-    static func bodies(in value: Any) -> [String] {
-        if let object = value as? [String: Any] {
-            return object.keys.sorted().flatMap { key -> [String] in
-                if key == "body", let body = object[key] as? String { return [body] }
-                return bodies(in: object[key] as Any)
-            }
-        }
-        if let list = value as? [Any] { return list.flatMap(bodies(in:)) }
-        return []
-    }
 
     static func date(_ text: String?) -> Date {
         text.flatMap { try? Date($0, strategy: .iso8601) } ?? .distantPast
@@ -968,42 +615,6 @@ public enum GitHub {
     static func repo(_ nameWithOwner: String?) -> Repo? {
         guard let parts = nameWithOwner?.split(separator: "/"), parts.count == 2 else { return nil }
         return Repo(org: String(parts[0]), name: String(parts[1]))
-    }
-
-    /// `https://api.github.com/repos/o/r/pulls/12` → (`https://github.com/o/r/pull/12`, 12).
-    static func webURL(api: String?) -> (url: String, number: Int)? {
-        guard let api, let range = api.range(of: "/repos/") else { return nil }
-        let parts = api[range.upperBound...].split(separator: "/")
-        guard parts.count >= 4, let number = Int(parts[3]) else { return nil }
-        let kind = parts[2] == "pulls" ? "pull" : String(parts[2])
-        return ("https://github.com/\(parts[0])/\(parts[1])/\(kind)/\(number)", number)
-    }
-
-    public static func parseNotifications(_ data: Data) -> [InboxItem] {
-        guard let list = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [] }
-        return list.compactMap { item -> InboxItem? in
-            guard let id = item["id"] as? String,
-                  let subject = item["subject"] as? [String: Any],
-                  let repo = repo((item["repository"] as? [String: Any])?["full_name"] as? String)
-            else { return nil }
-            let type = subject["type"] as? String
-            let kind: InboxItem.Kind = switch type {
-            case "PullRequest": .pr
-            case "Issue": .issue
-            case "CheckSuite": .ci
-            case "Release": .release
-            case "Discussion": .discussion
-            default: .other
-            }
-            let web = webURL(api: subject["url"] as? String)
-            return InboxItem(
-                id: id, kind: kind, repo: repo, number: web?.number, title: subject["title"] as? String ?? "",
-                reason: item["reason"] as? String ?? "", unread: item["unread"] as? Bool ?? false,
-                updatedAt: date(item["updated_at"] as? String),
-                url: web?.url ?? (kind == .ci ? "https://github.com/\(repo.slug)/actions" : nil),
-                subjectAPI: subject["url"] as? String
-            )
-        }
     }
 
     /// Counts the SAML-withheld entries in a GraphQL answer.

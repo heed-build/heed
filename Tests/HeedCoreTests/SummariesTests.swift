@@ -23,15 +23,6 @@ struct SummariesTests {
         )
     }
 
-    private func summary(
-        covers minutes: Double, since: Double? = 60, state: String = "open", written: Double = 1
-    ) -> CatchUpSummary {
-        CatchUpSummary(
-            text: "- Asks one thing.\n- Checks pass.", since: since.map(ago), coversUpTo: ago(minutes), count: 1,
-            state: state, writtenAt: ago(written), agent: "claude", model: "haiku"
-        )
-    }
-
     // MARK: Your own comments are seen
 
     @Test func yourOwnCommentIsNotNewAndNeitherIsWhatCameBefore() {
@@ -122,39 +113,13 @@ struct SummariesTests {
         #expect(SummaryFailure.of(Gone(), at: now, forUpdate: now)?.kind == .thread)
     }
 
-    // MARK: The card
+    // MARK: Why nothing is written
 
-    @Test func theCardIsAlwaysOneState() {
-        let written = summary(covers: 10, written: 5)
-        func state(
-            _ summary: CatchUpSummary? = nil, _ freshness: CatchUpFreshness = .missing, run: SummaryRun? = nil,
-            failure: SummaryFailure? = nil, mode: AttentionSummaryMode = .ahead, modelCalls: Bool = true
-        ) -> SummaryCardState {
-            SummaryCardState.of(
-                summary: summary, freshness: freshness, run: run, failure: failure, mode: mode, modelCalls: modelCalls
-            )
-        }
-        #expect(state(written, .upToDate, modelCalls: false) == .off(.modelCalls))
-        #expect(state(written, .upToDate, mode: .off) == .off(.summaries))
-        #expect(SummaryCardState.Off.modelCalls.command == "settings.open model-calls")
-        let run = SummaryRun(startedAt: ago(0.05), agent: "claude", model: "haiku")
-        #expect(state(written, .upToDate, run: run) == .summarizing(run, previous: written))
-        #expect(state(written, .upToDate, run: run).line(now: now) == "claude haiku, started 3 s ago")
-        let failure = SummaryFailure(
-            kind: .rateLimited,
-            text: "claude rate limited until 14:10",
-            at: ago(1),
-            forUpdate: ago(5)
-        )
-        #expect(state(written, .upToDate, failure: failure) == .failed(failure, previous: written))
-        #expect(state(written, .upToDate, failure: failure).line(now: now) == "claude rate limited until 14:10")
-        #expect(state(written, .upToDate) == .upToDate(written))
-        #expect(state(written, .upToDate).line(now: now) == "written for the 1 new comment")
-        let stale = state(written, .stale(new: 2, stateChanged: false))
-        #expect(stale.chip == "stale · 2 new")
-        #expect(state(nil, .missing) == .summarizing(nil, previous: nil))
-        #expect(written.lines == ["Asks one thing.", "Checks pass."])
-        #expect(written.firstLine == "Asks one thing.")
+    @Test func offSaysWhyAndWhereToTurnItOn() {
+        #expect(SummaryOff.modelCalls.text == "model calls are off")
+        #expect(SummaryOff.summaries.text == "summaries are off")
+        #expect(SummaryOff.modelCalls.command == "settings.open model-calls")
+        #expect(SummaryOff.summaries.command == "settings.open github")
     }
 
     // MARK: Text

@@ -835,6 +835,13 @@ final class AppModel {
         noticeOrigins()
         startMindmap()
         startStandup()
+        // What Attention kept is not read any more: removed once, off the main actor.
+        if !isFixture {
+            Task.detached(priority: .utility) {
+                let removed = LegacyFiles.removeAttentionStore(beside: file)
+                if !removed.isEmpty { NSLog("heed: removed Attention's store (\(removed.joined(separator: ", ")))") }
+            }
+        }
         if !isFixture {
             await browse.open(beside: file)
             // Entered before the cache was open: nothing asked GitHub then (the policy holds back until it is), so ask
@@ -1154,7 +1161,7 @@ final class AppModel {
         let tracked = Array(Set(sessions.flatMap(\.trackedPRs)))
         do {
             let state = try await GitHub.sync(
-                parts: parts, tracked: tracked, previous: previous, refreshTeams: request.refreshesTeams,
+                parts: parts, tracked: tracked, previous: previous,
                 maxAgeDays: config.attention.maxAgeDays, caller: "github.sync"
             )
             syncSchedule.fetched(parts, at: Date())
@@ -1370,7 +1377,7 @@ final class AppModel {
     private func loadAvatars() {
         guard !isFixture else { return }
         let orgs = repos.map(\.repo.org) + sessions.flatMap(\.repos).map(\.org) + github.pulls.map(\.ref.repo.org)
-            + github.inbox.map(\.repo.org) + github.issues.map(\.repo.org)
+            + github.issues.map(\.repo.org)
         // "local" stands for repos without a GitHub remote; github.com/local is someone else.
         Avatars.shared.load(orgs.filter { $0 != "local" })
     }
@@ -8996,7 +9003,6 @@ final class AppModel {
         }
         state.parked = sessions.count { sessionGroup($0) == .parked }
         state.picked = picked[view]?.count ?? 0
-        state.unread = github.inbox.count(where: \.unread)
         if let ref = feedbackPull, let pipeline = feedback[ref.description] {
             state.queued = pipeline.count(.queued)
             state.sent = pipeline.count(.sent)

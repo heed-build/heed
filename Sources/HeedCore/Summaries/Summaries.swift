@@ -1,62 +1,15 @@
 import Foundation
 
-// Catch-up summaries (Browse's read): written by heed's model calls, and always in one visible state.
+// What Browse's reads share: when they are written, why they are not, and why one failed.
 
-/// `[attention] summaries`: when catch-up summaries are written.
+/// `[browse] reads`: when a read is written.
 public enum AttentionSummaryMode: String, CaseIterable, Hashable, Sendable {
-    /// Ahead of time for every thread in For you's New (newest first, within the daily cap), and on open for the rest.
+    /// Ahead of time for the rows in view (within the daily cap), and on open for the rest.
     case ahead
     /// Only when you open a thread in the reader.
     case open
     /// None.
     case off
-}
-
-/// A catch-up summary as kept (`attention.sqlite`): its text, what it covers, and who wrote it.
-public struct CatchUpSummary: Hashable, Sendable, Codable {
-    public var text: String
-    /// When you had last looked when it was written: it covers what came after. Nil: it covers the whole thread.
-    public var since: Date?
-    /// The newest comment it covers: a comment by someone else after this makes it stale.
-    public var coversUpTo: Date
-    /// The comments by others it covered.
-    public var count: Int
-    /// The thread's state when it was written (`ThreadConversation.stateText`): a new state makes it stale.
-    public var state: String
-    public var writtenAt: Date
-    public var agent: String?
-    public var model: String?
-
-    public init(
-        text: String, since: Date?, coversUpTo: Date, count: Int, state: String, writtenAt: Date,
-        agent: String? = nil, model: String? = nil
-    ) {
-        self.text = text
-        self.since = since
-        self.coversUpTo = coversUpTo
-        self.count = count
-        self.state = state
-        self.writtenAt = writtenAt
-        self.agent = agent
-        self.model = model
-    }
-
-    /// Its lines, without their `- ` bullets: what the card lists.
-    public var lines: [String] {
-        text.split(whereSeparator: \.isNewline).map { line in
-            var line = line.trimmingCharacters(in: .whitespaces)
-            for bullet in ["- ", "* ", "• "] where line.hasPrefix(bullet) {
-                line.removeFirst(bullet.count)
-            }
-            return line.trimmingCharacters(in: .whitespaces)
-        }.filter { !$0.isEmpty }
-    }
-
-    /// Its first line: a row's preview once it is written.
-    public var firstLine: String? { lines.first }
-
-    /// `claude haiku`: who wrote it, as the card says it.
-    public var writer: String? { CatchUp.writer(agent: agent, model: model) }
 }
 
 /// When you have seen a thread up to, counting what you wrote yourself.
@@ -76,15 +29,6 @@ public enum ThreadSeen {
         case let (seen, mine): return seen ?? mine
         }
     }
-}
-
-/// How a summary compares with the thread now.
-public enum CatchUpFreshness: Hashable, Sendable {
-    /// None written.
-    case missing
-    case upToDate
-    /// Comments by others came after what it covers (`new`), or the thread's state changed.
-    case stale(new: Int, stateChanged: Bool)
 }
 
 public enum CatchUp {
@@ -217,100 +161,26 @@ public struct SummaryRun: Hashable, Sendable {
     }
 }
 
-/// What the reader's summary card shows: always one of these.
-public enum SummaryCardState: Hashable, Sendable {
-    /// Being written (or about to be): the run, and the summary it replaces, if any.
-    case summarizing(SummaryRun?, previous: CatchUpSummary?)
-    case upToDate(CatchUpSummary)
-    case stale(CatchUpSummary, new: Int, stateChanged: Bool)
-    /// The runner's reason, and the summary from before, if any.
-    case failed(SummaryFailure, previous: CatchUpSummary?)
-    case off(Off)
+/// Why a read or a summary is not being written.
+public enum SummaryOff: Hashable, Sendable {
+    /// `[llm] enabled = false`.
+    case modelCalls
+    /// `[browse] reads = "off"`.
+    case summaries
 
-    public enum Off: Hashable, Sendable {
-        /// `[llm] enabled = false`.
-        case modelCalls
-        /// `[attention] summaries = "off"`.
-        case summaries
-
-        /// `model calls are off`.
-        public var text: String {
-            switch self {
-            case .modelCalls: "model calls are off"
-            case .summaries: "summaries are off"
-            }
-        }
-
-        /// What Turn on runs: Settings on the page that turns it on.
-        public var command: String {
-            switch self {
-            case .modelCalls: "settings.open model-calls"
-            case .summaries: "settings.open github"
-            }
-        }
-    }
-
-    /// The card's state: off when model calls or summaries are; then a run in progress; then a failure since the last
-    /// summary; then how the summary compares with the thread. With none written yet it is about to be (the reader
-    /// asks for one when it opens a thread).
-    public static func of(
-        summary: CatchUpSummary?, freshness: CatchUpFreshness, run: SummaryRun?, failure: SummaryFailure?,
-        mode: AttentionSummaryMode, modelCalls: Bool
-    ) -> SummaryCardState {
-        if !modelCalls { return .off(.modelCalls) }
-        if mode == .off { return .off(.summaries) }
-        if let run { return .summarizing(run, previous: summary) }
-        if let failure, summary.map({ $0.writtenAt < failure.at }) ?? true {
-            return .failed(failure, previous: summary)
-        }
-        switch freshness {
-        case .upToDate: return summary.map(SummaryCardState.upToDate) ?? .summarizing(nil, previous: nil)
-        case let .stale(new, changed):
-            return summary.map { .stale($0, new: new, stateChanged: changed) } ?? .summarizing(nil, previous: nil)
-        case .missing: return .summarizing(nil, previous: nil)
-        }
-    }
-
-    /// The chip: `summarizing…`, `up to date`, `stale · 2 new`, `failed`, `off`.
-    public var chip: String {
+    /// `model calls are off`.
+    public var text: String {
         switch self {
-        case .summarizing: "summarizing…"
-        case .upToDate: "up to date"
-        case let .stale(_, new, changed):
-            new > 0 ? "stale · \(new) new" : changed ? "stale · state changed" : "stale"
-        case .failed: "failed"
-        case .off: "off"
+        case .modelCalls: "model calls are off"
+        case .summaries: "summaries are off"
         }
     }
 
-    /// The line beside the chip: who and since when, what it covers, why it failed.
-    public func line(now: Date) -> String {
+    /// What Turn on runs: Settings on the page that turns it on.
+    public var command: String {
         switch self {
-        case let .summarizing(run, _):
-            guard let run else { return "starting" }
-            if run.queued { return "waiting its turn in the queue" }
-            let who = CatchUp.writer(agent: run.agent, model: run.model) ?? "waiting for a model call"
-            return "\(who), started \(CatchUp.age(run.startedAt, now: now))"
-        case let .upToDate(summary):
-            return summary.since == nil
-                ? "written for the whole thread"
-                : "written for the \(summary.count) new comment\(summary.count == 1 ? "" : "s")"
-        case let .stale(_, new, changed):
-            if new > 0 { return "\(new) new comment\(new == 1 ? "" : "s") since it was written" }
-            return changed ? "the thread's state changed since it was written" : "the thread changed since"
-        case let .failed(failure, _):
-            return failure.text
-        case let .off(reason):
-            return reason.text
-        }
-    }
-
-    /// The summary shown under the chip (a stale or failed one stays, dimmed).
-    public var summary: CatchUpSummary? {
-        switch self {
-        case let .summarizing(_, previous), let .failed(_, previous): previous
-        case let .upToDate(summary), let .stale(summary, _, _): summary
-        case .off: nil
+        case .modelCalls: "settings.open model-calls"
+        case .summaries: "settings.open github"
         }
     }
 }

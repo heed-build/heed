@@ -56,7 +56,5 @@ on and the failing checks; under the conversation is the [review feedback](revie
 | `a` | Add it to the current session |
 | `gB` | Open it on GitHub |
 
-![The issue reader](../images/shots/github/reader-issue.png)
-
 Until a thread has loaded, an issue shows what was synced of it: the body for the issues assigned to you or mentioning
 you, the title for others. If it cannot load (gh signed out, no access) the reader says why.

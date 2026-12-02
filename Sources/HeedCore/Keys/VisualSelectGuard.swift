@@ -27,11 +27,13 @@ public enum VisualSelectGuard {
             switch command {
             case "select.open": return .openOnGitHub
             case "select.remove",
-                 "select.pin": return .say("\(word) does nothing in Browse: it works on worktrees, in Repos")
+                 "select.pin": return .say(
+                    "\(word) does nothing in Browse: it works on worktrees, on Browse's Worktrees tab"
+                )
             default: break
             }
         }
-        return .say("\(command) works in Repos")
+        return .say("\(command) works on the Worktrees tab")
     }
 
     /// The status line while VISUAL is on in a list that is not Repos.

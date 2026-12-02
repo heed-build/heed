@@ -27,7 +27,7 @@ struct MainWindow: View {
                         // The inspector gives way first on narrow windows; `zi` hides it outright.
                         if model.inspectorVisible, geometry.size.width >= 1180 { Inspector().shotRegion(.inspector) }
                     case .repos:
-                        ReposView()
+                        BrowseView()
                     case .history:
                         VStack(spacing: 0) {
                             HistoryPaneBar().shotRegion(.historyPaneBar)
@@ -454,8 +454,6 @@ struct StatusBar: View {
         case .browse, .prs, .watch:
             let count = model.itemIDs(model.view).count
             return "\(count == 0 ? 0 : model.cursor(in: model.view) + 1)/\(count)"
-        case .repos where model.reposFocus == .repos:
-            return "repo \(model.columnIndex + 1)/\(model.columnRepos.count + 1)"
         case .repos: return "\(model.worktreeRows.isEmpty ? 0 : model.repoCursor + 1)/\(model.worktreeRows.count)"
         case .history: return "\(model.historyRows.isEmpty ? 0 : model.historyCursor + 1)/\(model.historyRows.count)"
         case .log: return "\(model.callLog.rows.isEmpty ? 0 : model.callLog.cursor + 1)/\(model.callLog.rows.count)"
@@ -611,13 +609,9 @@ struct StatusBar: View {
             model.addRepoDialog?.currentTab == .folder
                 ? "⇥ complete · ⌃n ⌃p choose · ⌃w up a folder · ⇧⇥ the lists · ⌘↩ add · ⎋ cancel"
                 : "type to search · ⌃n ⌃p move · space pick · ⇥ next tab · ⌃r root · ⌃t then · ⌘↩ go · ⎋ cancel"
-        case .normal where model.view == .repos && model.reposFocus == .repos:
-            "\(key("row.next", "row.prev", in: "repos")) repo · \(key("repos.focus worktrees", in: "repos")) its worktrees · "
-                + "\(key("repo.add", in: "repos")) add or clone · \(key("repo.setup", in: "repos")) set up merging · "
-                + "\(key("open.repo", in: "repos")) GitHub · \(key("repo.reveal", in: "repos")) Finder · "
-                + "\(key("cleanup.run", in: "repos")) clean up worktrees"
         case .normal where model.view == .repos:
-            "\(key("repos.focus repos", in: "repos")) repos · \(key("repo.add", in: "repos")) add or clone · "
+            "\(key("row.next", "row.prev", in: "repos")) move · \(key("browse.tab", in: "repos")) issues & PRs · "
+                + "\(key("repo.add", in: "repos")) add or clone · "
                 + "\(key("worktree.new", in: "repos")) start work here · \(key("select.open", in: "repos")) open / import · "
                 + "\(key("mode.visual", in: "repos")) select · \(key("select.remove", in: "repos")) remove · "
                 + "\(key("session.filter", in: "repos")) filter"
@@ -742,7 +736,7 @@ struct StatusBar: View {
             "h j k l cell · "
                 + [
                     ("autopilot.on", "on"), ("autopilot.ask", "ask first"), ("autopilot.off", "off"),
-                    ("autopilot.open", "that repo in Repos"), ("repo.setup", "set up merging"),
+                    ("autopilot.open", "that repo's worktrees"), ("repo.setup", "set up merging"),
                     ("autopilot.cando", "what it does"),
                 ]
                 .map { "\(model.keyText(for: $0.0, in: "where")) \($0.1)" }.joined(separator: " · ")

@@ -38,7 +38,7 @@ struct Sidebar: View {
             HStack {
                 Text("\(model.repos.count) repos · \(model.worktreeCount) worktrees").foregroundStyle(Theme.fg2)
                 Spacer()
-                KeyCap(text: model.keyText(for: "view.repos"))
+                KeyCap(text: model.keyText(for: "view.browse"))
             }
             .font(Theme.ui(12))
             .padding(.horizontal, 16)

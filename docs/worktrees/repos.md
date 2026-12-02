@@ -1,36 +1,35 @@
 ---
-description: The repo column and the repo's card, adding or cloning a repo, where Heed finds repos, their order and colours.
+description: The rail and the repo's header in Browse, adding or cloning a repo, where Heed finds repos, their order and colours.
 ---
 
 # Repos
 
-## The repo column
+## The rail and the repo's header
 
-Each repo in the column has its org's tile, its name, how many worktrees it has, and one line on how it stands:
+Repos live in [Browse](../github/browse.md)'s rail, under **Repos**: your orgs and, under each, the repos you have
+checked out, each with how many issues and PRs it holds. An amber ◆ beside a repo says a session there needs you. The
+glyph-only **+** on the header is [Add or clone](#add-or-clone), and the foot of the rail says where heed looks for
+repos (`r` rescans).
 
-![The repo column: each repo's main, when you last worked there, and what its setup lacks](../images/shots/worktrees/repo-column.png)
+Pick a repo and one slim row heads its lists. From the left: its tile and name, the tabs **Issues & PRs** and
+**Worktrees** (`⇥` switches), then how it stands, as quiet facts:
+
+![A repo's header: its tabs, main against origin, merging and green, the hosts, and its actions](../images/shots/worktrees/repo-header.png)
 
 - **main against origin**: `main ✓` when the main checkout is level with its upstream and clean, `main ↓3` when it is
   three commits behind, `↑` for commits ahead and `*` for uncommitted changes. This is what the last scan read, as of
   your last `git fetch` there: Heed does not fetch for it. A repo without a GitHub remote says **no remote**.
-- **When you last worked there**: today, yesterday, a weekday, then weeks.
+- **merging and green**: where get it merged and get it green stand: **not set up** while both are undecided, **merging ⚠**
+  when its setting does not work on GitHub. See [Setting up a repo](../autopilot/repo-setup.md).
 - **also @host**: the [hosts](../hosts/index.md) that have the repo too.
-- **What setup lacks**: **not set up** while get it merged and get it green are both undecided, **merging not set
-  up** or **green not set up** for one, **merging ⚠** when its setting does not work on GitHub. Nothing once both
-  are decided.
 
-Picking a repo (a click, or `h` then `j` `k`) narrows the worktrees to it and shows its card:
-
-![A repo's card: where it is, main against origin, remote, hosts, merging and green, and its actions](../images/shots/worktrees/repo-card.png)
-
-The card has the repo's path, main against origin at length (`main ↓3 behind origin · clean`), its remote, the hosts it
-is also on, when you last worked there, and where get it merged and get it green stand, with **Set up** (`M`, see
-[Setting up a repo](../autopilot/repo-setup.md)). Its buttons open the repo on GitHub (`gR`) and its folder in Finder
-(`⌘O`).
+On the right are its actions as glyphs, each with its key in the tooltip: refresh (`r`: asks GitHub on Issues & PRs,
+rescans on Worktrees), the repo on GitHub (`gR`), its folder in Finder (`⌘O`) and **Set up** (`M`), which opens the
+set-up flow as a dialog.
 
 ## Add or clone
 
-`a` in Repos, the **Add or clone** button at the top of the column, or `:repo.add` opens one dialog for every way a
+`a` on the Worktrees tab, the **+** on the rail's Repos header (or `+` in Browse), or `:repo.add` opens one dialog for every way a
 repo gets here:
 
 ![Add or clone: your GitHub repos and your orgs', newest push first, each saying where it already is](../images/shots/worktrees/add-repo.png)
@@ -59,7 +58,7 @@ repo gets here:
 
 The footer picks the root to clone into (one of `repo_roots`, `⌃r` cycles them) and what happens after (`⌃t`). `⌘↩`
 (or `↩`) clones each picked repo that is not on this Mac with `gh repo clone` into the root, adds the ones that are, then
-picks the first in the column and does the **then**:
+goes to the first in the rail and does the **then**:
 
 - **set it up** (the default): [Repo setup](../autopilot/repo-setup.md) for get it merged and get it green.
 - **start work**: Start work, with the repo picked.
@@ -93,14 +92,14 @@ repo_roots = ["~/Projects", "~/code"]
 repo_paths = []          # repos outside the roots, added by path
 ```
 
-When it finds none, Repos says where it looked and offers the next step: add or clone a repo, add the folder your repos
+When it finds none, the Worktrees tab says where it looked and offers the next step: add or clone a repo, add the folder your repos
 are in (Settings › Worktrees), import a worktree by its path (its repo comes with it, into `repo_paths`), or scan again.
 
 ![No repos found yet: where heed looked, and the ways on](../images/shots/worktrees/repos-empty.png)
 
 ## Order and colours
 
-- **Order.** Repos with the most worktrees come first, then by name; All groups the worktrees in the same order, and
+- **Order.** Repos with the most worktrees come first, then by name; All checkouts groups the worktrees in the same order, and
   Start work ranks those repos higher too.
 - **Colours.** Every org has a colour, and its repos inherit it. Set them in Settings (`⌘,`) or in `config.toml`:
 

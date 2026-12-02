@@ -4,7 +4,10 @@ import Observation
 
 /// The app's views, switched with `g` keys (`gs`, `gb`, `gh`).
 enum AppView: String, CaseIterable, Identifiable {
-    case sessions, goals, watch, browse, prs, repos, history, log
+    case sessions, goals, watch, browse, prs, history, log
+    /// Browse's Worktrees tab (`browse.tab`): the old Repos view, drawn inside Browse under its tab, so no tab of its
+    /// own.
+    case repos
     /// Insights' ledger (`history.ledger`): under Insights' tab, with History.
     case ledger
     /// Insights' dashboard (`history.dashboard`): where Insights' tab (`gh`) opens.
@@ -36,7 +39,7 @@ enum AppView: String, CaseIterable, Identifiable {
             .filter {
                 ![
                     .log, .ledger, .dashboard, .mindmap, .standup, .telemetry, .audit, .trace, .prs, .autopilot,
-                    .autopilotWhere, .autopilotDone,
+                    .autopilotWhere, .autopilotDone, .repos,
                 ]
                 .contains($0)
             }
@@ -46,6 +49,7 @@ enum AppView: String, CaseIterable, Identifiable {
     var tab: AppView {
         if HistoryPaneTabs.contains(rawValue) { return .history }
         if self == .trace { return .sessions }
+        if self == .repos { return .browse }
         if isAutopilot { return .watch }
         return self
     }
@@ -81,7 +85,7 @@ enum AppView: String, CaseIterable, Identifiable {
         case .autopilot: "Can do"
         case .autopilotWhere: "Where"
         case .autopilotDone: "Done"
-        case .repos: "Repos"
+        case .repos: "Worktrees"
         case .history: "History"
         case .log: "Calls"
         case .ledger: "Ledger"
@@ -108,6 +112,7 @@ enum AppView: String, CaseIterable, Identifiable {
         case .autopilotWhere: "autopilot.where"
         case .watch: "autopilot.now"
         case .autopilotDone: "autopilot.done"
+        case .repos: "browse.tab"
         default: "view.\(rawValue)"
         }
     }
@@ -408,10 +413,10 @@ final class AppModel {
     private var heldSession: String?
     private var previousSessionID: String?
     private(set) var repoCursor = 0
-    /// Repos: which side j k move, the repo column or the worktree table (`h` `l`, ⇥).
-    private(set) var reposFocus: ReposFocus = .worktrees
     /// The repo the column picked: the table shows its worktrees only. Nil is All.
     private(set) var pickedRepo: Repo?
+    /// The org the Worktrees tab is narrowed to, when Browse is on an org (and no repo is picked).
+    private(set) var pickedOrg: String?
     /// VISUAL selection in the Repos table: worktree ids toggled with space, plus the range from the anchor.
     private(set) var toggledRows: Set<String> = []
     private var visualAnchor: Int?
@@ -2681,40 +2686,21 @@ final class AppModel {
         }
         // A picked repo that is gone (removed, rescanned away) is All again.
         if let picked = pickedRepo, !sortedRepos.contains(where: { $0.repo == picked }) { pickedRepo = nil }
-        worktreeRows = RepoFilter.rows(all, repo: pickedRepo)
+        worktreeRows = RepoFilter.rows(all, repo: pickedRepo, org: pickedOrg)
         worktreeRowCounts = Dictionary(grouping: all, by: \.repo.slug).mapValues(\.count)
         allWorktreeRowCount = all.count
         if repoCursor >= worktreeRows.count { repoCursor = max(worktreeRows.count - 1, 0) }
     }
 
-    /// The repos the column lists, in its order (after All).
-    var columnRepos: [Repo] { sortedRepos.map(\.repo) }
-
-    /// The column's row of the picked repo: 0 is All.
-    var columnIndex: Int { RepoFilter.index(of: pickedRepo, in: columnRepos) }
-
-    /// Picks a repo in the column (nil: All): the table narrows to it, its cursor on the first row.
-    func pickRepo(_ repo: Repo?) {
-        guard repo != pickedRepo else { return }
-        pickedRepo = repo
+    /// Narrows the Worktrees tab to what Browse's scope is on: its repo, or its org's repos, or all.
+    func pickWorktreeScope(_ scope: BrowseScope?) {
+        let pick = RepoFilter.pick(for: scope)
+        guard pick.repo != pickedRepo || pick.org != pickedOrg else { return }
+        pickedRepo = pick.repo
+        pickedOrg = pick.org
         repoCursor = 0
         toggledRows = []
         rebuildWorktreeRows()
-    }
-
-    /// A click on a repo in the column: picks it and moves focus there.
-    func clickRepo(_ repo: Repo?) {
-        reposFocus = .repos
-        pickRepo(repo)
-    }
-
-    /// `h` `l` and ⇥ in Repos: the repo column or the worktree table; no argument switches.
-    func focusRepos(_ argument: String?) {
-        switch argument {
-        case "repos": reposFocus = .repos
-        case "worktrees": reposFocus = .worktrees
-        default: reposFocus = reposFocus == .repos ? .worktrees : .repos
-        }
     }
 
     func session(for worktree: Worktree) -> Session? {
@@ -3115,7 +3101,7 @@ final class AppModel {
         case "worktree.new":
             openStartWork(prompt: "")
             if let repo = reposUnderCursor.first {
-                let location = worktreeRows.indices.contains(repoCursor) && reposFocus == .worktrees
+                let location = worktreeRows.indices.contains(repoCursor)
                     ? worktreeRows[repoCursor].location : .local
                 startWork?.choose(repo: StartContext.id(repo, location))
             }
@@ -3123,9 +3109,7 @@ final class AppModel {
         case "repo.add":
             if command.arguments.isEmpty { openAddRepo() } else { addRepo(command.arguments.joined(separator: " ")) }
         case "repo.reveal": revealRepo()
-        case "repos.focus":
-            if view != .repos { view = .repos }
-            focusRepos(command.arguments.first)
+        case "browse.tab": openBrowseTab(command.arguments.first)
         case "cleanup.rules": perform(CommandInvocation(name: "settings.open", arguments: ["worktrees"]))
         case "pane.left": updateTab { $0.focus(.left) }
         case "pane.right": updateTab { $0.focus(.right) }
@@ -3156,6 +3140,8 @@ final class AppModel {
                 performAutopilot(CommandInvocation(name: "view.autopilot"))
             } else if command.arguments.first == "timeline" {
                 showEveryEvent()
+            } else if command.arguments.first == "repos" {
+                openBrowseTab("worktrees")
             } else if let target = AppView(rawValue: command.arguments.first ?? "") {
                 view = target
             }
@@ -3374,7 +3360,6 @@ final class AppModel {
              "autopilot.move", "autopilot.on", "autopilot.ask", "autopilot.off", "autopilot.everywhere",
              "autopilot.open", "autopilot.settings", "autopilot.what", "autopilot.repo":
             performAutopilot(command)
-        case "view.repos": view = .repos
         case "view.sessions": view = .sessions
         case "view.prs": view = .prs
         case "overlay.help": overlay = overlay == .help ? nil : .help
@@ -3684,7 +3669,7 @@ final class AppModel {
         }
         if view == .sessions, moveAsk(by: delta) { return }
         switch view {
-        case .repos: setRow((reposFocus == .repos ? columnIndex : repoCursor) + delta)
+        case .repos: setRow(repoCursor + delta)
         case .history: setRow(historyCursor + delta)
         case .log: setRow(callLog.cursor + delta)
         case .ledger: setRow(ledger.cursor + delta)
@@ -3776,8 +3761,6 @@ final class AppModel {
             autopilotBrowser.setRow(index, rows: autopilotRepos.count)
         } else if view == .autopilot {
             autopilotBrowser.setCard(index)
-        } else if view == .repos, reposFocus == .repos {
-            pickRepo(RepoFilter.repo(at: index, in: columnRepos))
         } else if view == .repos {
             let count = worktreeRows.count
             guard count > 0 else { return }
@@ -4462,7 +4445,7 @@ final class AppModel {
 
     private func confirmSweep() {
         guard config.cleanup.enabled else {
-            flash = "automatic cleanup is off ([cleanup] enabled, or Settings); dd in Repos removes worktrees by hand"
+            flash = "automatic cleanup is off ([cleanup] enabled, or Settings); dd on the Worktrees tab removes worktrees by hand"
             return
         }
         let plan = sweepPlan
@@ -4830,7 +4813,7 @@ final class AppModel {
         flash = "looking at \(Paths.abbreviate(path))…"
         Task {
             guard let (worktree, listed) = await adoptRepo(at: path) else { return }
-            view = .repos
+            showWorktrees(of: worktree.repo)
             flash = "added \(worktree.repo.slug): \(listed.count) worktree\(listed.count == 1 ? "" : "s")"
         }
     }
@@ -5537,12 +5520,13 @@ final class AppModel {
         switch view {
         case .sessions: return currentSession?.involvedRepos ?? []
         case .repos:
-            // The column's pick while it has focus (or the table is empty), else the worktree's.
-            if reposFocus == .worktrees, worktreeRows.indices.contains(repoCursor) {
-                return [worktreeRows[repoCursor].repo]
-            }
+            // The worktree's, else the repo Browse is on.
+            if worktreeRows.indices.contains(repoCursor) { return [worktreeRows[repoCursor].repo] }
             return pickedRepo.map { [$0] } ?? []
-        case .browse: return browseSelected.map { [$0.repo] } ?? []
+        case .browse:
+            if let item = browseSelected { return [item.repo] }
+            if case let .repo(repo)? = browse.scope { return [repo] }
+            return []
         case .prs: return pullRows.indices.contains(index) ? [pullRows[index].ref.repo] : []
         case .watch: return pilotRows.indices.contains(index) ? [pilotRows[index].ref.repo] : []
         case .autopilotWhere: return autopilotWhereRepo.map { [$0] } ?? []
@@ -8995,8 +8979,7 @@ final class AppModel {
         state.importOpen = importPicker != nil || pathImport != nil || agentImport != nil
         state.addRepoOpen = addRepoDialog != nil
         state.addRepoPicked = addRepoDialog?.picked.count ?? 0
-        state.reposFocus = reposFocus.rawValue
-        state.pickedRepo = pickedRepo?.slug
+        state.pickedRepo = pickedRepo?.slug ?? pickedOrg
         state.hostsOpen = hostsPicker != nil
         state.hostSessions = sessions.count { $0.host != nil }
         state.commandLine = mode == .command

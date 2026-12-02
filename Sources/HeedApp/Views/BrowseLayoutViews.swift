@@ -129,7 +129,7 @@ struct BrowseCompactRow: View {
                     Spacer(minLength: 0)
                 }
                 HStack(spacing: 10) {
-                    RepoChip(repo: item.repo).fixedSize()
+                    if !model.browse.query.listsOneRepo { RepoChip(repo: item.repo).fixedSize() }
                     if let read = model.browseReadState(item).read {
                         Image(systemName: read.kind.symbol).font(.system(size: 12.5)).foregroundStyle(read.kind.tint)
                         if item.kind == .issue { ReadyRing(read: read, number: false) }
@@ -182,7 +182,7 @@ struct BrowseJumpSheet: View {
                         Text(saved.name).font(Theme.ui(15.5))
                     } go: {
                         model.browse.run(saved)
-                        model.browseOpenedQuery()
+                        model.browseOpenedQuery(query: true)
                     }
                 }
                 section("Scopes")

@@ -4,7 +4,7 @@ description: Removing worktrees by hand, and what Heed never removes.
 
 # Removing
 
-`dd` on a worktree in Repos removes it; `v` to select several, then `d`. A confirmation lists what will go, what is
+`dd` on a worktree in Browse's Worktrees tab removes it; `v` to select several, then `d`. A confirmation lists what will go, what is
 saved first, and what will be kept and why.
 
 ![Removing two worktrees: both go, and the uncommitted changes of one are saved first](../images/shots/worktrees/remove.png)

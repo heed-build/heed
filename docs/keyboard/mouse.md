@@ -97,7 +97,7 @@ runs or shows the PR's [merge queue](../autopilot/green-and-merged.md) (`R`, `gM
 
 ## Repos and Insights
 
-A worktree in Repos goes to its session or imports it (`↩`), starts work in its repo (`o`), copies its path, pins its
+A worktree on the Worktrees tab goes to its session or imports it (`↩`), starts work in its repo (`o`), copies its path, pins its
 session, opens its repo on GitHub, cleans up worktrees (`gC`), reviews the repo's
 setup (`S`), or removes it (`dd`, which asks first; never offered for the repo's own checkout). Selected worktrees
 (VISUAL) work as picked rows do above.

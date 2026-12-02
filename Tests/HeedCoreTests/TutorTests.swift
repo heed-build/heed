@@ -63,7 +63,7 @@ struct TutorTests {
             "goalsUnassigned", "goalReviewers", "goalReviewerDetail", "goalPersonas", "swarmPlan", "swarmSteering",
             "swarmMap",
             "goalEvaluations",
-            "goalFriction", "goalGuide", "goalSources", "repoColumn", "addRepo", "nextStep", "goalWizard", "wizardPlan",
+            "goalFriction", "goalGuide", "goalSources", "browseRail", "addRepo", "nextStep", "goalWizard", "wizardPlan",
             "wizardPanel", "wizardDone", "tldr", "wizardSplit", "wizardCareful", "wizardGo",
         ]
         for lesson in [Tutor.tour] + Tutor.viewLessons {
@@ -90,9 +90,9 @@ struct TutorTests {
         let lesson = try #require(Tutor.viewLessons.first { $0.id == "repos" })
         let pick = try #require(lesson.steps.firstIndex { $0.title == "Pick a repo" })
         var tutor = Tutor(lesson: lesson, step: pick, state: state())
-        // Moving to the column is not enough: a repo must be picked there.
-        #expect(observe(&tutor, state { $0.reposFocus = "repos" }) == .none)
-        #expect(observe(&tutor, state { $0.reposFocus = "repos"; $0.pickedRepo = "acme/docs-toolkit" }) == .advanced)
+        // Nothing happens until the rail picks a repo.
+        #expect(observe(&tutor, state { $0.rows = 7 }) == .none)
+        #expect(observe(&tutor, state { $0.pickedRepo = "acme/docs-toolkit" }) == .advanced)
         let add = try #require(lesson.steps.firstIndex { $0.title == "Add or clone" })
         tutor = Tutor(lesson: lesson, step: add, state: state())
         #expect(observe(&tutor, state { $0.addRepoOpen = true }) == .none)

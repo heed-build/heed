@@ -28,8 +28,7 @@ public struct TutorState: Equatable, Sendable {
     /// Repos › Add or clone is open, and how many repos it has picked.
     public var addRepoOpen = false
     public var addRepoPicked = 0
-    /// Which side of Repos has focus (`repos`, `worktrees`) and the repo the column picked (nil: All).
-    public var reposFocus = "worktrees"
+    /// The repo (or org) the Worktrees tab is narrowed to by Browse's rail (nil: all).
     public var pickedRepo: String?
     /// The hosts dialog (`gH`) is open.
     public var hostsOpen = false

@@ -8,7 +8,7 @@ Every session works in its own [git worktree](https://git-scm.com/docs/git-workt
 on its own branch. Agents never share a working tree, so two agents can change the same repo at once. Your main
 checkout stays yours.
 
-![The Repos view's worktree table: every added worktree, its branch, agent, status and pull request](../images/shots/concepts/worktrees.png)
+![Browse's Worktrees tab: every added worktree, its branch, agent, status and pull request](../images/shots/concepts/worktrees.png)
 
 ## How heed makes one
 

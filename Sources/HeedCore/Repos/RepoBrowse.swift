@@ -1,35 +1,11 @@
 import Foundation
 
-/// The Repos view's two sides: the repo column (All, then each repo) and the worktree table. `h` and `l` move between
-/// them; `j` `k` move within the one that has focus.
-public enum ReposFocus: String, Sendable, CaseIterable {
-    case repos
-    case worktrees
-}
-
-/// The repo column is a filter: picking a repo narrows the worktree table to it; All (nil) shows every worktree.
+/// What the Worktrees tab lists: the picked repo's worktrees, or every worktree for All (nil).
 public enum RepoFilter {
     /// The rows of the picked repo, in the order given; every row for All.
     public static func rows(_ rows: [Worktree], repo: Repo?) -> [Worktree] {
         guard let repo else { return rows }
         return rows.filter { $0.repo == repo }
-    }
-
-    /// The column's index of `repo`: 0 is All, then the repos in order. A repo no longer listed is All.
-    public static func index(of repo: Repo?, in repos: [Repo]) -> Int {
-        guard let repo, let index = repos.firstIndex(of: repo) else { return 0 }
-        return index + 1
-    }
-
-    /// The repo at column index `index`, clamped to the column: 0 (or less) is All.
-    public static func repo(at index: Int, in repos: [Repo]) -> Repo? {
-        let clamped = min(max(index, 0), repos.count)
-        return clamped == 0 ? nil : repos[clamped - 1]
-    }
-
-    /// The pick after moving `delta` rows down the column (up when negative), stopping at its ends.
-    public static func moved(_ repo: Repo?, by delta: Int, in repos: [Repo]) -> Repo? {
-        Self.repo(at: index(of: repo, in: repos) + delta, in: repos)
     }
 
     /// Where the table's rows split into repos, for All: the index of each repo's first row and the repo.

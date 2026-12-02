@@ -41,9 +41,19 @@ last one takes the org away.
 
 Three panes, left to right:
 
-- **The rail.** Queries on top, scopes under them.
-- **The list.** One row per issue or pull request, newest update first.
+- **The rail.** Queries on top, your repos under them.
+- **The list.** One row per issue or pull request, newest update first. A list of one repo leaves the repo's pill off
+  its rows, since the header names it; a list of several repos (All checkouts, an org, a query of your own) keeps it.
 - **The reader.** The thread under the cursor, as GitHub renders it, with heed's read and the agent buttons.
+
+Over the list and the reader, a repo has one slim header row: its tile and name, the tabs **Issues & PRs** and
+**Worktrees**, then how it stands (main against origin, merging, green, the hosts that also have it) and its actions as
+glyphs, each with its key in the tooltip: refresh (`r`), the repo on GitHub (`gR`), its folder in Finder (`⌘O`) and
+**Set up** (`M`). `⇥` (or a click) switches to the repo's [Worktrees](../worktrees/index.md), the old Repos view, which
+keeps the rail and the header; the rail then picks which repo's worktrees it lists. See [Repos](../worktrees/repos.md)
+for the header's facts.
+
+![Browse on a repo: the rail, the repo's header with its tabs, the list and the reader](../images/shots/github/browse-repo.png)
 
 **Queries** are searches you keep. heed starts you with five: *Agent-ready* (open items heed read as ready for an
 agent), *Assigned to me*, *Bugs nobody touched*, *Good first issues* and *Stale 30d+*. Each has a glyph and a tint:
@@ -52,7 +62,9 @@ stale, a flag for a milestone, a person for an assignee, a bolt for agent-ready,
 can change it when you save. The number beside a query is what GitHub counts for it inside the scope you are in (a dash when Browse would not search it), refreshed slowly in the
 background while you are in Browse. A blue dot marks a query with news; `]q` and `[q` step through the queries.
 
-**Scopes** say where the search runs. *All checkouts* (a dashed square) comes first and is the default; the orgs you
+**Repos** say where the search runs. The glyph-only **+** on its header is [Add or clone](../worktrees/repos.md#add-or-clone)
+(`+`), an amber ◆ beside a repo says a session there needs you, and the foot of the rail says where heed looks for repos.
+*All checkouts* (a dashed square) comes first and is the default; the orgs you
 have checked out follow, and an org you pinned but have no checkout in is dimmed with a dash for its count. Under an org the rail leaves out the repos with nothing open and says how many
 (*1 with nothing open: show*); the repo you are in, and a repo not searched yet, stay. The shape says what a scope is:
 
@@ -462,6 +474,9 @@ Where you are, what you picked and the query survive a resize.
 | `j` `k` | | Move through the list |
 | `↩` | `browse.open` | Load the item now; on a narrow window, push the reader |
 | `⌘K`, `gj` | `browse.scope` | Jump to an org or a repo |
+| `⇥` | `browse.tab` | Switch a repo between Issues & PRs and Worktrees |
+| `+` | `repo.add` | [Add or clone](../worktrees/repos.md#add-or-clone) a repo |
+| `M` `⌘O` | `repo.setup` `repo.reveal` | Set up merging and green for the repo; show its folder in Finder |
 | `]o` `[o` | `browse.scope.next` `browse.scope.prev` | Next and previous scope |
 | `za` | `browse.scope.toggle` | Open or close the repos under the org you are in (the rail's chevron) |
 | `]q` `[q` | `browse.query.next` `browse.query.prev` | Next and previous saved query |

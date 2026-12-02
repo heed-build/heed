@@ -34,10 +34,10 @@ Heed proposes setup from what it finds in the repo's main checkout, and runs not
 Git hooks need nothing of their own: they live in the repo's shared git directory, and husky's per-worktree setup runs
 from the package install's `prepare`.
 
-In Repos (`gr`), a repo with a proposal waiting shows it under the table. `S` (`:setup.review`) asks: `y` approves it,
+On the Worktrees tab of Browse (`gb`, then `⇥`), a repo with a proposal waiting shows it over the table. `S` (`:setup.review`) asks: `y` approves it,
 `e` edits it in Settings, `x` never runs any setup there and stops the proposal.
 
-![Repos: the detected setup for the repo under the cursor, waiting for approval](../images/shots/worktrees/setup.png)
+![Worktrees: the detected setup for the repo under the cursor, waiting for approval](../images/shots/worktrees/setup.png)
 
 ![S: approve, edit or never](../images/shots/worktrees/setup-review.png)
 
@@ -54,7 +54,7 @@ setup = []          # no setup, and no proposals, for the org's repos that do no
 
 | Command | |
 |---|---|
-| `:setup.review` | The repo's detected setup: approve, edit or never (`S` in Repos) |
+| `:setup.review` | The repo's detected setup: approve, edit or never (`S` on the Worktrees tab) |
 | `:setup.approve` | Approve the detected setup |
 | `:setup.never` | No setup for the repo, and no more proposals |
 | `:setup.edit` | Settings › Orgs & repos, on the repo's General tab |

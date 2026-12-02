@@ -37,6 +37,6 @@ Typing a letter that starts no label cancels hints. Nothing moves.
 |---|---|
 | A pane | Enters INSERT, with the keyboard in that pane |
 | A row in Browse, PRs or Autopilot's Now | Opens the row in the reader |
-| A repo in Repos | Opens the worktree's session, or imports it |
+| A worktree on the Worktrees tab | Opens the worktree's session, or imports it |
 | A goal | Opens the goal |
 | A session in the sidebar, or a row in History | Moves the cursor, as `f` does |

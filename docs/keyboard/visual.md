@@ -7,7 +7,7 @@ description: Selecting several rows, then acting on all of them.
 `v` starts VISUAL: move to extend the selection from where you started, `space` to add or drop single rows, then act
 on all of them at once.
 
-![Three worktrees selected in Repos](../images/shots/keyboard/visual.png)
+![Three worktrees selected on the Worktrees tab](../images/shots/keyboard/visual.png)
 
 | Key | |
 |---|---|
@@ -16,7 +16,7 @@ on all of them at once.
 | `d` | Remove the selected (asks first) |
 | `m` | Pin the selected |
 | `y` | Copy their paths |
-| `o` | Open them (in Repos: their sessions, importing those without one) |
+| `o` | Open them (on Worktrees: their sessions, importing those without one) |
 | `⎋` | Back to NORMAL |
 
 In Browse, `space` picks items without VISUAL, for

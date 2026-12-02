@@ -146,7 +146,7 @@ confirmation, each to History as merged or closed, and `R` in History reopens on
 
 ![Can close at the bottom of the sidebar](../images/shots/sessions/can-close.png)
 
-The footer counts repos and worktrees; `gr` opens [Repos](../worktrees/index.md).
+The footer counts repos and worktrees; `gb` opens [Browse](../github/browse.md), whose second tab is [Worktrees](../worktrees/index.md).
 
 ## The rail
 

@@ -2,9 +2,9 @@ import AppKit
 import HeedCore
 import Observation
 
-/// The app's views, switched with `g` keys (`gs`, `gm`, `gi`, `gp`, `gr`, `gh`).
+/// The app's views, switched with `g` keys (`gs`, `gb`, `gh`).
 enum AppView: String, CaseIterable, Identifiable {
-    case sessions, attention, goals, watch, browse, prs, repos, history, log
+    case sessions, goals, watch, browse, prs, repos, history, log
     /// Insights' ledger (`history.ledger`): under Insights' tab, with History.
     case ledger
     /// Insights' dashboard (`history.dashboard`): where Insights' tab (`gh`) opens.
@@ -28,8 +28,7 @@ enum AppView: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    /// The views the title bar lists. Attention stands for PRs too (`gp` opens it on My PRs), which is still there as
-    /// `:prs`; `:inbox` and `:issues` open Attention's Everything and its issues. The call log is Insights' Calls
+    /// The views the title bar lists. The PRs view is still there as `:prs`. The call log is Insights' Calls
     /// (`C` inside Insights, `:log` anywhere). History stands for Insights: its ledger, dashboard, Mindmap, standups,
     /// telemetry, audit and calls are tabs inside it.
     static var tabs: [AppView] {
@@ -75,7 +74,6 @@ enum AppView: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .sessions: "Sessions"
-        case .attention: "Attention"
         case .browse: "Browse"
         case .goals: "Goals"
         case .prs: "PRs"
@@ -124,8 +122,6 @@ enum Overlay: Equatable {
     case help
     case pr
     case diff
-    /// Attention's Coverage, in its reader's place (`:attention.coverage`, or a click on the line at its foot).
-    case coverage
     /// What agents ask permission for, from every session (`gy`).
     case approvals
 
@@ -134,7 +130,6 @@ enum Overlay: Equatable {
         case .help: "help"
         case .pr: "pr"
         case .diff: "diff"
-        case .coverage: "coverage"
         case .approvals: "approvals"
         }
     }
@@ -206,22 +201,11 @@ final class AppModel {
     @ObservationIgnored private var trackedRefs: Set<PullRef> = []
     /// Move on when an input of a kept derived value (`Derived`) changes: its readers read the counter too, so they
     /// redraw. One counter per value, so one value's change never writes the counter it is being read through.
-    private(set) var attentionEntriesGeneration = 0
-    private(set) var attentionListingGeneration = 0
     private(set) var asksGeneration = 0
-    /// Attention's entries and its listing, worked out once per change of what they read (AppModel+Attention).
-    @ObservationIgnored lazy var attentionEntriesKept = Derived<[AttentionEntry]> { [unowned self] in
-        attentionEntriesGeneration &+= 1
-    }
-
     /// Needs you's asks that are not sessions, worked out once per change of what they read (AppModel+Asks).
     @ObservationIgnored lazy var asksKept = Derived<[NeedsYouAsk]> { [unowned self] in asksGeneration &+= 1 }
     /// Whether the first sync's swarm questions were handed to the notifications (as already seen).
     @ObservationIgnored var asksNotified = false
-
-    @ObservationIgnored lazy var attentionListingKept = Derived<AttentionListing> { [unowned self] in
-        attentionListingGeneration &+= 1
-    }
 
     /// Each PR's pilot state and each session's, while one rebuild of the list asks for them more than once.
     @ObservationIgnored private var pilotMemo: PilotMemo?
@@ -321,8 +305,6 @@ final class AppModel {
     /// Nil for fixtures: nothing is persisted and no adapter runs.
     private(set) var store: DomainStore?
     let isFixture: Bool
-    /// Attention's store, marks and thread details.
-    let attention = AttentionModel()
     /// Browse: the cached items, the rail and the query (AppModel+Browse).
     let browse: BrowseModel
     /// The helpers heed runs on your behalf over ACP, and what their splits show (AppModel+Helpers).
@@ -392,7 +374,6 @@ final class AppModel {
     // GitHub lists: cursor and picked ids per view
     var itemCursor: [AppView: Int] = [:] {
         didSet {
-            if view == .attention, itemCursor[.attention] != oldValue[.attention] { attentionSelectionChanged() }
             if view == .browse, itemCursor[.browse] != oldValue[.browse] { browseSelectionChanged() }
         }
     }
@@ -452,15 +433,7 @@ final class AppModel {
             noteSessionShown()
             updateScope()
             if view != oldValue { viewChangedForSync() }
-            if view == .attention, oldValue != .attention {
-                enteredAttention()
-                attentionSelectionChanged()
-            }
             if view == .browse, oldValue != .browse { enteredBrowse() }
-            if oldValue == .attention, view != .attention {
-                leftAttention()
-                if overlay == .coverage { overlay = nil }
-            }
             if view == .log, oldValue != .log { callLog.opened() }
             if oldValue == .log, view != .log { callLog.closed() }
             if view == .history, oldValue != .history { historyBrowser.opened() }
@@ -529,7 +502,7 @@ final class AppModel {
     }
 
     /// The readers' threads, body and comments as GitHub renders them, by `ThreadConversation.key`: fetched when a
-    /// reader or Attention's detail opens one, kept in memory for the session (AppModel+Threads).
+    /// reader opens one, kept in memory for the session (AppModel+Threads).
     /// Each is loading (what was fetched before stays on screen), loaded, or failed with why until it loads again.
     var threads: [String: Load<ThreadConversation>] = [:]
     /// The fetch a reader started for a thread, by key, while it runs: a summary awaits it instead of fetching again.
@@ -749,8 +722,6 @@ final class AppModel {
         keyProblems = built.problems
         agentPresence.tracking = !isFixture
         if isFixture {
-            config.attention.rules = Fixtures.attentionRules
-            attention.adoptFixtures()
             browse.adoptFixtures()
             config.hosts = Fixtures.hosts
             config.pilot = Fixtures.pilotRules
@@ -859,7 +830,6 @@ final class AppModel {
         noticeOrigins()
         startMindmap()
         startStandup()
-        if !isFixture { await attention.open(beside: file) }
         if !isFixture {
             await browse.open(beside: file)
             // Entered before the cache was open: nothing asked GitHub then (the policy holds back until it is), so ask
@@ -1143,7 +1113,6 @@ final class AppModel {
     /// The parts the window is showing now.
     private var frontParts: Set<GitHubPart> {
         switch view {
-        case .attention: [.inbox, .issues, .pulls]
         // Browse asks GitHub for its own searches, on demand; the sync's poll does not touch them.
         case .browse: []
         // Sessions show their PRs' state; Repos and History their PR numbers.
@@ -1195,7 +1164,6 @@ final class AppModel {
             }
             await refreshWatchedDetails()
             await refreshIssueInfo()
-            await attentionSynced()
             noteAsks()
             syncGoalMirrors()
             syncGoalSources()
@@ -2600,13 +2568,6 @@ final class AppModel {
                 tags: [session.trackedPRs.first.map { "#\($0.number)" }, session.host.map { "@\($0)" }]
                     .compactMap(\.self)
             )
-        case .attention:
-            guard let item = attentionSelected?.item else { return nil }
-            return TitleContext(
-                lead: item.repo?.name ?? item.kind.rawValue,
-                main: item.number.map { "#\($0)" } ?? item.kind.rawValue,
-                detail: item.title
-            )
         case .browse:
             guard let item = browseSelected else { return nil }
             return TitleContext(lead: item.repo.name, main: "#\(item.number)", detail: item.title.display)
@@ -2782,7 +2743,7 @@ final class AppModel {
         case .sessions:
             list.ordered
                 .map { HintTarget.session($0.id) } + (currentTab?.tree.panes.map { HintTarget.pane($0.id) } ?? [])
-        case .attention, .browse, .prs, .watch: itemIDs(view).indices.map { HintTarget.row(view, $0) }
+        case .browse, .prs, .watch: itemIDs(view).indices.map { HintTarget.row(view, $0) }
         case .autopilotDone: autopilotDoneLines.indices.map { HintTarget.row(.autopilotDone, $0) }
         case .autopilot, .autopilotWhere: []
         case .repos: worktreeRows.indices.map { HintTarget.row(.repos, $0) }
@@ -3007,7 +2968,7 @@ final class AppModel {
         if mode == .visual {
             visualAnchor = switch view {
             case .repos: repoCursor
-            case .attention, .browse, .prs, .watch: itemCursor[view] ?? 0
+            case .browse, .prs, .watch: itemCursor[view] ?? 0
             default: nil
             }
         }
@@ -3188,13 +3149,8 @@ final class AppModel {
         case "task.run": runTask(named: command.arguments.joined(separator: " ").nilIfEmpty)
         case "task.refresh": refreshTasks()
         case "view":
-            // The inbox is Attention's Everything now, and the Issues view its issues; `:view inbox` and `:view issues`
-            // go there. Insights opens on its dashboard, and the timeline is History with every event unfolded.
-            if command.arguments.first == "inbox" {
-                openAttention("all")
-            } else if command.arguments.first == "issues" {
-                openAttention("issues")
-            } else if command.arguments.first == "insights" {
+            // Insights opens on its dashboard, and the timeline is History with every event unfolded.
+            if command.arguments.first == "insights" {
                 view = .dashboard
             } else if ["autopilot", "watch"].contains(command.arguments.first) {
                 performAutopilot(CommandInvocation(name: "view.autopilot"))
@@ -3420,25 +3376,6 @@ final class AppModel {
             performAutopilot(command)
         case "view.repos": view = .repos
         case "view.sessions": view = .sessions
-        case "view.attention": openAttention(command.arguments.first)
-        case "attention.done": attentionDone()
-        case "attention.snooze": attentionSnooze(command.arguments.first)
-        case "attention.mute": attentionMute()
-        case "attention.reply": attentionReply()
-        case "attention.session": attentionGoToSession()
-        case "attention.filter": cycleAttentionFilter(command.arguments.first)
-        case "attention.sort": toggleAttentionSort()
-        case "attention.summarize": attentionSummarize()
-        case "attention.coverage":
-            // Coverage, in the reader's place; again (or ⎋) closes it.
-            if view != .attention { openAttention(nil) }
-            overlay = overlay == .coverage ? nil : .coverage
-        case "attention.done.new": attentionDoneNew()
-        case "attention.fold": toggleAttentionFold()
-        case "attention.reader.down": scrollAttentionReader(1)
-        case "attention.reader.up": scrollAttentionReader(-1)
-        case "view.inbox": openAttention("all")
-        case "view.issues": openAttention("issues")
         case "view.prs": view = .prs
         case "overlay.help": overlay = overlay == .help ? nil : .help
         case "tutor": openTutor(command.arguments)
@@ -3758,7 +3695,7 @@ final class AppModel {
         case .audit: setRow(audit.currentCursor + delta)
         case .trace: telemetry.moveTurn(delta)
         case .goals: setRow(goals.rowCursor + delta)
-        case .attention, .browse, .prs, .watch: setRow((itemCursor[view] ?? 0) + delta)
+        case .browse, .prs, .watch: setRow((itemCursor[view] ?? 0) + delta)
         case .autopilotDone: setRow(autopilotBrowser.doneCursor + delta)
         case .autopilot, .autopilotWhere:
             performAutopilot(CommandInvocation(
@@ -3775,7 +3712,6 @@ final class AppModel {
         switch view {
         case .sessions: (list.ordered.map { sessionGroup($0).rawValue }, cursor)
         case .repos: (worktreeRows.map(\.repo.slug), repoCursor)
-        case .attention: (attentionRows.map { AttentionView.section($0.item.updatedAt) }, cursor(in: .attention))
         case .browse: (browse.rows.map(\.repo.slug), cursor(in: .browse))
         case .prs: (pullRows.map(\.ref.repo.slug), cursor(in: .prs))
         // Now's cards are its groups.
@@ -3812,7 +3748,7 @@ final class AppModel {
             return
         }
         if view == .watch { mergeQueueShown = nil }
-        if [.attention, .browse, .prs, .watch].contains(view) {
+        if [.browse, .prs, .watch].contains(view) {
             let count = itemIDs(view).count
             guard count > 0 else { return }
             itemCursor[view] = min(max(index, 0), count - 1)
@@ -4644,7 +4580,7 @@ final class AppModel {
     // MARK: Repos view
 
     private func toggleRow() {
-        if [.attention, .browse, .prs, .watch].contains(view) {
+        if [.browse, .prs, .watch].contains(view) {
             let ids = itemIDs(view)
             let index = itemCursor[view] ?? 0
             guard ids.indices.contains(index) else { return }
@@ -5380,7 +5316,6 @@ final class AppModel {
 
     func itemIDs(_ view: AppView) -> [String] {
         switch view {
-        case .attention: attentionRows.map(\.id)
         case .browse: browse.rows.map(\.id)
         case .prs: pullRows.map(\.id)
         case .watch: pilotRows.map(\.id)
@@ -5423,11 +5358,6 @@ final class AppModel {
     private var itemsPrompt: Prompt {
         let ids = actionIDs(view)
         switch view {
-        case .attention:
-            let items = attentionRows.map(\.item).filter { ids.contains($0.id) }
-            return AttentionText.workPrompt(
-                items, issues: github.issues, instructions: startInstructions(items.compactMap(\.repo))
-            )
         case .browse:
             let items = browse.rows.filter { ids.contains($0.id) }
             return BrowseWorkPrompts.together(
@@ -5491,7 +5421,6 @@ final class AppModel {
         if let ref = feedbackPull { return pullDetails[ref.description].map { _ in ref.url } ?? ref.url }
         let index = cursor(in: view)
         switch view {
-        case .attention: return attentionSelected?.item.url
         case .browse: return browseSelected?.url
         case .prs: return pullRows.indices.contains(index) ? pullRows[index].url : nil
         case .watch: return pilotRows.indices.contains(index) ? pilotRows[index].ref.url : nil
@@ -5613,7 +5542,6 @@ final class AppModel {
                 return [worktreeRows[repoCursor].repo]
             }
             return pickedRepo.map { [$0] } ?? []
-        case .attention: return attentionSelected?.item.repo.map { [$0] } ?? []
         case .browse: return browseSelected.map { [$0.repo] } ?? []
         case .prs: return pullRows.indices.contains(index) ? [pullRows[index].ref.repo] : []
         case .watch: return pilotRows.indices.contains(index) ? [pilotRows[index].ref.repo] : []
@@ -5776,7 +5704,7 @@ final class AppModel {
         return session.notes.isEmpty ? prs : prs + [nil]
     }
 
-    /// The PR under the cursor where `o` was pressed: a PRs row, a PR in Attention, or the session's first PR.
+    /// The PR under the cursor where `o` was pressed: a PRs row, or the session's first PR.
     private var pullUnderCursor: PullRef? {
         let index = cursor(in: view)
         switch view {
@@ -5785,10 +5713,6 @@ final class AppModel {
             let rows = pilotRows
             return rows.indices.contains(index) ? rows[index].ref : nil
         case .autopilotDone: return autopilotDoneSelected?.ref
-        case .attention:
-            guard let item = attentionSelected?.item, item.kind == .pr, let repo = item.repo,
-                  let number = item.number else { return nil }
-            return PullRef(repo: repo, number: number)
         case .sessions: return currentSession?.trackedPRs.first
         // What shipped on the dashboard; the work under the cursor in History.
         case .dashboard: return dashboard.selected?.pull
@@ -5800,7 +5724,6 @@ final class AppModel {
     private func openReader() {
         // Browse's reader is the pane beside the list, which ↩ loads: "Read it" must not open GitHub.
         if view == .browse { return perform(CommandInvocation(name: "browse.open")) }
-        if view == .attention, commandTarget == nil { openedAttentionItem() }
         // A goal's ask in Needs you: to the goal, its reviewers when they wait.
         if view == .sessions, commandTarget == nil, let ask = askSelected {
             if ask.reason != .goalAttach, ask.reason != .goalProposals, let goal = GoalAttention.goal(of: ask) {
@@ -5820,8 +5743,6 @@ final class AppModel {
             reader = ref
             feedbackCursor = 0
             fetchDetail(ref)
-        } else if let issue = issueUnderCursor {
-            issueReader = issue
         } else {
             openInBrowser()
         }
@@ -5846,20 +5767,6 @@ final class AppModel {
         } else {
             openReader()
         }
-    }
-
-    /// The issue under the cursor in Attention (with what Attention knows of it when the issue searches did not find
-    /// it).
-    private var issueUnderCursor: Issue? {
-        guard view == .attention, let item = attentionSelected?.item, item.kind == .issue, let repo = item.repo,
-              let number = item.number else { return nil }
-        return github.issues.first { $0.repo == repo && $0.number == number }
-            ?? Issue(
-                repo: repo, number: number, title: item.title,
-                url: item.url ?? "https://github.com/\(repo.slug)/issues/\(number)",
-                body: detail(of: item)?.body ?? "", labels: item.labels, author: item.author,
-                updatedAt: item.updatedAt
-            )
     }
 
     private func togglePullOverlay() {
@@ -6266,12 +6173,6 @@ final class AppModel {
                 .map { PullRef(repo: $0.repo, number: $0.number) }
         case .sessions:
             return (currentSession?.trackedPRs ?? []).filter(isOpen)
-        case .attention:
-            // A PR in Attention (ready to merge, say): merge now and set up act on it.
-            guard let item = attentionSelected?.item, item.kind == .pr, let repo = item.repo,
-                  let number = item.number
-            else { return [] }
-            return [PullRef(repo: repo, number: number)]
         default:
             return []
         }
@@ -7920,7 +7821,7 @@ final class AppModel {
         case .trace: break
         case .goals: goals.setCursor(0)
         case .repos: repoCursor = 0
-        case .attention, .browse, .prs, .watch: itemCursor[view] = 0
+        case .browse, .prs, .watch: itemCursor[view] = 0
         case .autopilot: autopilotBrowser.setCard(0)
         case .autopilotWhere: autopilotBrowser.setRow(0, rows: autopilotRepos.count)
         case .autopilotDone: autopilotBrowser.setDoneCursor(0, count: autopilotDoneLines.count)
@@ -7942,7 +7843,7 @@ final class AppModel {
         case .trace: telemetry.trace?.turns.count ?? 0
         case .goals: goals.rows.count
         case .repos: worktreeRows.count
-        case .attention, .browse, .prs, .watch: itemIDs(view).count
+        case .browse, .prs, .watch: itemIDs(view).count
         case .autopilot: Capability.allCases.count
         case .autopilotWhere: autopilotRepos.count
         case .autopilotDone: autopilotDoneLines.count
@@ -8064,11 +7965,6 @@ final class AppModel {
             return autopilotWhereRepo.map { repo in
                 StartContext(repos: [StartContext.id(repo, .local)], label: repo.name)
             }
-        case .attention:
-            let ids = Set(actionIDs(.attention))
-            return items(attentionRows.map(\.item).filter { ids.contains($0.id) }.compactMap { item in
-                item.repo.map { ($0, item.number.map { "\($0)" }.map { "\(item.repo!.name)#\($0)" } ?? $0.name) }
-            })
         case .browse:
             let ids = Set(actionIDs(.browse))
             return items(browse.rows.filter { ids.contains($0.id) }.map { ($0.repo, "\($0.repo.name)#\($0.number)") })
@@ -8865,15 +8761,8 @@ final class AppModel {
         guard let lesson = Tutor.lesson(id) else { return }
         tutorWorld = world ?? lesson.world
         if !lesson.config.isEmpty, isFixture { applyConfig(source: lesson.config) }
-        // A view's lesson opens in that view; the inbox's in Attention's Everything and the issues' in Attention's
-        // issues, where those views went.
-        if id == "inbox" {
-            openAttention("all")
-        } else if id == "issues" {
-            openAttention("issues")
-        } else {
-            view = AppView(rawValue: id) ?? .sessions
-        }
+        // A view's lesson opens in that view.
+        view = AppView(rawValue: id) ?? .sessions
         let resume = step ?? tutorProgress.resumeStep(id)
         tutor = Tutor(lesson: lesson, step: resume, state: tutorState, now: startedAt)
         tutorSnapshots = [resume: (currentDomain, view)]
@@ -9038,8 +8927,6 @@ final class AppModel {
         var state = TutorState()
         state.mode = mode
         state.view = view.rawValue
-        state.attentionFilter = attention.filter.rawValue
-        state.otherSteps = helpers.otherSteps
         switch view {
         case .sessions:
             state.cursor = cursor
@@ -9077,7 +8964,7 @@ final class AppModel {
         case .goals:
             state.cursor = goals.rowCursor
             state.rows = goals.rowCount
-        case .attention, .browse, .prs, .watch:
+        case .browse, .prs, .watch:
             state.cursor = cursor(in: view)
             state.rows = itemIDs(view).count
         case .autopilot:
@@ -9175,7 +9062,7 @@ final class AppModel {
     /// A command's key as text for hints: as bound, else `:command` (what still runs it).
     func keyText(for command: String) -> String { keyLabel(for: command) ?? ":\(command)" }
 
-    /// The same, for a view's own panel: that view's bindings (`[keys.attention]`) first, as they shadow NORMAL's
+    /// The same, for a view's own panel: that view's bindings first, as they shadow NORMAL's
     /// there.
     func keyText(for command: String, in scope: String) -> String {
         engine.scopedKeymaps[scope]?.keys(for: command).first.map(KeyCapText.of) ?? keyText(for: command)
@@ -9230,9 +9117,6 @@ final class AppModel {
         if sessionID.hasPrefix(Notices.askPrefix) {
             return view == .sessions && askSelected.map { Notices.askPrefix + $0.id } == sessionID
         }
-        if sessionID.hasPrefix(Notices.attentionPrefix) {
-            return view == .attention && attentionSelected.map { Notices.attentionPrefix + $0.id } == sessionID
-        }
         return view == .sessions && currentSession?.id == sessionID
     }
 
@@ -9268,9 +9152,6 @@ final class AppModel {
     func show(sessionID: String) {
         if sessionID.hasPrefix(Notices.askPrefix) {
             return showAsk(String(sessionID.dropFirst(Notices.askPrefix.count)))
-        }
-        if sessionID.hasPrefix(Notices.attentionPrefix) {
-            return showAttentionItem(String(sessionID.dropFirst(Notices.attentionPrefix.count)))
         }
         view = .sessions
         select(sessionID: sessionID)
@@ -9380,14 +9261,13 @@ final class AppModel {
         }
     }
 
-    /// A click on a list row (Attention, PRs, Watch, Repos, History) moves the cursor there; a double-click runs
+    /// A click on a list row (PRs, Watch, Repos, History) moves the cursor there; a double-click runs
     /// what ↩ runs in that view, as you have it bound: the worktree's session in Repos, the reader for an item, issue
     /// or PR, reopen in History and its timeline, ledger and dashboard.
     func clickRow(_ list: AppView, _ index: Int, open: Bool = false) {
         guard clicksReachLists, view == list else { return }
         clickedOutsideTerminal()
         setRow(index)
-        if list == .attention { openedAttentionItem() }
         guard open, list != .log else { return }
         perform(engine.normalCommand(for: [KeyStroke("CR")], scope: engine.scope)
             ?? CommandInvocation(name: "open.reader"))

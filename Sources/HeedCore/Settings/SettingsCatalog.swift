@@ -368,7 +368,7 @@ public enum SettingsPage: String, CaseIterable, Sendable, Identifiable {
     case general, notifications, updates
     case agents, personas, modelCalls, decisions
     case worktrees, goals, history
-    case github, pilot, orgsAndRepos, attention
+    case github, pilot, orgsAndRepos
     case hosts, tools, keys
 
     public var id: String { rawValue }
@@ -388,7 +388,6 @@ public enum SettingsPage: String, CaseIterable, Sendable, Identifiable {
         case .github: "GitHub"
         case .pilot: "Autopilot"
         case .orgsAndRepos: "Orgs & repos"
-        case .attention: "Attention"
         case .hosts: "Hosts"
         case .tools: "Tools"
         case .keys: "Keys & modes"
@@ -400,7 +399,7 @@ public enum SettingsPage: String, CaseIterable, Sendable, Identifiable {
         case .general, .notifications, .updates: .heed
         case .agents, .personas, .modelCalls, .decisions: .agents
         case .worktrees, .goals, .history: .work
-        case .github, .pilot, .orgsAndRepos, .attention: .github
+        case .github, .pilot, .orgsAndRepos: .github
         case .hosts, .tools, .keys: .machine
         }
     }

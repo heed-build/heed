@@ -11,9 +11,7 @@ state, and buttons for what you can do, each with its key. Under it is the conve
 comment as a card with its author, when it was written and its reactions. On a PR, reviews that approve, ask for
 changes or say something are cards too.
 
-When you have looked at the thread before in [Attention](attention.md#when-you-looked), the comments from before then
-fold into one line (*6 earlier comments, read*; a click shows them) and *new · 3* marks where the new ones start.
-A thread you never opened there shows every comment.
+A reader shows every comment.
 
 ## What renders
 
@@ -57,8 +55,6 @@ on and the failing checks; under the conversation is the [review feedback](revie
 | `s` | [Start a session](../start-work/from-github.md) from it |
 | `a` | Add it to the current session |
 | `gB` | Open it on GitHub |
-
-![The issue reader](../images/shots/github/reader-issue.png)
 
 Until a thread has loaded, an issue shows what was synced of it: the body for the issues assigned to you or mentioning
 you, the title for others. If it cannot load (gh signed out, no access) the reader says why.

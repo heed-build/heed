@@ -53,7 +53,7 @@ public enum ReviewTrigger: Hashable, Sendable, Codable {
 /// Which reviewers run for a trigger, which wait for budget, and which stay quiet, and why.
 public struct ReviewPlan: Hashable, Sendable {
     public var run: [String]
-    /// Due, but the day's budget is spent: an Attention ask.
+    /// Due, but the day's budget is spent: a Needs you ask.
     public var overBudget: [String]
     /// reviewer → why it does not run.
     public var quiet: [String: String]
@@ -256,7 +256,7 @@ public struct ReviewTarget: Hashable, Sendable {
 
 public enum ReviewPlace: Hashable, Sendable {
     case target(ReviewTarget)
-    /// The work is in this repo, but there is no clone of it on this Mac to start from: an Attention note.
+    /// The work is in this repo, but there is no clone of it on this Mac to start from: a Needs you note.
     case noClone(Repo)
     /// Nothing to look at yet: no PR and no branch.
     case nothing

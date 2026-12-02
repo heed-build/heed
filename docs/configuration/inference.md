@@ -25,8 +25,8 @@ The top of Settings › Model calls says, for model calls and for decisions, one
 | **off** | Turned off on purpose. |
 
 Below the two states, the pane lists what goes without while they do not work: History's ledger summaries,
-Attention's thread summaries and drafted replies, goal plans, edits, personas and walk-throughs, and finding new work's
-goal when the signals are unsure need model calls; Attention's suggested weights, telling a new goal item from one the
+Browse's read of an item, goal plans, edits, personas and walk-throughs, and finding new work's
+goal when the signals are unsure need model calls; telling a new goal item from one the
 board has, goal quality profiles and matching reviewers' objections need decisions.
 
 ## One click
@@ -80,7 +80,7 @@ needs a Mac with Apple silicon. Choosing it (`decider = "hunch"`) does not make 
 
 | Question | Who answers |
 |---|---|
-| A statement that is true or not, a scale of up to 6 levels, a choice of up to 5 short options (Attention's suggested weights) | Hunch |
+| A statement that is true or not, a scale of up to 6 levels, a choice of up to 5 short options (a scale of weights) | Hunch |
 | A choice among more or longer options (a goal's items, reviewers' objections) | Apple's on-device model when this Mac has it, else a model call, else nothing |
 
 A Laya checkpoint shares a small budget (192 tokens on the English one) between a question and its options, so with

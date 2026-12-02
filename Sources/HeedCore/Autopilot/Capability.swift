@@ -3,7 +3,7 @@
 /// in plain words, how it goes, and what it never does. The words are the docs' and the code's, not a pitch: every
 /// rail in `never` is one the code holds to.
 public enum Capability: String, CaseIterable, Hashable, Sendable, Identifiable {
-    case green, merge, copilot, reviewers, cleanup, goals, summaries
+    case green, merge, copilot, reviewers, cleanup, goals
     case resume = "continue"
     case names
 
@@ -17,7 +17,7 @@ public enum Capability: String, CaseIterable, Hashable, Sendable, Identifiable {
     public var scope: Scope {
         switch self {
         case .green, .merge, .copilot, .reviewers: .perRepo
-        case .cleanup, .goals, .summaries, .resume, .names: .everywhere
+        case .cleanup, .goals, .resume, .names: .everywhere
         }
     }
 
@@ -29,7 +29,6 @@ public enum Capability: String, CaseIterable, Hashable, Sendable, Identifiable {
         case .reviewers: "Reviewers"
         case .cleanup: "Cleanup"
         case .goals: "Goals"
-        case .summaries: "Summaries"
         case .resume: "Continue"
         case .names: "Names"
         }
@@ -42,7 +41,7 @@ public enum Capability: String, CaseIterable, Hashable, Sendable, Identifiable {
         case .merge: "pilot.merge"
         case .reviewers: "pilot.reviewers"
         case .cleanup: "cleanup.run"
-        case .copilot, .goals, .summaries, .resume, .names: nil
+        case .copilot, .goals, .resume, .names: nil
         }
     }
 
@@ -52,7 +51,6 @@ public enum Capability: String, CaseIterable, Hashable, Sendable, Identifiable {
         case .green, .merge, .copilot, .reviewers: "pilot"
         case .cleanup: "worktrees"
         case .goals: "model-calls"
-        case .summaries: "attention"
         case .resume, .names: "general"
         }
     }
@@ -67,7 +65,6 @@ public enum Capability: String, CaseIterable, Hashable, Sendable, Identifiable {
         case .reviewers: "Asks the people, teams or Copilot you name to review once a PR is ready."
         case .cleanup: "Removes worktrees idle for a while whose work is pushed; never dirty or unpushed work."
         case .goals: "Puts each session on the goal it belongs to, and asks when it isn't sure."
-        case .summaries: "Writes catch-up summaries in Attention ahead of time, within the day's model calls."
         case .resume: "After a resume, tells agents that were mid-turn to carry on."
         case .names: "Names sessions from what they turn out to be about."
         }
@@ -82,7 +79,6 @@ public enum Capability: String, CaseIterable, Hashable, Sendable, Identifiable {
         case .reviewers: "the right reviewers, asked on time"
         case .cleanup: "worktrees that finished go by themselves"
         case .goals: "work lands on its goal"
-        case .summaries: "read the catch-up, not the thread"
         case .resume: "agents pick up where they stopped"
         case .names: "sessions called what they are"
         }
@@ -96,7 +92,6 @@ public enum Capability: String, CaseIterable, Hashable, Sendable, Identifiable {
         case .reviewers: "You remember to ask the same reviewers on every PR, once it is out of draft."
         case .cleanup: "Finished worktrees pile up until you remove them one by one."
         case .goals: "You put every session on its goal by hand, or it lands on none."
-        case .summaries: "You open a long thread and read it from the top to find what changed."
         case .resume: "After a restart you go through the agents that were working and tell each to go on."
         case .names: "Sessions keep the first words of their prompt as a title."
         }
@@ -112,7 +107,6 @@ public enum Capability: String, CaseIterable, Hashable, Sendable, Identifiable {
         case .reviewers: "heed asks them once the PR is open and ready, each once, never its author."
         case .cleanup: "Every hour heed removes the worktrees idle past idle_days whose work is pushed, and says so."
         case .goals: "heed attaches what it is sure of and asks about the rest; your answers become its rules."
-        case .summaries: "The summary of what came since you last looked is there when you open the thread."
         case .resume: "Once a resumed agent is idle, heed types continue_prompt into it."
         case .names: "heed renames a session after its first turn and when it opens a PR."
         }
@@ -155,11 +149,6 @@ public enum Capability: String, CaseIterable, Hashable, Sendable, Identifiable {
                 "heed weighs what it touches (repos, files, PRs, attach.rules), and asks the model with attach_model.",
                 "Sure enough (attach_auto): it attaches. Less sure (attach_ask): it asks you.",
                 "Your answers in Goals › Unassigned become lines in attach.rules.",
-            ]
-        case .summaries: [
-                "After a sync, threads in For you's New with no summary up to date are queued, newest first.",
-                "heed writes them a few at a time through [llm], keeping a slot for what you open.",
-                "What the day's model calls do not cover waits for the next day, or for you to open it.",
             ]
         case .resume: [
                 "heed starts again, or you resume a session whose agent was mid-turn, with resume then continue.",
@@ -209,10 +198,6 @@ public enum Capability: String, CaseIterable, Hashable, Sendable, Identifiable {
         case .goals: [
                 "attaches what it is less sure of than attach_auto: it asks",
                 "asks the model with attach_model off: signals only",
-            ]
-        case .summaries: [
-                "goes past [llm] daily_calls or daily_dollars",
-                "writes ahead with summaries = \"open\": only what you open",
             ]
         case .resume: [
                 "types into an agent that is working",

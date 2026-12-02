@@ -197,7 +197,7 @@ private struct HunchLearningRows: View {
         let ready = hunch.status.modelReady
         SettingRow(
             "hunch.learn",
-            detail: "Your Attention actions (done, snooze, mute, boost), your answers to goal attach proposals, and "
+            detail: "Your answers to goal attach proposals, and "
                 + "screen snapshots with the state the hooks reported become examples. Hunch trains its head on them in "
                 + "the background, at low priority, only when the Mac is idle and on power.",
             defaultText: "on once a model is downloaded"

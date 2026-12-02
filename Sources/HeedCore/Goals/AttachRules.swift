@@ -233,7 +233,7 @@ public struct AttachRules: Hashable, Sendable {
     }
 }
 
-/// Words of a rule line, and the quoting its patterns may have. Matching is `Glob`'s (Attention rules' too).
+/// Words of a rule line, and the quoting its patterns may have. Matching is `Glob`'s.
 enum RuleWords {
     /// Words split on spaces, except inside `"…"`.
     static func words(_ text: String) -> [String] {

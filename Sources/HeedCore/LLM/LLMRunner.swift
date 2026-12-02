@@ -23,7 +23,7 @@ public struct LLMRequest: Sendable {
     public var agent: String?
     /// Answer an identical earlier call from the cache, and keep this answer for the next.
     public var cached: Bool
-    /// Told which agent and model took the call, as it starts (Attention's "summarizing… claude haiku"). Not called
+    /// Told which agent and model took the call, as it starts (Browse's "reading… claude haiku"). Not called
     /// for an answer from the cache.
     public var onStart: (@Sendable (_ agent: String, _ model: String?) -> Void)?
 

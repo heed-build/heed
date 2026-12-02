@@ -13,7 +13,7 @@ public struct GitHubState: Hashable, Sendable, Codable {
     public var teams: ViewerTeams
     /// Which team each `team_mention` and `review_requested` thread came through, by thread id.
     public var teamMentions: TeamMentionCache
-    /// What the last fetch of each source brought, against what GitHub says it has (Attention's coverage).
+    /// What the last fetch of each source brought, against what GitHub says it has (for the sync's own line).
     public var fetches: GitHubFetches
     /// `pulls` by ref, kept with it: `pull(_:)` is asked for every tracked PR on every sidebar rebuild.
     private var pullIndex = PullIndex([])
@@ -103,7 +103,7 @@ public struct SourceFetch: Hashable, Sendable, Codable {
     public var dropped: Int { max(0, (total ?? fetched) - fetched) }
 }
 
-/// The last fetch of each source Attention is built from; nil until it was fetched once.
+/// The last fetch of each source; nil until it was fetched once.
 public struct GitHubFetches: Hashable, Sendable, Codable {
     /// Unread notifications: `fetched` is how many came, `total` GitHub's unread count when every page was read.
     public var notifications: SourceFetch?

@@ -69,8 +69,6 @@ toc:
   - folder: github
     children:
       - file: index.md
-      - file: attention.md
-      - file: attention-rules.md
       - file: browse.md
       - file: pull-requests.md
       - file: reading.md

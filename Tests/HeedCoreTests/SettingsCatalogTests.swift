@@ -58,7 +58,7 @@ struct SettingsCatalogTests {
         #expect(keys.count > 150)
         #expect(keys.contains(["pilot", "merge_method"]))
         #expect(keys.contains(["hosts", "devbox", "color"]))
-        #expect(keys.contains(["attention", "rules"]))
+        #expect(keys.contains(["attention", "max_age_days"]))
         var missing: [String] = []
         for key in keys where SettingsCatalog.owner(of: key.joined(separator: ".")) == nil {
             missing.append(key.joined(separator: "."))

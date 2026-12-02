@@ -26,7 +26,7 @@ extension SettingsCatalog {
     // MARK: Global settings
 
     static let globalEntries: [SettingsEntry] = general + notifications + updates + modelCalls + decisions
-        + personas + worktrees + goals + history + github + pilot + helpers + attention + tools + keys
+        + personas + worktrees + goals + history + github + pilot + helpers + tools + keys
 
     /// Settings › Personas › In sessions: when the library's personas look at a session's work.
     static let personas: [SettingsEntry] = [
@@ -176,11 +176,6 @@ extension SettingsCatalog {
             since: "0.42.0"
         ) { .integer($0.approvals.waitSeconds) },
         global(
-            "notifications.attention", .notifications, "Attention", "Notify",
-            "Attention items a rule says to notify about (notify, or boost 3); several from one sync come as one.",
-            since: "0.12.0"
-        ) { .bool($0.notifications.attention) },
-        global(
             "attention.quiet", .notifications, "Quiet hours", "Quiet hours",
             "No notifications from start to end, like 22:00-07:00; empty for none. What needed you meanwhile shows "
                 + "in Needs you and on the Dock, not as a notification when they end.",
@@ -287,7 +282,7 @@ extension SettingsCatalog {
         global(
             "goals.attach", .decisions, "Finding new work's goal", "Find new work's goal",
             "When a session or chat starts, gets its first prompt, tracks a PR or gets a ledger entry, heed looks for "
-                + "its goal: it attaches when sure, asks in Attention when unsure, else leaves it in Unassigned.",
+                + "its goal: it attaches when sure, asks in Needs you when unsure, else leaves it in Unassigned.",
             since: "0.18.0"
         ) { .bool($0.goals.attach.enabled) },
         global(
@@ -313,7 +308,7 @@ extension SettingsCatalog {
         ) { $0.hunch.checkpoint.map(SettingValue.text) },
         global(
             "hunch.learn", .decisions, "Hunch", "Learn from my corrections",
-            "Your Attention actions, your answers to goal attach proposals, and labelled screen snapshots become "
+            "Your answers to goal attach proposals, and labelled screen snapshots become "
                 + "examples Hunch trains its head on, in the background. Unset: on once a model is downloaded.",
             since: "0.23.0", example: "learn = true"
         ) { $0.hunch.learn.map(SettingValue.bool) },
@@ -421,7 +416,7 @@ extension SettingsCatalog {
         ) { .bool($0.goals.autoReview) },
         global(
             "goals.reviewer_runs_per_day", .goals, "Reviewers", "Reviewer runs per day",
-            "Per goal. Past it, heed asks in Attention; a re-check you press is never held back.",
+            "Per goal. Past it, heed asks in Needs you; a re-check you press is never held back.",
             level: .advanced, since: "0.18.0"
         ) { .integer($0.goals.reviewerRunsPerDay) },
         global(
@@ -450,12 +445,12 @@ extension SettingsCatalog {
         global(
             "goals.spawn_concurrent", .goals, "Items", "Spawned at once",
             "Sessions (or background runs) an agent may start on a goal's items at once. Past it, heed asks in "
-                + "Attention.",
+                + "Needs you.",
             level: .advanced, since: "0.19.0"
         ) { .integer($0.goals.spawnConcurrent) },
         global(
             "goals.spawn_per_day", .goals, "Items", "Spawned per day",
-            "And per day. Past it, heed asks in Attention (y starts them, n drops them).", level: .advanced,
+            "And per day. Past it, heed asks in Needs you (y starts them, n drops them).", level: .advanced,
             since: "0.19.0"
         ) { .integer($0.goals.spawnPerDay) },
         global(
@@ -633,6 +628,11 @@ extension SettingsCatalog {
 
     static let github: [SettingsEntry] = [
         global(
+            "attention.max_age_days", .github, "GitHub", "Oldest GitHub item",
+            "GitHub items not updated in this many days are not asked of GitHub. 0 asks for everything.",
+            level: .advanced, since: "0.46.0"
+        ) { .integer($0.attention.maxAgeDays) },
+        global(
             "github.poll_seconds", .github, "GitHub", "GitHub poll",
             "Seconds between gh syncs of the view on screen; the others refresh five times less often.",
             level: .advanced, since: "0.1.0"
@@ -692,28 +692,6 @@ extension SettingsCatalog {
             "The agent Browse's runs use: claude, codex, opencode or gemini, over ACP. Unset, it is the helpers' agent.",
             level: .advanced, since: "0.48.0"
         ) { .text($0.browse.agent ?? "") },
-    ]
-
-    static let attention: [SettingsEntry] = [
-        global(
-            "attention.rules", .attention, "Rules", "Rules",
-            "What matters in Attention, one rule a line, first match wins: what to match, then boost 1-3, lower, "
-                + "ignore, pin or notify.",
-            since: "0.12.0", example: "rules = [\"author bot:dependabot ignore\"]"
-        ) { .list($0.attention.rules) },
-        global(
-            "attention.summaries", .attention, "Summaries", "Catch-up summaries",
-            "What is new in a thread since you last looked, written by heed's model calls. Ahead: every thread in "
-                + "New, newest first, within the daily cap, and the rest when you open them; Open: only when you "
-                + "open one; Off: none.",
-            since: "0.39.0"
-        ) { .text($0.attention.summaries.rawValue) },
-        global(
-            "attention.max_age_days", .attention, "Age", "Oldest GitHub item",
-            "Attention leaves out GitHub items not updated in this many days. 0 shows everything. Sessions' PRs and "
-                + "issues, goals' and the ones the pilot watches stay.",
-            level: .advanced, since: "0.46.0"
-        ) { .integer($0.attention.maxAgeDays) },
     ]
 
     static let tools: [SettingsEntry] = [

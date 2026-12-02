@@ -19,9 +19,6 @@ enum Shots {
         text.replacingOccurrences(of: " ", with: "<Space>")
     }
 
-    /// The PR the summary card's shots show.
-    static let summaryShotID = "acme/docs-toolkit#2845"
-
     static let firstRunReport = FirstRunReport(
         githubUser: "you",
         agents: [
@@ -123,8 +120,6 @@ enum Shots {
         Shot(id: "landing/resume", chrome: false, prepare: { $0.showResumeForFixture() }),
         Shot(id: "landing/hosts", chrome: false, keys: "G"),
         Shot(id: "landing/diff", chrome: false, keys: "gd"),
-        // Attention on a pull request that asks for your review: its summary, the thread in three lines, the rule.
-        Shot(id: "landing/attention", chrome: false, keys: "gm3j"),
         // The asking scratch chat, tall enough for the whole sidebar and its Chats group.
         Shot(
             id: "landing/chats", chrome: false, size: CGSize(width: 1440, height: 1240), keys: "4G",
@@ -179,7 +174,6 @@ enum Shots {
             cropPadding: 0,
             prepare: withChats
         ),
-        Shot(id: "landing/t-attention", chrome: false, keys: "gm3j", crop: .attentionDetail, cropPadding: 0),
         Shot(id: "landing/t-rail", chrome: false, crop: .inspector, cropPadding: 0),
         Shot(id: "landing/t-green", chrome: false, keys: "gwN/moved<CR>", crop: .pilotDetail, cropPadding: 0),
         Shot(id: "landing/t-merged", chrome: false, keys: "gwN/anchors<CR>", crop: .pilotDetail, cropPadding: 0),
@@ -524,8 +518,6 @@ enum Shots {
             size: CGSize(width: 1100, height: 700),
             keys: "o" + prompt + "<Esc>jj"
         ),
-        Shot(id: "start-work/from-github-picked", keys: "gi<Space>j<Space>", highlight: [.list]),
-        Shot(id: "start-work/from-github-dialog", keys: "gi<Space>j<Space>s", crop: .dialog),
         Shot(id: "start-work/again", keys: "ghHO", crop: .dialog),
         Shot(
             id: "start-work/on-a-host", keys: "o" + typed("Fix the flaky link checker in docs-toolkit") + "<C-n>",
@@ -703,107 +695,25 @@ enum Shots {
     ]
 
     static let github: [Shot] = [
-        Shot(id: "github/offline", keys: "gm", highlight: [.syncBanner], prepare: { model in
+        Shot(id: "github/offline", keys: ":prs<CR>", highlight: [.syncBanner], prepare: { model in
             var state = model.github
             state.status = .offline("gh: could not resolve host api.github.com")
             model.commit(.githubSynced(state))
         }),
-        Shot(id: "github/attention", keys: "gm", highlight: [.attentionTabs]),
-        // The split: For you in its sections on the left, the PR under the cursor on the right, the comment read
-        // before folded and the new ones marked.
-        Shot(id: "github/attention-split", size: CGSize(width: 1440, height: 1000), keys: "gm3j"),
-        Shot(
-            id: "github/attention-detail", size: CGSize(width: 1440, height: 1240), keys: "gm/2845<CR>",
-            crop: .attentionDetail
-        ),
-        Shot(id: "github/attention-muted", keys: "gm" + String(repeating: "t", count: 6)),
-        // heed's next step: each row's line, and the reader's one proposal (D does it, Y always in the repo, . other).
-        Shot(id: "attention/next-steps", size: CGSize(width: 1440, height: 1000), keys: "gm", crop: .attentionList),
-        Shot(id: "attention/next-step", keys: "gp/2841<CR>"),
-        Shot(id: "attention/next-step-review", keys: "gm/2845<CR>", crop: .nextStep),
-        // Other (.): the item's other steps and the actions, each with its key.
-        Shot(id: "attention/other", keys: "gp/2841<CR>.", crop: .attentionDetail),
-        // Once approved: the helper in a split under the reader, its plan, story, diffs and the permission it asks.
-        Shot(id: "attention/helper", size: CGSize(width: 1440, height: 1000), keys: "gp/2841<CR>", prepare: {
+        // The PR's helper in a split under the session's panes (gW): its plan, story, diffs and the permission it asks.
+        Shot(id: "sessions/helper-split", size: CGSize(width: 1440, height: 1000), keys: "gW", prepare: {
             $0.loadHelperFixture()
         }),
-        Shot(id: "attention/helper-zoom", size: CGSize(width: 1440, height: 1000), keys: "gp/2841<CR>zo", prepare: {
+        Shot(id: "sessions/helper-zoom", size: CGSize(width: 1440, height: 1000), keys: "gWzo", prepare: {
             $0.loadHelperFixture()
         }),
         // Its close-out: what it did, the replies heed will post, and what you do with them.
         Shot(
-            id: "attention/helper-done", size: CGSize(width: 1440, height: 1000), keys: "gp/2841<CR>zo",
-            crop: .helperCloseOut, prepare: { $0.loadHelperFixture(done: true) }
+            id: "sessions/helper-done", size: CGSize(width: 1440, height: 1000), keys: "gWzo", crop: .helperCloseOut,
+            prepare: { $0.loadHelperFixture(done: true) }
         ),
-        Shot(id: "github/attention-reply", keys: "gm/2845<CR>R", crop: .confirm),
-        // Mentions from long ago that no notification is about: folded out of For you, listed under Mentions.
-        Shot(id: "github/attention-mentions", keys: "gm:attention.filter mentions<CR>"),
-        // For you with Mentioned before unfolded.
-        Shot(
-            id: "github/attention-unfolded",
-            size: CGSize(width: 1440, height: 1560),
-            keys: "gmza",
-            crop: .attentionList
-        ),
-        Shot(id: "github/attention-coverage", keys: "gm:attention.coverage<CR>", crop: .attentionDetail),
-        // The catch-up card in each of its states, on the PR under the cursor.
-        Shot(
-            id: "github/attention-summary-summarizing", keys: "gm/2845<CR>", crop: .attentionSummary,
-            prepare: { model in
-                model.attention.setCatchUp(nil, for: summaryShotID)
-                model.attention.summaryRuns[summaryShotID] = SummaryRun(
-                    startedAt: Clock.now.addingTimeInterval(-3), agent: "claude", model: "haiku"
-                )
-            }
-        ),
-        Shot(id: "github/attention-summary-up-to-date", keys: "gm/2845<CR>", crop: .attentionSummary),
-        Shot(
-            id: "github/attention-summary-stale", keys: "gm/2845<CR>", crop: .attentionSummary, prepare: { model in
-                let ago = { (minutes: Double) in Clock.now.addingTimeInterval(-minutes * 60) }
-                model.attention.setCatchUp(CatchUpSummary(
-                    text: "- The reviewer finds the validator good and has one question before approving.",
-                    since: ago(40), coversUpTo: ago(20), count: 1, state: "open", writtenAt: ago(18),
-                    agent: "claude", model: "haiku"
-                ), for: summaryShotID)
-            }
-        ),
-        Shot(
-            id: "github/attention-summary-failed", keys: "gm/2845<CR>", crop: .attentionSummary, prepare: { model in
-                model.attention.setCatchUp(nil, for: summaryShotID)
-                let until = Clock.now.addingTimeInterval(40 * 60)
-                model.attention.summaryFailures[summaryShotID] = SummaryFailure(
-                    kind: .rateLimited, text: "claude rate limited until \(AgentUsage.clock(until))", until: until,
-                    at: Clock.now.addingTimeInterval(-60), forUpdate: Clock.now
-                )
-            }
-        ),
-        Shot(
-            id: "github/attention-summary-off", keys: "gm/2845<CR>", crop: .attentionSummary,
-            prepare: { $0.applyConfig(source: "[llm]\nenabled = false\n") }
-        ),
-        // The ahead queue at work: the foot of the list says how far it is.
-        Shot(
-            id: "github/attention-summarizing", keys: "gm", crop: .attentionCoverage, cropPadding: 8,
-            prepare: { $0.attention.summaryProgress = SummaryProgress(total: 5, done: 1) }
-        ),
-        // The mention search stopped at its cap: the foot of the list turns amber.
-        Shot(id: "github/attention-missing", keys: "gm", crop: .attentionCoverage, cropPadding: 8, prepare: { model in
-            var state = model.github
-            var fetches = Fixtures.attentionFetches(model.attentionGitHub)
-            fetches.mentions = SourceFetch(
-                fetched: 200,
-                total: 254,
-                capped: true,
-                at: Clock.now.addingTimeInterval(-60)
-            )
-            state.fetches = fetches
-            model.commit(.githubSynced(state))
-        }),
         Shot(id: "github/prs", keys: ":prs<CR>"),
         Shot(id: "github/reader-pr", size: CGSize(width: 1440, height: 1600), keys: ":prs<CR>go"),
-        Shot(
-            id: "github/reader-issue", size: CGSize(width: 1200, height: 1110), keys: "gigo", crop: .reader
-        ),
         Shot(id: "github/feedback", keys: "go", prepare: withGreenInstructions),
         Shot(id: "github/delivery", keys: "go", crop: .delivery),
         Shot(id: "github/prompt", keys: "go", crop: .promptPreview, prepare: withGreenInstructions),
@@ -1568,7 +1478,7 @@ enum Shots {
         Shot(id: "keyboard/leader", keys: "g", crop: .leaderHints),
         Shot(id: "keyboard/view-tabs", crop: .viewTabs, cropPadding: 8),
         Shot(id: "keyboard/hints-sessions", keys: "f"),
-        Shot(id: "keyboard/hints-list", size: short, keys: "gif", crop: .list),
+        Shot(id: "keyboard/hints-list", size: short, keys: ":prs<CR>f", crop: .list),
         Shot(id: "keyboard/command-line", keys: ":vie", crop: .commandLine),
         Shot(id: "keyboard/visual", size: short, keys: "grvjj", crop: .worktreeTable),
     ]
@@ -1852,31 +1762,6 @@ enum Shots {
             prepare: { model in
                 HunchShots.prepare(model, .downloading)
                 model.inferenceReminderInShots = true
-            }
-        ),
-        Shot(
-            id: "configuration/attention-rules", subject: .settings(.attention), size: CGSize(
-                width: 1300,
-                height: 1480
-            ),
-            prepare: { model in
-                model.attention.ruleDraftSeed = Fixtures.attentionRules.map {
-                    $0.hasPrefix("ci ") ? "ci ignore" : $0
-                } + ["mention team:? lower", "# the rest", "assigend boost 1"]
-                model.attention.ruleFormSeed = AttentionRuleForm(
-                    clauses: [.reason(.review), .repo("acme/guides")], weight: .lower, notify: false
-                )
-            }
-        ),
-        // The editor at work: a repo typed without its org is caught before the rule can be added.
-        Shot(
-            id: "configuration/attention-rule-editor", subject: .settings(.attention),
-            size: CGSize(width: 1300, height: 1120), crop: .settingsSection, cropPadding: 8, item: "Rules",
-            prepare: { model in
-                model.attention.ruleDraftSeed = ["mention user:me boost 3", "author bot:dependabot ignore"]
-                model.attention.ruleFormSeed = AttentionRuleForm(
-                    clauses: [.reason(.ci), .repo("guides"), .branch("main|release/*")], weight: .boost2, notify: true
-                )
             }
         ),
     ]

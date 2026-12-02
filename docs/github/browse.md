@@ -4,7 +4,7 @@ description: Search the issues and PRs of an org or a repo on GitHub, see heed's
 
 # Browse
 
-[Attention](attention.md) brings the work that involves you. Browse is where you go to find the rest: `gb` opens the
+Browse is where you find the work: `gb` opens the
 issues and pull requests of an org or a repo, searched on GitHub, with the thread beside the list and four
 agents a key away. Read this page top to bottom and you know what Browse can do.
 
@@ -35,7 +35,7 @@ last one takes the org away.
   get around it.
 - **The cache follows.** Shortly after launch, and again when your checkouts change, heed quietly drops the issues and
   pull requests of orgs you have no checkout in from Browse's own cache (`browse.sqlite`), along with heed's reads of them.
-  Saved queries and pinned scopes stay. [Attention](attention.md) keeps its own cache and is not touched.
+  Saved queries and pinned scopes stay.
 
 ## Layout and the rail
 
@@ -279,7 +279,7 @@ Implement never fits a PR, and Review is off on your own PR. An agent action wor
 **On a pull request** the buttons are the PR tracking's own: **Get it green** (`zg`, and `F`), **Get it merged** (`zm`),
 Review and Chat. Get it green and Get it merged are not runs in the reader. They turn on the modes
 [get it green and get it merged](../autopilot/green-and-merged.md) already has (each press cycles off, ask, auto; the card shows the mode that is on), so the PR
-also shows in Attention and Autopilot, and heed asks before it pushes. heed suggests Get it green on your PR with
+also shows in Autopilot, and heed asks before it pushes. heed suggests Get it green on your PR with
 failing checks or requested changes, and Get it merged on your PR once checks are green and nobody asks for changes.
 Get it merged is on offer on someone else's PR and waits for green first; it is off on a draft. A PR that is closed
 or merged gets Chat only.

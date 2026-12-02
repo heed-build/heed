@@ -371,7 +371,6 @@ struct SettingsPageBody: View {
         case .github: GitHubPage()
         case .pilot: PilotPage()
         case .orgsAndRepos: OrgRepoSettings()
-        case .attention: AttentionRuleSettings()
         case .hosts: HostsPage()
         case .tools: ToolsPage()
         case .keys: KeysPage()

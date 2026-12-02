@@ -56,8 +56,6 @@ extension AppModel {
     /// A row of a list view, by position; nil where the view has no menu.
     func rowMenu(_ list: AppView, _ index: Int) -> [MenuEntry] {
         switch list {
-        case .attention:
-            return attentionMenu(index)
         case .browse:
             return browseMenu(index)
         case .autopilot, .autopilotWhere, .autopilotDone:

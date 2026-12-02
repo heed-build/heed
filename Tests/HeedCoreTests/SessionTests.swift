@@ -102,7 +102,6 @@ struct SessionListTests {
         #expect(CommandAliases.resolve("cleanup.sweep") == CommandInvocation(name: "cleanup.run"))
         #expect(Commands.current("cleanup.sweep") == "cleanup.run")
         #expect(CommandAliases.resolve("pr 2841") == CommandInvocation(name: "open.reader", arguments: ["pr", "2841"]))
-        #expect(CommandAliases.resolve("inbox") == CommandInvocation(name: "view", arguments: ["inbox"]))
         #expect(CommandAliases.resolve("pane.zoom") == CommandInvocation(name: "pane.zoom"))
     }
 

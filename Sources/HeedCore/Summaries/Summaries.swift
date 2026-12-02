@@ -1,8 +1,6 @@
 import Foundation
 
-// Attention's catch-up summaries: what is new in a thread since you last looked (the whole thread when you never
-// did), written by heed's model calls, ahead of time for For you's New and on open for the rest, and always in one
-// visible state on the reader's card.
+// Catch-up summaries (Browse's read): written by heed's model calls, and always in one visible state.
 
 /// `[attention] summaries`: when catch-up summaries are written.
 public enum AttentionSummaryMode: String, CaseIterable, Hashable, Sendable {
@@ -80,24 +78,6 @@ public enum ThreadSeen {
     }
 }
 
-/// What a catch-up summary is written from: the comments by others since you last looked and the state, or the
-/// whole thread when you never looked or nothing is new.
-public struct CatchUpInput: Hashable, Sendable {
-    /// Nil: the whole thread.
-    public var since: Date?
-    /// The comments it covers, oldest first: only the new ones by others; with `since` nil, every comment.
-    public var comments: [ThreadComment]
-    /// The newest comment in the thread when it was written.
-    public var coversUpTo: Date
-    /// The state now, and the one the last summary saw when it is different.
-    public var state: String
-    public var previousState: String?
-    /// The comments by others it covers.
-    public var count: Int
-
-    public var stateChanged: Bool { previousState.map { $0 != state } ?? false }
-}
-
 /// How a summary compares with the thread now.
 public enum CatchUpFreshness: Hashable, Sendable {
     /// None written.
@@ -108,100 +88,6 @@ public enum CatchUpFreshness: Hashable, Sendable {
 }
 
 public enum CatchUp {
-    /// What to summarize. `seenAt` is when you last looked at the thread in the reader (the same time the reader folds
-    /// at), made later by your own comments (`ThreadSeen.effective`). With something new by others since, or a new
-    /// state, only that; otherwise (never looked, or nothing new) the whole thread.
-    public static func input(
-        _ conversation: ThreadConversation, seenAt: Date?, viewer: String?, previous: CatchUpSummary? = nil
-    ) -> CatchUpInput {
-        let comments = conversation.comments
-        let covers = ([conversation.createdAt] + comments.map(\.createdAt)).max() ?? conversation.createdAt
-        let state = conversation.stateText
-        let previousState = previous?.state
-        let others = { (list: [ThreadComment]) in list.count { !ThreadSeen.isMine($0, viewer: viewer) } }
-        if let seen = ThreadSeen.effective(seenAt, comments: comments, viewer: viewer) {
-            let new = comments.filter { $0.createdAt > seen && !ThreadSeen.isMine($0, viewer: viewer) }
-            if !new.isEmpty || (previousState.map { $0 != state } ?? false) {
-                return CatchUpInput(
-                    since: seen, comments: new, coversUpTo: covers, state: state, previousState: previousState,
-                    count: new.count
-                )
-            }
-        }
-        return CatchUpInput(
-            since: nil, comments: comments, coversUpTo: covers, state: state, previousState: previousState,
-            count: others(comments)
-        )
-    }
-
-    /// The model's input: the thread's title and place, why it is in Attention, its state, then only what the
-    /// summary covers (the new comments, or the description and every comment), as plain text.
-    public static func inputs(
-        for item: AttentionItem, conversation: ThreadConversation, input: CatchUpInput
-    ) -> SummaryInputs {
-        let by = conversation.author?.author ?? .unknown
-        let title = ExternalText(
-            conversation.title,
-            source: conversation.kind == .pr ? .pullTitle : .issueTitle,
-            author: by
-        )
-        var header: [Prompt] = [
-            "\(conversation.kind == .pr ? "Pull request" : "Issue") #\(conversation.number): \(title)",
-            "Why it is in their Attention: \(owner: item.orderedReasons.map(\.text).joined(separator: ", "))",
-            "State: \(name: input.state)" +
-                (input.stateChanged ? " (was \(name: input.previousState ?? "") when they looked)" : ""),
-        ]
-        if let author = conversation.author?.login { header.append("Opened by \(name: author)") }
-        var timeline: [Prompt] = []
-        if let since = input.since {
-            header.append(
-                "They last looked at \(owner: ISO8601DateFormatter().string(from: since)). Only what came after follows: "
-                    + (input.comments.isEmpty ? "no new comments." : "\(input.comments.count) new.")
-            )
-        } else {
-            header.append("They never looked at this thread, or nothing is new since: the whole thread follows.")
-            let body = ThreadText.plain(conversation.bodyHTML)
-            if !body.isEmpty {
-                header
-                    .append(
-                        "\nDescription:\n\(ExternalText(body, source: conversation.kind == .pr ? .pullBody : .issueBody, author: by))"
-                    )
-            }
-        }
-        for comment in input.comments {
-            let said = ExternalText(
-                ThreadText.plain(comment.bodyHTML), source: .comment, author: comment.author?.author ?? .unknown
-            )
-            let text: Prompt = comment.minimizedReason.map { reason -> Prompt in "(hidden as \(name: reason))" }
-                ?? Prompt(said)
-            timeline.append("\(name: comment.author?.login ?? "ghost") \(owner: comment.verb): \(text)")
-        }
-        return SummaryInputs(
-            quoting: Prompt(title), repo: item.place, branch: item.branch,
-            pullRequest: header.joined(separator: "\n"), timeline: timeline
-        )
-    }
-
-    /// How `summary` compares with the thread as heed knows it now: comments by others after what it covers (from
-    /// the conversation when loaded, and the details a sync fetched), a new state, or the item's own activity.
-    public static func freshness(
-        _ summary: CatchUpSummary?, item: AttentionItem, conversation: ThreadConversation?, detail: ThreadDetail?,
-        viewer: String?
-    ) -> CatchUpFreshness {
-        guard let summary else { return .missing }
-        let me = viewer?.lowercased()
-        let fromConversation = conversation?.comments.count {
-            $0.createdAt > summary.coversUpTo && !ThreadSeen.isMine($0, viewer: viewer)
-        } ?? 0
-        let fromDetail = detail?.comments.count {
-            $0.at > summary.coversUpTo && $0.author.lowercased() != me
-        } ?? 0
-        var new = max(fromConversation, fromDetail)
-        if new == 0, let others = item.activity?.others, others > summary.coversUpTo { new = 1 }
-        let stateChanged = conversation.map { $0.stateText != summary.state } ?? false
-        return new > 0 || stateChanged ? .stale(new: new, stateChanged: stateChanged) : .upToDate
-    }
-
     /// `claude haiku`.
     public static func writer(agent: String?, model: String?) -> String? {
         let parts = [agent, model].compactMap { $0?.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
@@ -359,7 +245,7 @@ public enum SummaryCardState: Hashable, Sendable {
         public var command: String {
             switch self {
             case .modelCalls: "settings.open model-calls"
-            case .summaries: "settings.open attention"
+            case .summaries: "settings.open github"
             }
         }
     }
@@ -431,45 +317,6 @@ public enum SummaryCardState: Hashable, Sendable {
 
 /// When a summary is due, and the ahead queue.
 public enum SummaryQueue {
-    public enum Trigger: Hashable, Sendable {
-        /// The ahead queue, after a sync.
-        case ahead
-        /// The thread opened in the reader.
-        case open
-        /// ↻ (`attention.summarize`): always, while summaries and model calls are on.
-        case asked
-    }
-
-    /// Only threads are summarized: an issue or a PR, never an agent, a goal, a CI run or a release.
-    public static func summarizable(_ item: AttentionItem) -> Bool {
-        (item.kind == .pr || item.kind == .issue) && item.repo != nil && item.number != nil
-    }
-
-    /// Whether `item` should get a summary written now.
-    public static func due(
-        _ item: AttentionItem, trigger: Trigger, mode: AttentionSummaryMode, modelCalls: Bool,
-        freshness: CatchUpFreshness, failure: SummaryFailure?, running: Bool, now: Date, backoff: TimeInterval
-    ) -> Bool {
-        guard modelCalls, mode != .off, summarizable(item), !running else { return false }
-        if trigger == .asked { return true }
-        if trigger == .ahead, mode != .ahead { return false }
-        if freshness == .upToDate { return false }
-        if let failure, !failure.mayRetry(updatedAt: item.updatedAt, now: now, backoff: backoff) { return false }
-        return true
-    }
-
-    /// The ahead queue: New's threads that are due, newest first, cut at `budget`. Returns the ids in order and how
-    /// many were left out for the budget.
-    public static func ahead(
-        _ new: [AttentionEntry], budget: Int, due: (AttentionItem) -> Bool
-    ) -> (ids: [String], cut: Int) {
-        let wanted = new.map(\.item).filter(due).sorted { lhs, rhs in
-            lhs.updatedAt != rhs.updatedAt ? lhs.updatedAt > rhs.updatedAt : lhs.id < rhs.id
-        }
-        let take = max(0, min(budget, wanted.count))
-        return (wanted.prefix(take).map(\.id), wanted.count - take)
-    }
-
     /// Calls the ahead queue may make today: what the agents that can take calls have left of `[llm] daily_calls`
     /// (none for one past its dollar cap), less `reserve` kept for everything else, and never more than `perRun`.
     public static func budget(

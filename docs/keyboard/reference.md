@@ -102,12 +102,9 @@ This page is generated from the code (`mise run shots`).
 
 | Command | Keys | Does |
 |---|---|---|
-| `view` `<sessions|attention|browse|inbox|issues|prs|watch|repos|insights|history|timeline|ledger|dashboard|mindmap|standup|goals|log>` |  | switch view |
+| `view` `<sessions|browse|prs|watch|repos|insights|history|timeline|ledger|dashboard|mindmap|standup|goals|log>` |  | switch view |
 | `view.sessions` | `gs` | sessions |
-| `view.attention` `[filter]` | `gm`, `gi`, `gp` | attention: what wants you, with why, the thread beside it (a tab: foryou, reviews, mentions, mine, ...) |
 | `view.browse` | `gb` | browse: the issues and PRs of an org or a repo, searched on GitHub, the thread beside them |
-| `view.inbox` |  | Attention's Everything tab, where the inbox went |
-| `view.issues` |  | Attention's issues: assigned to you or mentioning you, where the Issues view went |
 | `view.prs` |  | pull requests |
 | `view.watch` |  | Autopilot, as view.autopilot does (the view was Watch before) |
 | `autopilot.cando` | `C` (autopilot), `C` (done), `C` (watch), `C` (watchhelper), `C` (where) | Autopilot's Can do: a card per thing heed can do on its own |
@@ -175,7 +172,7 @@ This page is generated from the code (`mise run shots`).
 | `update.check` |  | look for a new version of heed now (also :update) |
 | `tools.detect` |  | find git and gh again (login shell PATH, usual places, [tools]) |
 | `app.quit` |  | quit Heed |
-| `settings.open` `[page] [tab]` | `<D-,>` | open Settings, on a page (general, notifications, updates, agents, model-calls, decisions, worktrees, goals, history, github, pilot, orgs, attention, hosts, tools, keys; the old colors, cleanup, inference still work); orgs and pilot take a tab (green, merged, reviews, instructions), agents an agent and a tab (sessions, model-calls) |
+| `settings.open` `[page] [tab]` | `<D-,>` | open Settings, on a page (general, notifications, updates, agents, model-calls, decisions, worktrees, goals, history, github, pilot, orgs, hosts, tools, keys; the old colors, cleanup, inference still work); orgs and pilot take a tab (green, merged, reviews, instructions), agents an agent and a tab (sessions, model-calls) |
 | `settings.advanced` |  | Settings: show or hide the advanced settings (a set or refused one always shows) |
 | `settings.modified` |  | Settings: show only what differs from heed's defaults, or every setting again |
 | `settings.find` `<words>` |  | Settings: search every setting by name, description, page or config key (grace_seconds), every word matching |
@@ -245,7 +242,7 @@ This page is generated from the code (`mise run shots`).
 | `approvals.deny.all` | `N` (approvals) | approvals: deny every request heed can answer |
 | `approvals.allow.read` | `r` (approvals) | approvals: allow every read-only request inside its worktree |
 | `approvals.session` | `gS` (approvals) | approvals: go to the selected request's session |
-| `select.toggle` | `<Space>` (VISUAL), `<Space>` (attention), `<Space>` (attentionhelper), `<Space>` (attentionother), `<Space>` (browse), `<Space>` (browsebulk), `<Space>` (prs), `<Space>` (watch), `<Space>` (watchhelper) | toggle row |
+| `select.toggle` | `<Space>` (VISUAL), `<Space>` (browse), `<Space>` (browsebulk), `<Space>` (prs), `<Space>` (watch), `<Space>` (watchhelper) | toggle row |
 | `history.reopen` | `R` (dashboard), `R` (history), `<CR>` (history), `R` (ledger), `<CR>` (ledger) | reopen: resume, recreating the worktree if needed |
 | `history.again` | `O` (history) | start a new session from this prompt |
 | `history.outcome` `[outcome]` | `t` (history) | History: the next outcome filter, or one by name (all, merged, …) |
@@ -303,7 +300,7 @@ This page is generated from the code (`mise run shots`).
 | `goal.ask.yes` | `y` (asks), `y` (swarmask), `y` (unassigned) | yes: on the goal heed proposed (on a suggested goal: make it) |
 | `goal.ask.no` | `n` (asks), `n` (swarmask), `n` (unassigned) | no: not on that goal, and heed learns it (on a suggested goal: drop it) |
 | `goal.ask.move` `<goal>` | `m` (asks), `m` (swarmask), `m` (unassigned) | on another goal instead, and heed learns it was not the one it proposed |
-| `goal.ask.ignore` | `i` (asks), `i` (attention), `i` (attentionother), `i` (unassigned) | leave things like this on no goal, and heed learns to (an ignore rule) |
+| `goal.ask.ignore` | `i` (asks), `i` (unassigned) | leave things like this on no goal, and heed learns to (an ignore rule) |
 | `goal.unassigned.how` | `g?` (unassigned) | Unassigned: show or hide how heed puts work on goals (shown on its own only while nothing waits for you) |
 | `goal.attach.undo` | `u` (goalpage), `u` (goals), `u` (unassigned) | take heed's last attachment off again, and heed learns it (a never rule) |
 | `goal.attach.find` |  | look for the session's goal now: rules, signals, the model when unsure |
@@ -406,13 +403,9 @@ This page is generated from the code (`mise run shots`).
 | `log.agent` | `a` (log) | call log: only the agent of the call under the cursor, or every agent |
 | `log.callers` `[all|caller]` | `p` (log) | call log: every caller, or the next one, or one by name (p picks, again: every caller) |
 | `log.copy` | `y` (log) | copy the command of the call under the cursor |
-| `github.sync` | `r` (attention), `r` (attentionhelper), `r` (attentionother), `r` (pr), `r` (prs), `r` (watch), `r` (watchhelper) | sync GitHub now |
-| `items.start` | `s` (attention), `s` (attentionhelper), `s` (attentionother), `s` (issue) | start one session from the picked items |
-| `items.add` | `a` (attention), `a` (attentionhelper), `a` (attentionother), `a` (issue) | add the picked items to the current session |
-| `attention.done` | `x` (attention), `x` (attentionhelper), `x` (attentionother) | done: mark the thread read on GitHub; it comes back when something new happens |
-| `attention.snooze` `[duration]` | `Z` (attention), `Z` (attentionhelper), `Z` (attentionother) | snooze: out of the feed until later (3h, or 30m, 2d, tomorrow) |
-| `attention.mute` | `M` (attention), `M` (attentionhelper), `M` (attentionother) | mute the thread on GitHub (no more notifications about it); listed under Muted |
-| `attention.reply` | `R` (attention), `R` (attentionhelper), `R` (attentionother) | draft a reply with the model; you read it before anything is posted |
+| `github.sync` | `r` (pr), `r` (prs), `r` (watch), `r` (watchhelper) | sync GitHub now |
+| `items.start` | `s` (issue) | start one session from the picked items |
+| `items.add` | `a` (issue) | add the picked items to the current session |
 | `browse.open` | `<CR>` (browse), `<CR>` (browsebulk) | Browse: load the item under the cursor into the reader now |
 | `browse.scope` | `<D-k>` (browse), `gj` (browse), `<D-k>` (browsebulk), `gj` (browsebulk) | Browse: jump to an org or a repo (type to find it) |
 | `browse.scope.next` | `]o` (browse), `]o` (browsebulk) | Browse: the next scope in the rail |
@@ -462,37 +455,25 @@ This page is generated from the code (`mise run shots`).
 | `browse.clone.go` |  | Browse: clone the repo, then start the agent run |
 | `browse.clone.only` | `c` (browse) | Browse: clone the repo and stop there |
 | `browse.clone.folder` | `d` (browse), `d` (browsebulk) | Browse: choose the folder the repo is cloned into |
-| `attention.session` | `gS` (attention), `gS` (attentionhelper), `gS` (attentionother) | go to the item's session |
-| `attention.filter` `[filter]` | `t` (attention), `t` (attentionhelper), `t` (attentionother) | next Attention tab (Muted after Everything), or the one named |
-| `attention.done.new` | `X` (attention), `X` (attentionother) | done with everything in For you's New since |
-| `attention.fold` | `za` (attention), `za` (attentionhelper), `za` (attentionother) | For you's Mentioned before: list it, or fold it again |
-| `attention.reader.down` | `<C-e>` (attention), `<C-e>` (attentionhelper), `<C-e>` (attentionother) | scroll Attention's reader down half its height |
-| `attention.reader.up` | `<C-y>` (attention), `<C-y>` (attentionhelper), `<C-y>` (attentionother) | scroll Attention's reader up half its height |
-| `attention.sort` | `T` (attention), `T` (attentionhelper), `T` (attentionother) | Attention: recent first, or weight then recent |
-| `attention.summarize` | `U` (attention), `U` (attentionhelper), `U` (attentionother) | write the thread's catch-up summary again (↻): what is new since you last looked |
-| `attention.coverage` |  | Coverage: what Attention has of each source against GitHub, and where it went |
-| `helper.do` | `D` (attention), `D` (attentionhelper), `D` (attentionother) | do heed's next step for the item (review it, draft a reply, get it green, merge, set up Autopilot, start work) |
-| `helper.always` | `Y` (attention), `Y` (attentionother) | do heed's next step, and from now on always in this repo (turns its Autopilot capability on) |
-| `helper.other` | `.` (attention), `.` (attentionhelper), `.` (attentionother) | Other: a small menu of the item's other next steps and what else you can do with it |
 | `helper.watch` | `gW` | Watch it: the helper on the session's PR in a split under its panes; with more than one, the list of them |
-| `helper.menu.next` | `j` (attentionother), `<Down>` (attentionother), `j` (sessionshelpers), `<Down>` (sessionshelpers) | the next row of the open menu (Other, or the session's helpers) |
-| `helper.menu.prev` | `k` (attentionother), `<Up>` (attentionother), `k` (sessionshelpers), `<Up>` (sessionshelpers) | the previous row of the open menu |
-| `helper.menu.pick` | `<CR>` (attentionother), `<CR>` (sessionshelpers) | do the menu's row: propose that step, run that action, or watch that helper |
-| `helper.menu.close` | `<Esc>` (attentionother), `<Esc>` (sessionshelpers) | close the menu |
+| `helper.menu.next` | `j` (sessionshelpers), `<Down>` (sessionshelpers) | the next row of the open menu (Other, or the session's helpers) |
+| `helper.menu.prev` | `k` (sessionshelpers), `<Up>` (sessionshelpers) | the previous row of the open menu |
+| `helper.menu.pick` | `<CR>` (sessionshelpers) | do the menu's row: propose that step, run that action, or watch that helper |
+| `helper.menu.close` | `<Esc>` (sessionshelpers) | close the menu |
 | `helper.dismiss` | `x` (sessionshelpers) | take a finished helper off the session's line (all of them, outside the list) |
 | `helper.takeover` | `gO` | Take it over: stop the helper and hand its branch to your session as a note |
-| `helper.steer` | `i` (attentionhelper), `i` (sessionshelper), `i` (watchhelper) | tell the helper something (it stops its turn and reads it) |
-| `helper.pause` | `p` (attentionhelper), `p` (sessionshelper), `p` (watchhelper) | pause the helper (its turn is cancelled), or let it carry on |
-| `helper.stop` | `zx` (attentionhelper), `zx` (sessionshelper), `zx` (watchhelper) | stop the helper; its close-out keeps what it did |
-| `helper.zoom` | `zo` (attentionhelper), `zo` (sessionshelper), `zo` (watchhelper) | the helper's split takes the whole column, or not |
-| `helper.close` | `<Esc>` (attentionhelper), `<Esc>` (sessionshelper), `<Esc>` (watchhelper) | close the helper's split (it keeps working) |
-| `helper.allow` | `y` (attentionhelper), `y` (sessionshelper), `y` (watchhelper) | allow what the helper asks to run, once |
-| `helper.allow.always` | `Y` (attentionhelper), `Y` (sessionshelper), `Y` (watchhelper) | allow what the helper asks to run, from now on (the agent remembers) |
-| `helper.deny` | `n` (attentionhelper), `n` (sessionshelper), `n` (watchhelper) | deny what the helper asks to run |
-| `helper.push` | `<D-CR>` (attentionhelper), `<D-CR>` (sessionshelper), `<D-CR>` (watchhelper) | push the helper's work to the PR's branch and post its replies (a review: post it) |
-| `helper.push.only` | `P` (attentionhelper), `P` (sessionshelper), `P` (watchhelper) | push the helper's work to the PR's branch, without its replies |
-| `helper.throwaway` | `X` (attentionhelper), `X` (sessionshelper), `X` (watchhelper) | throw away what the helper did: its worktree and branch go (twice, to be sure) |
-| `helper.diff` | `gd` (attentionhelper), `gd` (sessionshelper), `gd` (watchhelper) | the helper's whole diff, in its close-out |
+| `helper.steer` | `i` (sessionshelper), `i` (watchhelper) | tell the helper something (it stops its turn and reads it) |
+| `helper.pause` | `p` (sessionshelper), `p` (watchhelper) | pause the helper (its turn is cancelled), or let it carry on |
+| `helper.stop` | `zx` (sessionshelper), `zx` (watchhelper) | stop the helper; its close-out keeps what it did |
+| `helper.zoom` | `zo` (sessionshelper), `zo` (watchhelper) | the helper's split takes the whole column, or not |
+| `helper.close` | `<Esc>` (sessionshelper), `<Esc>` (watchhelper) | close the helper's split (it keeps working) |
+| `helper.allow` | `y` (sessionshelper), `y` (watchhelper) | allow what the helper asks to run, once |
+| `helper.allow.always` | `Y` (sessionshelper), `Y` (watchhelper) | allow what the helper asks to run, from now on (the agent remembers) |
+| `helper.deny` | `n` (sessionshelper), `n` (watchhelper) | deny what the helper asks to run |
+| `helper.push` | `<D-CR>` (sessionshelper), `<D-CR>` (watchhelper) | push the helper's work to the PR's branch and post its replies (a review: post it) |
+| `helper.push.only` | `P` (sessionshelper), `P` (watchhelper) | push the helper's work to the PR's branch, without its replies |
+| `helper.throwaway` | `X` (sessionshelper), `X` (watchhelper) | throw away what the helper did: its worktree and branch go (twice, to be sure) |
+| `helper.diff` | `gd` (sessionshelper), `gd` (watchhelper) | the helper's whole diff, in its close-out |
 | `helper.tile.next` | `l` (watch), `<Right>` (watch), `l` (watchhelper), `<Right>` (watchhelper) | Now: the next helper's tile |
 | `helper.tile.prev` | `h` (watch), `<Left>` (watch), `h` (watchhelper), `<Left>` (watchhelper) | Now: the previous helper's tile |
 | `feedback.queue` | `<Space>` (pr) | queue / unqueue the item |

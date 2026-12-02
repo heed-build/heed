@@ -43,8 +43,8 @@ public extension Tutor {
         ) { start, now, _ in now.panes > start.panes },
         TutorStep(
             "Views",
-            say: "Each view is g and a letter: {view.attention} Attention, {view.autopilot} Autopilot, {view.repos} Repos. Visit two, then {view.sessions} comes home.",
-            keys: ["{view.autopilot}", "{view.attention}", "{view.sessions}"], target: "viewTabs",
+            say: "Each view is g and a letter: {view.browse} Browse, {view.autopilot} Autopilot, {view.repos} Repos. Visit two, then {view.sessions} comes home.",
+            keys: ["{view.autopilot}", "{view.browse}", "{view.sessions}"], target: "viewTabs",
             doneLine: "Views stay where you left them: switching back finds the same row."
         ) { _, now, seen in Set(seen.map(\.view)).count >= 3 && now.view == "sessions" },
         TutorStep(
@@ -138,80 +138,6 @@ public extension Tutor {
             ) { start, now, seen in
                 seen.contains(where: \.startWorkOpen) && !now.startWorkOpen && now.sessions > start.sessions
             },
-        ]),
-        TutorLesson(id: "attention", title: "Attention", minutes: 4, world: .mondayMorning, steps: [
-            TutorStep(
-                "Heed's next step",
-                say: "A row ends with heed's next step for it (▶ merge it), and the reader proposes it on top: "
-                    + "{helper.do} does it. {helper.other} opens Other, its other steps and what else you can do: "
-                    + "press it.",
-                keys: ["{helper.other}"], target: "nextStep",
-                doneLine: "{helper.always} does it and turns it on for the repo, so heed does it by itself from now on."
-            ) { start, now, _ in now.otherSteps > start.otherSteps },
-            TutorStep(
-                "Why it is here",
-                say: "Every item says why it wants you; on the right, the thread itself. {attention.filter} goes through the tabs over the list, then Muted: go to Muted.",
-                keys: ["{attention.filter}"], target: "attentionTabs",
-                doneLine: "Muted keeps what rules ignore and what you muted, for 30 days."
-            ) { _, now, _ in now.attentionFilter == "muted" },
-            TutorStep(
-                "Done",
-                say: "{attention.filter} once more is For you again. {attention.done} is done with the item under the cursor.",
-                keys: ["{attention.filter}", "{attention.done}"], target: "list",
-                doneLine: "Read on GitHub too. It comes back when something new happens in it."
-            ) { _, now, seen in
-                now.attentionFilter == "foryou" && seen
-                    .contains { $0.attentionFilter == "foryou" && $0.rows > now.rows }
-            },
-            TutorStep(
-                "Later",
-                say: "{attention.snooze} snoozes the item for three hours (:attention.snooze tomorrow for longer).",
-                keys: ["{attention.snooze}"], target: "list",
-                doneLine: "Snoozing stays in heed. {attention.mute} mutes a thread on GitHub itself."
-            ) { start, now, _ in now.rows < start.rows },
-        ]),
-        // The inbox is Attention's Everything now; the lesson keeps its id, so progress and `:tutor inbox` hold.
-        TutorLesson(id: "inbox", title: "Everything tab", minutes: 2, world: .prStorm, steps: [
-            TutorStep(
-                "Open one",
-                say: "Everything lists all of it, the thread under the cursor on the right. {open.reader} opens it in the full reader; ⎋ closes it.",
-                keys: ["{open.reader}", "⎋"], target: "list",
-                doneLine: "Read in place. {open.browser} opens it on GitHub instead."
-            ) { _, now, seen in seen.contains { $0.overlay != nil } && now.overlay == nil },
-            TutorStep(
-                "Select several",
-                say: "Space picks the item under the cursor. Pick two.",
-                keys: ["␣", "{row.next}", "␣"], target: "list",
-                doneLine: "Picked items act together: {items.start} makes them one session's prompt."
-            ) { _, now, _ in now.picked >= 2 },
-            TutorStep(
-                "Dismiss together",
-                say: "{attention.done} is done with everything picked.",
-                keys: ["{attention.done}"], target: "list",
-                doneLine: "Read, here and on GitHub."
-            ) { start, now, _ in now.unread < start.unread },
-        ]),
-        // The Issues view is Attention's issues now (gi); the lesson keeps its id, so progress and `:tutor issues`
-        // hold.
-        TutorLesson(id: "issues", title: "Issues", minutes: 2, world: .mondayMorning, steps: [
-            TutorStep(
-                "Find one",
-                say: "These are the issues assigned to you or mentioning you, in Attention. {session.filter} filters them like everything else: type a word from a title, ↩ keeps it.",
-                keys: ["{session.filter}", "↩"], target: "statusBar",
-                doneLine: "Every word you type must match somewhere in the row."
-            ) { _, now, _ in !now.filtering && !now.filter.isEmpty },
-            TutorStep(
-                "Start work from it",
-                say: "{items.start} turns the issue under the cursor into Start work, the issue as the prompt.",
-                keys: ["{items.start}"], target: "dialog",
-                doneLine: "The prompt links the issue, so the PR closes it."
-            ) { _, now, _ in now.startWorkOpen && !now.startWorkPrompt.isEmpty },
-            TutorStep(
-                "Read it first",
-                say: "⎋ twice closes Start work. {open.reader} reads the issue in heed.",
-                keys: ["⎋", "{open.reader}"], target: "reader",
-                doneLine: "From the reader, {items.start} starts work too."
-            ) { _, now, _ in now.overlay == "issue" },
         ]),
         TutorLesson(id: "prs", title: "PRs", minutes: 4, world: .prStorm, steps: [
             TutorStep(

@@ -57,7 +57,6 @@ struct AutopilotTests {
         #expect(summary.text == "on in 1 of 3 repos · 1 ask")
         #expect(abs(summary.fraction - 0.5) < 0.001)
         #expect(AutopilotCoverage.summary(.cleanup, repos: [docs], config: config).text == "off")
-        #expect(AutopilotCoverage.summary(.summaries, repos: [docs], config: config).text == "ahead")
     }
 
     @Test func offCountIsCapabilitiesOffSomewhere() {
@@ -122,18 +121,13 @@ struct AutopilotTests {
             subject: subject, trigger: .started,
             verdict: AttachVerdict(action: .ask, goal: "g1", confidence: 0.6, reason: "maybe"), at: ago(5)
         )
-        let summary = CatchUpSummary(
-            text: "t", since: nil, coversUpTo: ago(6), count: 3, state: "open", writtenAt: ago(6), agent: "claude"
-        )
         let record = AutopilotRecord(
-            catchUps: [AutopilotCatchUp(id: "i1", summary: summary, title: "A thread")],
             attach: [attached, asked], goalTitles: ["g1": "Arrows"], sessions: [named, yours], continuePrompt: "Go on."
         )
         let entries = AutopilotDone.entries(record)
-        #expect(entries.map(\.capability) == [.names, .resume, .goals, .summaries])
+        #expect(entries.map(\.capability) == [.names, .resume, .goals])
         #expect(entries[0].text == "Named a session Arrow fix" && entries[0].detail == "was fix arrows")
         #expect(entries[2].text == "Put Arrow fix on Arrows")
-        #expect(entries[3].text == "Caught you up on A thread" && entries[3].detail == "3 comments · claude")
     }
 
     @Test func daysGroupNewestFirstWithTotals() throws {
@@ -243,7 +237,7 @@ struct AutopilotTests {
             )
             #expect(AutopilotCoverage.cell(capability, repo: repo, config: applied).state == .on)
         }
-        let globals: [Capability] = [.cleanup, .goals, .summaries, .resume, .names]
+        let globals: [Capability] = [.cleanup, .goals, .resume, .names]
         for capability in globals {
             try AutopilotSwitch.apply(
                 AutopilotSwitch.writes(capability, .off, repo: nil, config: applied),

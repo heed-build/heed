@@ -12,16 +12,13 @@ enum TutorCheck {
     static let scripts: [String: [String]] = [
         "tour": [
             "i<S-Esc>", "jk2j", "'2", "ga", "o" + Shots.typed("Fix the anchors in docs") + "<D-CR>", "<C-w>v",
-            "gwgmgs", "/<Esc>:<Esc>", "?",
+            "gwgbgs", "/<Esc>:<Esc>", "?",
         ],
         "sessions": ["}}}}", "m'1", "<C-w>v", "/mer<CR>"],
         "start-work": [
             "o" + Shots.typed("Fix the broken anchors"), Shots.typed(" in the docs"), "<C-n>", "<D-CR>",
             "<S-Esc>gc" + Shots.typed("What is a cron line") + "<D-CR>", ":promote<CR><D-CR>",
         ],
-        "attention": [".", "tttttt", "tx", "Z"],
-        "inbox": ["<CR><Esc>", "<Space>j<Space>", "x"],
-        "issues": ["/a<CR>", "s", "<Esc><Esc><CR>"],
         "prs": ["<CR>", "<Space>", "s", "<Esc>"],
         "watch": ["gw", "l", "W", "N", "j", "z?<Esc>", "zp", "vjzp", "jjjjzm", "gM", "<Esc>zw", "D"],
         "repos": ["G", "hj", "a<Esc>", "lo<Esc><Esc>", "Gddn", "gCn", "M<CR><CR><Esc>"],

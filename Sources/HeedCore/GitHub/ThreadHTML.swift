@@ -39,7 +39,7 @@ public struct ThreadPalette: Hashable, Sendable {
         self.string = string
     }
 
-    /// The same colours on another background (the narrow Attention pane draws its cards on a darker one).
+    /// The same colours on another background (a narrow pane draws its cards on a darker one).
     public func on(_ background: UInt32) -> ThreadPalette {
         var palette = self
         palette.background = background

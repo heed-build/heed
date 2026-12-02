@@ -45,4 +45,4 @@ view:
 | [Repos](../worktrees/index.md) | The repo, the branch, the path below its root, the agent and the host |
 | [History](../insights/history.md) | The title, the prompt, the branch, the agent, the repo names and the host |
 
-Attention, Autopilot, the call log and the other lists match the words their rows show.
+Browse, Autopilot, the call log and the other lists match the words their rows show.

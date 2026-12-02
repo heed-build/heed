@@ -1,7 +1,7 @@
 import Foundation
 
 /// Which rows a command acts on, as a list view decides it: the right-clicked row alone when it is not picked (as
-/// Finder does), else the picks, else the row under the cursor. Pure, so Attention, Browse and the menus share it.
+/// Finder does), else the picks, else the row under the cursor. Pure, so Browse and the menus share it.
 public enum ActionTargets {
     public static func resolve(ids: [String], picked: Set<String>, cursor: Int, clicked: String?) -> [String] {
         if let clicked, !picked.contains(clicked) { return ids.contains(clicked) ? [clicked] : [] }

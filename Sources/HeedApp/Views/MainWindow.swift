@@ -33,8 +33,6 @@ struct MainWindow: View {
                             HistoryPaneBar().shotRegion(.historyPaneBar)
                             HistoryView()
                         }
-                    case .attention:
-                        AttentionView()
                     case .browse:
                         BrowseView()
                     case .prs:
@@ -251,17 +249,16 @@ struct TitleBar: View {
         if let count = model.nudgePill { NudgePillView(count: count, compact: compact) }
     }
 
-    /// For you's New in Attention; PRs that need you.
+    /// PRs that need you.
     private func badge(_ view: AppView) -> Int {
         switch view {
-        case .attention: model.attentionNewCount
         case .prs: model.github.pullsNeedingAttention
         default: 0
         }
     }
 
     @ViewBuilder private var syncStatus: some View {
-        if [.attention, .prs].contains(model.view) {
+        if model.view == .prs {
             Group {
                 if model.syncing {
                     Text("syncing…")
@@ -309,8 +306,7 @@ struct TitleBar: View {
         return max(advance, 6)
     }()
 
-    /// Under 640 points the tabs cannot all fit: the view you are on is a menu of the others, and Attention's count
-    /// stays beside it (`Browse ⌄  Attention 16`).
+    /// Under 640 points the tabs cannot all fit: the view you are on is a menu of the others.
     private var narrowTabs: some View {
         HStack(spacing: 14) {
             ShotSafeMenu {
@@ -326,21 +322,11 @@ struct TitleBar: View {
                 .background(RoundedRectangle(cornerRadius: 7).fill(Theme.bg3))
             }
             .axID("view-tab-menu")
-            if model.view.tab != .attention {
-                HStack(spacing: 6) {
-                    Text("Attention")
-                    if badge(.attention) > 0 {
-                        Text("\(badge(.attention))").font(Theme.ui(12, weight: .semibold)).foregroundStyle(Theme.block)
-                    }
-                }
-                .contentShape(Rectangle())
-                .tap { model.perform(CommandInvocation(name: AppView.attention.tabCommand)) }
-            }
         }
         .shotRegion(.viewTabs)
     }
 
-    /// The views as names with their key (`Attention 7 gm`); narrow windows drop the keys, never the names.
+    /// The views as names with their key (`Browse gb`); narrow windows drop the keys, never the names.
     private func views(compact: Bool) -> some View {
         viewTabs(compact: compact).shotRegion(.viewTabs)
     }
@@ -370,11 +356,7 @@ private struct ViewTab: View {
     let key: String?
 
     var body: some View {
-        // Attention's count is what is new since you looked (For you's New), and says so.
-        TabLabel(
-            title: view.tabTitle, active: active,
-            count: count > 0 ? (view == .attention ? "\(count) new" : "\(count)") : nil, key: key
-        )
+        TabLabel(title: view.tabTitle, active: active, count: count > 0 ? "\(count)" : nil, key: key)
     }
 }
 
@@ -469,7 +451,7 @@ struct StatusBar: View {
 
     private var position: String {
         switch model.view {
-        case .attention, .browse, .prs, .watch:
+        case .browse, .prs, .watch:
             let count = model.itemIDs(model.view).count
             return "\(count == 0 ? 0 : model.cursor(in: model.view) + 1)/\(count)"
         case .repos where model.reposFocus == .repos:
@@ -580,10 +562,10 @@ struct StatusBar: View {
                 + "\(key("approvals.always", in: "approvals")) always here · "
                 + "\(key("approvals.deny.reason", in: "approvals")) deny with a reason · "
                 + "\(key("approvals.next", "approvals.prev", in: "approvals")) move · ⎋ close"
-        case .normal where model.otherMenuItem != nil:
-            "\(key("helper.menu.next", "helper.menu.prev", in: "attentionother")) move · "
-                + "\(key("helper.menu.pick", in: "attentionother")) do it · "
-                + "\(key("helper.menu.close", in: "attentionother")) close · the actions' own keys work too"
+        case .normal where model.askSelected != nil:
+            "\(key("goal.ask.yes", in: "asks")) \(key("goal.ask.no", in: "asks")) answer · "
+                + "\(key("open.reader", in: "asks")) its goal · \(key("row.next", "row.prev", in: "asks")) move · "
+                + "\(key("asks.leave", in: "asks")) back"
         case .normal where model.view == .sessions && model.promotionHandoff?.isOpen == true:
             "\(key("goal.promote.skip", in: "sessionspromote")) start without it · "
                 + "\(key("goal.promote", in: "sessionspromote")) cancel"
@@ -740,14 +722,6 @@ struct StatusBar: View {
             ]
             .map { "\(model.keyText(for: $0.0, in: "log")) \($0.1)" }.joined(separator: " · ")
             + " · \(key("session.filter", in: "log")) search"
-        case .normal where model.view == .attention:
-            "\(key("row.next", "row.prev", in: "attention")) move · \(key("open.reader", in: "attention")) open · "
-                + [
-                    ("attention.done", "done"), ("attention.snooze", "snooze"), ("attention.reply", "reply"),
-                    ("items.start", "session"), ("attention.filter", "tab"),
-                ]
-                .map { "\(model.keyText(for: $0.0, in: "attention")) \($0.1)" }.joined(separator: " · ")
-                + " · \(key("session.filter", in: "attention")) filter"
         case .normal where model.view == .prs:
             "\(key("open.reader", in: "prs")) open · \(pilotHints) · \(key("mode.visual", in: "prs")) select · "
                 + "\(key("pr.session", in: "prs")) session · \(key("github.sync", in: "prs")) sync"

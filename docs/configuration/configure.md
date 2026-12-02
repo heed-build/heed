@@ -32,11 +32,9 @@ as decided, and nothing is written for it.
 |---|---|
 | **Hands on** | `notifications.enabled`, `asking` and `blocked` on; `pilot.watch` on; `pilot.green = "ask"`; `pilot.merge = "off"`; `llm.enabled` on, `llm.agent = "auto"`, `llm.daily_dollars = 0.5` |
 | **Autopilot** | `pilot.green = "auto"`; `pilot.merge = "heed"`; `pilot.self_review = "claude -p"` (only when claude is your default agent); `goals.attach` and `goals.auto_review` on; `ui.menu_bar` on |
-| **Focus** | `notifications.asking` off, `blocked` on; `attention.quiet = "18:00-09:00"`; `notifications.reminder_minutes = 0`; `ui.dock_state` off; `notifications.attention` off |
+| **Focus** | `notifications.asking` off, `blocked` on; `attention.quiet = "18:00-09:00"`; `notifications.reminder_minutes = 0`; `ui.dock_state` off |
 | **Minimal** | `llm.enabled` off; `decisions.decider = "off"`; `summary.when = []`; `local.record_screens` off; `pilot.green` and `pilot.merge` `"off"`; `goals.mirror` off |
 
-Attention notifications are on or off (`notifications.attention`); for notifications about the important items only,
-keep them on and write [rules](../github/attention-rules.md) that `notify`.
 
 ## 2 Gaps
 

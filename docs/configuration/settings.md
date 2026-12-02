@@ -24,7 +24,7 @@ A red `!` says `config.toml` has a value there heed refused.
 | Group | Page | Holds |
 |---|---|---|
 | **Heed** | **General** | The default agent, resume on launch, the continue prompt, shell split, [persistent panes](../sessions/zmx.md), the menu bar item and the Dock state |
-| | **Notifications** | [Notifications](../outside-the-window/notifications.md) when a session needs you (asking, blocked, the grace, the reminder), Attention notifications, quiet hours, once for both, and heed's own [nudges](whats-new.md): what's new after an update, and how often it points at settings worth a look |
+| | **Notifications** | [Notifications](../outside-the-window/notifications.md) when a session needs you (asking, blocked, the grace, the reminder), quiet hours, once for both, and heed's own [nudges](whats-new.md): what's new after an update, and how often it points at settings worth a look |
 | | **Updates** | Whether heed checks for [updates](updates.md), and whether it asks before installing |
 | **Agents** | **Agents** | Each agent's own settings, in two tabs (see below) |
 | | **Personas** | The [persona library](../personas/index.md): heed's own and yours, on or off, where each applies and what it joins; Add a persona from your repos |
@@ -36,13 +36,12 @@ A red `!` says `config.toml` has a value there heed refused.
 | **GitHub** | **GitHub** | The poll interval and the issues default |
 | | **Autopilot** | The defaults every PR starts from, on four tabs: Get it green (with watching), Get it merged, Reviews, Instructions |
 | | **Orgs & repos** | Per org and per repo, over five tabs (see below) |
-| | **Attention** | The [rules](../github/attention-rules.md) in plain words, an editor that builds one, what an edit would change before you save it, the weights, and when [catch-up summaries](../github/attention.md#catch-up-summaries) are written |
 | **Machine** | **Hosts** | Every [host](../hosts/index.md) in `[hosts.<name>]` as `config.toml` has it |
 | | **Tools** | Where heed found git, gh and the rest, zmx's and Tailscale's checks, and where to look instead |
 | | **Keys & modes** | The INSERT escape chord, the two [global shortcuts](../outside-the-window/global-shortcuts.md) (typed or recorded, checked before they are written), and every binding as it stands |
 
 Each setting is on one page only. `:settings.open <page>` opens one (`general`, `notifications`, `updates`, `agents`,
-`model-calls`, `decisions`, `worktrees`, `goals`, `history`, `github`, `pilot`, `orgs`, `attention`, `hosts`, `tools`,
+`model-calls`, `decisions`, `worktrees`, `goals`, `history`, `github`, `pilot`, `orgs`, `hosts`, `tools`,
 `keys`); the names of the sections Settings had before still work (`colors`, `repos`, `cleanup`, `inference`, `llm`,
 `modes`, `rules`, `ssh`) and open the page their settings are on now.
 

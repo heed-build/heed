@@ -166,8 +166,6 @@ extension AppModel {
         if command == "goal.ask.yes" || command == "goal.ask.no", askSelected?.reason == .goalMirror {
             return answerMirrorAsk(yes: command == "goal.ask.yes")
         }
-        // i stays bound in Attention until it goes, where it never did anything.
-        if view == .attention, command == "goal.ask.ignore" { return }
         // On an ask that is not a which-goal question there is nothing to move or ignore.
         if askSelected != nil, command == "goal.ask.move" || command == "goal.ask.ignore" {
             return say("m and i answer a which-goal ask; this one has y, n or ↩")

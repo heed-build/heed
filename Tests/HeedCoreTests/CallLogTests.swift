@@ -176,7 +176,6 @@ struct CallLogTests {
         try await CallLog.$current.withValue(log) {
             try await GitHub.$executable.withValue(gh.path) {
                 _ = try await GitHub.notifications(caller: "github.sync")
-                try await GitHub.markRead(threadID: "42", caller: "inbox.markRead")
                 try await GitHub.comment(
                     PullRef(repo: Repo(org: "acme", name: "api"), number: 7), body: "hi", caller: "copilot.ask"
                 )
@@ -184,14 +183,13 @@ struct CallLogTests {
         }
         let calls = try await rows(log)
         // Notifications are two reads: every unread one, and what changed since, read or not.
-        #expect(calls.count == 4 && calls.allSatisfy { $0.kind == .github })
+        #expect(calls.count == 3 && calls.allSatisfy { $0.kind == .github })
         let byOperation = Dictionary(calls.map { ($0.operation ?? "", $0) }) { first, _ in first }
         #expect(byOperation["GET notifications"]?.items == 3)
         #expect(byOperation["GET notifications"]?.write == false)
-        #expect(byOperation["PATCH notifications/threads"]?.write == true)
         #expect(byOperation["pr comment"]?.write == true)
         #expect(try await rows(log, { var filter = CallFilter(); filter.githubWritesOnly = true; return filter }())
-            .count == 2)
+            .count == 1)
     }
 
     @Test func aFailedGitHubCallKeepsItsOutput() async throws {

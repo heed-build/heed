@@ -47,7 +47,6 @@ sentence, a bar for how much of the capability is on (an ask-first repo counts h
 | **Reviewers** | asks the reviewers you name once a PR is ready | per repo: `reviewers` |
 | **Cleanup** | removes worktrees idle for `idle_days` whose work is pushed | everywhere: `[cleanup] enabled`, see [Cleanup](../worktrees/cleanup.md) |
 | **Goals** | puts new work on its goal, and asks when unsure | everywhere: `[goals] attach` |
-| **Summaries** | writes Attention's catch-up summaries ahead of time | everywhere: `[attention] summaries` (`ahead`, `open`, `off`) |
 | **Continue** | types `continue_prompt` into agents resumed mid-turn | everywhere: `[sessions] continue_prompt` (empty: off) |
 | **Names** | names sessions from what they turn out to be about | everywhere: `[sessions] name_sessions` |
 
@@ -77,7 +76,7 @@ last column is the strongest thing heed saw that would help that repo.
 
 `h` `j` `k` `l` move over the cells, and the footer explains the cell under the cursor. `y` turns the capability on, `a` makes it ask
 first, `x` turns it off, and `C` shows its card. `↩` opens the repo in [Repos](../worktrees/repos.md), and `M` sets up merging
-in that repo. Cleanup, Goals and Summaries are set once for every repo, so their cells show the same value on every row.
+in that repo. Cleanup and Goals are set once for every repo, so their cells show the same value on every row.
 
 ![The footer for markgraph's merge cell](../images/shots/autopilot/where-merge.png)
 
@@ -105,7 +104,7 @@ their queue does), **Copilot** (PRs Copilot was asked about) and **Not watched**
 
 The middle shows the PR under the cursor: its green checklist, merge rules, items and timeline, described in
 [Get it green and merged](green-and-merged.md). The right side (`zi` hides it) shows the merge queues with their next run, what cleanup
-would remove next, summaries in flight, heed's goal asks, and the pilot's activity across PRs.
+would remove next, heed's goal asks, and the pilot's activity across PRs.
 
 The [pilot keys](green-and-merged.md#keys) work on the PR under the cursor. `↩` reads the PR, `A` asks Copilot about it, `R` runs its
 merge queue and `gM` shows the queue.
@@ -130,7 +129,6 @@ Autopilot counts only what heed records:
   `s` in the PR overlay, a Copilot ask with `C`, `zv`) is marked *by you* there and is not counted as heed's. The Green nudge counts the sends you
   made by hand.
 - **Goals**: heed's attach decisions that put something on a goal (Goals › Unassigned keeps them).
-- **Summaries**: the catch-up summaries Attention keeps, by when each was written (ahead of time and on open alike).
 - **Continue**: the line heed adds to a session's timeline when it types `continue_prompt`.
 - **Names**: the renames on sessions heed still names (not those you titled yourself).
 - **Cleanup**: heed keeps no record of a sweep apart from removing by hand, so the card shows what the next run would

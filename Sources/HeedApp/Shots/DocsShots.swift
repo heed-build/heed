@@ -17,16 +17,6 @@ extension Shots {
             prepare: { $0.applyConfig(source: Shots.modifiedConfig) }
         ),
         Shot(
-            id: "configuration/attention-rules-list", subject: .settings(.attention),
-            size: CGSize(width: 1300, height: 1480), crop: .settingsSection, cropPadding: 8, item: "Rules",
-            prepare: attentionRulesSeed
-        ),
-        Shot(
-            id: "configuration/attention-rules-try", subject: .settings(.attention),
-            size: CGSize(width: 1300, height: 1480), crop: .settingsSection, cropPadding: 8,
-            item: "Try before you save", prepare: attentionRulesSeed
-        ),
-        Shot(
             id: "configuration/tools-found", subject: .settings(.tools), size: CGSize(width: 1080, height: 720),
             crop: .settingsSection, cropPadding: 8, item: "Found",
             prepare: { $0.setToolsForShots(Shots.firstRunReport.tools!) }
@@ -95,15 +85,6 @@ extension Shots {
         ),
     ]
 
-    static let attentionRulesSeed: @MainActor (AppModel) -> Void = { model in
-        model.attention.ruleDraftSeed = Fixtures.attentionRules.map {
-            $0.hasPrefix("ci ") ? "ci ignore" : $0
-        } + ["mention team:? lower", "# the rest", "assigend boost 1"]
-        model.attention.ruleFormSeed = AttentionRuleForm(
-            clauses: [.reason(.review), .repo("acme/guides")], weight: .lower, notify: false
-        )
-    }
-
     static let modelCustomSeed: @MainActor (AppModel) -> Void = { model in
         model.applyConfig(source: """
         [pilot]
@@ -136,7 +117,6 @@ extension Shots {
             item: "hook\u{1F}Bash\u{1F}dotnet publish -c Release src/Validator\u{1F}\u{1F}\u{1F}",
             prepare: { $0.approvals.queue = ApprovalQueue(asks: Fixtures.approvalAsks()) }, fixture: "approvals"
         ),
-        Shot(id: "github/attention-row", keys: "gm", crop: .attentionRow, cropPadding: 0, item: "2845"),
         Shot(id: "start-work/chips", keys: "o" + prompt, crop: .startWorkChips, cropPadding: 0),
         Shot(id: "start-work/prompt", keys: "o" + prompt, crop: .startWorkPrompt, cropPadding: 8),
         Shot(

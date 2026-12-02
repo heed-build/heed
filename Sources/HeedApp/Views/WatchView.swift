@@ -386,7 +386,7 @@ private struct PilotDetail: View {
     }
 }
 
-/// Now's right column: what the capabilities that are not about one PR are doing (merge queues, cleanup, summaries,
+/// Now's right column: what the capabilities that are not about one PR are doing (merge queues, cleanup,
 /// goal asks), then everything the pilot did lately, across PRs.
 private struct PilotActivity: View {
     @Environment(AppModel.self) private var model
@@ -412,7 +412,6 @@ private struct PilotActivity: View {
                         }
                     }
                     cleanup
-                    summaries
                     goals
                     Theme.line.frame(height: 1)
                     SectionHeader(title: "Activity")
@@ -444,16 +443,6 @@ private struct PilotActivity: View {
         }
     }
 
-    @ViewBuilder private var summaries: some View {
-        let progress = model.attention.summaryProgress
-        let mode = model.config.attention.summaries
-        NowSideCard(capability: .summaries, note: mode == .ahead ? "ahead" : mode == .open ? "on open" : "off") {
-            Text(progress.map { "writing \($0.done) of \($0.total) catch-ups ahead" }
-                ?? "None in flight: written after a sync, for For you's New.")
-                .font(Theme.ui(12)).foregroundStyle(Theme.fg2)
-        }
-    }
-
     @ViewBuilder private var goals: some View {
         let asks = model.goals.attach.asks
         if !asks.isEmpty {
@@ -461,7 +450,7 @@ private struct PilotActivity: View {
                 ForEach(asks.prefix(3), id: \.id) { ask in
                     Text(ask.subject.title).font(Theme.ui(12)).lineLimit(1)
                 }
-                Text("Attention and Goals › Unassigned answer them: y n m i.").font(Theme.ui(11.5))
+                Text("Needs you and Goals › Unassigned answer them: y n m i.").font(Theme.ui(11.5))
                     .foregroundStyle(Theme.fg3)
             }
         }

@@ -8,7 +8,7 @@ Heed is keyboard-first, but a click works where you would expect one: a click se
 into the agent (see [the sidebar](../sessions/sidebar.md)). A right-click (or `⌃`-click) opens a menu of what you can do
 with the thing under the mouse.
 
-A key hint is a button too: click `zg green` beside a PR, `x done` in Attention or a row of the `?` overlay, and it runs
+A key hint is a button too: click `zg green` beside a PR, `y yes` on an ask or a row of the `?` overlay, and it runs
 what the key runs, on what it sits beside. The pointer turns to a hand over it and its tooltip names the command
 (`:pilot.green`). So do the filter chips of the [call log](../reference/call-log.md) and [History](../insights/history.md#filters), the PR overlay's tabs,
 its Green modes and the checkbox on a feedback item (it queues or unqueues the item, as `space` does). A row of `:`'s
@@ -39,7 +39,7 @@ works in every mode like the other [Mac shortcuts](mac-shortcuts.md).
 |---|---|
 | File | Start work (`⌘N`), the floating panel, a new chat, importing a worktree, adding or cloning a repo, resume and *While you were away…*, syncing GitHub, rescanning repos, cleaning up worktrees and the cleanup settings, `config.toml`, finding git and gh again |
 | Session | Type into its agent or the focused pane, pin, park, start again from its prompt, *Hand off to…*, promote a chat, its goal (go to it, put it on one, take it off, a new goal from it), run a task, link or take off an issue, close, delete, stop every agent |
-| View | Every view, those without a tab too (PRs, History, the ledger, Mindmap, standup and call log), hosts, the filter, the sidebar and inspector, and a submenu each for Attention (and the issue reader), Repos, Insights, Goals (and a goal's board, `GOAL.md`, personas, evaluations and Unassigned) and the call log |
+| View | Every view, those without a tab too (PRs, History, the ledger, Mindmap, standup and call log), hosts, the filter, the sidebar and inspector, and a submenu each for the issue reader, Repos, Insights, Goals (and a goal's board, `GOAL.md`, personas, evaluations and Unassigned) and the call log |
 | PR | The PR overlay, the diff, the session's PRs, the browser and links, tracking, everything the pilot does (watch, get it green, get it merged, merge now, pause, one more round, Copilot, reviewers, its run), merge queues, setting up a repo, and submenus for review feedback and the diff |
 | Go | The next session needing you (`ga`), back, a session by name, your pinned sessions, hints, VISUAL and the command line |
 | Window | Splitting, sizing, zooming, closing and moving between panes; new, next, previous, moving and closing tabs, and each tab by number |
@@ -94,16 +94,6 @@ open it in the browser or its repo on GitHub, go to its session, and the pilot's
 runs or shows the PR's [merge queue](../autopilot/green-and-merged.md) (`R`, `gM`).
 
 ![The right-click menu of a PR: open it, the diff, the pilot's items with check marks for what is on, and each command's key on the right](../images/shots/keyboard/menu-pr.png)
-
-## Attention
-
-A right-click on a row offers to open it (`↩`), open it in the browser, go to its session (`gS`), draft a reply (`R`),
-start a session from it (`s`) or add it to the selected session (`a`), and be done with it (`x`), snooze it for an hour
-or until tomorrow, or mute its thread (`M`). An agent's row offers only its session, done and snooze. With rows
-picked (`␣`), a right-click on one of them acts on all the picked rows, and the items say how many; a right-click on a
-row that is not picked acts on that row alone. A click on a row shows it in the reader beside the list and counts as opening it; a
-click on a tab opens the tab, on a section's *all done* or *folded* runs `X` or `za`, and on the line at the foot opens
-Coverage. Drag the line between list and reader to change the split.
 
 ## Repos and Insights
 

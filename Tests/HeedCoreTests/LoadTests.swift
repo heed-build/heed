@@ -130,23 +130,20 @@ struct SyncQueueTests {
     }
 
     @Test func aSingleAskFetchesWhatItDidBefore() {
-        let due: (Bool) -> Set<GitHubPart> = { force in force ? Set(GitHubPart.allCases) : [.inbox] }
-        // Named parts: just those, no teams.
+        let due: (Bool) -> Set<GitHubPart> = { force in force ? Set(GitHubPart.allCases) : [.issues] }
+        // Named parts: just those.
         let named = SyncRequest(force: true, parts: [.pulls])
         #expect(named.parts(due: due) == [.pulls])
-        #expect(!named.refreshesTeams)
-        // Nothing named: the schedule's, every part and the teams when forced.
-        #expect(SyncRequest(force: false, parts: []).parts(due: due) == [.inbox])
+        // Nothing named: the schedule's, every part when forced.
+        #expect(SyncRequest(force: false, parts: []).parts(due: due) == [.issues])
         let forced = SyncRequest(force: true, parts: [])
         #expect(forced.parts(due: due) == Set(GitHubPart.allCases))
-        #expect(forced.refreshesTeams)
     }
 
     @Test func aMergedAskKeepsTheScheduleAndTheNamedParts() {
-        let due: (Bool) -> Set<GitHubPart> = { _ in [.inbox] }
+        let due: (Bool) -> Set<GitHubPart> = { _ in [.issues] }
         let merged = SyncRequest(force: false, parts: [.pulls]).merged(with: SyncRequest(force: true, parts: []))
         #expect(merged.force)
-        #expect(merged.refreshesTeams)
-        #expect(merged.parts(due: due) == [.inbox, .pulls])
+        #expect(merged.parts(due: due) == [.issues, .pulls])
     }
 }

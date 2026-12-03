@@ -269,10 +269,9 @@ public extension Domain {
         case let .worktreeArchived(ref):
             archives.removeAll { $0.id == ref.id }
             archives.append(ref)
-        case let .inboxRead(ids):
-            for index in github.inbox.indices where ids.contains(github.inbox[index].id) {
-                github.inbox[index].unread = false
-            }
+        case .inboxRead:
+            // The notifications are not kept any more; an event log from before still holds these.
+            break
         }
     }
 

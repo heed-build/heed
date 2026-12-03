@@ -3,25 +3,6 @@ import Foundation
 import Testing
 
 struct GitHubParsingTests {
-    @Test func notifications() {
-        let json = """
-        [{"id":"1","reason":"review_requested","unread":true,"updated_at":"2026-10-05T19:00:52Z",
-          "subject":{"title":"Add link validation","type":"PullRequest","url":"https://api.github.com/repos/acme/docs-toolkit/pulls/2845"},
-          "repository":{"full_name":"acme/docs-toolkit"}},
-         {"id":"2","reason":"ci_activity","unread":false,"updated_at":"2026-10-05T18:00:00Z",
-          "subject":{"title":"lint failed","type":"CheckSuite","url":null},
-          "repository":{"full_name":"acme/docs-toolkit"}}]
-        """
-        let items = GitHub.parseNotifications(Data(json.utf8))
-        #expect(items.count == 2)
-        #expect(items[0].kind == .pr)
-        #expect(items[0].number == 2845)
-        #expect(items[0].url == "https://github.com/acme/docs-toolkit/pull/2845")
-        #expect(items[0].reason == "review_requested")
-        #expect(items[1].kind == .ci)
-        #expect(items[1].url == "https://github.com/acme/docs-toolkit/actions")
-    }
-
     @Test func mergingFlagsHowAnIssueInvolvesYou() {
         func issue(_ number: Int, age: TimeInterval) -> HeedCore.Issue {
             HeedCore.Issue(

@@ -2,7 +2,7 @@ import Foundation
 
 /// The parts of a GitHub sync, fetched separately so the one on screen can refresh without the others.
 public enum GitHubPart: String, CaseIterable, Hashable, Sendable {
-    case inbox, pulls, issues
+    case pulls, issues
 }
 
 /// What to fetch when: the part the window shows every `poll_seconds` (a minute by default), the rest five times less

@@ -18,11 +18,6 @@ public enum AttentionAge {
         cutoff(days: days, now: now).map { "updated:>=\(day($0))" }
     }
 
-    /// `2026-09-17T10:00:00Z`, for the notifications' `since=`, or nil when there is no cap.
-    public static func since(days: Int, now: Date) -> String? {
-        cutoff(days: days, now: now)?.formatted(.iso8601)
-    }
-
     static func day(_ date: Date) -> String {
         let parts = Calendar(identifier: .gregorian).dateComponents(in: TimeZone(identifier: "UTC")!, from: date)
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)

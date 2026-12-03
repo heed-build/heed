@@ -2,19 +2,12 @@ import Foundation
 
 /// What a summary is of, which decides heed's prompt for it.
 public enum SummaryKind: String, Sendable, CaseIterable {
-    /// Where a session's work stands and what it did: for history, attention and the timeline.
+    /// Where a session's work stands and what it did: for history and the timeline.
     case session
     /// A brief for an agent taking work over (a chat promoted to a session): what was decided and what is left.
     case handoff
     /// History's ledger: a summary, the decisions and the follow-ups, in the sections `LedgerText` reads.
     case ledger
-    /// A GitHub thread in Attention: what it is about and what it asks of you.
-    case thread
-    /// Attention's catch-up: what is new in a thread since you last looked (`CatchUp`), or the whole thread when you
-    /// never did, in at most three `- ` lines.
-    case catchUp
-    /// A reply to a GitHub thread, drafted for you to read before anything is posted.
-    case reply
     /// A goal broken into items, one `- ` line each (`GoalPlanner`).
     case goalPlan
     /// Changes to a goal's GOAL.md the work suggests, as JSON (`GoalEditProposer`).
@@ -158,28 +151,6 @@ public struct Summarizer: Sendable {
             line: "Summary:" then at most three short sentences of plain prose on what the work did and where it \
             stands; "Decisions:" then one "- " line per decision that was taken (none: "- none"); "Follow-ups:" then \
             one "- " line per thing left to do (none: "- none"). Only facts from the input; no preamble.
-            """
-        case .thread:
-            """
-            You summarize a GitHub issue or pull request thread for one developer, from its description and latest \
-            comments. Say first what it asks of them, if anything (a review, an answer, a decision), then where it \
-            stands, in at most three short sentences of plain prose. Name people when it matters who asked. No \
-            preamble, no headings, no lists.
-            """
-        case .catchUp:
-            """
-            You catch a developer up on a GitHub issue or pull request thread: what happened since they last looked \
-            (the new comments and reviews, and a change of state), or, when the input says they never looked, the \
-            whole thread. Answer in at most three "- " lines, each one short plain sentence: first what it asks of \
-            them, if anything (a review, an answer, a decision), then what changed or where it stands. Name people \
-            when it matters who said it. Only facts from the input; no preamble, no headings.
-            """
-        case .reply:
-            """
-            You draft a reply to a GitHub issue or pull request thread for the developer it is addressed to, from its \
-            description and latest comments. Answer what was asked of them, briefly and politely, in their voice; \
-            where you do not know a fact, leave a [placeholder] for them to fill in. Only the reply's text, in \
-            GitHub Markdown, no preamble.
             """
         case .goalPlan:
             """

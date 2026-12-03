@@ -1,20 +1,12 @@
 import Foundation
 
-/// What every GitHub sync changes, whether GitHub had news or not: when it synced, what each source's last fetch
-/// brought (and when), and the team-attribution bookkeeping (when each thread was last seen). Kept apart from the
-/// data, so a sync that brought nothing new changes nothing the window draws from the data (`GitHubState.sameData`).
+/// What every GitHub sync changes, whether GitHub had news or not: when it synced. Kept apart from the data, so a sync
+/// that brought nothing new changes nothing the window draws from the data (`GitHubState.sameData`).
 public struct GitHubSyncStamp: Hashable, Sendable {
     public var syncedAt: Date?
-    public var fetches: GitHubFetches
-    public var teamMentions: TeamMentionCache
 
-    public init(
-        syncedAt: Date? = nil, fetches: GitHubFetches = GitHubFetches(),
-        teamMentions: TeamMentionCache = TeamMentionCache()
-    ) {
+    public init(syncedAt: Date? = nil) {
         self.syncedAt = syncedAt
-        self.fetches = fetches
-        self.teamMentions = teamMentions
     }
 
     /// The newer of two stamps (by when they synced); `a` when neither is newer.
@@ -27,16 +19,12 @@ public struct GitHubSyncStamp: Hashable, Sendable {
 
 public extension GitHubState {
     /// This state's sync stamp.
-    var stamp: GitHubSyncStamp {
-        GitHubSyncStamp(syncedAt: syncedAt, fetches: fetches, teamMentions: teamMentions)
-    }
+    var stamp: GitHubSyncStamp { GitHubSyncStamp(syncedAt: syncedAt) }
 
     /// This state with `stamp` in place of its own.
     func stamped(_ stamp: GitHubSyncStamp) -> GitHubState {
         var state = self
         state.syncedAt = stamp.syncedAt
-        state.fetches = stamp.fetches
-        state.teamMentions = stamp.teamMentions
         return state
     }
 

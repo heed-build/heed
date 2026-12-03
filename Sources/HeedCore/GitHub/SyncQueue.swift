@@ -1,7 +1,7 @@
 import Foundation
 
 /// One ask to sync GitHub: what is due on the schedule (`scheduled`), parts asked for by name, and whether it is
-/// forced (gr, :github.sync, signing in: every part, and the teams).
+/// forced (:github.sync, signing in: every part).
 public struct SyncRequest: Hashable, Sendable {
     public var force: Bool
     public var parts: Set<GitHubPart>
@@ -26,11 +26,6 @@ public struct SyncRequest: Hashable, Sendable {
     /// The parts to fetch, given the schedule's `due(force)`.
     public func parts(due: (Bool) -> Set<GitHubPart>) -> Set<GitHubPart> {
         (scheduled ? due(force) : []).union(parts)
-    }
-
-    /// Teams are refreshed only by a forced sync of what is due, not by one that named its parts.
-    public var refreshesTeams: Bool {
-        force && scheduled
     }
 }
 

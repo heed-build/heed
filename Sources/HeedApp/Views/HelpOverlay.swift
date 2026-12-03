@@ -1,199 +1,245 @@
 import HeedCore
 import SwiftUI
 
-/// `?` / `⌘/`: modes, every command with the key that runs it here (or its `:name` when it has none) and the agent
-/// states. Drawn from the live keymaps, so it always shows what the keys do now, config included.
+/// `?` / `⌘/`: the keyboard, as a rounded dialog (design/calm board `help`). A tab per mode in its colour, a search
+/// field, the keys of the view you are in first with a chip saying so, then Move, Views, Panes and tabs and Modes,
+/// and what the glyphs mean. Drawn from the live keymaps, so it always shows what the keys do now, config included;
+/// keys are always shown here, a keymap is about its keys. The content is `HelpSheet`; this only draws it.
 struct HelpOverlay: View {
     @Environment(AppModel.self) private var model
 
-    private static let modeBlurbs: [(Mode, String, [(String, String)])] = [
-        (.normal, "Default. Keys drive the app, nothing reaches a terminal.", [("⎋", "from any other mode")]),
-        (
-            .insert,
-            "Every key goes to the focused pty. Only the escape chord is caught.",
-            [
-                ("i", "enter on focused pane"),
-                ("⇧⎋", "leave"),
-                (KeyCapText.of(DefaultKeys.insertEscape), "leave (configurable)"),
-            ]
-        ),
-        (
-            .visual,
-            "Select several sessions, worktrees or panes, then act on all of them.",
-            [("v V", "enter"), ("d m y", "remove, pin, copy")]
-        ),
-        (.command, "Typed commands with completion.", [
-            (":", "enter"), ("⇥", "complete"), ("↑↓", "choose"), (":tutor", "lessons on a pretend world"),
-        ]),
-        (
-            .hint,
-            "Letter badges over every pane, tab and session. Type one to jump.",
-            [("f", "jump to anything"), ("F", "jump and enter INSERT")]
-        ),
-    ]
+    private var tab: HelpSheet.Tab {
+        model.helpTab ?? HelpSheet.Tab(mode: model.mode, filtering: model.filtering)
+    }
+
+    private var query: HelpSheet.Query {
+        let keymaps = model.engine
+        let scoped = keymaps.scope.flatMap { keymaps.scopedKeymaps[$0] }
+        return HelpSheet.Query(
+            tab: tab, viewTitle: model.view.tabTitle, isSessions: model.view == .sessions,
+            viewCommands: scoped?.bindings.map(\.command) ?? [],
+            insertEscape: KeyCapText.of(model.config.insertEscape), text: model.helpSearch.text,
+            keyText: { name in model.keyLabel(for: name) }
+        )
+    }
 
     var body: some View {
         ZStack {
             Theme.scrim.opacity(0.55)
-            helpCard.shotRegion(.help)
+            card.shotRegion(.help)
         }
     }
 
-    private var helpCard: some View {
-        VStack(alignment: .leading, spacing: 22) {
+    private var card: some View {
+        let sections = HelpSheet.sections(query)
+        return VStack(alignment: .leading, spacing: 16) {
             header
-            HStack(alignment: .top, spacing: 14) {
-                ForEach(Self.modeBlurbs, id: \.0) { mode, blurb, keys in
-                    modeCard(mode, blurb, keys)
-                }
+            Text(blurb).font(Theme.ui(13)).foregroundStyle(Theme.fg3)
+            ListScroll {
+                columns(sections)
             }
-            HStack(alignment: .top, spacing: 32) {
-                ListScroll {
-                    HStack(alignment: .top, spacing: 32) {
-                        keyColumn(groups: [.move, .panes])
-                        keyColumn(groups: [.views, .modes])
-                        keyColumn(groups: [.selection])
-                    }
-                }
-                .scrollIndicators(.never)
-                .frame(maxWidth: .infinity)
-                states.frame(width: 330)
-            }
-            // As tall as the card leaves, not as tall as every command: the columns scroll.
-            .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
-            .clipped()
+            .scrollIndicators(.never)
+            .frame(maxHeight: .infinity, alignment: .top)
+            footer
         }
-        .padding(32)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.line))
-        .padding(.top, 28)
-        .padding(.leading, 60)
+        .padding(.horizontal, 28)
+        .padding(.top, 24)
+        .padding(.bottom, 18)
+        .background(RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous).fill(Theme.section))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous)
+            .strokeBorder(Theme.hairline))
+        .padding(.top, 52)
+        .padding(.bottom, 60)
+        .padding(.horizontal, 80)
+        .axID("help")
+    }
+
+    private var blurb: AttributedString {
+        var lead = AttributedString("\(tab.pill): \(tab.blurb) ")
+        lead.foregroundColor = Theme.fg
+        var tail = AttributedString("Drawn from your live keymap, config included.")
+        tail.foregroundColor = Theme.fg3
+        return lead + tail
     }
 
     private var header: some View {
-        HStack(spacing: 10) {
-            Text("Keys & states").font(Theme.ui(15, weight: .semibold))
-            Text("you are in \(model.mode.label)")
-                .font(Theme.mono(11, weight: .medium))
-                .foregroundStyle(Theme.ink)
-                .padding(.horizontal, 6)
-                .background(RoundedRectangle(cornerRadius: 3).fill(Theme.modeColor(model.mode)))
-            Spacer()
-            KeyCap(text: model.keyText(for: "overlay.help"))
-            Text("every mode except INSERT").foregroundStyle(Theme.fg2)
-            KeyCap(text: "⌘/")
-            Text("everywhere").foregroundStyle(Theme.fg2)
-            KeyHint("overlay.close", key: "⎋", spacing: 10, label: "close", color: Theme.fg2, font: Theme.ui(12))
-            KeyCap(text: "t")
-            Text("tutor for this view").foregroundStyle(Theme.fg2)
+        HStack(spacing: 18) {
+            Text("Keyboard").font(Theme.ui(22, weight: .semibold))
+            HStack(spacing: 2) {
+                ForEach(HelpSheet.Tab.allCases, id: \.self) { tabButton($0) }
+            }
+            .padding(3)
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))
+            Spacer(minLength: 12)
+            search.frame(width: 320)
         }
-        .font(Theme.ui(12))
     }
 
-    private func modeCard(_ mode: Mode, _ blurb: String, _ keys: [(String, String)]) -> some View {
-        let current = mode == model.mode
-        return VStack(alignment: .leading, spacing: 10) {
-            Text(mode.label)
-                .font(Theme.mono(11.5, weight: .bold))
-                .tracking(0.7)
-                .foregroundStyle(Theme.ink)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 2)
-                .background(RoundedRectangle(cornerRadius: 3).fill(Theme.modeColor(mode)))
-            Text(blurb).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2).fixedSize(horizontal: false, vertical: true)
-            ForEach(keys, id: \.0) { key, what in
-                HStack(spacing: 8) {
-                    KeyCap(text: key)
-                    Text(what).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
+    private func tabButton(_ item: HelpSheet.Tab) -> some View {
+        let on = item == tab
+        let color = Self.color(item)
+        return HStack(spacing: 7) {
+            Circle().fill(color).frame(width: 7, height: 7)
+            Text(item.title)
+        }
+        .font(Theme.ui(12.5, weight: on ? .semibold : .regular))
+        .foregroundStyle(on ? Theme.fg : Theme.fg3)
+        .padding(.horizontal, 11).padding(.vertical, 5)
+        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(on ? Theme.raised2 : .clear))
+        .tap { model.showHelpTab(item) }
+    }
+
+    private static func color(_ tab: HelpSheet.Tab) -> Color {
+        switch tab {
+        case .normal: Theme.modeColor(.normal)
+        case .insert: Theme.modeColor(.insert)
+        case .visual: Theme.modeColor(.visual)
+        case .command: Theme.modeColor(.command)
+        case .hint: Theme.modeColor(.hint)
+        case .filter: Theme.filter
+        }
+    }
+
+    /// `/` types into it; with nothing typed it says what it finds.
+    private var search: some View {
+        CalmField(ring: model.helpSearching ? Theme.filter : nil) {
+            if model.helpSearching || !model.helpSearch.isEmpty {
+                CaretText(input: model.helpSearch, active: model.helpSearching).lineLimit(1)
+            } else {
+                Text("Find a command or key").foregroundStyle(Theme.fg3)
+            }
+        }
+        .contentShape(Rectangle())
+        .help("/ finds a command by what it does or by its key")
+    }
+
+    // MARK: Columns
+
+    @ViewBuilder private func columns(_ sections: [HelpSheet.Section]) -> some View {
+        if sections.count == 1, sections[0].column == 0, sections[0].rows.count > 12 {
+            // A search: one card, its rows in three columns.
+            card(sections[0], width: nil, wide: true)
+        } else {
+            HStack(alignment: .top, spacing: 14) {
+                ForEach(0 ..< 3, id: \.self) { column in
+                    VStack(spacing: 14) {
+                        ForEach(sections.filter { $0.column == column }, id: \.title) { card($0, width: nil) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .top)
                 }
+                if tab == .normal || model.helpSearch.isEmpty { legend.frame(maxWidth: .infinity, alignment: .top) }
+            }
+        }
+    }
+
+    private func card(_ section: HelpSheet.Section, width _: CGFloat?, wide: Bool = false) -> some View {
+        let here = section.chip != nil
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                Text(section.title).font(Theme.ui(13, weight: .semibold))
+                if let chip = section.chip { CalmChip(text: chip, tint: Theme.hint) }
+            }
+            .padding(.bottom, 6)
+            if wide {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 28), count: 3), spacing: 4) {
+                    ForEach(Array(section.rows.enumerated()), id: \.offset) { _, row in rowView(row) }
+                }
+            } else {
+                ForEach(Array(section.rows.enumerated()), id: \.offset) { _, row in rowView(row) }
             }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(
-            current ? Theme.fg2 : Theme.line,
-            lineWidth: current ? 1.5 : 1
-        ))
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.raised.opacity(0.5)))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .strokeBorder(here ? Theme.fg4 : Theme.hairline, lineWidth: here ? 1.5 : 1))
     }
 
-    private func keyColumn(groups: [CommandSpec.Group]) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            ForEach(groups, id: \.self) { group in
-                SectionHeader(title: group.rawValue).padding(.bottom, 4)
-                ForEach(rows(group), id: \.name) { row in
-                    HStack(spacing: 10) {
-                        if let key = row.key {
-                            Text(key)
-                                .font(Theme.mono(11.5))
-                                .lineLimit(1)
-                                .padding(.horizontal, 6)
-                                .frame(minWidth: 64, minHeight: 20, alignment: .leading)
-                                .background(RoundedRectangle(cornerRadius: 3).fill(Theme.bg))
-                                .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.line))
-                                .fixedSize()
-                        } else {
-                            Text(":\(row.name)").font(Theme.mono(11.5)).foregroundStyle(Theme.ask).fixedSize()
-                        }
-                        Text(row.summary).font(Theme.ui(12)).foregroundStyle(Theme.fg2).lineLimit(1)
-                        if let context = row.context {
-                            Text(context).font(Theme.ui(10.5)).foregroundStyle(Theme.fg3).fixedSize()
-                        }
+    private func rowView(_ row: HelpSheet.Row) -> some View {
+        HStack(spacing: 10) {
+            Text(row.label).font(Theme.ui(13)).foregroundStyle(Theme.fg).lineLimit(1)
+            Spacer(minLength: 8)
+            HStack(spacing: 4) {
+                ForEach(Array(row.keys.enumerated()), id: \.offset) { _, key in keyCaps(key) }
+            }
+        }
+        .frame(height: 26)
+        // A click runs it, as its key would (one that needs an argument opens `:` with it typed).
+        .clickable()
+        .tap { if let name = row.runs ?? row.keys.compactMap(Self.command).first { model.clickHelpRow(name) } }
+        .help(row.runs.map { Clicks.help(CommandInvocation(name: $0)) } ?? "")
+    }
+
+    private static func command(_ key: HelpSheet.Key) -> String? {
+        if case let .command(name) = key { name } else { nil }
+    }
+
+    /// One key: a cap per part of the key as bound (`⌃w v` is two); a command with no key shows its `:name`.
+    @ViewBuilder private func keyCaps(_ key: HelpSheet.Key) -> some View {
+        switch key {
+        case let .literal(text):
+            KeyCap(text: text, always: true)
+        case let .command(name):
+            if let label = model.keyLabel(for: name) {
+                HStack(spacing: 3) {
+                    ForEach(Array(label.split(separator: " ").enumerated()), id: \.offset) { _, part in
+                        KeyCap(text: String(part), always: true)
                     }
-                    .frame(height: 20)
-                    // A click runs it, as its key would (one that needs an argument opens `:` with it typed).
-                    .clickable()
-                    .tap { model.clickHelpRow(row.name) }
-                    .help(Clicks.help(CommandInvocation(name: row.name)))
                 }
-                Spacer().frame(height: 10)
+            } else {
+                Text(":\(name)").font(Theme.mono(11)).foregroundStyle(Theme.ask).lineLimit(1)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// One row per command: the key that runs it here (`pin.jump`'s nine fold into `'1…'9`), where that key works when
-    /// it is not here, or, with no key, its `:name`. COMMAND's own keys (⇥, ↩) are in its card instead.
-    private func rows(_ group: CommandSpec.Group) -> [(name: String, key: String?, context: String?, summary: String)] {
-        Commands.all.filter { $0.group == group && !Commands.keyOnly.contains($0.name) }.map { spec in
-            let label = model.keyBinding(for: spec.name)
-            return (spec.name, label?.text, label?.context, spec.summary)
-        }
-    }
+    // MARK: Legend
 
-    private var states: some View {
+    private var legend: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionHeader(title: "Agent states · set by hooks").padding(.bottom, 10)
-            ForEach(AgentState.allCases, id: \.self) { state in
+            Text("What the glyphs mean").font(Theme.ui(13, weight: .semibold)).padding(.bottom, 10)
+            ForEach(Array(HelpSheet.legend.enumerated()), id: \.offset) { _, entry in
                 HStack(spacing: 12) {
-                    StateGlyph(state: state)
-                    Text(state.rawValue).font(Theme.ui(12.5, weight: .medium)).frame(width: 90, alignment: .leading)
-                    Text(state.summary).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
+                    glyph(entry.glyph).frame(width: 16)
+                    Text(entry.text).font(Theme.ui(13)).foregroundStyle(Theme.fg).lineLimit(1)
                 }
-                .padding(.vertical, 9)
-                .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
+                .frame(height: 26)
             }
-            HStack(spacing: 12) {
-                StateGlyph(state: .working, guessed: true)
-                Text("guessed").font(Theme.ui(12.5, weight: .medium)).frame(width: 90, alignment: .leading)
-                Text("Dotted ring: read from terminal output, trust it less.").font(Theme.ui(12.5))
-                    .foregroundStyle(Theme.fg2)
-            }
-            .padding(.vertical, 9)
-            SectionHeader(title: "Agent → app, over a local socket").padding(.top, 16).padding(.bottom, 8)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("$ heed state blocked --reason \"Bash(dotnet publish)\"")
-                Text("$ heed state asking --reason \"3 questions\"")
-                Text("$ heed pr add https://github.com/…/pull/1920")
-                Text("$ heed title \"Fix broken anchors\"")
-            }
-            .font(Theme.mono(11.5))
-            .foregroundStyle(Theme.fg2)
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.raised.opacity(0.5)))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.hairline))
+    }
+
+    @ViewBuilder private func glyph(_ glyph: HelpSheet.Glyph) -> some View {
+        switch glyph {
+        case let .state(state, guessed): StateGlyph(state: state, guessed: guessed, size: 12)
+        case .autopilot: Image(systemName: "bolt.fill").font(.system(size: 11)).foregroundStyle(Theme.busy)
+        case .pointer: Image(systemName: "cursorarrow").font(.system(size: 11)).foregroundStyle(Theme.fg2)
+        }
+    }
+
+    // MARK: Foot
+
+    private var footer: some View {
+        HStack(spacing: 22) {
+            hint(model.keyText(for: "mode.hint"), "shows keys in place")
+            hint(model.keyText(for: "mode.command"), "runs any command by name")
+            hint("/", "finds a command or a key")
+            hint("t", "lesson for this view")
+            Text("rebind in config.toml").foregroundStyle(Theme.fg3)
+            Spacer()
+            KeyHint("overlay.close", key: "⎋", spacing: 8, label: "close", color: Theme.fg2, font: Theme.ui(12))
+        }
+        .font(Theme.ui(12.5))
+        .padding(.top, 4)
+        .overlay(alignment: .top) { Theme.hairline.frame(height: 1).offset(y: -10) }
+    }
+
+    private func hint(_ key: String, _ label: String) -> some View {
+        HStack(spacing: 8) {
+            KeyCap(text: key, always: true)
+            Text(label).foregroundStyle(Theme.fg2)
+        }
     }
 }

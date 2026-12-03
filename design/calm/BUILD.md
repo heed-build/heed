@@ -32,7 +32,7 @@ its fixtures and `AGENTS.md` win on details. Sample names are heed's fixture nam
 - GitHub only via `gh`. `mise run fmt|lint|test` before committing; `mise run check` after touching `Sources/HeedApp`; `mise run text-check`.
 - Shots only from the docs shot renderer (`HEED_SHOTS_ONLY=<dir>/ mise run shots`). NEVER run the Heed app binary without `HEED_SHOTS` set. Never
   resume real agent sessions. `gh` only for push/PR/checks/rerun.
-- Docs change in the same PR; regenerate the shots your change touches.
+- Docs change in the same PR; regenerate the shots your change touches. Never mention any other project of the owner anywhere (code, docs, tests, commits, PR text); heed is its own thing.
 - Worktrees: `git worktree add ~/code/wt/heed/<name> -b <branch> origin/main`, `ln -s ~/Projects/heed/Vendor <wt>/Vendor`. Branches `feature/…`.
   Signed commits; never `--no-verify`. Co-author trailer `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`; PR bodies end with
   `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
@@ -56,3 +56,13 @@ its fixtures and `AGENTS.md` win on details. Sample names are heed's fixture nam
 - The "manual" autopilot glyph (was a hand) becomes a pointer cursor so it never clashes with the raised hand; the bolt stays for autopilot.
 - Start work dialog redrawn in the calm style (boards start-work and start-work-repo): all fields kept (prompt with link and attachment chips, kind, repo
   guesses with reason line, worktree, agent + model + effort, options, command in a sunken well), INSERT / NORMAL mode pill, three hints at the foot.
+
+## Phase 1 landed (PR #336, 75b3860a): what exists now
+`Theme` tokens (canvas, section, raised, raised2, hairline, fg4, radii 16/12/8/6, 10 px gap); `Sources/HeedApp/Theme/Calm.swift` (section card, sunken well,
+row, `CalmGroupHeader`, `CalmChip`, segmented control, field, button set incl. blue and green, mode pill, needs-you pill); `KeyVisibility` read by `KeyCap`/`KeyHint`
+(main chrome shows keys only in HINT; overlays, command line, tutor and other windows show them always); HINT on `F`/`f` shows jump labels and every action's key,
+an uppercase label jumps and acts, `hint.insert` is unbound by default; top bar with five capsule tabs and one needs-you pill; status card (mode pill, crumb, at most two
+hints); `StatusCard`, `NeedsYouPill`, `HintTyping` in HeedCore. Every non-Sessions view is currently one section holding the old view: phase 2 redesigns them.
+Known leftovers to fix in phase 2: key caps drawn as plain text outside `KeyCap` (Insights tab bar `TabLabel`, Browse rail), position text `1/7` should read `1 of 7`,
+hint labels overlapping terminal text, unused hint helpers in HeedCore (`GoalHints`), `design/calm/` copy needs refreshing from `~/Projects/heed-plans/calm/` (later rounds
+added Settings, keyboard help, permission asks, Start work boards; copy index.html, calm.css, calm.js, calm2.js..calm5.js, BUILD.md).

@@ -178,10 +178,10 @@ struct MainWindow: View {
             if model.overlay == .approvals { ApprovalsView() }
         }
         .overlay(alignment: .bottom) {
-            if model.mode == .command { CommandLineView().padding(.bottom, 28) }
+            if model.mode == .command { CommandLineView().padding(.bottom, 58) }
         }
         .overlay(alignment: .bottom) {
-            LeaderHints().padding(.bottom, 28)
+            LeaderHints().padding(.bottom, 58)
         }
         // The tutor over everything it can point at (dialogs included), then its picker over that.
         .overlayPreferenceValue(ShotRegionKey.self) { anchors in
@@ -343,11 +343,20 @@ struct StatusBar: View {
             if let tutor = model.tutor { TutorPill(tutor: tutor) }
             if model.filtering {
                 filterLine
+            } else if model.mode == .command {
+                // What is being typed, where the crumb is otherwise.
+                Text(":" + model.commandText).font(Theme.mono(12.5)).foregroundStyle(Theme.fg)
+                    .lineLimit(1).truncationMode(.head).frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 context
             }
-            Text(model.pendingKeys).foregroundStyle(Theme.fg)
-            hintsLine
+            if model.pendingKeys.isEmpty {
+                hintsLine
+            } else {
+                // Half a sequence: the keys so far, and the card over this one that lists what can follow.
+                Text(model.pendingKeys).font(Theme.mono(12.5)).foregroundStyle(Theme.fg)
+                Text("waiting for the next key").foregroundStyle(Theme.fg3)
+            }
             Text(position).foregroundStyle(Theme.fg2)
         }
         .font(Theme.ui(12.5))
@@ -627,72 +636,90 @@ struct StatusBar: View {
     }
 }
 
+/// `:` (design/calm board `command`): a card over the status card, a violet-ringed field with the typed line, and the
+/// completions under it. ⇥ and ↩ are in the status card and on the chosen row; the COMMAND pill is the status card's.
 struct CommandLineView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            completions
+        VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 0) {
                 Text(":").foregroundStyle(Theme.ask)
+                Text(" ")
                 CaretText(input: model.commandLine)
                 Spacer()
             }
-            .font(Theme.mono(13))
-            .padding(12)
+            .font(Theme.mono(13.5))
+            .padding(.horizontal, 14)
+            .frame(height: 42)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.raised.opacity(0.6)))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.ask, lineWidth: 1.5))
+            completions
         }
-        .frame(width: 560)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
+        .padding(10)
+        .frame(width: 700)
+        .background(RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous).fill(Theme.section))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous).strokeBorder(Theme.hairline))
         .shadow(color: .black.opacity(0.5), radius: 20).shotRegion(.commandLine)
     }
 }
 
 extension CommandLineView {
-    private static let rowHeight: CGFloat = 22
-    private static let visibleRows = 10
+    private static let rowHeight: CGFloat = 36
+    private static let visibleRows = 6
 
-    /// Every match, ten rows tall at most and scrolled to the one ⇥ / ↓ took.
+    /// Every match, six rows tall at most and scrolled to the one ⇥ / ↓ took.
     @ViewBuilder private var completions: some View {
         let matches = model.commandCompletions
         if !matches.isEmpty {
             ScrollViewReader { proxy in
                 ListScroll {
                     VStack(alignment: .leading, spacing: 0) {
-                        // A shot draws what the window would show: the first ten (it cannot clip a list).
+                        // A shot draws what the window would show: the first rows (it cannot clip a list).
                         let shown = ShotMode.active ? Array(matches.prefix(Self.visibleRows)) : matches
                         ForEach(Array(shown.enumerated()), id: \.offset) { index, match in
                             row(match, selected: index == model.completionIndex).id(index)
                         }
                     }
                 }
+                .scrollIndicators(.never)
                 .frame(height: Self.rowHeight * CGFloat(min(matches.count, Self.visibleRows)))
                 .onChange(of: model.completionIndex) { _, index in
                     if let index { proxy.scrollTo(index) }
                 }
             }
-            Theme.line.frame(height: 1)
         }
     }
 
     private func row(_ match: CommandCompletion, selected: Bool) -> some View {
-        HStack(spacing: 8) {
-            Text(match.label).font(Theme.mono(12)).lineLimit(1)
-            if let args = match.arguments { Text(args).font(Theme.mono(12)).foregroundStyle(Theme.fg3) }
-            if match.kind == .alias {
-                Text("alias").font(Theme.ui(10.5)).foregroundStyle(Theme.fg3)
-                    .padding(.horizontal, 4)
-                    .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.line))
+        HStack(spacing: 14) {
+            HStack(spacing: 8) {
+                Text(match.label).font(Theme.mono(13)).lineLimit(1)
+                if let args = match.arguments {
+                    Text(args).font(Theme.mono(12)).foregroundStyle(Theme.fg3).lineLimit(1)
+                }
+                if match.kind == .alias { CalmChip(text: "alias") }
             }
+            .frame(width: 230, alignment: .leading)
+            Text(match.summary).font(Theme.ui(12.5)).foregroundStyle(Theme.fg3).lineLimit(1).truncationMode(.tail)
             Spacer(minLength: 12)
-            Text(match.summary).font(Theme.ui(11.5)).foregroundStyle(Theme.fg3).lineLimit(1).truncationMode(.tail)
-            if match.kind == .command, let key = model.keyLabel(for: match.label) {
-                Text(key).font(Theme.mono(11)).foregroundStyle(Theme.fg2)
+            if selected {
+                HStack(spacing: 6) {
+                    KeyCap(text: "⇥", always: true)
+                    Text("complete").foregroundStyle(Theme.fg3)
+                    Text("·").foregroundStyle(Theme.fg4)
+                    KeyCap(text: "↩", always: true)
+                    Text("run").foregroundStyle(Theme.fg3)
+                }
+                .font(Theme.ui(12))
+                .fixedSize()
+            } else if match.kind == .command, let key = model.keyLabel(for: match.label) {
+                Text(key).font(Theme.mono(11)).foregroundStyle(Theme.fg3)
             }
         }
         .padding(.horizontal, 12)
         .frame(height: Self.rowHeight)
-        .background(selected ? Theme.selected : .clear)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(selected ? Theme.raised : .clear))
         // A click takes it, as ⇥ to it would; a double-click runs it, as ↩.
         .contentShape(Rectangle())
         .pointerStyle(.link)

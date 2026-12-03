@@ -116,6 +116,12 @@ struct BoardTests {
         #expect(Board.Column.working.step(1) == .verify && Board.Column.working.step(-1) == .planned)
     }
 
+    @Test func aCardsLabelIsItsBadgeInWords() {
+        #expect(Board.Badge.question.label == "Question" && Board.Badge.pr.label == "PR")
+        #expect(Board.Badge.allCases.allSatisfy { $0.label.lowercased() == ($0 == .pr ? "pr" : $0.rawValue) })
+        #expect(Board.Badge.session.title == "SESSION")
+    }
+
     @Test func badgesSayWhatTheCardMostlyIs() {
         #expect(Board.badge(item("q", kind: .question), evidence: [evidence("q", .pr)]) == .question)
         #expect(Board.badge(item("a"), evidence: [evidence("a", .built), evidence("a", .perf, minutes: 1)]) == .bench)

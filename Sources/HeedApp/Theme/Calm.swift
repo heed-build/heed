@@ -272,3 +272,52 @@ struct NeedsYouPillView: View {
         .accessibilityAddTraits(.isButton)
     }
 }
+
+extension AppView {
+    /// The views that lay their own sections on the canvas, rather than being one section holding the view.
+    var drawsItsOwnSections: Bool {
+        switch self {
+        case .goals, .autopilot, .autopilotWhere, .autopilotDone, .watch, .dashboard: true
+        default: false
+        }
+    }
+}
+
+/// A view's own tabs as a segmented control: each with a quiet count and its key (which F shows).
+struct CalmTabs: View {
+    struct Tab: Identifiable {
+        let id: String
+        let title: String
+        var count = 0
+        var key: String?
+        var help: String?
+    }
+
+    let tabs: [Tab]
+    let active: String
+    let select: (String) -> Void
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(tabs) { tab in
+                let on = tab.id == active
+                HStack(spacing: 6) {
+                    Text(tab.title)
+                    if tab.count > 0 { Text("\(tab.count)").font(Theme.ui(12.5)).foregroundStyle(Theme.fg4) }
+                    if let key = tab.key { KeyCap(text: key) }
+                }
+                .font(Theme.ui(12.5, weight: on ? .semibold : .regular))
+                .foregroundStyle(on ? Theme.fg : Theme.fg3)
+                .padding(.horizontal, 13).padding(.vertical, 4)
+                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(on ? Theme.raised2 : .clear))
+                .contentShape(Rectangle())
+                .axID("pane-tab-\(tab.id)")
+                .tap { select(tab.id) }
+                .help(tab.help ?? tab.title)
+            }
+        }
+        .padding(3)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))
+        .fixedSize()
+    }
+}

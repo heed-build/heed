@@ -1066,7 +1066,9 @@ enum Shots {
         Shot(id: "history/dashboard-weeks", keys: "ghr"),
         // What shipped, the cursor on the second card.
         Shot(id: "history/dashboard-shipped", keys: "ghj", crop: .dashboardShipped),
-        Shot(id: "history/dashboard-bests", keys: "gh", crop: .dashboardBests),
+        Shot(
+            id: "history/dashboard-bests", size: CGSize(width: 1440, height: 1500), keys: "gh", crop: .dashboardBests
+        ),
         // With the closed chat: a quiet line in its day.
         Shot(id: "history/history", keys: "ghH", prepare: withChats),
         Shot(id: "history/detail", keys: "ghH", crop: .historyDetail, prepare: withChats),
@@ -1224,7 +1226,9 @@ enum Shots {
             model.goals.form?.statement = "Every editor rule passes the 0.17 spec tests, and the suite runs on each PR."
         }),
         // The goal's items by stage, filled by evidence; its board; the changes to GOAL.md the work suggests.
-        Shot(id: "goals/matrix", keys: "gG", crop: .goalMatrix, cropPadding: 8),
+        Shot(
+            id: "goals/matrix", size: CGSize(width: 1440, height: 1300), keys: "gG", crop: .goalMatrix, cropPadding: 8
+        ),
         // The pane switcher above every pane of a goal, and how far the goal is.
         Shot(id: "goals/pane-tabs", keys: "gGjB", crop: .goalPaneBar, cropPadding: 0),
         Shot(id: "goals/progress", keys: "gG", crop: .goalLeft, cropPadding: 8),

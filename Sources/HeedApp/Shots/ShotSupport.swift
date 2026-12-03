@@ -27,6 +27,7 @@ enum ShotRegion: String, CaseIterable {
     case ledgerList, ledgerDetail
     case auditList, auditDetail, auditGrants
     case dashboardHeadline, dashboardTiles, dashboardShipped, dashboardBests, dashboardCalendar, dashboardAgents,
+         dashboardWeeks, dashboardRepos,
          dashboardGoals
     case logList, logDetail, logUsage, logCallers
     case telemetryBanner, telemetryTiles, telemetryPanels, telemetrySpans, telemetryTrace, traceTiles, traceTurns,

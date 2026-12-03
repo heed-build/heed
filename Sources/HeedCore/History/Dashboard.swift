@@ -87,6 +87,12 @@ public struct Dashboard: Equatable, Sendable {
     /// Agent time per day, from `start`, one entry per day.
     public var perDay: [TimeInterval] = []
     public var mergedPerDay: [Int] = []
+    /// Questions you answered each day.
+    public var answeredPerDay: [Int] = []
+    /// The line in each tile.
+    public var sparks = Sparks()
+    /// PRs merged per week over `chartWeeks` weeks, against the same weeks before.
+    public var weeks: [Week] = []
     /// The median wait each day (0: no question that day).
     public var waitPerDay: [TimeInterval] = []
     /// Reported cost of the sessions started each day.
@@ -143,6 +149,7 @@ public struct Dashboard: Equatable, Sendable {
         board.calendarStart = calendarStart(today: today, calendar: calendar)
         let calendarLength = (calendar.dateComponents([.day], from: board.calendarStart, to: today).day ?? 0) + 1
         board.mergedPerDay = Array(repeating: 0, count: days)
+        board.answeredPerDay = Array(repeating: 0, count: days)
         board.waitPerDay = Array(repeating: 0, count: days)
         board.costPerDay = Array(repeating: 0, count: days)
         board.since = events.map(\.at).min()
@@ -199,6 +206,11 @@ public struct Dashboard: Equatable, Sendable {
             }
         }
         board.answered = events.count { $0.kind == .questionAnswered && inRange($0.at) }
+        for event in events where event.kind == .questionAnswered && inRange(event.at) {
+            let day = offset(event.at, from: start)
+            if board.answeredPerDay.indices.contains(day) { board.answeredPerDay[day] += 1 }
+        }
+        board.weeks = weekly(merges: merges.values.map(\.at), today: today, calendar: calendar)
 
         // Working stretches per session, each until the next state change (the last one until the session ended, or
         // now).
@@ -252,6 +264,8 @@ public struct Dashboard: Equatable, Sendable {
             board.waitPerDay[day] = median(list.map(\.wait)) ?? 0
         }
 
+        let waitDays = inside.map { (day: offset($0.answered, from: start), wait: $0.wait) }
+
         // What the sessions started in the range (and the one before) used, as their agents reported it.
         var costs: [Double] = []
         for (id, at) in started {
@@ -265,6 +279,7 @@ public struct Dashboard: Equatable, Sendable {
         board.cost = costs.isEmpty ? nil : costs.reduce(0, +)
         let earlier = startedBefore.compactMap { known[$0]?.usage?.costUSD }
         board.costBefore = earlier.isEmpty ? nil : earlier.reduce(0, +)
+        board.sparks = sparks(of: board, waits: waitDays)
 
         // Shipped: the range's merges, newest first, with how long each took from its session's start.
         func shipped(_ merge: LoggedEvent) -> Shipped {

@@ -37,7 +37,7 @@ the PR and the build are done. Hover a mark for the evidence behind it. A click 
 
 `B` shows the goal as five columns: **To explore** (questions and what nobody has planned), **Planned**, **Working**
 (a session on it, something being built), **Verify** (a PR, or built work under review) and **Done** (merged, or a
-question a decision answered). Cards wear what they mostly are: session, chat, PR, question, review, bench or swarm.
+question a decision answered). Each column is a rounded section. A card is a coloured dot with what it mostly is (session, chat, PR, question, review, bench or swarm), its title and one line of what is newest about it; the card under the cursor has a ring.
 
 | Key | |
 |---|---|

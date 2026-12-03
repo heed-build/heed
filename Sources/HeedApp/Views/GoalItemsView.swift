@@ -127,22 +127,23 @@ struct NeedsYou: View {
 
 // MARK: The board
 
-/// A goal as a board: what is unknown, planned, running, being checked and done. Cards move themselves as evidence
-/// arrives; H L or a drag moves one by hand until the next evidence about it.
+/// A goal as a board: what is unknown, planned, running, being checked and done, a rounded section per column. Cards
+/// move themselves as evidence arrives; H L or a drag moves one by hand until the next evidence about it.
 struct GoalBoardPane: View {
     @Environment(AppModel.self) private var model
     let goal: HeedGoal
     @State private var dragging: (id: String, offset: CGSize)?
 
-    private static let spacing: CGFloat = 10
+    private static let spacing = Theme.gap
 
     var body: some View {
         let goals = model.goals
         let columns = goals.columns
         let evidence = goals.evidence
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: Theme.gap) {
             GoalHeader(goal: goal, statement: goals.snapshot.docs[goal.id]?.goal ?? "")
-            HStack(alignment: .top, spacing: 16) {
+                .padding(.horizontal, 8).padding(.top, 2)
+            HStack(alignment: .top, spacing: Self.spacing) {
                 GeometryReader { geometry in
                     let count = CGFloat(Board.Column.allCases.count)
                     let width = max((geometry.size.width - Self.spacing * (count - 1)) / count, 80)
@@ -158,7 +159,7 @@ struct GoalBoardPane: View {
                         }
                     }
                 }
-                BoardSide(goal: goal).frame(width: 280)
+                BoardSide(goal: goal).frame(width: 290)
             }
             FlowLayout(spacing: 14, lineSpacing: 6) {
                 KeyHint(
@@ -178,8 +179,8 @@ struct GoalBoardPane: View {
                 KeyHint("goal.item.open", scope: "goalboard", label: "open")
                 KeyHint("goal.item.done", scope: "goalboard", label: "done")
             }
+            .padding(.horizontal, 8)
         }
-        .padding(24)
     }
 
     private func columnView(
@@ -187,15 +188,17 @@ struct GoalBoardPane: View {
     ) -> some View {
         let goals = model.goals
         return VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                SectionHeader(title: column.title)
-                Spacer()
-                Text("\(cards.count)").font(Theme.mono(11)).foregroundStyle(Theme.fg3)
+            HStack(spacing: 8) {
+                Text(column.title).font(Theme.ui(13, weight: .semibold)).foregroundStyle(Theme.fg)
+                Text("\(cards.count)").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                Spacer(minLength: 0)
             }
-            .padding(.horizontal, 4)
+            .padding(.horizontal, 6)
+            .padding(.top, 4)
+            .padding(.bottom, 2)
             if cards.isEmpty {
                 Text(column == .toExplore ? "Questions land here" : "–")
-                    .font(Theme.ui(11.5)).foregroundStyle(Theme.fg3).padding(.horizontal, 4)
+                    .font(Theme.ui(12)).foregroundStyle(Theme.fg4).padding(.horizontal, 6)
             }
             ForEach(Array(cards.enumerated()), id: \.element.id) { row, item in
                 let isCursor = goals.boardColumn == column && goals.boardRow == row
@@ -234,15 +237,14 @@ struct GoalBoardPane: View {
         .padding(8)
         .frame(width: width, alignment: .topLeading)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
+        .section()
     }
 
     /// Hint labels go on the column under the cursor, as j k move there.
     private func isColumn(_ column: Board.Column) -> Bool { model.goals.boardColumn == column }
 }
 
-/// One card: what it is, its title, and the newest thing known about it.
+/// One card: a dot and what it is, its title, and one line of the newest thing known about it.
 private struct BoardCard: View {
     let item: GoalItem
     let evidence: [GoalEvidence]
@@ -255,34 +257,31 @@ private struct BoardCard: View {
         let latest = evidence.filter { entry in
             entry.item == item.id && (item.sourced == nil || entry.kind != .criterion || entry.state == .done)
         }.max { Stages.newer($1, than: $0) }
-        VStack(alignment: .leading, spacing: 6) {
+        let sourced = item.sourced.map { sourced in
+            ([sourced.number] + (sourced.author.map { ["@\($0)"] } ?? []) +
+                (sourced.left == nil ? [] : ["left its source"]))
+                .joined(separator: " · ")
+        }
+        let note = [sourced, latest?.text ?? item.reason].compactMap { $0?.isEmpty == false ? $0 : nil }
+            .joined(separator: " · ")
+        VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 6) {
-                Text(badge.title)
-                    .font(Theme.mono(10, weight: .semibold))
-                    .foregroundStyle(Self.tint(badge))
-                    .padding(.horizontal, 5).padding(.vertical, 1)
-                    .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Self.tint(badge).opacity(0.6)))
-                    .fixedSize()
-                    .layoutPriority(1)
+                Circle().fill(Self.tint(badge)).frame(width: 6, height: 6)
+                Text(badge.label).font(Theme.ui(12)).foregroundStyle(Self.tint(badge)).lineLimit(1)
                 Spacer(minLength: 4)
                 SubIssueNumber(item: item)
-                Text(item.source.rawValue).font(Theme.mono(10.5)).foregroundStyle(Theme.fg3).lineLimit(1)
             }
-            Text(item.title).font(Theme.ui(12.5, weight: .semibold)).foregroundStyle(Theme.fg)
+            Text(item.title).font(Theme.ui(13.5)).foregroundStyle(Theme.fg).lineSpacing(1)
                 .lineLimit(3).fixedSize(horizontal: false, vertical: true)
-            if let sourced = item.sourced {
-                Text(([sourced.number] + (sourced.author.map { ["@\($0)"] } ?? [])
-                        + (sourced.left == nil ? [] : ["left its source"])).joined(separator: " · "))
-                    .font(Theme.mono(10.5)).foregroundStyle(Theme.fg2).lineLimit(1)
-            }
-            Text(latest?.text ?? item.reason ?? "")
-                .font(Theme.mono(10.5)).foregroundStyle(latest?.state == .issue ? Theme.err : Theme.fg3)
-                .lineLimit(2)
+            Text(note).font(Theme.ui(12)).foregroundStyle(latest?.state == .issue ? Theme.err : Theme.fg3)
+                .lineLimit(1)
         }
-        .padding(9)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 6).fill(isCursor ? Theme.bg3 : Theme.bg))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(isCursor ? Theme.block : Theme.line))
+        .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(Theme.raised))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+            .strokeBorder(isCursor ? Theme.fg3 : .clear, lineWidth: 1.5))
         .help(item.confidence.map { "\(item.reason ?? item.source.rawValue) · \(Int($0 * 100))% sure it is new" }
             ?? (item.reason ?? item.source.rawValue))
     }
@@ -302,7 +301,7 @@ private struct BoardCard: View {
     }
 }
 
-/// Beside the board: the goal's done-when criteria, and how far along it is.
+/// Beside the board: the goal's done-when criteria, and the changes to GOAL.md that wait for you.
 private struct BoardSide: View {
     @Environment(AppModel.self) private var model
     let goal: HeedGoal
@@ -310,24 +309,37 @@ private struct BoardSide: View {
     var body: some View {
         let doc = model.goals.snapshot.docs[goal.id]
         let criteria = doc?.doneWhen ?? []
-        VStack(alignment: .leading, spacing: 16) {
-            Panel(title: "Criteria", note: criteria.isEmpty ? "" : "\(criteria.count { $0.met })/\(criteria.count)") {
-                if criteria.isEmpty { Quiet("GOAL.md says when it is done: E, then e.") }
-                ForEach(Array(criteria.enumerated()), id: \.offset) { _, criterion in
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Image(systemName: criterion.met ? "checkmark.square" : "square")
-                            .foregroundStyle(criterion.met ? Theme.done : Theme.fg3)
-                        Text(criterion.text).font(Theme.ui(12.5)).fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: Theme.gap) {
+            CalmPanel(
+                title: "Criteria", note: criteria.isEmpty ? "" : "\(criteria.count { $0.met }) of \(criteria.count)"
+            ) {
+                VStack(alignment: .leading, spacing: 11) {
+                    if criteria.isEmpty { Quiet("GOAL.md says when it is done: E, then e.") }
+                    ForEach(Array(criteria.enumerated()), id: \.offset) { _, criterion in
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Image(systemName: criterion.met ? "checkmark" : "square")
+                                .font(.system(size: criterion.met ? 11 : 12, weight: criterion.met ? .bold : .regular))
+                                .foregroundStyle(criterion.met ? Theme.done : Theme.fg4)
+                                .frame(width: 14)
+                            Text(criterion.text).font(Theme.ui(13)).foregroundStyle(Theme.fg2).lineSpacing(2)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                 }
             }
+            .frame(maxHeight: .infinity, alignment: .top)
+            .fixedSize(horizontal: false, vertical: true)
             if !model.goals.proposals.isEmpty {
-                Panel(title: "GOAL.md", note: "") {
-                    Text("\(model.goals.proposals.count) changes wait for you")
-                        .font(Theme.ui(12.5)).foregroundStyle(Theme.block)
-                        .clickRuns(CommandInvocation(name: "goal.doc"))
+                CalmPanel(title: "GOAL.md") {
+                    Text(
+                        "\(model.goals.proposals.count) change\(model.goals.proposals.count == 1 ? "" : "s") wait for you"
+                    )
+                    .font(Theme.ui(13)).foregroundStyle(Theme.block)
+                    .clickRuns(CommandInvocation(name: "goal.doc"))
                 }
+                .fixedSize(horizontal: false, vertical: true)
             }
+            Spacer(minLength: 0)
         }
     }
 }

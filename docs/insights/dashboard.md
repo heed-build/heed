@@ -12,7 +12,7 @@ The sentence at the top says how many PRs merged against the range before. It al
 
 | Tile | From |
 |---|---|
-| PRs merged | PRs heed saw merge, with the change against the range before and a line of each day |
+| PRs merged | PRs heed saw merge, with the change against the range before and a line of each day (of each week beyond four weeks) |
 | Agent time | The time agents spent **working**, from the states their hooks reported (`≈` where some was read from the screen), and the most working at the same moment |
 | Your median answer | From an agent asking (`question.asked`) to your answer, the median of the range |
 | Reported cost per merged PR | What the agents of the range's sessions reported spending, over the PRs merged. Only where an agent reported a cost; without one, the tile counts the questions you answered |
@@ -27,10 +27,12 @@ The sentence at the top says how many PRs merged against the range before. It al
 
 ![Your best](../images/shots/history/dashboard-bests.png)
 
-The **12 weeks** calendar shows agent time per day, a column per week with Monday at the top, whatever the range. It uses one colour, and a stronger colour means more time. Each day shows its date and time when you point at it. **Your agents** sets what each agent's sessions that ended came to (merged, in green, and abandoned, in red, of those that ended) beside its working time. **Where the time went** splits that time by repo. **Goals that moved** lists the [goals](../goals/index.md) that had evidence come in or were done in the range, with their score now. **Next up** says what the goal closest to
+**Merged per week** draws the PRs merged in each of the last twelve weeks as a line, against the same twelve weeks before it as a dashed line, whatever the range. Its last point is the latest seven days, so it agrees with the first tile on the week range. Point at a week for both counts.
+
+The **agent time per day** heat map shows twelve weeks, a column per week with Monday at the top, whatever the range. It uses one blue, and a stronger blue means more time. Each day shows its date and time when you point at it. **Your agents** sets what each agent's sessions that ended came to (merged, in green, and abandoned, in red, of those that ended) beside its working time. **Where the time went** splits that time by repo, in one colour, the length being the time. **Goals that moved** lists the [goals](../goals/index.md) that had evidence come in or were done in the range, with their score now. **Next up** says what the goal closest to
 done still needs.
 
-![The 12 weeks calendar: a square for each day, a column per week with Monday at the top, and stronger amber for more agent time](../images/shots/history/dashboard-calendar.png)
+![The 12 weeks calendar: a square for each day, a column per week with Monday at the top, and stronger blue for more agent time](../images/shots/history/dashboard-calendar.png)
 
 ![Your agents: claude, opencode and codex with their merged against ended PRs and working time, and where the time went by repo](../images/shots/history/dashboard-agents.png)
 

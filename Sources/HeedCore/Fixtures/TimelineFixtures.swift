@@ -184,7 +184,7 @@ public extension Fixtures {
             return Int((seed >> 33) % UInt64(bound))
         }
         var events = Fixtures.events
-        for back in 2 ..< 84 {
+        for back in 2 ..< 168 {
             guard let day = calendar.date(byAdding: .day, value: -back, to: today) else { continue }
             let weekday = calendar.component(.weekday, from: day)
             let weekend = weekday == 1 || weekday == 7

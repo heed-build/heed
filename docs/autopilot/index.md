@@ -34,8 +34,9 @@ The strip's right side says how much heed took off your hands this week. It is t
 
 ## Can do
 
-A card for each thing heed does on its own once the capability is on. Each card has its icon, its key when it has one, one
-sentence, a bar for how much of the capability is on (an ask-first repo counts half), and how often heed acted this week.
+A tile for each thing heed does on its own once the capability is on. Each tile has its icon and name, one sentence, and one
+line of state: where it is on (`on in 2 of 5 repos · 2 ask`, or for Summaries `on · 4 triggers`, from `[summary] when`) and
+how often heed acted this week. Its key shows while you hold `F`. The picked capability is explained on the right.
 
 ![Can do: a card per capability, and the picked one's detail](../images/shots/autopilot/can-do.png)
 

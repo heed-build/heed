@@ -462,6 +462,8 @@ public enum Board {
         case question, session, chat, pr, review, bench, swarm, dropped, left, issue, item
 
         public var title: String { self == .pr ? "PR" : rawValue.uppercased() }
+        /// The card's label: `Question`, `PR`, `Session`.
+        public var label: String { self == .pr ? "PR" : rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
     }
 
     public static func badge(_ item: GoalItem, evidence: [GoalEvidence]) -> Badge {

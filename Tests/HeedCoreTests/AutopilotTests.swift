@@ -60,6 +60,17 @@ struct AutopilotTests {
         #expect(AutopilotCoverage.summary(.summaries, repos: [docs], config: config).text == "4 triggers")
     }
 
+    @Test func aTilesStateLineSaysOnBeforeWhatIsOn() {
+        // Summaries are on by their `[summary] when` triggers: the line says so, and the bare word when nothing adds.
+        #expect(AutopilotCoverage.summary(.summaries, repos: [docs], config: config).line == "on · 4 triggers")
+        #expect(AutopilotCoverage.summary(.cleanup, repos: [docs], config: config).line == "off")
+        #expect(AutopilotCoverage.summary(.green, repos: [docs, site, tool], config: config).line
+            == "on in 1 of 3 repos · 1 ask")
+        var quiet = config
+        quiet.ledger.when = []
+        #expect(AutopilotCoverage.summary(.summaries, repos: [docs], config: quiet).line == "off")
+    }
+
     @Test func offCountIsCapabilitiesOffSomewhere() {
         // green (site), merge (site, tool), copilot (all), reviewers (tool), cleanup (off everywhere).
         #expect(AutopilotCoverage.offCount(repos: [docs, site, tool], config: config) == 5)

@@ -47,22 +47,6 @@ struct CapabilityTile: View {
     }
 }
 
-/// How much of a capability is on, as a bar in its tint (not Attention's CoverageBar).
-struct CapabilityBar: View {
-    let fraction: Double
-    let tint: Color
-
-    var body: some View {
-        GeometryReader { geometry in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Theme.line)
-                Capsule().fill(tint).frame(width: max(0, min(1, fraction)) * geometry.size.width)
-            }
-        }
-        .frame(height: 5)
-    }
-}
-
 /// A cell's state as a dot: on, asks first, off.
 struct CoverageDot: View {
     let state: AutopilotCell.State
@@ -82,8 +66,8 @@ struct CoverageDot: View {
     }
 }
 
-/// Above every Autopilot view: a tab per view with its key and what is in it, and on the right what heed took off
-/// your hands this week.
+/// Above every Autopilot view: a segmented control with a tab per view (its key, shown by F, and what is in it), and
+/// on the right what heed took off your hands this week.
 struct AutopilotPaneBar: View {
     @Environment(AppModel.self) private var model
 
@@ -91,29 +75,37 @@ struct AutopilotPaneBar: View {
         let pane = model.view.rawValue
         let counts = model.autopilotTabCounts
         let strip = AutopilotTabs.strip(done: counts.done)
-        PaneBar(
-            crumb: [],
-            tabs: AutopilotTabs.tabs(counts: counts).map { tab in
-                PaneBarTab(id: tab.pane, title: tab.title, command: tab.command, count: tab.count)
-            },
-            active: pane, scope: pane, tabsRegion: .autopilotBar,
-            select: { tab in model.showHistoryPane(tab.id, command: tab.command) },
-            trailing: { EmptyView() }
-        )
-        .overlay(alignment: .trailing) {
+        HStack(spacing: 14) {
+            CalmTabs(
+                tabs: AutopilotTabs.tabs(counts: counts).map { tab in
+                    CalmTabs.Tab(
+                        id: tab.pane, title: tab.title, count: tab.count, key: model.keyText(
+                            for: tab.command,
+                            in: pane
+                        ),
+                        help: Commands.spec(tab.command)?.summary ?? tab.title
+                    )
+                },
+                active: pane
+            ) { id in
+                if let tab = AutopilotTabs.tabs(counts: counts).first(where: { $0.pane == id }) {
+                    model.showHistoryPane(tab.pane, command: tab.command)
+                }
+            }
+            .shotRegion(.autopilotBar)
+            Spacer(minLength: 12)
             (Text(strip.lead).foregroundColor(Theme.fg3) + Text(strip.figure).foregroundColor(Theme.done).bold()
                 + Text(strip.tail).foregroundColor(Theme.fg3))
                 .font(Theme.ui(12.5))
                 .lineLimit(1)
-                .padding(.trailing, 20)
-                .padding(.bottom, 1)
         }
+        .padding(.horizontal, 8)
     }
 }
 
 // MARK: Can do
 
-/// `gw`, `C`: a card per thing heed can do, and the picked one's detail.
+/// `gw`, `C`: a tile per thing heed can do, and the picked one's explanation beside them.
 struct AutopilotCanDoView: View {
     @Environment(AppModel.self) private var model
 
@@ -122,14 +114,14 @@ struct AutopilotCanDoView: View {
         let week = AutopilotDone.counts(model.autopilotWeek)
         let nudges = model.autopilotNudges
         GeometryReader { geometry in
-            HStack(spacing: 0) {
+            HStack(spacing: Theme.gap) {
                 ListScroll {
                     LazyVGrid(
                         columns: Array(
-                            repeating: GridItem(.flexible(), spacing: 14, alignment: .top),
+                            repeating: GridItem(.flexible(), spacing: Theme.gap + 2, alignment: .top),
                             count: AutopilotBrowser.columns
                         ),
-                        spacing: 14
+                        spacing: Theme.gap + 2
                     ) {
                         ForEach(Capability.allCases) { capability in
                             CapabilityCard(
@@ -140,19 +132,20 @@ struct AutopilotCanDoView: View {
                             .tap { model.clickAutopilotCard(capability) }
                         }
                     }
-                    .padding(20)
+                    .padding(Theme.inset - 2)
                 }
+                .section()
                 .shotRegion(.autopilotCards)
                 CapabilityDetail(capability: picked, nudge: AutopilotNudges.best(picked, in: nudges))
-                    .frame(width: geometry.size.width >= 1300 ? 480 : max(360, geometry.size.width * 0.36))
-                    .background(Theme.bg2)
-                    .overlay(alignment: .leading) { Theme.line.frame(width: 1) }
+                    .frame(width: geometry.size.width >= 1300 ? 440 : max(340, geometry.size.width * 0.34))
+                    .section()
                     .shotRegion(.autopilotDetail)
             }
         }
     }
 }
 
+/// A capability as a tile: its icon and name, one sentence, and one line of state with what it did this week.
 private struct CapabilityCard: View {
     @Environment(AppModel.self) private var model
     let capability: Capability
@@ -162,41 +155,34 @@ private struct CapabilityCard: View {
     let nudge: AutopilotNudge?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 10) {
-                CapabilityTile(capability: capability, size: 34)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(capability.title).font(Theme.ui(14.5, weight: .semibold)).foregroundStyle(Theme.fg)
-                    Text(subtitle).font(Theme.mono(10.5)).foregroundStyle(Theme.fg3).lineLimit(1)
-                }
+                CapabilityTile(capability: capability, size: 30)
+                Text(capability.title).font(Theme.ui(14.5, weight: .semibold)).foregroundStyle(Theme.fg)
+                Spacer(minLength: 4)
+                if let command = capability.command { KeyCap(text: model.keyText(for: command)) }
             }
-            Text(capability.sentence).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
+            Text(capability.sentence).font(Theme.ui(13)).foregroundStyle(Theme.fg2).lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Spacer(minLength: 0)
-            CapabilityBar(fraction: summary.fraction, tint: summary.fraction > 0 ? capability.tint : Theme.line)
             HStack {
-                Text(summary.text).foregroundStyle(Theme.fg3)
+                Text(summary.line).foregroundStyle(Theme.fg3)
                 Spacer(minLength: 6)
-                Text(trailing).foregroundStyle(week > 0 ? Theme.fg2 : Theme.fg3)
+                Text(trailing).foregroundStyle(Theme.fg3)
             }
-            .font(Theme.mono(10.5))
+            .font(Theme.ui(12))
             .lineLimit(1)
         }
         .padding(16)
-        .frame(maxWidth: .infinity, minHeight: 176, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 9).fill(picked ? Theme.bg3 : Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(
-            picked ? Theme.fg2 : Theme.line,
-            lineWidth: picked ? 1.5 : 1
+        .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(Theme.raised))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(
+            picked ? Theme.fg4 : .clear, lineWidth: 1.5
         ))
         .contentShape(Rectangle())
-    }
-
-    private var subtitle: String {
-        let scope = capability.scope == .perRepo ? "per repo" : "everywhere"
-        guard let command = capability.command else { return scope }
-        return "\(model.keyText(for: command)) · \(scope)"
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(picked ? [.isButton, .isSelected] : .isButton)
     }
 
     private var trailing: String {
@@ -208,8 +194,8 @@ private struct CapabilityCard: View {
     }
 }
 
-/// The picked capability: without and with it, how it goes, what it never does, where it is on, and the way to turn
-/// it on.
+/// The picked capability, explained: what it is, without and with it, how it goes, what it never does, where it is
+/// on, and the way to turn it on.
 private struct CapabilityDetail: View {
     @Environment(AppModel.self) private var model
     let capability: Capability
@@ -218,11 +204,11 @@ private struct CapabilityDetail: View {
     var body: some View {
         ListScroll {
             VStack(alignment: .leading, spacing: 18) {
-                HStack(spacing: 14) {
-                    CapabilityTile(capability: capability, size: 46)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(capability.title).font(Theme.ui(22, weight: .semibold))
-                        Text(capability.tagline).font(Theme.ui(13)).foregroundStyle(Theme.fg2)
+                HStack(spacing: 12) {
+                    CapabilityTile(capability: capability, size: 38)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(capability.title).font(Theme.ui(17, weight: .semibold))
+                        Text(capability.tagline).font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
                     }
                 }
                 VStack(alignment: .leading, spacing: 10) {
@@ -230,28 +216,29 @@ private struct CapabilityDetail: View {
                     compare("With", capability.with, tint: capability.tint)
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionHeader(title: "How it goes")
+                    groupTitle("How it goes")
                     ForEach(Array(capability.steps.enumerated()), id: \.offset) { index, step in
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
                             Text("\(index + 1)").font(Theme.mono(10.5, weight: .semibold)).foregroundStyle(Theme.fg2)
                                 .frame(width: 18, height: 18)
-                                .background(Circle().fill(Theme.bg3))
-                            Text(step).font(Theme.ui(12.5)).fixedSize(horizontal: false, vertical: true)
+                                .background(Circle().fill(Theme.raised))
+                            Text(step).font(Theme.ui(13)).foregroundStyle(Theme.fg2).lineSpacing(2)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }
                 VStack(alignment: .leading, spacing: 6) {
-                    SectionHeader(title: "It never")
+                    groupTitle("It never")
                     ForEach(capability.never, id: \.self) { rail in
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text("·").foregroundStyle(Theme.fg3)
-                            Text(rail).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
+                            Text("·").foregroundStyle(Theme.fg4)
+                            Text(rail).font(Theme.ui(13)).foregroundStyle(Theme.fg2)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionHeader(title: "Where it's on")
+                    groupTitle("Where it is on")
                     if capability.scope == .perRepo {
                         FlowLayout(spacing: 6, lineSpacing: 6) {
                             ForEach(model.autopilotRepos, id: \.slug) { repo in
@@ -260,18 +247,15 @@ private struct CapabilityDetail: View {
                         }
                     } else {
                         let cell = AutopilotCoverage.global(capability, config: model.config)
-                        HStack(spacing: 6) {
-                            CoverageDot(state: cell.state)
-                            Text("everywhere: \(cell.value)").font(Theme.mono(11.5)).foregroundStyle(Theme.fg2)
-                        }
+                        CalmChip(text: "everywhere · \(cell.value)", tint: CoverageDot(state: cell.state).color)
                     }
                 }
                 .shotRegion(.autopilotMatrix)
                 if let nudge {
-                    Text(nudge.text).font(Theme.ui(12.5)).foregroundStyle(Theme.fg)
+                    Text(nudge.text).font(Theme.ui(13)).foregroundStyle(Theme.fg)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                FlowLayout(spacing: 10, lineSpacing: 8) {
+                FlowLayout(spacing: 8, lineSpacing: 8) {
                     if capability.scope == .perRepo {
                         if let repo = model.autopilotHere(capability) {
                             AutopilotButton(
@@ -291,40 +275,39 @@ private struct CapabilityDetail: View {
                     AutopilotButton("Settings", "autopilot.settings", scope: "autopilot")
                 }
             }
-            .padding(22)
+            .padding(Theme.inset + 4)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
+    private func groupTitle(_ title: String) -> some View {
+        Text(title).font(Theme.ui(12, weight: .medium)).foregroundStyle(Theme.fg3)
+    }
+
     private func compare(_ name: String, _ text: String, tint: Color) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(name.uppercased()).font(Theme.ui(10.5, weight: .semibold)).tracking(0.7).foregroundStyle(tint)
-                .frame(width: 64, alignment: .leading)
-            Text(text).font(Theme.ui(12.5)).foregroundStyle(name == "With" ? Theme.fg : Theme.fg2)
+            Text(name).font(Theme.ui(12, weight: .medium)).foregroundStyle(tint)
+                .frame(width: 54, alignment: .leading)
+            Text(text).font(Theme.ui(13)).foregroundStyle(name == "With" ? Theme.fg : Theme.fg2).lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
 
-/// A repo and the capability's state there: `● docs-toolkit`, `◐ markgraph · ask`.
+/// A repo and the capability's state there: `docs-toolkit`, `markgraph · ask`, tinted by the state.
 private struct RepoStateChip: View {
     let repo: Repo
     let cell: AutopilotCell
 
     var body: some View {
-        HStack(spacing: 5) {
-            CoverageDot(state: cell.state)
-            Text(repo.name + (cell.state == .on ? "" : " · \(cell.value)"))
-                .font(Theme.mono(11))
-                .foregroundStyle(cell.state == .off ? Theme.fg3 : cell.state == .ask ? Theme.block : Theme.done)
-        }
-        .padding(.horizontal, 7)
-        .padding(.vertical, 2)
-        .background(RoundedRectangle(cornerRadius: 4).fill(Theme.bg3))
+        CalmChip(
+            text: repo.name + (cell.state == .on ? "" : " · \(cell.value)"),
+            tint: cell.state == .off ? nil : CoverageDot(state: cell.state).color
+        )
     }
 }
 
-/// A button-sized key hint: what it does and its key, which a click runs.
+/// A button: what it does, and its key (shown by F), which a click runs.
 struct AutopilotButton: View {
     @Environment(AppModel.self) private var model
     let label: String
@@ -342,19 +325,22 @@ struct AutopilotButton: View {
     }
 
     var body: some View {
-        HStack(spacing: 10) {
-            Text(label).font(Theme.ui(12.5, weight: .medium)).foregroundStyle(primary ? Theme.ink : Theme.fg)
+        HStack(spacing: 8) {
+            Text(label).font(Theme.ui(12.5, weight: primary ? .semibold : .medium))
+                .foregroundStyle(primary ? Theme.ink : Theme.fg)
                 .lineLimit(1)
-            Text(model.keyText(for: command, in: scope))
-                .font(Theme.mono(10.5))
-                .foregroundStyle(primary ? Theme.inverse : Theme.fg2)
-                .padding(.horizontal, 5)
-                .background(RoundedRectangle(cornerRadius: 4).fill(primary ? Theme.ink : Theme.keyCap))
+            KeyCap(text: model.keyText(for: command, in: scope))
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 7)
-        .background(RoundedRectangle(cornerRadius: 6).fill(primary ? Theme.inverse : .clear))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(primary ? .clear : Theme.keyCapBorder))
+        .padding(.horizontal, 13)
+        .frame(height: 30)
+        .background(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
+            .fill(primary ? Theme.inverse : Theme.raised))
+        .overlay {
+            if !primary {
+                RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
+                    .strokeBorder(Theme.hairline2, lineWidth: 1)
+            }
+        }
         .fixedSize()
         .clickRuns(CommandInvocation(name: command, arguments: arguments))
     }
@@ -371,33 +357,38 @@ struct AutopilotWhereView: View {
         let browser = model.autopilotBrowser
         let nudges = model.autopilotNudges
         let week = model.autopilotWeek
-        ListScroll {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(alignment: .firstTextBaseline, spacing: 14) {
-                    Text("Which repos let heed help").font(Theme.ui(20, weight: .semibold))
-                    HStack(spacing: 6) {
-                        CoverageDot(state: .on)
-                        Text("on")
-                        CoverageDot(state: .ask)
-                        Text("asks you first")
-                        CoverageDot(state: .off)
-                        Text("off · counts are this week")
+        VStack(spacing: Theme.gap) {
+            ListScroll {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(alignment: .firstTextBaseline, spacing: 14) {
+                        Text("Which repos let heed help").font(Theme.ui(17, weight: .semibold))
+                        Spacer(minLength: 8)
+                        HStack(spacing: 6) {
+                            CoverageDot(state: .on)
+                            Text("on")
+                            CoverageDot(state: .ask)
+                            Text("asks you first")
+                            CoverageDot(state: .off)
+                            Text("off · counts are this week")
+                        }
+                        .font(Theme.ui(12)).foregroundStyle(Theme.fg3)
                     }
-                    .font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
-                }
-                if repos.isEmpty {
-                    Text("No repos yet: a repo shows here once heed knows it (gr adds one).")
-                        .font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
-                } else {
-                    matrix(repos: repos, browser: browser, nudges: nudges, week: week).shotRegion(.autopilotMatrix)
-                    if let repo = model.autopilotWhereRepo {
-                        WhereFooter(repo: repo, capability: browser.whereCapability, nudges: nudges)
-                            .shotRegion(.autopilotFooter)
+                    if repos.isEmpty {
+                        Text("No repos yet: a repo shows here once heed knows it (gr adds one).")
+                            .font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+                    } else {
+                        matrix(repos: repos, browser: browser, nudges: nudges, week: week)
+                            .shotRegion(.autopilotMatrix)
                     }
                 }
+                .padding(Theme.inset + 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(24)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .section()
+            if !repos.isEmpty, let repo = model.autopilotWhereRepo {
+                WhereFooter(repo: repo, capability: browser.whereCapability, nudges: nudges)
+                    .shotRegion(.autopilotFooter)
+            }
         }
     }
 
@@ -405,21 +396,22 @@ struct AutopilotWhereView: View {
         repos: [Repo], browser: AutopilotBrowser, nudges: [AutopilotNudge], week: [AutopilotEntry]
     ) -> some View {
         let columns = AutopilotBrowser.whereColumns
-        return VStack(spacing: 0) {
+        return VStack(spacing: 2) {
             HStack(spacing: 0) {
-                SectionHeader(title: "Repo").frame(width: 190, alignment: .leading)
+                Text("Repo").frame(width: 190, alignment: .leading)
                 ForEach(columns) { capability in
                     HStack(spacing: 5) {
                         Image(systemName: capability.symbol).font(.system(size: 9.5, weight: .semibold))
                             .foregroundStyle(capability.tint)
-                        SectionHeader(title: capability.title)
+                        Text(capability.title)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                SectionHeader(title: "Could help").frame(width: 230, alignment: .leading)
+                Text("Could help").frame(width: 230, alignment: .leading)
             }
-            .padding(.horizontal, 16)
-            .frame(height: 40)
+            .font(Theme.ui(12, weight: .medium)).foregroundStyle(Theme.fg3)
+            .padding(.horizontal, 10)
+            .frame(height: 30)
             ForEach(Array(repos.enumerated()), id: \.element.slug) { row, repo in
                 let counts = AutopilotDone.counts(week.filter { $0.repo == repo.slug })
                 HStack(spacing: 0) {
@@ -435,7 +427,10 @@ struct AutopilotWhereView: View {
                             .padding(.horizontal, 8)
                             .padding(.vertical, 6)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(picked ? Theme.fg : .clear))
+                            .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .fill(picked ? Theme.raised2 : .clear))
+                            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .strokeBorder(picked ? Theme.fg4 : .clear, lineWidth: 1.5))
                             .contentShape(Rectangle())
                             .tap { model.clickAutopilotCell(row: row, column: column) }
                     }
@@ -444,15 +439,12 @@ struct AutopilotWhereView: View {
                         .lineLimit(2)
                         .frame(width: 230, alignment: .leading)
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .background(row == browser.row ? Theme.bg3 : .clear)
-                .overlay(alignment: .top) { Theme.line.frame(height: 1) }
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(row == browser.row ? Theme.raised : .clear))
             }
         }
-        .background(RoundedRectangle(cornerRadius: 9).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Theme.line))
-        .clipShape(RoundedRectangle(cornerRadius: 9))
     }
 }
 
@@ -511,9 +503,8 @@ private struct WhereFooter: View {
             if cell.state != .off { AutopilotButton("Turn off", "autopilot.off", scope: "where") }
             AutopilotButton("What it does", "autopilot.cando", [capability.rawValue], scope: "where")
         }
-        .padding(18)
-        .background(RoundedRectangle(cornerRadius: 9).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Theme.line))
+        .padding(Theme.inset + 2)
+        .section()
     }
 }
 
@@ -530,10 +521,10 @@ struct AutopilotDoneView: View {
         // Sized to what it is given: a day list taller than the window must not grow the row (shots draw it
         // unscrolled).
         GeometryReader { geometry in
-            HStack(spacing: 0) {
-                DoneRail(week: week).frame(width: 230).frame(height: geometry.size.height, alignment: .top).clipped()
+            HStack(spacing: Theme.gap) {
+                DoneRail(week: week).frame(width: 230).frame(height: geometry.size.height, alignment: .top)
+                    .section()
                     .shotRegion(.autopilotRail)
-                Theme.line.frame(width: 1)
                 if days.isEmpty {
                     EmptyState(
                         title: "Nothing done on its own yet",
@@ -541,16 +532,18 @@ struct AutopilotDoneView: View {
                             + "Can do turns a capability on.",
                         actions: [.init("Can do", "autopilot.cando")]
                     )
+                    .section()
                 } else {
                     ScrollViewReader { _ in
                         ListScroll {
                             VStack(alignment: .leading, spacing: 4) {
                                 let starts = dayStarts(days)
                                 ForEach(Array(days.enumerated()), id: \.element.id) { index, day in
-                                    HStack(spacing: 12) {
-                                        Text(day.title.uppercased()).font(Theme.ui(11.5, weight: .bold)).tracking(0.6)
-                                        Text(day.totals).font(Theme.mono(11)).foregroundStyle(Theme.fg3)
+                                    HStack(spacing: 8) {
+                                        Text(day.title).font(Theme.ui(12, weight: .medium)).foregroundStyle(Theme.fg2)
+                                        Text(day.totals).font(Theme.ui(12)).foregroundStyle(Theme.fg4)
                                     }
+                                    .padding(.horizontal, 10)
                                     .padding(.top, index == 0 ? 0 : 14)
                                     .padding(.bottom, 4)
                                     ForEach(Array(day.entries.enumerated()), id: \.element.id) { offset, entry in
@@ -561,13 +554,12 @@ struct AutopilotDoneView: View {
                                     }
                                 }
                             }
-                            .padding(.horizontal, 26)
-                            .padding(.vertical, 20)
+                            .padding(Theme.inset)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
                     .frame(height: geometry.size.height, alignment: .top)
-                    .clipped()
+                    .section()
                     .shotRegion(.autopilotDone)
                 }
             }
@@ -607,8 +599,7 @@ private struct DoneRow: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(RoundedRectangle(cornerRadius: 6).fill(selected ? Theme.bg3 : .clear))
-        .contentShape(Rectangle())
+        .calmRow(selected: selected)
     }
 
     private var place: String {
@@ -662,9 +653,8 @@ private struct DoneRail: View {
                     .clickRuns(CommandInvocation(name: "autopilot.repo", arguments: [slug]))
                 }
             }
-            .padding(20)
+            .padding(Theme.inset)
         }
-        .background(Theme.bg2)
     }
 
     private func railRow(_ title: String, _ capability: Capability?, count: Int?, active: Bool) -> some View {

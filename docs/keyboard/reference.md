@@ -246,6 +246,7 @@ This page is generated from the code (`mise run shots`).
 | `history.reopen` | `R` (dashboard), `R` (history), `<CR>` (history), `R` (ledger), `<CR>` (ledger) | reopen: resume, recreating the worktree if needed |
 | `history.again` | `O` (history) | start a new session from this prompt |
 | `history.outcome` `[outcome]` | `t` (history) | History: the next outcome filter, or one by name (all, merged, …) |
+| `history.sort` `[column|reverse]` | `s` (history) | History: sort each day by the next column (ended, outcome, open for), or by one by name; the column already sorted turns round |
 | `history.events` | `e` (history) | History: every event as its own line, or folded into its piece of work again |
 | `timeline.kind` `[kind]` | `K` (history) | History: every kind, or one (sessions, worktrees, prs, questions, chats) |
 | `timeline.repo` `[name]` | `r` (history) | History: every repo, or the next one |

@@ -92,6 +92,21 @@ tasks, then what heed finds in the worktree, each marked with where it comes fro
 - **make**: the Makefile's targets, with the description from a `target: ## Description` comment, run with `make`.
 - **package.json**: its scripts, without install and publish hooks or a script's `pre` and `post` hooks, run with the
   repo's package manager: `pnpm run`, `bun run` or `yarn` by its lockfile, else `npm run`.
+- **just**: a justfile's public recipes that need no argument, with the comment above each (or its `[doc]`), run with
+  `just`. Private recipes and recipes with a required parameter are left out.
+- **task**: a Taskfile's tasks with their `desc`, run with `task`. Internal tasks, tasks that `requires` variables and
+  wildcard tasks are left out.
+- **deno**: the tasks of `deno.json` or `deno.jsonc`, run with `deno task`.
+- **cargo**: the `[alias]` entries of `.cargo/config.toml`, run with `cargo`, with what each expands to.
+- **vscode**: the shell tasks of `.vscode/tasks.json` run as written, with `${workspaceFolder}` filled in; a task that
+  needs another variable (`${file}`) is left out. A launch configuration of `.vscode/launch.json` runs when it is a
+  plain node or python program with arguments. An attach, a compound, another debug adapter or a pre-launch task
+  shows as one that opens in VS Code instead.
+
+Where the repo defines no task for `test` or `build` (any task named `test`, `test:unit`, `build-docs` and so on, from
+any source), the picker also offers the toolchain's own command, marked built in: `cargo test` and `cargo build` with a
+`Cargo.toml`, `go test ./...` and `go build ./...` with a `go.mod`, `dotnet test` and `dotnet build` with a solution or
+project file.
 
 ![!: the session's tasks, pinned and found in its worktree](../images/shots/sessions/task-picker.png)
 

@@ -82,7 +82,7 @@ public enum SetupDetection {
 
     /// The files `propose` looks at, listed in the checkout at `path` (here or on a host).
     public static func files(at path: String, on location: Location = .local) async -> [String] {
-        let script = #"cd "$1" 2>/dev/null || exit 0; ls -A; for d in .config mise .mise; do "#
+        let script = #"cd "$1" 2>/dev/null || exit 0; ls -A; for d in .config mise .mise .cargo .vscode; do "#
             + #"[ -d "$d" ] && ls -A "$d" | sed "s|^|$d/|"; done; [ -d .config/mise ] && "#
             + #"ls -A .config/mise | sed "s|^|.config/mise/|"; exit 0"#
         let output = await (try? ProcessRunner.output(

@@ -535,23 +535,18 @@ struct TabLabel: View {
     var count: String?
     var key: String?
     var dimmed = false
+    @Environment(\.keyVisibility) private var visibility
 
     var body: some View {
         HStack(spacing: 6) {
             Text(title).foregroundStyle(dimmed ? Theme.fg3 : active ? Theme.fg : Theme.fg2)
             if let count { Text(count).foregroundStyle(Theme.block) }
-            if let key {
-                Text(key)
-                    .font(Theme.mono(10.5))
-                    .foregroundStyle(Theme.fg3)
-                    .padding(.horizontal, 4)
-                    .background(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.keyCapBorder))
-            }
+            if let key { KeyCap(text: key) }
         }
         .font(Theme.ui(12.5, weight: active ? .semibold : .regular))
         .lineLimit(1)
         .fixedSize()
-        .padding(.horizontal, key == nil ? 7 : 10)
+        .padding(.horizontal, key == nil || visibility == .hidden ? 7 : 10)
         .padding(.vertical, 4)
         .background(RoundedRectangle(cornerRadius: 6).fill(active ? Theme.selected : .clear))
         .contentShape(Rectangle())

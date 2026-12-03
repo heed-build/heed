@@ -116,6 +116,13 @@ public enum AutopilotCoverage {
             return (Double(on) + Double(ask) / 2) / Double(total)
         }
 
+        /// What a tile says on its state line: `text`, and for a global one that is on with something to add (the
+        /// summaries' triggers) `on · 4 triggers`.
+        public var line: String {
+            guard let global, global.state == .on, global.value != "on" else { return text }
+            return "on · " + global.value
+        }
+
         /// `on in 3 of 5 repos`, `asks in 2 of 5 repos`, `off in every repo`, `ahead`, `off`.
         public var text: String {
             if let global { return global.value }

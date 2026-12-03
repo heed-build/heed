@@ -11,7 +11,7 @@ struct GoalsView: View {
         let goals = model.goals
         ZStack(alignment: .top) {
             if let wizard = goals.wizard.current {
-                GoalWizardView(wizard: wizard)
+                GoalWizardView(wizard: wizard).section()
             } else {
                 list
             }
@@ -27,14 +27,22 @@ struct GoalsView: View {
     private var list: some View {
         let goals = model.goals
         return GeometryReader { geometry in
-            HStack(spacing: 0) {
+            HStack(spacing: Theme.gap) {
                 GoalList()
                     .frame(width: geometry.size.width < 1000 ? 260 : 320)
                     .frame(height: geometry.size.height)
-                    .overlay(alignment: .trailing) { Theme.line.frame(width: 1) }
+                    .section()
                     .shotRegion(.goalsList)
-                VStack(spacing: 0) {
-                    if goals.pane == .unassigned || goals.selected != nil { GoalPaneBar().shotRegion(.goalPaneBar) }
+                // The board is columns, each its own section on the canvas; every other pane is one section.
+                let onBoard = goals.pane == .board && goals.selected != nil
+                VStack(spacing: onBoard ? Theme.gap : 0) {
+                    if goals.pane == .unassigned || goals.selected != nil {
+                        if onBoard {
+                            GoalPaneBar().section().shotRegion(.goalPaneBar)
+                        } else {
+                            GoalPaneBar().shotRegion(.goalPaneBar)
+                        }
+                    }
                     Group {
                         if goals.pane == .unassigned {
                             UnassignedPane()
@@ -71,11 +79,20 @@ struct GoalsView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     .clipped()
                 }
+                .modifier(PaneSection(onBoard: onBoard))
                 .frame(maxWidth: .infinity)
                 .frame(height: geometry.size.height, alignment: .top)
-                .clipped()
             }
         }
+    }
+}
+
+/// Every pane but the board is one rounded section; the board's columns are sections themselves.
+private struct PaneSection: ViewModifier {
+    let onBoard: Bool
+
+    func body(content: Content) -> some View {
+        if onBoard { content } else { content.section() }
     }
 }
 
@@ -291,12 +308,11 @@ struct GoalHeader: View {
 
     var body: some View {
         let scope = model.goals.scope
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                Text(goal.title).font(Theme.ui(18, weight: .semibold)).lineLimit(1)
-                Text("goal v\(goal.version)").font(Theme.mono(11)).foregroundStyle(Theme.fg2)
-                    .padding(.horizontal, 6).padding(.vertical, 2)
-                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.line))
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(goal.title).font(Theme.ui(24, weight: .semibold)).lineLimit(1)
+                Text("v\(goal.version)").font(Theme.mono(12)).foregroundStyle(Theme.fg3)
+                    .help("GOAL.md, version \(goal.version)")
                 if goal.status != .active { PullWord(state: goal.status.rawValue) }
                 if model.tldrBadge(goal.id) != nil { TLDRChip(goal: goal.id) }
                 Spacer(minLength: 12)
@@ -314,7 +330,7 @@ struct GoalHeader: View {
                 }
             }
             if !statement.isEmpty {
-                Text(statement).font(Theme.ui(13)).foregroundStyle(Theme.fg2)
+                Text(statement).font(Theme.ui(13.5)).foregroundStyle(Theme.fg2)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

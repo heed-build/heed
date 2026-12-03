@@ -24,17 +24,17 @@ struct MainWindow: View {
         case .watch:
             WatchView()
         case .autopilot:
-            VStack(spacing: 0) {
+            VStack(spacing: Theme.gap) {
                 AutopilotPaneBar()
                 AutopilotCanDoView()
             }
         case .autopilotWhere:
-            VStack(spacing: 0) {
+            VStack(spacing: Theme.gap) {
                 AutopilotPaneBar()
                 AutopilotWhereView()
             }
         case .autopilotDone:
-            VStack(spacing: 0) {
+            VStack(spacing: Theme.gap) {
                 AutopilotPaneBar()
                 AutopilotDoneView()
             }
@@ -49,7 +49,7 @@ struct MainWindow: View {
                 LedgerView()
             }
         case .dashboard:
-            VStack(spacing: 0) {
+            VStack(spacing: Theme.gap) {
                 HistoryPaneBar().shotRegion(.historyPaneBar)
                 DashboardView()
             }
@@ -107,7 +107,8 @@ struct MainWindow: View {
                             Inspector().section().shotRegion(.inspector)
                         }
                     default:
-                        otherView.section()
+                        // Goals, Autopilot and the dashboard draw their own sections on the canvas.
+                        if model.view.drawsItsOwnSections { otherView } else { otherView.section() }
                     }
                 }
             }

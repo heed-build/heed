@@ -75,10 +75,10 @@ struct WatchView: View {
         let cursor = model.cursor(in: .watch)
         let picked = model.pickedIDs(.watch)
         let sections = rows.map { AutopilotNow.section(of: model.autopilotPull($0)) }
-        VStack(spacing: 0) {
+        VStack(spacing: Theme.gap) {
             AutopilotPaneBar()
             // The helpers at work, live, above the PRs; ↩ on a tile opens it in a split in the PRs' place.
-            if !model.helpers.active.isEmpty { HelperTiles() }
+            if !model.helpers.active.isEmpty { HelperTiles().section() }
             if let helper = model.visibleHelper {
                 HelperSplit(helper: helper)
             } else {
@@ -92,7 +92,7 @@ struct WatchView: View {
     ) -> some View {
         Group {
             GeometryReader { geometry in
-                HStack(spacing: 0) {
+                HStack(spacing: Theme.gap) {
                     VStack(spacing: 0) {
                         HStack(spacing: 8) {
                             Text(summary(rows)).font(Theme.ui(12)).foregroundStyle(Theme.fg3)
@@ -128,8 +128,7 @@ struct WatchView: View {
                     }
                     .frame(width: geometry.size.width >= 1100 ? 460 : geometry.size.width * 0.45)
                     .frame(height: geometry.size.height, alignment: .top)
-                    .clipped()
-                    .overlay(alignment: .trailing) { Theme.line.frame(width: 1) }
+                    .section()
                     .shotRegion(.autopilotNow)
                     Group {
                         if let repo = model.mergeQueueShown {
@@ -142,9 +141,9 @@ struct WatchView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .frame(height: geometry.size.height, alignment: .top)
-                    .clipped()
+                    .section()
                     if model.inspectorVisible, geometry.size.width >= 1240 {
-                        PilotActivity().frame(height: geometry.size.height, alignment: .top).clipped()
+                        PilotActivity().frame(height: geometry.size.height, alignment: .top).section()
                             .shotRegion(.pilotActivity)
                     }
                 }
@@ -251,10 +250,13 @@ private struct PilotRowView: View {
                 }
             }
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 12)
         .padding(.vertical, 9)
-        .background(isPicked ? Theme.block.opacity(0.18) : index == cursor ? Theme.bg3
-            : section == .stalled ? Theme.block.opacity(0.06) : .clear)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(
+            isPicked ? Theme.block.opacity(0.18) : index == cursor ? Theme.selected
+                : section == .stalled ? Theme.block.opacity(0.06) : .clear
+        ))
+        .padding(.horizontal, 6)
         .opacity(row.status == .unwatched ? 0.6 : 1)
     }
 }
@@ -426,8 +428,6 @@ private struct PilotActivity: View {
             }
         }
         .frame(width: 330)
-        .background(Theme.bg2)
-        .overlay(alignment: .leading) { Theme.line.frame(width: 1) }
     }
 
     @ViewBuilder private var cleanup: some View {

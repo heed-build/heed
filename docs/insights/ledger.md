@@ -7,9 +7,13 @@ description: A short summary of each piece of work, written by a cheap model, ke
 `L` in Insights (or `:ledger`, `history.ledger`) shows the ledger: one entry per session or chat, newest first. Each entry has a short summary of what the work did and where it stands, and the entry stays after the worktree is removed. `L` again goes back to
 History.
 
-![The ledger: entries on the left, the selected one's summary, decisions, follow-ups and facts on the right](../images/shots/history/ledger.png)
+The list is the [filter every list shares](../sessions/filtering.md) (facets `outcome`, `repo`, `agent`, `followups`,
+`decisions`, `version`) over entries grouped by week, each in three lines. The detail is a column of cards: the summary
+with its version stepper, decisions, follow-ups, the versions, then the facts and files.
 
-![The ledger's list: five entries newest first, each with its title, repo, date, outcome and the start of its summary](../images/shots/history/ledger-list.png)
+![The ledger: the filter bar and week groups on the left, the selected entry as a column of cards on the right](../images/shots/history/ledger.png)
+
+![The ledger's list: entries newest first under week headers, each in three lines: title and day; repo, agent, PR, outcome and how long; the start of its summary](../images/shots/history/ledger-list.png)
 
 ## What an entry holds
 
@@ -30,13 +34,13 @@ heed adds your `summary_instructions` (Settings › Autopilot › Instructions, 
 ## Versions
 
 The ledger keeps the latest entry, and every version of its summary besides. An entry that has been written more than
-once says **N versions** under its decisions, each with why it was written (when the PR opened, on demand, idle,
-renamed, edited by you) and how long ago:
+once shows a **version 3 of 3** stepper in its Summary card, and **N versions** as chips under its decisions, each with why
+it was written (when the PR opened, on demand, idle, renamed, edited by you); hover a chip for how long ago:
 
 ![An entry's versions: three, the second shown, and what it changed from the first](../images/shots/history/ledger-versions.png)
 
-`<` shows the version before the one shown and `>` the one after (`ledger.version.older`, `ledger.version.newer`); a click
-on a row shows it too. The version's title, summary, decisions and follow-ups take the place of the entry's, and under the
+`<` shows the version before the one shown and `>` the one after (`ledger.version.older`, `ledger.version.newer`); the
+stepper's arrows do the same, and a click on a chip shows it. The version's title, summary, decisions and follow-ups take the place of the entry's, and under the
 list heed says what changed from the version before it: the title (`Title: old → new`), that the summary was rewritten,
 and each decision and follow-up added (`+`) or removed (`−`). The facts below, the diff, the files and the outcome, stay
 the entry's own, as they are now.

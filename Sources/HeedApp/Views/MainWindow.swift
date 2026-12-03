@@ -106,6 +106,9 @@ struct MainWindow: View {
                         if model.inspectorVisible, geometry.size.width >= 1180 {
                             Inspector().section().shotRegion(.inspector)
                         }
+                    case .browse, .repos:
+                        // Browse draws its own two sections: the rail and the repo's lists.
+                        otherView
                     default:
                         // Goals, Autopilot and the dashboard draw their own sections on the canvas.
                         if model.view.drawsItsOwnSections { otherView } else { otherView.section() }

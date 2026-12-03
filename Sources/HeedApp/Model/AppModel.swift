@@ -368,6 +368,7 @@ final class AppModel {
             if filters[.telemetry] != oldValue[.telemetry] { telemetry.setQuery(filters[.telemetry] ?? "") }
             if filters[.audit] != oldValue[.audit] { audit.setSearch(filters[.audit] ?? "") }
             if filters[.browse] != oldValue[.browse] { browse.setSearch(filters[.browse] ?? "") }
+            if filters[.mindmap] != oldValue[.mindmap] { mindmap.search = filters[.mindmap] ?? "" }
         }
     }
 
@@ -1840,13 +1841,14 @@ final class AppModel {
             }
         }
         let filter = sessionFilter
+        let query = FilterScope.sessions.query(filter)
         // A filter shows what matches: nothing it finds is folded away.
         list = SessionList(
             filter.isEmpty ? sessions : sessions.filter { session in
-                FilterQuery.matches(
-                    filter,
-                    [session.title, session.worktreeName, session.branch, session.agent, session.location.label]
-                        + session.repos.map(\.name) + session.trackedPRs.map { "#\($0.number)" }
+                query.matches(
+                    fields: [session.title, session.worktreeName, session.branch, session.agent, session.location.label]
+                        + session.repos.map(\.name) + session.trackedPRs.map { "#\($0.number)" },
+                    row: sessionFacets(session, query: query)
                 )
             },
             pilot: sessionPilot,
@@ -2762,11 +2764,12 @@ final class AppModel {
         // A run's worktree is heed's own, not yours to import or clean up.
         let added = worktrees.filter { !$0.isMain && !($0.branch.map(Runs.isRunBranch) ?? false) }
         let roots = settings.pathRoots
+        let query = FilterScope.worktrees.query(filter)
         let matching = filter.isEmpty ? added : added.filter { worktree in
-            FilterQuery.matches(filter, [
+            query.matches(fields: [
                 worktree.repo.slug, worktree.branch ?? "", Paths.split(worktree.path, roots: roots).relative,
                 session(for: worktree)?.agent ?? "", worktree.location.label,
-            ])
+            ], row: worktreeFacets(worktree))
         }
         let all = matching.sorted {
             $0.repo.slug == $1.repo.slug ? $0.path < $1.path
@@ -3412,6 +3415,7 @@ final class AppModel {
         case "ledger.edit": editLedger(command.arguments)
         case "history.events", "history.timeline":
             if view == .history { historyBrowser.toggleEvents() } else { showEveryEvent() }
+        case "history.sort": historyBrowser.sortBy(command.arguments)
         case "timeline.kind": historyBrowser.change { $0.cycleKind(command.arguments.first) }
         case "timeline.repo":
             let repos = historyBrowser.choices.repos
@@ -7914,6 +7918,13 @@ final class AppModel {
         resetCursor(view)
     }
 
+    /// The filter bar changed `view`'s filter (a token added or dropped): the cursor goes back to the first match.
+    func setFilterText(_ view: AppView, _ text: String) {
+        guard text != filter(for: view) else { return }
+        filters[view] = text.isEmpty ? nil : text
+        resetCursor(view)
+    }
+
     private func typeFilter(_ stroke: KeyStroke) {
         var input = filterCaret
         switch stroke {
@@ -7922,6 +7933,10 @@ final class AppModel {
             filtering = false
         case KeyStroke("CR"):
             filtering = false
+        // ⇥ completes the facet or value being typed (`re` to `repo:`, `repo:do` to `repo:docs-toolkit`).
+        case KeyStroke("Tab"):
+            guard let completed = completeFilter(input.text) else { return }
+            input.set(completed)
         case KeyStroke("BS") where input.isEmpty:
             filtering = false
         default:

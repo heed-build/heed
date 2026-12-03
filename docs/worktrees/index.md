@@ -9,7 +9,7 @@ Every task gets its own worktree, and the **Worktrees** tab of [Browse](../githu
 Browse, and `⇥` (or a click on the tab) switches a repo between **Issues & PRs** and **Worktrees**. The rail on the left
 picks what the table lists: a repo shows its own worktrees, an org shows its repos', and **All checkouts** shows every
 one, grouped by repo. A slim row over the table has the repo's tabs, how it stands and its actions (see [Repos](repos.md)).
-Cleanup is pinned at the foot, so a long list scrolls under it.
+Cleanup is pinned at the foot, so a long list scrolls under it. Above the list sits the [shared filter](../sessions/filtering.md) (`repo`, `host`, `dirty`, `sync`, `pr`, `idle`).
 
 ![Worktrees: the rail, the repo's header, its worktrees and cleanup at the foot](../images/shots/worktrees/repos.png)
 

@@ -26,10 +26,9 @@ struct BrowseView: View {
         let railWidth = CGFloat(layout == .wide ? BrowseLayout.fullRail : layout == .half ? BrowseLayout.iconRail : 0)
         let pushed = layout != .wide && browse.reading && item != nil && picked.count < 2
         let worktrees = model.view == .repos
-        HStack(alignment: .top, spacing: 0) {
+        HStack(alignment: .top, spacing: Theme.gap) {
             if layout.hasRail {
-                BrowseRail(compact: layout != .wide).frame(width: railWidth).shotRegion(.browseRail)
-                Theme.line.frame(width: 1)
+                BrowseRail(compact: layout != .wide).frame(width: railWidth).section().shotRegion(.browseRail)
             }
             VStack(spacing: 0) {
                 // The repo's header (its tabs, how it stands, its actions): over the lists of a repo, and over the
@@ -44,6 +43,8 @@ struct BrowseView: View {
                     )
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .section()
         }
         .overlay { if layout == .third, browse.jumpSheet { BrowseJumpSheet() } }
     }
@@ -88,6 +89,7 @@ struct BrowseView: View {
     private func listColumn(layout: BrowseLayout, rows: [BrowseItem], cursor: Int, picked: Set<String>) -> some View {
         VStack(spacing: 0) {
             if layout == .third { BrowseCompactHeader() } else { BrowseHeader() }
+            FacetFilterBar(view: .browse, stacked: layout != .wide).padding(.horizontal, 14).padding(.vertical, 8)
             BrowseCount()
             BrowseRefreshBanner(compact: layout == .third)
             if let refusal = model.browse.refusal {
@@ -148,9 +150,7 @@ struct BrowseRefusalView: View {
                 .font(Theme.ui(13)).foregroundStyle(Theme.fg2).multilineTextAlignment(.center)
                 button("Clone \(name)") { model.openAddRepo(prefill: name) }
                 HStack(spacing: 6) {
-                    Text(model.keyText(for: "browse.scope", in: "browse")).font(Theme.mono(10))
-                        .foregroundStyle(Theme.fg3)
-                        .padding(.horizontal, 5).overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.line))
+                    KeyCap(text: model.keyText(for: "browse.scope", in: "browse"))
                     Text("picks an org you have checked out").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
                 }
                 .contentShape(Rectangle())
@@ -279,11 +279,7 @@ struct BrowseRail: View {
         let browse = model.browse
         Scrolling {
             VStack(alignment: .leading, spacing: 0) {
-                header("For you") {
-                    Text(model.keyText(for: "browse.foryou")).font(Theme.mono(9.5)).foregroundStyle(Theme.fg3)
-                        .padding(.horizontal, 5).padding(.vertical, 1)
-                        .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.line))
-                }
+                header("For you") { KeyCap(text: model.keyText(for: "browse.foryou")) }
                 ForEach(BrowseForYou.Kind.allCases) { kind in forYouRow(kind) }
                     .padding(.bottom, 8)
                 header("Queries") {
@@ -326,7 +322,6 @@ struct BrowseRail: View {
                 foot
             }
         }
-        .background(Theme.bg)
     }
 
     /// Where heed looks for repos, and the way to look again.
@@ -353,12 +348,11 @@ struct BrowseRail: View {
             Theme.line.frame(height: 1).padding(.horizontal, 12).padding(.vertical, 8)
         } else {
             HStack {
-                Text(title.uppercased()).font(Theme.mono(10.5, weight: .semibold)).tracking(1)
-                    .foregroundStyle(Theme.fg3)
+                Text(title).font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
                 Spacer()
                 trailing()
             }
-            .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 6)
+            .padding(.horizontal, 18).padding(.top, 12).padding(.bottom, 6)
         }
     }
 
@@ -378,13 +372,12 @@ struct BrowseRail: View {
                 Text(kind.title).font(Theme.ui(13)).foregroundStyle(Theme.fg).lineLimit(1)
                 if dot { Circle().fill(Theme.busy).frame(width: 6, height: 6) }
                 Spacer(minLength: 4)
-                Text(verbatim: count.map(BrowseNumber.compact) ?? "–").font(Theme.mono(11)).foregroundStyle(Theme.fg3)
+                Text(verbatim: count.map(BrowseNumber.compact) ?? "–").font(Theme.ui(12)).foregroundStyle(Theme.fg4)
             }
         }
         .padding(.horizontal, compact ? 0 : 14).padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: compact ? .center : .leading)
-        .background(active ? Theme.bg3 : .clear)
-        .contentShape(Rectangle())
+        .calmRow(selected: active).padding(.horizontal, compact ? 4 : 8)
         .help(kind.title)
         .tap { model.perform(CommandInvocation(name: "browse.foryou", arguments: [kind.word])) }
     }
@@ -406,14 +399,13 @@ struct BrowseRail: View {
                     Circle().fill(Theme.busy).frame(width: 6, height: 6)
                 }
                 Spacer(minLength: 4)
-                Text(verbatim: browse.count(of: saved).map(BrowseNumber.compact) ?? "–").font(Theme.mono(11))
-                    .foregroundStyle(Theme.fg3).help(browse.count(of: saved).map(BrowseNumber.exact) ?? "not searched")
+                Text(verbatim: browse.count(of: saved).map(BrowseNumber.compact) ?? "–").font(Theme.ui(12))
+                    .foregroundStyle(Theme.fg4).help(browse.count(of: saved).map(BrowseNumber.exact) ?? "not searched")
             }
         }
         .padding(.horizontal, compact ? 0 : 14).padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: compact ? .center : .leading)
-        .background(active ? Theme.bg3 : .clear)
-        .contentShape(Rectangle())
+        .calmRow(selected: active).padding(.horizontal, compact ? 4 : 8)
         .tap { model.browse.run(saved); model.browseOpenedQuery(query: true) }
         .rightClickMenu { model.rightClickBrowseRail() } _: { model.browseQueryMenu(saved) }
     }
@@ -466,14 +458,14 @@ struct BrowseRail: View {
                         .help("A session here needs you")
                 }
                 Spacer(minLength: 4)
-                Text(verbatim: browse.count(of: scope).map(BrowseNumber.compact) ?? "–").font(Theme.mono(11))
-                    .foregroundStyle(Theme.fg3)
+                Text(verbatim: browse.count(of: scope).map(BrowseNumber.compact) ?? "–").font(Theme.ui(12))
+                    .foregroundStyle(Theme.fg4)
                     .help(browse.count(of: scope).map(BrowseNumber.exact) ?? "not checked out")
             }
         }
         .padding(.horizontal, compact ? 0 : 14).padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: compact ? .center : .leading)
-        .background(active ? Theme.bg3 : .clear)
+        .calmRow(selected: active).padding(.horizontal, compact ? 4 : 8)
         .opacity(browse.count(of: scope) == nil ? 0.55 : 1)
         .contentShape(Rectangle())
         .tap {
@@ -580,9 +572,7 @@ struct BrowseHeader: View {
             HStack(spacing: 6) {
                 Image(systemName: "plus").font(.system(size: 10))
                 Text("filter").font(Theme.ui(12.5))
-                Text(model.keyText(for: "browse.filter.add", in: "browse")).font(Theme.mono(10))
-                    .foregroundStyle(Theme.fg3)
-                    .padding(.horizontal, 5).overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.line))
+                KeyCap(text: model.keyText(for: "browse.filter.add", in: "browse"))
             }
             .foregroundStyle(Theme.fg2).padding(.horizontal, 8).padding(.vertical, 4)
             .contentShape(Rectangle())
@@ -928,12 +918,8 @@ struct BrowseRow: View {
         HStack(alignment: .top, spacing: 8) {
             if anyPicked {
                 PickBox(on: isPicked).frame(width: 24, alignment: .trailing).padding(.top, 1)
-            } else {
-                Text(verbatim: "\(index + 1)").font(Theme.mono(11, weight: index == cursor ? .bold : .regular))
-                    .foregroundStyle(index == cursor ? Theme.fg : Theme.fg3).frame(width: 24, alignment: .trailing)
-                    .padding(.top, 2)
             }
-            TypeTag(item: item)
+            TypeTag(item: item).padding(.top, 1)
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 6) {
                     // A list of one repo has the repo in its header: the pill names it only where rows mix repos.
@@ -953,12 +939,15 @@ struct BrowseRow: View {
                             BrowseTag(text: $0, tint: Theme.busy)
                         }
                     }
-                    ForEach(item.labels, id: \.self) { LabelPill(name: $0) }
+                    if !item.labels.isEmpty {
+                        Text(item.labels.joined(separator: " · ")).font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+                            .lineLimit(1)
+                    }
                     if model.browse.forYou == nil,
                        let viewer = model.github.viewer ?? (model.isFixtureWorld ? "you" : nil),
                        item.assignees.contains(where: { $0.caseInsensitiveCompare(viewer) == .orderedSame })
                     {
-                        BrowseTag(text: "assigned to you", tint: Theme.busy)
+                        Text("assigned to you").font(Theme.ui(12.5)).foregroundStyle(Theme.ask)
                     }
                     if item.kind == .issue, item.hasLinkedPull {
                         HStack(spacing: 4) {
@@ -990,16 +979,12 @@ struct BrowseRow: View {
                 Text(shortAge(item.updatedAt)).font(Theme.mono(11.5)).foregroundStyle(Theme.fg3)
                     .frame(width: 34, alignment: .trailing).padding(.top, 1)
             } else {
-                BrowseReadColumns(item: item).padding(.top, 1)
-                VStack(alignment: .trailing, spacing: 3) {
-                    Text(shortAge(item.updatedAt)).font(Theme.mono(11.5)).foregroundStyle(Theme.fg3)
-                    Text("\(item.comments)").font(Theme.mono(11)).foregroundStyle(Theme.fg3.opacity(0.8))
-                }
-                .frame(width: 34, alignment: .trailing)
+                BrowseReadiness(item: item).padding(.top, 1)
+                Text(shortAge(item.updatedAt)).font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                    .frame(width: 34, alignment: .trailing).padding(.top, 2)
             }
         }
-        .padding(.leading, 8).padding(.trailing, 16).padding(.vertical, 9)
-        .overlay(alignment: .leading) { if index == cursor { Theme.busy.frame(width: 2) } }
+        .padding(.leading, 12).padding(.trailing, 12).padding(.vertical, 9)
         .overlay(alignment: .topLeading) { BrowseFreshPip(id: item.id) }
         .overlay(alignment: .topLeading) {
             // In For you, a thread that is new to you has the blue dot until you open it.
@@ -1007,23 +992,39 @@ struct BrowseRow: View {
                 Circle().fill(Theme.busy).frame(width: 6, height: 6).padding(.leading, 6).padding(.top, 14)
             }
         }
-        .background(rowBackground)
-        .overlay(alignment: .leading) {
-            // An agent is on it: a bar in the run's colour, stronger on the row you are on.
-            if let run = model.browse.runs.current(for: item.id), index != cursor {
-                run.effectiveVerb.tint.frame(width: 2)
-            }
-        }
-        .overlay(alignment: .bottom) { Theme.line.opacity(0.6).frame(height: 1) }
+        .background(tint, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .calmRow(selected: index == cursor && tint == .clear)
+        .padding(.horizontal, 8)
     }
 
-    /// Picked, then an agent on it (tinted by its verb, stronger under the cursor), then the cursor, else nothing.
-    private var rowBackground: Color {
+    /// Picked, then an agent on it (tinted by its verb, stronger under the cursor); else the cursor's fill is the
+    /// row's.
+    private var tint: Color {
         if isPicked { return Theme.block.opacity(0.16) }
         if let run = model.browse.runs.current(for: item.id) {
             return run.effectiveVerb.tint.opacity(index == cursor ? 0.24 : 0.12)
         }
-        return index == cursor ? Theme.bg3 : .clear
+        return .clear
+    }
+}
+
+/// The readiness chip: `82% ready`, only on an issue heed has read as ready for an agent; a spinner while it reads.
+struct BrowseReadiness: View {
+    @Environment(AppModel.self) private var model
+    let item: BrowseItem
+
+    var body: some View {
+        let state = model.browseReadState(item)
+        if let read = state.read, item.kind == .issue, read.agentReady >= BrowseRead.readyLine {
+            let stale = if case .stale = state { true } else { false }
+            CalmChip(text: "\(read.agentReady)% ready", tint: Theme.done).opacity(stale ? 0.5 : 1)
+                .help("heed's read: ready for an agent")
+        } else if case let .reading(run) = state {
+            HStack(spacing: 5) {
+                ProgressView().controlSize(.mini)
+                Text(run.queued ? "queued" : "reading").font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
+            }
+        }
     }
 }
 
@@ -1386,7 +1387,7 @@ struct BrowsePaletteView: View {
                 Spacer()
                 HStack(spacing: 6) {
                     Text("Browse all anyway").font(Theme.ui(13))
-                    Text("⌃b").font(Theme.mono(10)).foregroundStyle(Theme.fg3)
+                    KeyCap(text: "⌃b")
                 }
                 .padding(.horizontal, 12).padding(.vertical, 7)
                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line))

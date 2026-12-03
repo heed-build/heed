@@ -89,17 +89,48 @@ public struct HistoryFeed: Equatable, Sendable {
         public var filter = TimelineFilter()
         public var search = ""
         public var everyEvent = false
+        /// How the lines of a day are ordered; the days stay newest first.
+        public var sort = Sort.ended
+        public var reversed = false
 
         public init(
             outcome: Outcome? = nil,
             filter: TimelineFilter = TimelineFilter(),
             search: String = "",
-            everyEvent: Bool = false
+            everyEvent: Bool = false,
+            sort: Sort = .ended,
+            reversed: Bool = false
         ) {
             self.outcome = outcome
             self.filter = filter
             self.search = search
             self.everyEvent = everyEvent
+            self.sort = sort
+            self.reversed = reversed
+        }
+    }
+
+    /// What History's sort header orders a day by: when it ended (newest first), how it ended (merged first), how long
+    /// it was open (longest first). `reversed` turns any of them round.
+    public enum Sort: String, CaseIterable, Sendable {
+        case ended, outcome, openFor
+
+        public var title: String {
+            switch self {
+            case .ended: "Ended"
+            case .outcome: "Outcome"
+            case .openFor: "Open for"
+            }
+        }
+
+        /// The sort after this one, round to the first.
+        public var next: Sort { Self.allCases[(Self.allCases.firstIndex(of: self)! + 1) % Self.allCases.count] }
+
+        /// The sort `words` name (`ended`, `outcome`, `open for` or `openfor`), nil when they name none.
+        public init?(named words: [String]) {
+            let key = words.joined().lowercased().filter(\.isLetter)
+            guard let found = Self.allCases.first(where: { $0.rawValue.lowercased() == key }) else { return nil }
+            self = found
         }
     }
 
@@ -117,24 +148,29 @@ public struct HistoryFeed: Equatable, Sendable {
         }
         var lines: [Line] = []
         if narrowing.everyEvent {
-            for item in items where narrowing.filter.matches(item) && matches(item, narrowing.search) {
-                if let outcome = narrowing.outcome, item.session.flatMap({ outcomes[$0] }) != outcome { continue }
+            for item in items where narrowing.filter.matches(item) {
+                let outcome = item.session.flatMap { outcomes[$0] }
+                if let wanted = narrowing.outcome, outcome != wanted { continue }
+                if !matches(item, narrowing.search, outcome: outcome, now: now, calendar: calendar) { continue }
                 lines.append(.event(item))
             }
         } else {
-            for entry in entries where keeps(entry, narrowing) {
+            for entry in entries where keeps(entry, narrowing, now: now, calendar: calendar) {
                 let story = (stories[entry.id] ?? []).filter { narrowing.filter.showGone || !$0.gone }
                 lines.append(.work(Work(entry: entry, story: story.sorted { $0.at < $1.at })))
             }
             if narrowing.outcome == nil {
                 for item in items where item.session == nil && narrowing.filter.matches(item)
-                    && matches(item, narrowing.search)
+                    && matches(item, narrowing.search, outcome: nil, now: now, calendar: calendar)
                 {
                     lines.append(.event(item))
                 }
             }
         }
         lines.sort { $0.at != $1.at ? $0.at > $1.at : $0.id < $1.id }
+        if narrowing.sort != .ended || narrowing.reversed {
+            lines = ordered(lines, by: narrowing.sort, reversed: narrowing.reversed, calendar: calendar)
+        }
 
         // Questions answered count in their day whatever the list shows, in the repo and place the filters keep.
         var answered: [Date: Int] = [:]
@@ -166,24 +202,67 @@ public struct HistoryFeed: Equatable, Sendable {
         return feed
     }
 
+    /// `lines` (newest first) with each day's lines in `sort` order. Lines that are not work (events, chats' quiet
+    /// lines count as work) have no outcome or duration and come last.
+    static func ordered(_ lines: [Line], by sort: Sort, reversed: Bool, calendar: Calendar) -> [Line] {
+        var days: [[Line]] = []
+        var start: Date?
+        for line in lines {
+            let day = calendar.startOfDay(for: line.at)
+            if day != start {
+                days.append([])
+                start = day
+            }
+            days[days.count - 1].append(line)
+        }
+        func before(_ a: Line, _ b: Line) -> Bool {
+            switch sort {
+            case .ended: break
+            case .outcome:
+                let (x, y) = (rank(a), rank(b))
+                if x != y { return x < y }
+            case .openFor:
+                let (x, y) = (a.work?.entry.duration ?? -1, b.work?.entry.duration ?? -1)
+                if x != y { return x > y }
+            }
+            return a.at != b.at ? a.at > b.at : a.id < b.id
+        }
+        return days.flatMap { day in
+            let sorted = day.sorted(by: before)
+            return reversed ? sorted.reversed() : sorted
+        }
+    }
+
+    private static func rank(_ line: Line) -> Int {
+        guard let work = line.work else { return Outcome.allCases.count }
+        return Outcome.allCases.firstIndex(of: work.entry.outcome) ?? Outcome.allCases.count
+    }
+
     /// Whether the narrowing keeps a piece of work: its outcome, its kind (a chat is shown with Chats, the rest with
     /// Sessions), its repo and place, and `/`.
-    static func keeps(_ entry: HistoryEntry, _ narrowing: Narrowing) -> Bool {
+    static func keeps(
+        _ entry: HistoryEntry, _ narrowing: Narrowing, now: Date = Clock.now, calendar: Calendar = .current
+    ) -> Bool {
         let session = entry.session
         let filter = narrowing.filter
         if let outcome = narrowing.outcome, entry.outcome != outcome { return false }
         if !filter.kinds.contains(session.isChat ? .chats : .sessions) { return false }
         if let repo = filter.repo, !session.repos.contains(where: { $0.slug == repo }) { return false }
         if let place = filter.place, place != (session.host ?? "local") { return false }
-        return FilterQuery.matches(
-            narrowing.search,
-            [session.title, session.prompt, session.branch, session.agent, session.location.label]
-                + session.repos.map(\.name)
+        return FilterScope.history.query(narrowing.search).matches(
+            fields: [session.title, session.prompt, session.branch, session.agent, session.location.label]
+                + session.repos.map(\.name),
+            row: entry.facetRow(now: now, calendar: calendar)
         )
     }
 
-    static func matches(_ item: TimelineItem, _ search: String) -> Bool {
-        FilterQuery.matches(search, [item.lead, item.name, item.detail, item.badge, item.place, item.repo ?? ""])
+    static func matches(
+        _ item: TimelineItem, _ search: String, outcome: Outcome?, now: Date = Clock.now, calendar: Calendar = .current
+    ) -> Bool {
+        FilterScope.history.query(search).matches(
+            fields: [item.lead, item.name, item.detail, item.badge, item.place, item.repo ?? ""],
+            row: item.facetRow(outcome: outcome, now: now, calendar: calendar)
+        )
     }
 
     /// How many pieces of work each outcome has, with the rest of the narrowing as it is (the kinds only while folded):

@@ -1,21 +1,29 @@
 import HeedCore
 import SwiftUI
 
-/// History's ledger (`history.ledger`): every piece of work with the summary heed had written of it, kept after its
-/// worktree is gone; the entry under the cursor in full on the right.
+/// Insights' ledger (`history.ledger`): every piece of work with the summary heed had written of it, kept after its
+/// worktree is gone, in three-line rows under week headers; the entry under the cursor as a column of cards on the
+/// right (summary with its versions, decisions, follow-ups, then the facts).
 struct LedgerView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let ledger = model.ledger
         let rows = ledger.rows
+        let groups = LedgerGroups.groups(rows, now: Clock.now)
         GeometryReader { geometry in
             HStack(alignment: .top, spacing: 0) {
                 VStack(spacing: 0) {
-                    header(count: ledger.entries.count)
+                    FacetFilterBar(view: .ledger, stacked: true)
+                        .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 6)
                     ListBody(
                         count: rows.count, cursor: ledger.cursor, ids: rows.map(\.id), empty: empty,
-                        hintView: .ledger
+                        hintView: .ledger,
+                        groups: Dictionary(uniqueKeysWithValues: groups.map { (
+                            $0.indices[0],
+                            ($0.title, $0.indices.count)
+                        ) }),
+                        sortedBy: "newest first"
                     ) { index in
                         LedgerRow(
                             entry: rows[index],
@@ -25,10 +33,9 @@ struct LedgerView: View {
                     }
                     .shotRegion(.ledgerList)
                 }
-                .frame(width: geometry.size.width >= 1000 ? 420 : geometry.size.width)
+                .frame(width: geometry.size.width >= 1000 ? 470 : geometry.size.width)
                 .frame(height: geometry.size.height, alignment: .top)
                 .clipped()
-                .overlay(alignment: .trailing) { Theme.line.frame(width: 1) }
                 if geometry.size.width >= 1000, let entry = ledger.selected {
                     LedgerDetail(
                         entry: entry, writing: ledger.writing.contains(entry.id),
@@ -48,63 +55,97 @@ struct LedgerView: View {
         return "No summaries yet. Heed writes one when a PR opens or merges, before a worktree is removed, or after a "
             + "day idle ([summary] when); \(model.keyText(for: "ledger.summarize", in: "ledger")) writes one now."
     }
+}
 
-    private func header(count: Int) -> some View {
-        HStack(spacing: 8) {
-            SectionHeader(title: "Ledger · \(count) piece\(count == 1 ? "" : "s") of work")
-            Spacer(minLength: 8)
-            FilterPill(view: .ledger)
+/// An entry's outcome as its glyph: merged is the green check, abandoned a hollow ring, promoted a blue spinner, one
+/// still going a spinner.
+struct LedgerGlyph: View {
+    let outcome: String
+
+    var body: some View {
+        switch outcome {
+        case "merged": OutcomeGlyph(outcome: .merged)
+        case "closed": OutcomeGlyph(outcome: .closed)
+        case "abandoned": OutcomeGlyph(outcome: .abandoned)
+        case "cleaned up": OutcomeGlyph(outcome: .cleanedUp)
+        case "promoted", "active", "PR open": StateGlyph(state: .working)
+        default: StateGlyph(state: .idle)
         }
-        .padding(.horizontal, 20)
-        .frame(height: 44)
-        .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
+    }
+
+    /// The outcome word's colour: green for merged, blue for promoted, amber for cleaned up, quiet for the rest.
+    static func tone(_ outcome: String) -> Color {
+        switch outcome {
+        case "merged": Theme.done
+        case "promoted", "PR open", "active": Theme.busy
+        case "cleaned up": Theme.block
+        default: Theme.fg3
+        }
     }
 }
 
+/// Three lines: the title and its day; repo, agent, PR, outcome and how long; the summary, two lines at most.
 private struct LedgerRow: View {
     let entry: LedgerEntry
     let isCursor: Bool
     let writing: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                Text(entry.branch.isEmpty ? entry.title : entry.branch)
-                    .font(Theme.mono(12.5, weight: .semibold))
-                    .lineLimit(1)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                LedgerGlyph(outcome: entry.outcome).frame(width: 16)
+                Text(entry.title.isEmpty ? entry.branch : entry.title)
+                    .font(Theme.ui(14, weight: .medium)).foregroundStyle(Theme.fg).lineLimit(1)
                 Spacer(minLength: 6)
-                LedgerWord(text: writing ? "writing…" : entry.outcome)
+                Text(LedgerGroups.dayWord(entry.updatedAt, now: Clock.now))
+                    .font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
             }
-            Text("\(entry.place) · \(LedgerDates.span(entry))")
-                .font(Theme.mono(11))
-                .foregroundStyle(Theme.fg3)
+            HStack(spacing: 6) {
+                if let repo = entry.repos.first.flatMap(Self.repo) {
+                    OrgTile(org: repo.org, color: repo.color, size: 14)
+                    Text(repo.name)
+                } else {
+                    ChatGlyph(size: 11)
+                    Text("chat")
+                }
+                dot
+                Text(entry.agent)
+                if let pull = entry.pulls.last {
+                    dot
+                    Text(verbatim: "#\(pull.number)")
+                }
+                dot
+                Text(writing ? "writing…" : entry.outcome).foregroundStyle(LedgerGlyph.tone(entry.outcome))
+                if let time = lifetime {
+                    dot
+                    Text(time)
+                }
+            }
+            .font(Theme.ui(12.5)).foregroundStyle(Theme.fg3).lineLimit(1)
+            .padding(.leading, 26)
             Text(entry.summary ?? "No summary yet.")
-                .font(Theme.ui(12))
-                .foregroundStyle(entry.summary == nil ? Theme.fg3 : Theme.fg2)
+                .font(Theme.ui(13))
+                .foregroundStyle(entry.summary == nil ? Theme.fg4 : Theme.fg3)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, 26)
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(isCursor ? Theme.bg3 : .clear)
-        .overlay(alignment: .leading) { if isCursor { Theme.block.frame(width: 2) } }
-        .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
+        .calmRow(selected: isCursor)
+        .padding(.horizontal, 10)
     }
-}
 
-/// The outcome, in words.
-private struct LedgerWord: View {
-    let text: String
+    private var dot: some View { Text("·").foregroundStyle(Theme.fg4) }
 
-    var body: some View {
-        Text(text)
-            .font(Theme.mono(11))
-            .foregroundStyle(Theme.fg2)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 2)
-            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.line))
-            .fixedSize()
+    private var lifetime: String? {
+        entry.endedAt.map { Durations.short($0.timeIntervalSince(entry.startedAt)) }
+    }
+
+    static func repo(_ slug: String) -> Repo? {
+        let parts = slug.split(separator: "/").map(String.init)
+        return parts.count == 2 ? Repo(org: parts[0], name: parts[1]) : nil
     }
 }
 
@@ -139,15 +180,17 @@ private struct LedgerDetail: View {
     var body: some View {
         ListScroll {
             VStack(alignment: .leading, spacing: 14) {
-                Text([entry.place, entry.branch.isEmpty ? nil : entry.branch].compactMap(\.self)
-                    .joined(separator: " · "))
-                    .font(Theme.mono(12))
-                    .foregroundStyle(Theme.fg3)
-                Text(title).font(Theme.ui(18, weight: .semibold))
-                section(sourceLine) {
+                HStack(spacing: 10) {
+                    LedgerGlyph(outcome: entry.outcome)
+                    Text(title).font(Theme.ui(22, weight: .semibold)).foregroundStyle(Theme.fg)
+                }
+                meta
+                card {
+                    summaryHeader
                     Text(summary ?? (writing ? "Writing…" : "No summary yet."))
-                        .font(Theme.ui(13))
+                        .font(Theme.ui(14))
                         .foregroundStyle(summary == nil ? Theme.fg3 : Theme.fg)
+                        .lineSpacing(3)
                         .fixedSize(horizontal: false, vertical: true)
                     if isLatest, let failure = entry.failure {
                         Text("The last attempt failed: \(failure)")
@@ -155,11 +198,18 @@ private struct LedgerDetail: View {
                             .foregroundStyle(Theme.block)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    Text(sourceLine.replacingOccurrences(of: "Summary · ", with: "").capitalizedFirst)
+                        .font(Theme.ui(12)).foregroundStyle(Theme.fg3)
                 }
-                if !decisions.isEmpty { section("Decisions") { bullets(decisions) } }
-                if !followUps.isEmpty { section("Follow-ups") { bullets(followUps) } }
+                if !decisions.isEmpty || !followUps.isEmpty {
+                    HStack(alignment: .top, spacing: 14) {
+                        if !decisions.isEmpty { card { cardTitle("Decisions"); marks(decisions, done: true) } }
+                        if !followUps.isEmpty { card { cardTitle("Follow-ups"); marks(followUps, done: false) } }
+                    }
+                }
                 if !versions.isEmpty { versionsSection.shotRegion(.ledgerVersions) }
-                section("Facts") {
+                card {
+                    cardTitle("Facts")
                     VStack(spacing: 7) {
                         fact("Lifetime", lifetime)
                         if let time = entry.agentTime {
@@ -189,14 +239,14 @@ private struct LedgerDetail: View {
                     }
                 }
                 if !entry.files.isEmpty {
-                    section("Files") {
+                    card {
+                        cardTitle("Files")
                         ForEach(entry.files, id: \.self) { file in
                             Text(file).font(Theme.mono(11.5)).foregroundStyle(Theme.fg2).lineLimit(1)
                                 .truncationMode(.head)
                         }
                     }
                 }
-                Theme.line.frame(height: 1).padding(.top, 6)
                 FlowLayout(spacing: 18, lineSpacing: 6) {
                     keyHint("ledger.summarize", writing ? "writing…" : "write again")
                     keyHint("ledger.edit", "edit")
@@ -207,36 +257,88 @@ private struct LedgerDetail: View {
                     if reopenable { keyHint("history.reopen", "reopen") }
                     keyHint("history.ledger", "list")
                 }
+                .padding(.top, 4)
             }
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.bg2)
     }
 
-    /// `3 versions`, each with why it was written and when, the one shown marked; and what it changed from the one
-    /// before it. A click shows one, as `<` and `>` step.
+    /// `docs-toolkit · claude · PR #2841 merged · 2 h 8 m · agent time 1 h 41 m · $0.12`.
+    private var meta: some View {
+        HStack(spacing: 8) {
+            if let repo = entry.repos.first.flatMap(LedgerRow.repo) {
+                OrgTile(org: repo.org, color: repo.color, size: 14)
+                Text(repo.name)
+            } else {
+                ChatGlyph(size: 11)
+                Text("chat")
+            }
+            Text("·").foregroundStyle(Theme.fg4)
+            Text(entry.agent)
+            if let pull = entry.pulls.last {
+                Text("·").foregroundStyle(Theme.fg4)
+                Text("PR #\(pull.number) \(entry.outcome)")
+            }
+            if let end = entry.endedAt {
+                Text("·").foregroundStyle(Theme.fg4)
+                Text(Durations.short(end.timeIntervalSince(entry.startedAt)))
+            }
+            if let time = entry.agentTime {
+                Text("·").foregroundStyle(Theme.fg4)
+                Text("agent time \(Durations.short(time))")
+            }
+            if let cost = entry.usage?.costUSD {
+                Text("·").foregroundStyle(Theme.fg4)
+                Text(String(format: "$%.2f", cost))
+            }
+        }
+        .font(Theme.ui(12.5)).foregroundStyle(Theme.fg3).lineLimit(1)
+    }
+
+    /// `Summary`, and at the right the version stepper: `‹ version 3 of 3 ›`, as `<` and `>` step.
+    private var summaryHeader: some View {
+        HStack(spacing: 8) {
+            cardTitle("Summary")
+            Spacer(minLength: 0)
+            if versions.count > 1, let index = shownIndex {
+                HStack(spacing: 10) {
+                    stepper("chevron.left", "ledger.version.older", enabled: index > 0)
+                    Text("version \(index + 1) of \(versions.count)")
+                        .font(Theme.ui(12.5, weight: .semibold)).foregroundStyle(Theme.fg)
+                        .padding(.horizontal, 10).padding(.vertical, 3)
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised2))
+                    stepper("chevron.right", "ledger.version.newer", enabled: index < versions.count - 1)
+                }
+            }
+        }
+    }
+
+    private func stepper(_ symbol: String, _ command: String, enabled: Bool) -> some View {
+        Image(systemName: symbol).font(.system(size: 11, weight: .medium))
+            .foregroundStyle(enabled ? Theme.fg2 : Theme.fg4)
+            .frame(width: 22, height: 22)
+            .contentShape(Rectangle())
+            .tap { if enabled { model.perform(CommandInvocation(name: command)) } }
+    }
+
+    /// The versions as chips, `1 · PR opened`, the one shown lifted; and what it changed from the one before it. A
+    /// click shows one, as `<` and `>` step.
     private var versionsSection: some View {
-        section(LedgerVersioning.count(versions.count)) {
-            VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 8) {
+            cardTitle(LedgerVersioning.count(versions.count)).padding(.leading, 2)
+            FlowLayout(spacing: 8, lineSpacing: 8) {
                 ForEach(Array(versions.enumerated()), id: \.element.id) { index, item in
                     let on = index == shownIndex
-                    HStack(spacing: 8) {
-                        Text(on ? "▸" : " ").foregroundStyle(Theme.block)
-                        Text(verbatim: "\(index + 1)").font(Theme.mono(11.5)).foregroundStyle(Theme.fg3)
-                            .frame(width: 18, alignment: .trailing)
-                        Text(item.trigger
-                            .map { $0 == "on demand" || $0 == "renamed" || $0 == "edited" ? $0 : "when \($0)" }
-                            ?? "written").foregroundStyle(on ? Theme.fg : Theme.fg2)
-                        Spacer(minLength: 8)
-                        Text(Clock.relative(item.writtenAt, named: true)).foregroundStyle(Theme.fg3)
-                    }
-                    .font(Theme.ui(12.5))
-                    .padding(.vertical, 3).padding(.horizontal, 6)
-                    .background(on ? Theme.bg3 : .clear, in: RoundedRectangle(cornerRadius: 5))
-                    .contentShape(Rectangle())
-                    .tap { model.ledger.showVersion(index) }
+                    Text("\(index + 1) · " + Self.chip(item))
+                        .font(Theme.ui(12.5, weight: on ? .semibold : .regular))
+                        .foregroundStyle(on ? Theme.fg : Theme.fg2)
+                        .padding(.horizontal, 10).frame(height: 28)
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(on ? Theme.raised2 : Theme.raised))
+                        .tap { model.ledger.showVersion(index) }
+                        .help(Clock.relative(item.writtenAt, named: true))
                 }
             }
             if let index = shownIndex {
@@ -250,9 +352,14 @@ private struct LedgerDetail: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                .padding(.top, 4)
+                .padding(.leading, 2)
             }
         }
+    }
+
+    /// What wrote a version, as a chip says it: `PR opened`, `edited`, `written`.
+    private static func chip(_ item: LedgerVersion) -> String {
+        item.trigger ?? "written"
     }
 
     private static func tone(_ line: String) -> Color {
@@ -291,18 +398,34 @@ private struct LedgerDetail: View {
         return Durations.short(end.timeIntervalSince(entry.startedAt)) + " · " + LedgerDates.span(entry)
     }
 
-    private func section(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
-            SectionHeader(title: title)
-            content()
-        }
+    /// A raised card: the ledger's detail is a column of these.
+    private func card(@ViewBuilder _ content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 10) { content() }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.raised.opacity(0.6)))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.hairline))
     }
 
-    private func bullets(_ items: [String]) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+    private func cardTitle(_ title: String) -> some View {
+        Text(title).font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+    }
+
+    /// Decisions with a check, follow-ups with an empty box.
+    private func marks(_ items: [String], done: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
             ForEach(items, id: \.self) { item in
-                Text("· " + item).font(Theme.ui(12.5)).foregroundStyle(Theme.fg)
-                    .fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .top, spacing: 10) {
+                    if done {
+                        Image(systemName: "checkmark").font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(Theme.done).frame(width: 14, height: 18)
+                    } else {
+                        RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.fg3, lineWidth: 1.2)
+                            .frame(width: 13, height: 13).padding(.top, 2).padding(.horizontal, 0.5)
+                    }
+                    Text(item).font(Theme.ui(13.5)).foregroundStyle(Theme.fg)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
     }
@@ -319,4 +442,8 @@ private struct LedgerDetail: View {
     private func keyHint(_ command: String, _ text: String) -> some View {
         KeyHint(command, scope: "ledger", label: text, color: Theme.fg2)
     }
+}
+
+private extension String {
+    var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
 }

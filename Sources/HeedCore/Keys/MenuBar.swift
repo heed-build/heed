@@ -487,6 +487,7 @@ public enum MenuBar {
                     ("Reopen", "history.reopen"), ("Start again from its prompt", "history.again"),
                     ("Dashboard", "history.dashboard"), ("History", "history.list"), ("Ledger", "history.ledger"),
                     ("History: every event", "history.events"), ("History: next outcome", "history.outcome"),
+                    ("History: sort", "history.sort"),
                     ("History: next kind", "timeline.kind"), ("History: next repo", "timeline.repo"),
                     ("History: where", "timeline.where"), ("History: removed worktrees", "timeline.gone"),
                     ("Dashboard: next range", "dashboard.range"), ("Ledger: summarize now", "ledger.summarize"),

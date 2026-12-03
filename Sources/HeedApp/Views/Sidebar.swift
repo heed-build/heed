@@ -12,7 +12,6 @@ struct Sidebar: View {
                 Text("Sessions").font(Theme.ui(14, weight: .semibold)).foregroundStyle(Theme.fg)
                 Text("\(model.sessions.count)").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
                 Spacer()
-                FilterPill(view: .sessions)
                 CollapseButton(systemImage: "sidebar.left", key: model.keyText(for: "sidebar.toggle")) {
                     model.toggleSidebar()
                 }
@@ -21,6 +20,9 @@ struct Sidebar: View {
             .padding(.horizontal, 16)
             .padding(.top, 14)
             .padding(.bottom, 10)
+            FacetFilterBar(view: .sessions, stacked: true)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 10)
 
             if model.sessions.isEmpty {
                 // Centred where the sessions would be, rather than under an empty list.

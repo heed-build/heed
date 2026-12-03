@@ -12,6 +12,10 @@ the pieces of work, and you can group further yourself. `M` again goes back to t
 
 ![The Mindmap's columns: the path on the left, the area Docs in the middle and the two campaigns it holds on the right](../images/shots/history/mindmap-columns.png)
 
+A piece of work is a one-line row, like the [ledger](ledger.md)'s: its outcome glyph, title, what it was and how big,
+what is still open in it and its day. `/` filters the column by words (title, intent, synopsis) and by `kind:` and
+`stage:`, as [every list](../sessions/filtering.md) does; the node under the cursor always stays in the column.
+
 ## One Mindmap per org
 
 Every GitHub org has its own Mindmap. So does your personal work: repos under your own login, repos with no GitHub remote, and chats with no repo. Nothing crosses from one Mindmap to another: not the grouping, not the synopses, not search. A fork goes with the org it was forked from (its `upstream` remote). A chat in a folder that is a git repo goes with that repo's org. `[o` and `]o` switch between Mindmaps. Each Mindmap lives in its own file under

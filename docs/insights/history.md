@@ -7,10 +7,9 @@ description: "History: the sessions and chats that ended, by day, each with its 
 `H` (or `:history`, `history.list`) shows History: the sessions and chats that ended, grouped by day,
 newest first. Each day's header says what the day came to (`2 merged · 1 abandoned · 2 questions answered`).
 
-![History: the filter column, the work that ended by day with its story under each, and the selected one in full](../images/shots/history/history.png)
+![History: the filter field, the sort header, the work that ended by day with its story under each, and the selected one in full](../images/shots/history/history.png)
 
-A row is a piece of work: how it ended, its title and PR, repo, agent, how long it was open and its outcome in words.
-The line under a row is its story, from heed's event log: started, PR opened, you answered, merged, worktree removed, each with its time. A chat that ended gets a quiet line of its own. So does anything that belongs to no session (a worktree made by hand). Events of a session that is still open stay in Sessions until the session ends.
+A row is a piece of work in three lines: an outcome glyph, its title and PR, its outcome in words and how long it was open; its repo and agent; and its story. The story is from heed's event log: started, PR opened, you answered, merged, worktree removed, each with its time. A chat that ended gets a quiet line of its own. So does anything that belongs to no session (a worktree made by hand). Events of a session that is still open stay in Sessions until the session ends.
 
 | Outcome | |
 |---|---|
@@ -27,23 +26,32 @@ session id, the story and the agent's last message; the transcript belongs to th
 
 ## Filters
 
-The column on the left narrows the list, and a click on any of it does what its key does.
+The filter bar at the top is the [filter every list shares](../sessions/filtering.md): words, `field:value` tokens
+(`outcome`, `kind`, `repo`, `host`, `day`), a **+ Filter** menu with counts, and `6 of 21 · last 30 days`. The narrowing
+the keys below make shows as tokens in the same row, each with an ✕ to drop it. The **Work / Every event** switch at
+the top right does what `e` does.
 
-![The filter column: what to show, outcome with counts, repo, where, removed worktrees](../images/shots/history/filters.png)
+![The filter bar: the field, the filters kept as tokens and how many lines are left](../images/shots/history/filters.png)
+
+![Merged work only: the token beside the field and the count](../images/shots/history/filtered.png)
+
+The sort header under it (`Ended ↑   Outcome   Open for`) orders the lines **within each day**; the days stay newest
+first. `s` takes the next column, a click picks one, and the column already picked turns round.
 
 | Key | |
 |---|---|
 | `e` | Every event as its own line, or folded into its work again |
+| `s` | Sort each day by the next column: ended, outcome, open for |
 | `t` | Every outcome, then each one alone |
 | `r` | Every repo, then each one |
 | `w` | Everywhere, then this Mac, then each host |
 | `K` | Every kind, then each one alone: sessions, worktrees, PRs, questions, chats |
 | `c` | Show or hide removed worktrees |
 | `{` `}` | The previous and next day |
-| `/` | Search titles, prompts, branches and lines |
+| `/` | Filter: words match titles, prompts, branches and lines |
 
-Each takes a name on the command line too: `:history.outcome merged`, `:timeline.kind worktrees`,
-`:timeline.repo docs-toolkit`, `:timeline.where devbox`, `all` to go back.
+Each takes a name on the command line too: `:history.outcome merged`, `:history.sort outcome` (or `reverse`),
+`:timeline.kind worktrees`, `:timeline.repo docs-toolkit`, `:timeline.where devbox`, `all` to go back.
 
 ## Every event
 

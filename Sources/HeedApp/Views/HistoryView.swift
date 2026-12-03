@@ -1,9 +1,10 @@
 import HeedCore
 import SwiftUI
 
-/// Insights › History (`history.list`): one filter column (what to show, outcome, repo, where), the work that ended by
-/// day with its story on the line under it and what belongs to no session as quiet lines, and the piece of work under
-/// the cursor told in full on the right. `e` unfolds every event as its own line: what the timeline was.
+/// Insights › History (`history.list`): the work that ended by day, each piece with its story on the line under it and
+/// what belongs to no session as quiet lines, and the piece of work under the cursor told in full on the right. The
+/// filter bar narrows it (the keys `t` `r` `w` `K` `c` show as tokens), the sort header orders each day (`s`), and
+/// `e`, or the switch, unfolds every event as its own line: what the timeline was.
 struct HistoryView: View {
     @Environment(AppModel.self) private var model
 
@@ -11,12 +12,9 @@ struct HistoryView: View {
         let browser = model.historyBrowser
         GeometryReader { geometry in
             HStack(alignment: .top, spacing: 0) {
-                if geometry.size.width >= 900 {
-                    HistoryFilters(browser: browser).frame(height: geometry.size.height)
-                        .shotRegion(.historyFilters)
-                }
-                VStack(spacing: 0) {
-                    header(browser, chips: geometry.size.width < 900)
+                VStack(alignment: .leading, spacing: 0) {
+                    bar(browser, stacked: geometry.size.width < 900)
+                    sortHeader(browser)
                     HistoryLines(browser: browser).shotRegion(.historyList)
                 }
                 .frame(maxWidth: .infinity, alignment: .top)
@@ -38,141 +36,82 @@ struct HistoryView: View {
         }
     }
 
-    /// What it shows, and in a narrow window (no filter column) what is narrowed, as chips; a click on one takes the
-    /// narrowing off.
-    private func header(_ browser: HistoryBrowser, chips: Bool) -> some View {
-        let filter = browser.filter
-        return HStack(spacing: 8) {
-            Text(browser.everyEvent ? "every event · last \(HistoryBrowser.days) days" : "the work that ended")
-                .font(Theme.mono(11.5)).foregroundStyle(Theme.fg3)
-            if chips {
-                if let outcome = browser.outcome {
-                    FilterChip(label: outcome.rawValue, on: true)
-                        .clickRuns(CommandInvocation(name: "history.outcome", arguments: ["all"]))
-                }
-                if let repo = filter.repo {
-                    FilterChip(label: String(repo.split(separator: "/").last ?? ""), on: true)
-                        .clickRuns(CommandInvocation(name: "timeline.repo", arguments: ["all"]))
-                }
-                if let place = filter.place {
-                    FilterChip(label: place == "local" ? "this Mac" : "@\(place)", on: true)
-                        .clickRuns(CommandInvocation(name: "timeline.where", arguments: ["all"]))
-                }
+    /// The field, the tokens (what the keys narrow by too), the count, and the Work / Every event switch.
+    private func bar(_ browser: HistoryBrowser, stacked: Bool) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            FacetFilterBar(
+                view: .history, stacked: stacked, kept: kept(browser), suffix: "last \(HistoryBrowser.days) days"
+            )
+            SegmentedControl(
+                options: [(false, "Work"), (true, "Every event")], selection: browser.everyEvent
+            ) { wanted in
+                if wanted != browser.everyEvent { model.perform(CommandInvocation(name: "history.events")) }
             }
-            Spacer(minLength: 8)
-            FilterPill(view: .history)
+            .help("\(model.keyText(for: "history.events", in: "history")) switches")
         }
         .padding(.horizontal, 20)
-        .frame(height: 44)
-        .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
+        .padding(.top, 14)
+        .padding(.bottom, 4)
     }
-}
 
-/// The filter column, as the keys change it: what to show (`e`, kinds `K`, removed worktrees `c`), the outcome (`t`),
-/// the repo (`r`), where (`w`). A click does what the key does.
-private struct HistoryFilters: View {
-    @Environment(AppModel.self) private var model
-    let browser: HistoryBrowser
-
-    var body: some View {
+    /// What `t`, `r`, `w`, `K` and `c` narrow by, as tokens: the same narrowing, one place to see it.
+    private func kept(_ browser: HistoryBrowser) -> [KeptFilter] {
         let filter = browser.filter
-        let choices = browser.choices
-        let counts = browser.outcomeCounts
-        let repoCounts = browser.repoCounts
-        ListScroll {
-            VStack(alignment: .leading, spacing: 6) {
-                heading("Show", "history.events")
-                choice(
-                    "Work",
-                    note: "sessions, chats",
-                    on: !browser.everyEvent,
-                    "history.events",
-                    [],
-                    enabled:
-                    browser.everyEvent
-                )
-                choice("Every event", on: browser.everyEvent, "history.events", [], enabled: !browser.everyEvent)
-                if browser.everyEvent {
-                    heading("Kinds", "timeline.kind").padding(.top, 10)
-                    ForEach(TimelineItem.Kind.allCases, id: \.self) { kind in
-                        toggle(kind.title, on: filter.kinds.contains(kind), "timeline.kind", [kind.rawValue])
-                    }
+        var out: [KeptFilter] = []
+        if let outcome = browser.outcome {
+            out.append(KeptFilter(title: "outcome", value: outcome.rawValue) {
+                model.perform(CommandInvocation(name: "history.outcome", arguments: ["all"]))
+            })
+        }
+        if let repo = filter.repo {
+            out.append(KeptFilter(title: "repo", value: String(repo.split(separator: "/").last ?? "")) {
+                model.perform(CommandInvocation(name: "timeline.repo", arguments: ["all"]))
+            })
+        }
+        if let place = filter.place {
+            out.append(KeptFilter(title: "host", value: place == "local" ? "this Mac" : place) {
+                model.perform(CommandInvocation(name: "timeline.where", arguments: ["all"]))
+            })
+        }
+        if browser.everyEvent, filter.kinds != Set(TimelineItem.Kind.allCases) {
+            out.append(KeptFilter(
+                title: "kind",
+                value: TimelineItem.Kind.allCases.filter { filter.kinds.contains($0) }.map(\.title)
+                    .joined(separator: ", ")
+            ) { model.perform(CommandInvocation(name: "timeline.kind", arguments: ["all"])) })
+        }
+        if !filter.showGone {
+            out.append(KeptFilter(title: "hide", value: "removed worktrees") {
+                model.perform(CommandInvocation(name: "timeline.gone"))
+            })
+        }
+        return out
+    }
+
+    /// `Ended ↑   Outcome   Open for`: what each day is ordered by; a click picks one, and the picked one again turns
+    /// it.
+    private func sortHeader(_ browser: HistoryBrowser) -> some View {
+        HStack(spacing: 18) {
+            ForEach(HistoryFeed.Sort.allCases, id: \.self) { sort in
+                let on = browser.sort == sort
+                HStack(spacing: 4) {
+                    Text(sort.title)
+                    if on { Image(systemName: browser.reversed ? "arrow.down" : "arrow.up").font(.system(
+                        size: 9,
+                        weight: .semibold
+                    )) }
                 }
-                heading("Outcome", "history.outcome").padding(.top, 14)
-                choice(
-                    "All", count: counts.values.reduce(0, +), on: browser.outcome == nil, "history.outcome", ["all"]
-                )
-                ForEach(Outcome.allCases, id: \.self) { outcome in
-                    if let count = counts[outcome] {
-                        choice(
-                            outcome.rawValue.prefix(1).uppercased() + outcome.rawValue.dropFirst(), count: count,
-                            on: browser.outcome == outcome, "history.outcome", [outcome.rawValue]
-                        )
-                    }
-                }
-                heading("Repo", "timeline.repo").padding(.top, 14)
-                choice("all", on: filter.repo == nil, "timeline.repo", ["all"])
-                ForEach(choices.repos, id: \.self) { repo in
-                    choice(
-                        String(repo.split(separator: "/").last ?? ""), count: repoCounts[repo],
-                        on: filter.repo == repo, "timeline.repo", [repo]
-                    )
-                }
-                heading("Where", "timeline.where").padding(.top, 14)
-                choice("all", on: filter.place == nil, "timeline.where", ["all"])
-                ForEach(choices.places, id: \.self) { place in
-                    choice(
-                        place == "local" ? "this Mac" : "@\(place)", on: filter.place == place, "timeline.where",
-                        [place]
-                    )
-                }
-                toggle("Removed worktrees", on: filter.showGone, "timeline.gone", []).padding(.top, 14)
+                .font(Theme.ui(12, weight: on ? .semibold : .regular))
+                .foregroundStyle(on ? Theme.fg : Theme.fg3)
+                .contentShape(Rectangle())
+                .tap { model.perform(CommandInvocation(name: "history.sort", arguments: [sort.rawValue])) }
             }
-            .padding(18)
+            Spacer(minLength: 0)
         }
-        .frame(width: 220)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .background(Theme.bg2)
-        .overlay(alignment: .trailing) { Theme.line.frame(width: 1) }
-    }
-
-    private func heading(_ title: String, _ command: String) -> some View {
-        HStack {
-            SectionHeader(title: title)
-            Spacer()
-            KeyCap(text: model.keyText(for: command, in: "history"))
-        }
+        .padding(.horizontal, 20)
+        .padding(.leading, 28)
+        .padding(.top, 6)
         .padding(.bottom, 2)
-    }
-
-    private func choice(
-        _ title: String, note: String? = nil, count: Int? = nil, on: Bool, _ command: String, _ arguments: [String],
-        enabled: Bool = true
-    ) -> some View {
-        HStack(spacing: 6) {
-            Text(title)
-                .font(Theme.ui(12.5, weight: on ? .semibold : .regular))
-                .foregroundStyle(on ? Theme.fg : Theme.fg2)
-            Spacer(minLength: 4)
-            if let note { Text(note).font(Theme.mono(10.5)).foregroundStyle(Theme.fg3) }
-            if let count { Text("\(count)").font(Theme.mono(10.5)).foregroundStyle(Theme.fg3) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
-        .tap {
-            guard enabled else { return }
-            model.perform(CommandInvocation(name: command, arguments: arguments))
-        }
-    }
-
-    private func toggle(_ title: String, on: Bool, _ command: String, _ arguments: [String]) -> some View {
-        HStack {
-            Text(title).font(Theme.ui(12.5)).foregroundStyle(on ? Theme.fg : Theme.fg3)
-            Spacer()
-            Text(on ? "on" : "off").font(Theme.mono(11)).foregroundStyle(on ? Theme.fg2 : Theme.fg3)
-        }
-        .contentShape(Rectangle())
-        .tap { model.perform(CommandInvocation(name: command, arguments: arguments)) }
     }
 }
 
@@ -253,24 +192,19 @@ private struct HistoryLines: View {
     }
 }
 
-/// `TODAY · TUE 13 OCT   3 merged · 1 question answered`.
+/// `Today   2 merged · 1 abandoned`: a day and what it came to.
 private struct DayHeader: View {
     let day: HistoryFeed.Day
 
     var body: some View {
-        HStack(spacing: 14) {
-            Text(day.title + (day.title == "Today" || day.title == "Yesterday"
-                    ? " · " + day.start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)) : ""))
-                .font(Theme.ui(11, weight: .semibold))
-                .tracking(0.7)
-                .textCase(.uppercase)
-                .foregroundStyle(Theme.fg)
-            Text(day.totals.text).font(Theme.mono(11)).foregroundStyle(Theme.fg3).lineLimit(1)
+        HStack(spacing: 8) {
+            Text(day.title).font(Theme.ui(12.5, weight: .semibold)).foregroundStyle(Theme.fg)
+            Text(day.totals.text).font(Theme.ui(12)).foregroundStyle(Theme.fg3).lineLimit(1)
             Spacer()
         }
         .padding(.horizontal, 22)
-        .padding(.top, 18)
-        .padding(.bottom, 8)
+        .padding(.top, 16)
+        .padding(.bottom, 6)
     }
 }
 
@@ -298,7 +232,8 @@ struct OutcomeBadge: View {
     }
 }
 
-/// A piece of work: how it ended, its title and PR, repo, agent and how long, and under it its story in one line.
+/// A piece of work: how it ended, its title and PR, its outcome and how long it was open, then its repo and agent, and
+/// under them its story in one line.
 private struct WorkRow: View {
     let work: HistoryFeed.Work
     let isCursor: Bool
@@ -306,34 +241,53 @@ private struct WorkRow: View {
 
     var body: some View {
         let session = work.entry.session
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
                 OutcomeGlyph(outcome: work.entry.outcome).frame(width: 16)
-                HStack(spacing: 5) {
-                    Text(session.title).font(Theme.ui(13.5)).foregroundStyle(Theme.fg).lineLimit(1)
+                HStack(spacing: 8) {
+                    Text(session.title).font(Theme.ui(14, weight: .medium)).foregroundStyle(Theme.fg).lineLimit(1)
                     if let pull = session.trackedPRs.last {
-                        Text(verbatim: "#\(pull.number)").font(Theme.ui(13.5)).foregroundStyle(Theme.fg3).fixedSize()
+                        Text(verbatim: "#\(pull.number)").font(Theme.mono(12)).foregroundStyle(Theme.fg2).fixedSize()
                     }
                 }
                 .frame(minWidth: 120, maxWidth: .infinity, alignment: .leading)
                 .layoutPriority(1)
-                if let repo = session.repos.first { RepoChip(repo: repo).fixedSize() }
-                if let host = session.host { HostChip(location: .host(host)).fixedSize() }
+                Text(work.entry.outcome.rawValue).font(Theme.ui(13)).foregroundStyle(tone)
+                    .frame(width: 92, alignment: .leading)
                 if !compact {
-                    Text(session.agent).font(Theme.mono(12)).foregroundStyle(Theme.fg2)
-                        .frame(width: 70, alignment: .leading)
-                    Text(Durations.short(work.entry.duration)).font(Theme.mono(12)).foregroundStyle(Theme.fg2)
-                        .frame(width: 60, alignment: .trailing)
+                    Text(Durations.short(work.entry.duration)).font(Theme.ui(13)).foregroundStyle(Theme.fg2)
+                        .frame(width: 76, alignment: .trailing)
                 }
-                OutcomeBadge(outcome: work.entry.outcome)
             }
+            HStack(spacing: 6) {
+                if let repo = session.repos.first {
+                    OrgTile(org: repo.org, color: repo.color, size: 14)
+                    Text(repo.name)
+                    Text("·")
+                }
+                Text(session.agent)
+                if let host = session.host { HostChip(location: .host(host)).fixedSize() }
+            }
+            .font(Theme.ui(12.5)).foregroundStyle(Theme.fg3).lineLimit(1)
+            .padding(.leading, 26)
             if !story.isEmpty {
                 StoryLine(parts: story).padding(.leading, 26)
             }
         }
-        .padding(.horizontal, 22)
+        .padding(.horizontal, 12)
         .padding(.vertical, 10)
-        .background(isCursor ? Theme.bg3 : .clear)
+        .calmRow(selected: isCursor)
+        .padding(.horizontal, 10)
+    }
+
+    /// The outcome in its colour; never colour alone, the word is there.
+    private var tone: Color {
+        switch work.entry.outcome {
+        case .merged: Theme.done
+        case .promoted: Theme.busy
+        case .cleanedUp: Theme.block
+        case .abandoned, .closed: Theme.fg3
+        }
     }
 
     private var story: [(Date, String)] {
@@ -343,7 +297,7 @@ private struct WorkRow: View {
     }
 }
 
-/// `06:31 started ── 07:36 PR #2810 ── 08:39 merged`: one line, cut at its end when it is long.
+/// `started 06:31 · PR #2810 07:36 · merged 08:39`: one line, cut at its end when it is long.
 private struct StoryLine: View {
     let parts: [(Date, String)]
 
@@ -351,11 +305,11 @@ private struct StoryLine: View {
         parts.enumerated().reduce(Text("")) { text, element in
             let (index, part) = element
             let time = Text(part.0, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
-                .foregroundColor(Theme.fg3)
-            let word = Text(" " + part.1).foregroundColor(tint(part.1))
-            return text + (index > 0 ? Text("  ──  ").foregroundColor(Theme.line) : Text("")) + time + word
+                .foregroundColor(Theme.fg2)
+            let word = Text(part.1 + " ").foregroundColor(tint(part.1))
+            return text + (index > 0 ? Text("  ·  ").foregroundColor(Theme.fg4) : Text("")) + word + time
         }
-        .font(Theme.mono(11.5))
+        .font(Theme.mono(12))
         .lineLimit(1)
         .truncationMode(.tail)
     }
@@ -363,7 +317,6 @@ private struct StoryLine: View {
     private func tint(_ word: String) -> Color {
         if word == "merged" { return Theme.done }
         if word == "you answered" { return Theme.ask }
-        if word == "abandoned" { return Theme.fg2 }
         return Theme.fg2
     }
 }
@@ -386,9 +339,10 @@ private struct QuietWorkRow: View {
             Spacer(minLength: 8)
             OutcomeBadge(outcome: work.entry.outcome)
         }
-        .padding(.horizontal, 22)
+        .padding(.horizontal, 12)
         .padding(.vertical, 7)
-        .background(isCursor ? Theme.bg3 : .clear)
+        .calmRow(selected: isCursor)
+        .padding(.horizontal, 10)
     }
 }
 
@@ -410,9 +364,10 @@ private struct QuietEventRow: View {
             Spacer(minLength: 8)
             TimelineBadge(text: item.badge)
         }
-        .padding(.horizontal, 22)
+        .padding(.horizontal, 12)
         .padding(.vertical, 7)
-        .background(isCursor ? Theme.bg3 : .clear)
+        .calmRow(selected: isCursor)
+        .padding(.horizontal, 10)
     }
 }
 
@@ -459,8 +414,8 @@ private struct EventRow: View {
         .padding(.horizontal, 16)
         .padding(.leading, 9)
         .padding(.vertical, 9)
-        .background(isCursor ? Theme.bg3 : .clear)
         .background(alignment: .leading) { Theme.line.frame(width: 1).padding(.leading, railX - 0.5) }
+        .calmRow(selected: isCursor)
     }
 }
 

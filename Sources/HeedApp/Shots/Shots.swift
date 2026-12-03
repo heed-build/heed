@@ -353,6 +353,11 @@ enum Shots {
         Shot(id: "sessions/away", keys: "gZ", crop: .dialog),
         Shot(id: "sessions/filter-typing", keys: "/docs", crop: .statusBar, cropPadding: 0),
         Shot(id: "sessions/filter-kept", size: CGSize(width: 1440, height: 640), keys: "/docs<CR>", crop: .sidebar),
+        // A facet typed as repo:docs-toolkit becomes a token beside the field, with the count of what is left.
+        Shot(
+            id: "sessions/filter-tokens", size: CGSize(width: 1440, height: 640), keys: "/repo:docs-toolkit<CR>",
+            crop: .sidebar
+        ),
     ]
 
     static let prompt = typed("Fix broken anchors in the redirect pages")
@@ -1055,7 +1060,9 @@ enum Shots {
         // With the closed chat: a quiet line in its day.
         Shot(id: "history/history", keys: "ghH", prepare: withChats),
         Shot(id: "history/detail", keys: "ghH", crop: .historyDetail, prepare: withChats),
-        Shot(id: "history/filters", keys: "ghH", crop: .historyFilters),
+        Shot(id: "history/filters", keys: "ghH", crop: .filterPill),
+        // Facets as tokens: merged work only, with the keys' own narrowing (outcome, t) shown beside them.
+        Shot(id: "history/filtered", keys: "ghH/outcome:merged<CR>", prepare: withChats),
         Shot(id: "history/pane-tabs", keys: "ghL", crop: .historyPaneBar, cropPadding: 0),
         // e: every event as its own line, as the timeline was.
         Shot(id: "history/every-event", keys: "ghHe"),

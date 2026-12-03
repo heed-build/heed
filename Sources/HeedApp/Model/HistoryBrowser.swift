@@ -116,6 +116,27 @@ final class HistoryBrowser {
         rebuild()
     }
 
+    var sort: HistoryFeed.Sort { narrowing.sort }
+    var reversed: Bool { narrowing.reversed }
+
+    /// `history.sort`: the next column; one named; or (`reverse`, or the column already sorted) the same one turned
+    /// round.
+    func sortBy(_ words: [String]) {
+        if words == ["reverse"] {
+            narrowing.reversed.toggle()
+        } else if let named = HistoryFeed.Sort(named: words) {
+            if named == narrowing.sort { narrowing.reversed.toggle() } else {
+                narrowing.sort = named
+                narrowing.reversed = false
+            }
+        } else {
+            narrowing.sort = narrowing.sort.next
+            narrowing.reversed = false
+        }
+        cursor = 0
+        rebuild()
+    }
+
     /// `history.events`: every event as its own line, or folded into its work again. The cursor stays on what it was
     /// on: a piece of work unfolds to its last event, an event folds into its work.
     func toggleEvents() {

@@ -160,14 +160,14 @@ makes a view of the org you are in.
 
 ![One screen of rows: type, repo, title, labels, heed's read and the verb it suggests](../images/shots/github/browse.png)
 
-Each row holds the item type (`IS` issue, `PR` pull request), its repo, its title and number, its labels, and a few
-tags: *assigned to you*, *open PR* when an issue has a linked pull request, *draft*. A cloud means the repo is not
-cloned on this Mac. On the right:
+Each row is two lines: the item type (`IS` issue, `PR` pull request), its title and number, then a quiet line with its
+labels and a few tags: *assigned to you*, *open PR* when an issue has a linked pull request, *draft*. A repo's lists name
+the repo in the header; a list that mixes repos names it on the row. A cloud means the repo is not cloned on this Mac.
+On the right:
 
-- **heed's read:** the class (a glyph: bug, feature and so on), the size (one to three pips) and a ring with the
-  agent-ready percentage. A hatched *unread* means heed has not read the item yet.
-- **The verb heed suggests:** Fix (red), Implement (blue), Chat (purple) or Review (green), when heed has one.
-- **The age and the comment count.**
+- **Readiness:** a chip (`82% ready`) only when heed has read the item as ready for an agent; the full read (class, size,
+  the agent-ready percentage) is in the reader's card. A spinner shows while heed reads it.
+- **The verb heed suggests,** on the quiet line, when heed has one, and **the age.**
 
 Above the list a line says how many items are open and the cap: *47 open · last 3 months*, with **Show older** beside
 it. Browse searches items updated in the last 3 months (`max_age_days`). `e` lifts the cap for the view you are in, and
@@ -238,6 +238,11 @@ seconds an answer stays fresh.
 `/` opens the filter builder over the list. A query is a scope and a row of filters (the chips above the list), each
 of which becomes a GitHub search qualifier.
 
+Above the list sits the field every list shares, `⌘F` types in it: words match the title, repo and labels of what the
+query already holds, and `type`, `state`, `age`, `label`, `author`, `assignee`, `repo` and `readiness` tokens narrow it
+without another call to GitHub (see [Filtering](../sessions/filtering.md)). `/` stays the builder here, which asks GitHub
+for more; the field only narrows what is on screen.
+
 ![The filter popover: what you typed, what heed understood, and the fields to add one by hand](../images/shots/github/browse-build-type.png)
 
 **The fields:** Label, Type, State, Assignee, Author, Repo, Age, Activity, Linked PR and Milestone, the
@@ -296,8 +301,8 @@ they stop when model calls are off and ahead and on-open reads stop at the daily
 
 ## Fix, Implement, Chat, Review
 
-Four buttons sit under every item, always all four, with one filled when heed has a suggestion and a line saying why.
-A button that does not fit is dashed and says why.
+Four buttons sit under every item, always all four, with one primary (filled) when heed has a suggestion; a line above
+them says why. A button that does not fit is dashed and says why on hover.
 
 | Key | Does |
 |---|---|

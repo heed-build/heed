@@ -1855,7 +1855,6 @@ final class AppModel {
             pilot: sessionPilot,
             hold: hold,
             view: sessionsView,
-            campaign: campaign(of:),
             size: { [unowned self] in
                 pendingChanges(of: $0).lines ?? 0
             },
@@ -3950,7 +3949,7 @@ final class AppModel {
         switch command.name {
         case "sessions.group":
             guard let grouping = argument.map({ SessionsView.Grouping(rawValue: $0) })
-                ?? SessionsView.next(view.grouping) else { return flash = "group by status, campaign, repo or none" }
+                ?? SessionsView.next(view.grouping) else { return flash = "group by status, repo or none" }
             view.grouping = grouping
             flash = "sessions by \(grouping.title)"
         case "sessions.sort":
@@ -4013,15 +4012,6 @@ final class AppModel {
         }
         commit(.sessionUpserted(session))
         flash = "\(session.title): \(session.kind?.rawValue ?? "")"
-    }
-
-    /// The Mindmap campaign a session's work is in, across the instances (each session's work is in one at most).
-    func campaign(of session: Session) -> SessionCampaign? {
-        guard sessionsView.grouping == .campaign else { return nil }
-        for instance in mindmap.instances {
-            if let campaign = SessionCampaign.of(entry: session.id, in: mindmap.tree(instance)) { return campaign }
-        }
-        return nil
     }
 
     func select(sessionID: String) {

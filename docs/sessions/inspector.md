@@ -17,7 +17,8 @@ At the top, scrolling:
   header steps through them (older versions show what they said then). An entry written before the structured summary
   shows its old summary until it is next written; with no entry yet, what its agent said last. Under it, the
   [Mindmap](../insights/mindmap.md) campaign its work sits in
-  and that campaign's stage, and its goal as a pill (click it to go there; right-click to move it to another goal or
+  and that campaign's stage, a quiet line of the session's repos, kind of work, size and unpushed commits (what its sidebar
+  row leaves out), and its goal as a pill (click it to go there; right-click to move it to another goal or
   take it off).
 - **Pull requests**, open first, then merged, then closed, each newest first. A merged or closed one shrinks to its
   number and title. An open one has a row for each part of its way through:

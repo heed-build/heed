@@ -371,12 +371,12 @@ public extension Tutor {
                 "What is on it",
                 say: "{goal.open} moves to the sessions and chats on the goal; {goal.open} on one goes there.",
                 keys: ["{goal.open}", "{goal.open}"], target: "goalsOverview",
-                doneLine: "On that session, in Sessions. Its row carries the goal's name."
+                doneLine: "On that session, in Sessions. Its summary carries the goal's name."
             ) { _, now, seen in seen.contains { $0.goalFocus == "links" } && now.view == "sessions" },
             TutorStep(
                 "Back to its goal",
                 say: "From any session on a goal, {goal.jump} jumps to the goal.",
-                keys: ["{goal.jump}"], target: "sessionGoal",
+                keys: ["{goal.jump}"], target: "inspectorGoal",
                 doneLine: "Agents on a goal start and resume told to read its GOAL.md first."
             ) { start, now, _ in start.view == "sessions" && now.view == "goals" },
             TutorStep(

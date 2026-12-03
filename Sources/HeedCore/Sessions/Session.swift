@@ -155,6 +155,18 @@ public struct Session: Identifiable, Hashable, Sendable, Codable {
         return result
     }
 
+    /// The repo to show for it, never nothing for work in worktrees: its first repo, else the repo of a PR it tracks,
+    /// else
+    /// the folder of its first worktree (an `org` of `local`: a repo heed has no record of), else its branch. A chat
+    /// has none: it shows its folder.
+    public var placeRepo: Repo? {
+        if chat != nil { return nil }
+        if let first = involvedRepos.first { return first }
+        let folder = worktreePaths.lazy.map { ($0 as NSString).lastPathComponent }.first { !$0.isEmpty }
+        if let name = folder ?? (branch.isEmpty ? nil : branch) { return Repo(org: "local", name: name) }
+        return nil
+    }
+
     public init(
         id: String = UUID().uuidString.lowercased(), title: String, prompt: String = "", repos: [Repo], branch: String,
         agent: String, agentSessionID: String? = nil, state: ObservedState, activity: String = "",
@@ -390,9 +402,6 @@ public struct SessionList: Sendable {
             /// One of the status groups (all of them when grouping by status; Pinned, Needs you and Chats otherwise).
             case status(SessionGroup)
             case repo(Repo)
-            case campaign(SessionCampaign)
-            /// Grouping by campaign: work not in one yet.
-            case unplaced
             /// No grouping: everything else, in one list.
             case all
             /// Done with (`CloseReadiness`): at the bottom, whatever the grouping, for you to close.
@@ -415,12 +424,12 @@ public struct SessionList: Sendable {
         public var foldable: Bool {
             switch header {
             case let .status(group): group != .pinned && group != .needsYou
-            case .repo, .campaign, .unplaced, .canClose: true
+            case .repo, .canClose: true
             case .all: false
             }
         }
 
-        /// The status group of a status section; nil for a repo, campaign or the whole list.
+        /// The status group of a status section; nil for a repo or the whole list.
         public var group: SessionGroup? { if case let .status(group) = header { group } else { nil } }
 
         /// A stable identity for the section, for the view's list.
@@ -428,8 +437,6 @@ public struct SessionList: Sendable {
             switch header {
             case let .status(group): "status:\(group.rawValue)"
             case let .repo(repo): "repo:\(repo.slug)"
-            case let .campaign(campaign): "campaign:\(campaign.id)"
-            case .unplaced: "unplaced"
             case .all: "all"
             case .canClose: "can-close"
             }
@@ -446,11 +453,10 @@ public struct SessionList: Sendable {
 
     /// `pilot` says what the pilot knows of each session. `hold` keeps one session (the one under the cursor) in the
     /// group it had while the pilot would move it; pinning or parking it moves it at once. `view` groups and sorts;
-    /// `campaign` says where a session's work is in the Mindmap, for grouping by campaign, and `size` how many lines it
-    /// changed, for sorting by size.
+    /// `size` says how many lines a session changed, for sorting by size.
     public init(
         _ sessions: [Session], pilot: (Session) -> SessionPilot = { _ in SessionPilot() }, hold: SessionHold? = nil,
-        view: SessionsView = .standard, campaign: (Session) -> SessionCampaign? = { _ in nil },
+        view: SessionsView = .standard,
         size: (Session) -> Int = { _ in 0 }, closable: (Session) -> Bool = { _ in false },
         folded: Set<String> = []
     ) {
@@ -493,16 +499,15 @@ public struct SessionList: Sendable {
             var members: [Section.Header: [Session]] = [:]
             for session in rest {
                 let header: Section.Header = switch view.grouping {
-                case .repo: session.repos.first.map(Section.Header.repo) ?? .status(.chats)
-                case .campaign: campaign(session).map(Section.Header.campaign) ?? .unplaced
+                case .repo: session.involvedRepos.first.map(Section.Header.repo) ?? .status(.chats)
                 case .none, .status: .all
                 }
                 if members[header] == nil { order.append(header) }
                 members[header, default: []].append(session)
             }
             // Each group where its first live session comes in the sort, groups of only parked work after them, and
-            // Unplaced and chats last. Parked sessions go after the live ones in their group.
-            let last: Set<Section.Header> = [.unplaced, .status(.chats)]
+            // chats last. Parked sessions go after the live ones in their group.
+            let last: Set<Section.Header> = [.status(.chats)]
             var firstLive: [Section.Header: Int] = [:]
             var restIndex: [String: Int] = [:]
             for (index, session) in rest.enumerated() where restIndex[session.id] == nil {

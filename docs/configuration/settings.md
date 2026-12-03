@@ -38,7 +38,7 @@ A red `!` says `config.toml` has a value there heed refused.
 | | **Orgs & repos** | Per org and per repo, over five tabs (see below) |
 | **Machine** | **Hosts** | Every [host](../hosts/index.md) in `[hosts.<name>]` as `config.toml` has it |
 | | **Tools** | Where heed found git, gh and the rest, zmx's and Tailscale's checks, and where to look instead |
-| | **Keys & modes** | The INSERT escape chord, the two [global shortcuts](../outside-the-window/global-shortcuts.md) (typed or recorded, checked before they are written), and every binding as it stands |
+| | **Keys** | The INSERT escape chord, the two [global shortcuts](../outside-the-window/global-shortcuts.md) (typed or recorded, checked before they are written), and every binding as it stands |
 
 Each setting is on one page only. `:settings.open <page>` opens one (`general`, `notifications`, `updates`, `agents`,
 `model-calls`, `decisions`, `worktrees`, `goals`, `history`, `github`, `pilot`, `orgs`, `hosts`, `tools`,
@@ -64,6 +64,12 @@ the reason and a line it would take; heed uses its default meanwhile, and ↺ re
 no setting (a syntax error, a key heed no longer reads) show at the top of Settings, as well as in the status bar.
 
 ![Notifications, Quiet hours: the refused value with a red bar, the reason and the line heed would take](../images/shots/configuration/modified-refused.png)
+
+## The keyboard
+
+The Settings window has the same status card as the main window: a mode pill, where you are, and at most two hints. In NORMAL the keys are `j` and `k` (the quiet ring moves between rows; `gg` and `G` go to the first and last), `h` and `l` (change a choice or step a number), `space` or `↩` (switch a switch, or take a choice's next option), `/` (search, in FILTER mode: `↩` opens the match on its page, `⎋` clears), `F` (show the keys, as in the main window) and `⎋` (leave the search, or close the window). They are the `settings` key scope, so `[keys.settings]` in config.toml rebinds them. Search results show their path (`Heed › General › Sessions`) and keep live controls.
+
+A page's dot in the tree (amber, with a count) means it has settings still worth deciding (the gaps Configure… lists) or a value config.toml has that heed refused; the count is blue under Only modified. A changed row has a blue dot and a reset arrow; a repo or org that sets a value itself has a violet chip.
 
 ## Show advanced and Only modified
 

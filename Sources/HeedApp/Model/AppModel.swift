@@ -3634,6 +3634,9 @@ final class AppModel {
             settingsQuery = command.arguments.joined(separator: " ")
             settingsFindAsked = true
             openSettings?()
+        case "settings.row", "settings.row.edge", "settings.change", "settings.toggle", "settings.search",
+             "settings.keys", "settings.close":
+            performSettingsKey(command)
         case "settings.configure": openConfigure()
         case "welcome": showFirstRun()
         case "setup.review": reviewSetup()
@@ -8861,6 +8864,21 @@ final class AppModel {
 
     /// A breadcrumb in Settings' search asked to open its rows on their page.
     var settingsReveal: SettingsReveal?
+
+    /// The rows the Settings page draws and the one the ring is on (`j` `k` `h` `l`); the page reports its rows.
+    var settingsRows = SettingsRowFocus()
+    /// The page the Settings window shows, for what its keys leave to the page (Personas keeps `j` `k`).
+    var settingsShownPage: SettingsPage = .general
+    /// Shots: the row the ring is on once the page has drawn its rows (a key press cannot reach a window nobody shows).
+    var settingsShotFocus: String?
+    /// F in the Settings window showed the keys.
+    var settingsKeysShown = false
+    /// The search field has the keyboard: the status card reads FILTER.
+    var settingsTyping = false
+    /// The first key of a two-key binding (`gg`) in the Settings window.
+    var settingsPendingKeys: [KeyStroke] = []
+    /// Closes the Settings window; the window sets it.
+    var closeSettings: (() -> Void)?
 
     /// Set on the sandbox model while the tutor runs; nil everywhere else.
     private(set) var tutor: Tutor?

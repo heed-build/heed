@@ -163,7 +163,7 @@ struct AgentsSearchResults: View {
                         default: AgentSessions(agent: agent)
                         }
                     }
-                    .environment(\.settingsCrumbs, [SettingsPage.agents.title, name, tab.title])
+                    .environment(\.settingsCrumbs, SettingsPage.agents.path() + [name, tab.title])
                     .environment(\.settingsCrumbTarget, .agent(name))
                 }
             }

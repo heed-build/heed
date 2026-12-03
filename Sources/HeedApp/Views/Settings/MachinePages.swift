@@ -1,7 +1,7 @@
 import HeedCore
 import SwiftUI
 
-// Settings › Machine: Hosts, Tools, Keys & modes.
+// Settings › Machine: Hosts, Tools, Keys.
 
 /// Settings › Hosts: the machines in `[hosts.<name>]`, as config.toml has them, one card each. Adding and checking one
 /// is gH's (it reads ~/.ssh/config and your tailnet); editing one is the file's, and ↺ removes a key set there.
@@ -89,17 +89,19 @@ struct ToolsPage: View {
     }
 }
 
-/// Settings › Keys & modes: the INSERT escape, the two global shortcuts, and every binding as it stands. Bindings
-/// are edited in config.toml.
+/// Settings › Keys: the modes as their pills, the INSERT escape and the global shortcuts as rows, and every binding as
+/// it stands in a table with its own filter. Bindings are edited in config.toml.
 struct KeysPage: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let keymap = model.engine.keymaps[.normal] ?? Keymap()
         SettingsCard(title: "Modes") {
+            InfoRow(label: "Each mode has its own keymap", detail: "INSERT has only the escape chord.", stacked: true) {
+                ModePills()
+            }
             SettingRow("keys.insert_escape") {
                 HStack(spacing: 10) {
-                    KeyCap(text: KeyCapText.of(model.config.insertEscape))
+                    KeyCap(text: KeyCapText.of(model.config.insertEscape), always: true)
                     EditInConfigButton(title: "Change in config.toml")
                 }
             }
@@ -126,32 +128,132 @@ struct KeysPage: View {
                     other: model.config.globalStartWork
                 )
             }
+            InfoRow(label: "Show keys", detail: "Hint mode: jump labels and every action's key, in place.") {
+                KeyCap(text: model.keyText(for: "mode.hint"), always: true)
+            }
+            InfoRow(label: "Help", detail: "This reference. Works in every mode except INSERT.") {
+                HStack(spacing: 6) {
+                    KeyCap(text: model.keyText(for: "overlay.help"), always: true)
+                    KeyCap(text: "⌘/", always: true)
+                }
+            }
         }
         SettingsCard(title: "Bindings") {
             SettingRow("keys.bindings", label: "Your bindings", defaultText: "heed's own") {
                 EditInConfigButton(title: "Edit bindings in config.toml")
             }
-            InfoRow(
-                label: "NORMAL",
-                detail: "Every binding as it stands; : completes the same command names.",
-                stacked: true
-            ) {
-                VStack(alignment: .leading, spacing: 3) {
-                    ForEach(Array(keymap.bindings.enumerated()), id: \.offset) { _, binding in
-                        HStack(spacing: 12) {
-                            Text(KeyCapText.of(binding.keys)).font(Theme.mono(12))
-                                .frame(width: 90, alignment: .leading)
-                            Text(binding.command).font(Theme.mono(12)).foregroundStyle(Theme.fg2)
-                                .frame(width: 200, alignment: .leading)
-                            Text(Commands.spec(CommandInvocation(parsing: binding.command).name)?.summary ?? "")
-                                .font(Theme.ui(12))
-                                .foregroundStyle(Theme.fg3)
-                                .lineLimit(1)
-                        }
-                    }
+            BindingsTableView()
+        }
+    }
+}
+
+/// The modes, each as the pill the status card shows it in.
+private struct ModePills: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(Mode.allCases, id: \.self) { mode in
+                ModePill(text: mode.label, color: Theme.modeColor(mode))
+            }
+            ModePill(text: "FILTER", color: Theme.filter)
+        }
+    }
+}
+
+/// Every binding: a filter field, the facets (scope, modified), and a table of command, keys and scope. A changed one
+/// has the blue dot, one config.toml has that cannot work says `conflict`.
+private struct BindingsTableView: View {
+    @Environment(AppModel.self) private var model
+    @State private var text = ""
+    @State private var scope: String?
+    @State private var modifiedOnly = false
+
+    var body: some View {
+        let all = BindingsTable.rows(
+            keymaps: model.engine.keymaps, scoped: model.engine.scopedKeymaps, overrides: model.config.keys,
+            scopedOverrides: model.config.scopedKeys, problems: model.keyProblems
+        )
+        let rows = BindingsTable.filter(all, text: text, scope: scope, modifiedOnly: modifiedOnly)
+        VStack(alignment: .leading, spacing: 10) {
+            filterBar(all: all, shown: rows.count)
+            HStack(spacing: 0) {
+                Text("Command").frame(maxWidth: .infinity, alignment: .leading)
+                Text("Keys").frame(width: 190, alignment: .leading)
+                Text("Scope").frame(width: 120, alignment: .leading)
+            }
+            .font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+            .padding(.horizontal, 12)
+            LazyVStack(spacing: 0) {
+                ForEach(rows.prefix(120)) { row in
+                    Theme.hairline.frame(height: 1)
+                    line(row)
+                }
+                if rows.count > 120 {
+                    Text("\(rows.count - 120) more: narrow the filter to see them.")
+                        .font(Theme.ui(12)).foregroundStyle(Theme.fg3).padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if rows.isEmpty {
+                    Text("No binding matches.").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3).padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
+        .containerValue(\.settingsLine, .other)
+    }
+
+    private func filterBar(all: [BindingRow], shown: Int) -> some View {
+        HStack(spacing: 8) {
+            CalmField {
+                TextField("Find a command or key", text: $text).textFieldStyle(.plain)
+            }
+            if let scope { FilterTokenChip(title: "scope", value: scope) { self.scope = nil } }
+            if modifiedOnly { FilterTokenChip(title: "modified", value: "yes") { modifiedOnly = false } }
+            Menu {
+                Menu("Scope") {
+                    ForEach(BindingsTable.scopes(all), id: \.self) { name in
+                        Button(name) { scope = name }
+                    }
+                }
+                Button("Modified") { modifiedOnly = true }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "plus").font(.system(size: 10, weight: .semibold))
+                    Text("Filter")
+                }
+                .font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
+                .padding(.horizontal, 10).frame(height: 30)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.hairline))
+            }
+            .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+            Text(BindingsTable.count(shown: shown, of: all.count)).font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+        }
+    }
+
+    private func line(_ row: BindingRow) -> some View {
+        HStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Text(row.command.isEmpty ? "not kept" : row.command).font(Theme.ui(13.5))
+                    .foregroundStyle(row.command.isEmpty ? Theme.fg3 : Theme.fg)
+                if row.changed, row.conflict == nil {
+                    Circle().fill(Theme.busy).frame(width: 6, height: 6).help("config.toml changes this binding")
+                }
+                if let conflict = row.conflict { CalmChip(text: "conflict", tint: Theme.block).help(conflict) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 4) {
+                ForEach(Array(row.keys.split(separator: " ").enumerated()), id: \.offset) { _, cap in
+                    KeyCap(text: String(cap), always: true)
+                }
+            }
+            .frame(width: 190, alignment: .leading)
+            Text(row.scope).font(Theme.ui(13)).foregroundStyle(Theme.fg2).frame(width: 120, alignment: .leading)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .help(row.summary)
     }
 }
 

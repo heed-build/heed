@@ -36,8 +36,8 @@ struct ScopeList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            TextField("Filter", text: $query).textFieldStyle(.roundedBorder).font(Theme.ui(12))
-                .padding(.bottom, 6)
+            TextField("Filter", text: $query).font(Theme.ui(12.5)).calmInput()
+                .padding(.bottom, 8)
             ForEach(items) { item in
                 row(item)
             }
@@ -66,9 +66,12 @@ struct ScopeList: View {
                 Spacer(minLength: 4)
             }
             if item.count > 0 {
-                Text("● \(item.count)").font(Theme.mono(11, weight: .semibold)).foregroundStyle(Theme.block)
-                    .fixedSize()
-                    .help("\(item.count) modified")
+                HStack(spacing: 5) {
+                    Circle().fill(Theme.busy).frame(width: 6, height: 6)
+                    Text("\(item.count)").font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
+                }
+                .fixedSize()
+                .help("\(item.count) modified")
             }
             if item.problems > 0 {
                 Text("!").font(Theme.mono(12, weight: .bold)).foregroundStyle(Theme.err)
@@ -76,8 +79,9 @@ struct ScopeList: View {
         }
         .padding(.leading, 8 + item.indent)
         .padding(.trailing, 8)
-        .padding(.vertical, 5)
-        .background(RoundedRectangle(cornerRadius: 5).fill(selected == item.id ? Theme.bg3 : .clear))
+        .padding(.vertical, 6)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .fill(selected == item.id ? Theme.selected : .clear))
         .contentShape(Rectangle())
         .help(item.help ?? item.title)
         .tap { select(item.id) }
@@ -93,20 +97,50 @@ struct SettingsTabStrip: View {
     let pick: (SettingsTab) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 4) {
-                ForEach(Array(tabs.enumerated()), id: \.element) { index, tab in
-                    if index > 0 { Theme.line.frame(width: 1, height: 14) }
-                    let count = count(tab)
-                    Button { pick(tab) } label: {
-                        TabLabel(title: tab.title, active: current == tab, count: count > 0 ? "● \(count)" : nil)
-                    }
-                    .buttonStyle(HoverButtonStyle())
-                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
-                    .help("\(tab.title): \(count == 0 ? "nothing" : "\(count)") modified (⌘\(index + 1))")
+        HStack(spacing: 2) {
+            ForEach(Array(tabs.enumerated()), id: \.element) { index, tab in
+                let count = count(tab)
+                Button { pick(tab) } label: {
+                    SettingsTabLabel(title: tab.title, active: current == tab, count: count > 0 ? count : nil)
                 }
+                .buttonStyle(HoverButtonStyle())
+                .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
+                .help("\(tab.title): \(count == 0 ? "nothing" : "\(count)") modified (⌘\(index + 1))")
             }
-            Theme.line.frame(height: 1)
         }
+        .settingsTabTrack()
+    }
+}
+
+/// One tab of a Settings strip: its name, and the number of changes in it after a blue dot.
+struct SettingsTabLabel: View {
+    let title: String
+    let active: Bool
+    var count: Int?
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(title)
+            if let count {
+                Circle().fill(Theme.busy).frame(width: 5, height: 5)
+                Text("\(count)").foregroundStyle(Theme.fg3)
+            }
+        }
+        .font(Theme.ui(12.5, weight: active ? .semibold : .regular))
+        .foregroundStyle(active ? Theme.fg : Theme.fg3)
+        .lineLimit(1)
+        .fixedSize()
+        .padding(.horizontal, 13).padding(.vertical, 4)
+        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(active ? Theme.raised2 : .clear))
+        .contentShape(Rectangle())
+    }
+}
+
+extension View {
+    /// A strip of tabs on its raised track, as the segmented control draws them.
+    func settingsTabTrack() -> some View {
+        padding(3)
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))
+            .fixedSize()
     }
 }

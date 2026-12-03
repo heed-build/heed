@@ -210,7 +210,7 @@ struct OrgRepoSearchResults: View {
             }
             ForEach(tabs) { tab in
                 OverrideCards(scope: scope, keys: Overrides.keys(for: scope, on: tab, in: model.config))
-                    .environment(\.settingsCrumbs, [SettingsPage.orgsAndRepos.title, scope.title, tab.title])
+                    .environment(\.settingsCrumbs, SettingsPage.orgsAndRepos.path() + [scope.title, tab.title])
                     .environment(\.settingsCrumbTarget, scope.target)
             }
         }
@@ -228,33 +228,28 @@ private struct OverrideTabStrip: View {
     let counts: [OverrideTab: Int]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ViewThatFits(in: .horizontal) {
-                strip(tabs, short: false)
-                strip(tabs, short: true)
-                VStack(alignment: .leading, spacing: 4) {
-                    strip(Array(tabs.prefix(3)), short: true)
-                    strip(Array(tabs.dropFirst(3)), short: true)
-                }
+        ViewThatFits(in: .horizontal) {
+            strip(tabs, short: false)
+            strip(tabs, short: true)
+            VStack(alignment: .leading, spacing: 4) {
+                strip(Array(tabs.prefix(3)), short: true)
+                strip(Array(tabs.dropFirst(3)), short: true)
             }
-            Theme.line.frame(height: 1)
         }
     }
 
     private func strip(_ tabs: [OverrideTab], short: Bool) -> some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 2) {
             ForEach(tabs) { tab in
                 let index = OverrideTab.allCases.firstIndex(of: tab) ?? 0
-                // A hairline between tabs: separate without boxing them in.
-                if tab != tabs.first { Theme.line.frame(width: 1, height: 14) }
                 let count = counts[tab] ?? 0
                 Button {
                     model.orgRepoTab = tab
                 } label: {
-                    TabLabel(
+                    SettingsTabLabel(
                         title: short ? tab.shortTitle : tab.title,
                         active: current == tab,
-                        count: count > 0 ? "● \(count)" : nil
+                        count: count > 0 ? count : nil
                     )
                 }
                 .buttonStyle(HoverButtonStyle())
@@ -264,6 +259,7 @@ private struct OverrideTabStrip: View {
                 )
             }
         }
+        .settingsTabTrack()
     }
 }
 
@@ -301,30 +297,23 @@ private struct OverrideRow: View {
         // Label beside the control when the pane is wide enough; else the control under the label, as wide as the
         // pane allows. Nothing is ever wider than the pane.
         ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: 12) {
-                label(source: source, own: own).frame(width: 240, alignment: .leading)
+            HStack(alignment: .center, spacing: 18) {
+                label(source: source, own: own, problems: problems).frame(width: 280, alignment: .leading)
                 editor(value)
                 Spacer(minLength: 0)
                 reset(own: own)
             }
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .top, spacing: 12) {
-                    label(source: source, own: own).frame(maxWidth: .infinity, alignment: .leading)
+                    label(source: source, own: own, problems: problems).frame(maxWidth: .infinity, alignment: .leading)
                     reset(own: own)
                 }
                 editor(value)
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 9)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .leading) {
-            if !problems.isEmpty {
-                Theme.err.frame(width: 3)
-            } else if own {
-                Theme.block.frame(width: 3)
-            }
-        }
     }
 
     /// The values config.toml has for this key here that heed refused, from the catalog.
@@ -335,28 +324,25 @@ private struct OverrideRow: View {
         return SettingsCatalog.problems(for: entry, at: scope.target, in: problems)
     }
 
-    private func label(source: OverrideSource, own: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 6) {
-                Text(searchHighlighted(key.label, search)).font(Theme.ui(13))
-                    .foregroundStyle(own ? Theme.fg : Theme.fg2)
+    private func label(source: OverrideSource, own: Bool, problems: [SettingProblem]) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 8) {
+                Text(searchHighlighted(key.label, search)).font(Theme.ui(14))
+                    .foregroundStyle(problems.isEmpty ? (own ? Theme.fg : Theme.fg2) : Theme.err)
+                if own, problems.isEmpty { Circle().fill(Theme.busy).frame(width: 6, height: 6) }
                 if search != nil, SettingsCatalog.entry(id)?.level == .advanced { AdvancedTag() }
-                Text(source.rawValue)
-                    .font(Theme.mono(10.5))
-                    .foregroundStyle(own ? Theme.block : Theme.fg3)
-                    .padding(.horizontal, 5)
-                    .background(RoundedRectangle(cornerRadius: 4)
-                        .fill(own ? Theme.block.opacity(0.16) : Theme.chip))
+                // Where the value comes from: the violet chip when this org or repo sets it itself.
+                CalmChip(text: source.rawValue, tint: own ? Theme.ask : nil, mono: true)
             }
             if let search, let entry = SettingsCatalog.entry(id), search.matchesKey(entry) {
                 Text(searchHighlighted(SettingsCatalog.keyText(scope.path + [key.id]), search)).font(Theme.mono(11))
                     .foregroundStyle(Theme.fg3)
             }
-            Text(searchHighlighted(key.detail, search)).font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
+            Text(searchHighlighted(key.detail, search)).font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
                 .fixedSize(horizontal: false, vertical: true)
             ForEach(Self.problems(key, at: scope, in: model.configProblems), id: \.self) { problem in
                 Text("config.toml: \(problem.reason). Like \(problem.example)")
-                    .font(Theme.ui(11.5)).foregroundStyle(Theme.err)
+                    .font(Theme.ui(12)).foregroundStyle(Theme.err)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -369,7 +355,8 @@ private struct OverrideRow: View {
             Image(systemName: "arrow.uturn.backward").font(.system(size: 11))
         }
         .buttonStyle(HoverButtonStyle())
-        .foregroundStyle(own ? Theme.fg2 : Theme.fg3.opacity(0.3))
+        .foregroundStyle(Theme.fg3)
+        .opacity(own ? 1 : 0)
         .disabled(!own)
         .help(own ? "Use the inherited value" : "Not overridden here")
     }
@@ -387,31 +374,26 @@ private struct OverrideRow: View {
                 get: { if case let .bool(on) = value { on } else { false } },
                 set: { model.setConfig(path, .bool($0)) }
             ))
-            .toggleStyle(.switch)
-            .controlSize(.small)
-            .tint(Theme.done)
+            .toggleStyle(CalmToggleStyle())
             .labelsHidden()
         case let .choice(options):
-            Picker("", selection: Binding(
-                get: { if case let .text(text) = value { text } else { "" } },
-                // Empty (default, the session's) is the override removed: the value inherits.
-                set: { $0.isEmpty ? model.unsetConfig(path) : model.setConfig(path, .string($0)) }
-            )) {
-                ForEach(options, id: \.self) { Text($0.isEmpty ? "default" : $0).tag($0) }
+            let current = if case let .text(text) = value { text } else { "" }
+            SettingsSelect(value: current.isEmpty ? "default" : current, width: 160) {
+                ForEach(options, id: \.self) { option in
+                    // Empty (default, the session's) is the override removed: the value inherits.
+                    Button(option.isEmpty ? "default" : option) {
+                        option.isEmpty ? model.unsetConfig(path) : model.setConfig(path, .string(option))
+                    }
+                }
             }
-            .labelsHidden()
-            .frame(width: 160)
         case .agent:
-            Picker("", selection: Binding(
-                get: { if case let .text(text) = value { text } else { "" } },
-                // Empty (default, the session's) is the override removed: the value inherits.
-                set: { $0.isEmpty ? model.unsetConfig(path) : model.setConfig(path, .string($0)) }
-            )) {
-                Text("the session's").tag("")
-                ForEach(model.settings.agents.map(\.name), id: \.self) { Text($0).tag($0) }
+            let current = if case let .text(text) = value { text } else { "" }
+            SettingsSelect(value: current.isEmpty ? "the session's" : current, width: 160) {
+                Button("the session's") { model.unsetConfig(path) }
+                ForEach(model.settings.agents.map(\.name), id: \.self) { name in
+                    Button(name) { model.setConfig(path, .string(name)) }
+                }
             }
-            .labelsHidden()
-            .frame(width: 160)
         case let .model(agentKey):
             let agent = Overrides.pickerAgent(agentKey, at: scope, in: model.config)
             ModelMenuPicker(

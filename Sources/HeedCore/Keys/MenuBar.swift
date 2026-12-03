@@ -209,6 +209,14 @@ public enum MenuBar {
         "page.steer": "the fold-out's Steer button",
         "page.pick": "a click on your next step's option",
         "page.answer": "your next step's answer button",
+        // The Settings window's own keys: it has no menu bar of its own, and every row, field and switch takes a click.
+        "settings.row": "the Settings window's keys: a click on a row",
+        "settings.row.edge": "the Settings window's keys: a click on a row",
+        "settings.change": "the Settings window's keys: a click on the row's control",
+        "settings.toggle": "the Settings window's keys: a click on the row's switch",
+        "settings.search": "the Settings window's search field, or ⌘F there",
+        "settings.keys": "F in the Settings window",
+        "settings.close": "the Settings window's close button",
         // Settings › Personas lives in the Settings window, whose own page, rows, buttons and switches offer these.
         "personas.open": "Settings › Personas in the Settings window's tree",
         "personas.move": "a click on a persona, or on a proposal",

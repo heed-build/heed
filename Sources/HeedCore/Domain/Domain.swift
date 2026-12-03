@@ -239,6 +239,8 @@ public extension Domain {
             let merged = detail.state == "MERGED" && pullDetails[detail.ref.description]
                 .map { $0.state != "MERGED" } == true
             pullDetails[detail.ref.description] = detail
+            // A PR the sync's search never brought still gets its card: the detail is its summary.
+            github.adopt(detail)
             if merged {
                 pilotLog = PilotEvent.log(pilotLog, adding: [PilotEvent(
                     at: detail.fetchedAt, ref: detail.ref, kind: .merged, text: "merged into \(detail.baseBranch)"

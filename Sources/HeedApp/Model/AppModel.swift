@@ -6014,12 +6014,25 @@ final class AppModel {
         openStartWork(prompt: prompt.text)
     }
 
+    /// PRs whose detail is being fetched now, and those whose last fetch failed: a card says "reading it" or "no
+    /// details
+    /// yet" from these instead of drawing a bare header.
+    private(set) var loadingDetails: Set<String> = []
+    private(set) var failedDetails: Set<String> = []
+
     /// Fetches a PR's detail off the main actor; the merge into its pipeline happens in `commit`. Reports checks that
     /// went from failing to passing (the CI loop).
     func fetchDetail(_ ref: PullRef) {
         guard !isFixture else { return }
+        let key = ref.description
+        loadingDetails.insert(key)
         Task {
-            guard let detail = try? await GitHub.pullDetail(ref, caller: "pr.detail") else { return }
+            defer { loadingDetails.remove(key) }
+            guard let detail = try? await GitHub.pullDetail(ref, caller: "pr.detail") else {
+                failedDetails.insert(key)
+                return
+            }
+            failedDetails.remove(key)
             let wasOpen = pullDetails[ref.description].map { $0.state != "MERGED" } ?? false
             let before = feedback[ref.description]?.items.filter { $0.status != .resolved }.map(\.id) ?? []
             // The pipeline carries what the settings say before the fetch merges in, so new items arrive as the
@@ -6116,7 +6129,9 @@ final class AppModel {
                 pull: github.pull(ref), detail: pullDetails[ref.description], now: now
             )
         }
-        for ref in Set(open).union(refs).prefix(10) {
+        // Tracked PRs the sync's search did not bring, and nothing was read of: a card with no facts is not an option.
+        let unknown = PullTracking.needingFirstDetail(sessions: sessions, github: github, details: pullDetails)
+        for ref in Set(open).union(refs).union(unknown).prefix(10) {
             fetchDetail(ref)
         }
     }

@@ -13,7 +13,7 @@ extension View {
     }
 
     /// A well sunk into a section: darker than it, with an inner shadow, for what is a list of cards (a session's PRs).
-    func sunkenWell() -> some View { modifier(SunkenWell()) }
+    func sunkenWell(inset: CGFloat = 8) -> some View { modifier(SunkenWell(inset: inset)) }
 
     /// A list row: selected rows take the selected fill, rows under the pointer a lighter one, all rounded 10.
     func calmRow(selected: Bool = false) -> some View { modifier(CalmRow(selected: selected)) }
@@ -74,10 +74,11 @@ private struct SectionSurface: ViewModifier {
 }
 
 private struct SunkenWell: ViewModifier {
+    let inset: CGFloat
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         content
-            .padding(8)
+            .padding(inset)
             .background(Theme.canvas.opacity(0.7))
             .clipShape(shape)
             .overlay(shape.strokeBorder(Theme.hairline, lineWidth: 1))

@@ -324,24 +324,12 @@ struct BrowseWorkSection: View {
     var body: some View {
         let verbs = model.browseVerbs(item)
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Image(systemName: "sparkle").font(.system(size: 12)).foregroundStyle(Theme.busy)
-                Text(isOpenPull ? "Get it green and merged" : "Work on it with an agent")
-                    .font(Theme.ui(14, weight: .semibold)).fixedSize()
-                Spacer(minLength: 12)
-                Text(verbs.headline).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2).lineLimit(2)
-                    .multilineTextAlignment(.trailing)
-            }
+            Text(verbs.headline).font(Theme.ui(12.5)).foregroundStyle(Theme.fg3).lineLimit(2)
+            // One primary: the verb heed recommends; the rest are quiet buttons with their keys.
             let cards = workCards(verbs)
-            if compact || isOpenPull {
-                VStack(spacing: 10) {
-                    ForEach([Array(cards.prefix(2)), Array(cards.dropFirst(2))], id: \.first?.id) { pair in
-                        HStack(alignment: .top, spacing: 10) { ForEach(pair, id: \.id) { card in workCard(card) } }
-                    }
-                }
-            } else {
-                HStack(alignment: .top, spacing: 10) {
-                    ForEach(cards, id: \.id) { card in workCard(card) }
+            FlowLayout(spacing: 8, lineSpacing: 8) {
+                ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
+                    workButton(card, primary: index == 0 && card.availability == .recommended)
                 }
             }
             let telling = model.browse.runs.input.flatMap { $0.run == "tell:" + item.id ? $0 : nil }
@@ -370,9 +358,8 @@ struct BrowseWorkSection: View {
             }
             Text(footer).font(Theme.ui(12)).foregroundStyle(Theme.fg3).fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, compact ? 16 : 28).padding(.vertical, 16)
+        .padding(.horizontal, compact ? 16 : 28).padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) { Theme.line.frame(height: 1) }
         .shotRegion(.browseWork)
     }
 
@@ -437,39 +424,30 @@ struct BrowseWorkSection: View {
         return text
     }
 
-    private func workCard(_ card: WorkCard) -> some View {
+    private func workButton(_ card: WorkCard, primary: Bool) -> some View {
         let off = card.availability == .unavailable
-        let recommended = card.availability == .recommended
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Image(systemName: card.symbol).font(.system(size: 12))
-                    .foregroundStyle(off ? Theme.fg3 : card.tint)
-                Text(card.title).font(Theme.ui(13, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.6)
-                Spacer(minLength: 2)
-                Text(card.key).font(Theme.mono(10.5)).foregroundStyle(Theme.fg3)
-                    .padding(.horizontal, 5).padding(.vertical, 1)
-                    .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.keyCapBorder))
-            }
-            .foregroundStyle(off ? Theme.fg3 : Theme.fg)
-            // What it does, unless it is on offer with a caveat, or does not fit: then why.
-            Text(off || (card.availability == .available && card.reason != card.summary) ? card.reason : card.summary)
-                .font(Theme.ui(12.5)).foregroundStyle(off ? Theme.fg3 : Theme.fg2)
-                .fixedSize(horizontal: false, vertical: true)
+        let why = off || (card.availability == .available && card.reason != card.summary) ? card.reason : card.summary
+        return HStack(spacing: 7) {
+            Text(card.title).font(Theme.ui(12.5, weight: primary ? .semibold : .medium))
+                .foregroundStyle(primary ? Theme.ink : Theme.fg)
             if let mode = card.mode {
-                Text("on: \(mode)").font(Theme.mono(11)).foregroundStyle(card.tint)
+                Text(mode).font(Theme.ui(11.5)).foregroundStyle(primary ? Theme.ink.opacity(0.6) : Theme.fg3)
             }
+            KeyCap(text: card.key)
         }
-        .padding(10)
-        .frame(maxWidth: .infinity, minHeight: compact ? 84 : 104, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(recommended ? card.tint.opacity(0.07) : .clear))
-        .overlay(
-            RoundedRectangle(cornerRadius: 8).strokeBorder(
-                recommended ? card.tint : off ? Theme.line : Theme.keyCapBorder,
-                style: StrokeStyle(lineWidth: recommended ? 1.5 : 1, dash: off ? [4, 3] : [])
-            )
-        )
-        .opacity(off ? 0.7 : 1)
+        .fixedSize()
+        .padding(.horizontal, 14)
+        .frame(height: 32)
+        .background(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
+            .fill(primary ? Theme.inverse : Theme.raised))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
+            .strokeBorder(
+                primary ? .clear : Theme.hairline2,
+                style: StrokeStyle(lineWidth: 1, dash: off ? [4, 3] : [])
+            ))
+        .opacity(off ? 0.5 : 1)
         .contentShape(Rectangle())
+        .help(why)
         .clickRuns(CommandInvocation(name: card.command))
     }
 }

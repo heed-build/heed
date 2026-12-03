@@ -143,4 +143,36 @@ struct HistoryFeedTests {
             "ended, merged", "worktree removed",
         ])
     }
+
+    @Test func facetTokensNarrowTheWorkAndWordsStillMatch() {
+        #expect(build(.init(search: "outcome:merged")).lines.map(\.id) == ["work-a", "work-old"])
+        #expect(build(.init(search: "outcome:merged,abandoned repo:web")).lines.map(\.id) == ["work-b"])
+        #expect(build(.init(search: "host:devbox")).lines.map(\.id) == ["work-old"])
+        #expect(build(.init(search: "host:\"this Mac\" kind:chat")).lines.map(\.id) == ["work-chat"])
+        #expect(build(.init(search: "day:today outcome:merged prompt")).lines.map(\.id) == ["work-a"])
+        // A word that is not a facet of History is a word, as it was.
+        #expect(build(.init(search: "state:idle")).lines.isEmpty)
+    }
+
+    @Test func facetTokensNarrowEventsByTheOutcomeOfTheirSession() {
+        let unfolded = build(.init(search: "outcome:merged", everyEvent: true)).lines.compactMap(\.session)
+        #expect(!unfolded.isEmpty)
+        #expect(Set(unfolded) == ["a"])
+    }
+
+    @Test func theSortOrdersEachDayAndKeepsTheDaysNewestFirst() {
+        // `a` (merged, 1 h ago), `b` (abandoned, 2 h ago) and the chat (closed, 3 h ago) share today; `old` is 30 h
+        // ago.
+        func ids(_ sort: HistoryFeed.Sort, reversed: Bool = false) -> [String] {
+            build(.init(sort: sort, reversed: reversed)).lines.filter { $0.work != nil }.map(\.id)
+        }
+        #expect(ids(.ended) == ["work-a", "work-b", "work-chat", "work-old"])
+        #expect(ids(.ended, reversed: true) == ["work-chat", "work-b", "work-a", "work-old"])
+        #expect(ids(.outcome) == ["work-a", "work-chat", "work-b", "work-old"])
+        #expect(ids(.openFor).prefix(3).count == 3)
+        #expect(ids(.openFor).last == "work-old")
+        #expect(HistoryFeed.Sort.openFor.next == .ended)
+        #expect(HistoryFeed.Sort(named: ["open", "for"]) == .openFor)
+        #expect(HistoryFeed.Sort(named: ["nope"]) == nil)
+    }
 }

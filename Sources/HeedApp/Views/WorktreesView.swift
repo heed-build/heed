@@ -27,7 +27,7 @@ struct ReposView: View {
         let groupStarts = model.pickedRepo == nil
             ? Dictionary(uniqueKeysWithValues: RepoFilter.groups(rows).map { ($0.index, $0.repo) }) : [:]
         return VStack(spacing: 0) {
-            header(count: rows.count)
+            FacetFilterBar(view: .repos).padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 8)
             if !rows.isEmpty {
                 ScrollViewReader { proxy in
                     ListScroll {
@@ -49,7 +49,7 @@ struct ReposView: View {
             if rows.isEmpty { empty }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 8)
     }
 
     private func row(_ worktree: Worktree, index: Int, selected: Set<String>) -> some View {
@@ -58,7 +58,6 @@ struct ReposView: View {
         return WorktreeRow(
             worktree: worktree,
             session: session,
-            number: index == model.repoCursor ? index + 1 : abs(index - model.repoCursor),
             isCursor: isCursor,
             isSelected: selected.contains(worktree.id),
             roots: model.settings.pathRoots,
@@ -121,29 +120,9 @@ struct ReposView: View {
         else { return nil }
         return (record, proposal)
     }
-
-    private func header(count: Int) -> some View {
-        HStack(spacing: 0) {
-            Color.clear.frame(width: 64)
-            Group {
-                Text("WORKTREE · \(count)").frame(minWidth: 180, maxWidth: .infinity, alignment: .leading)
-                Text("SESSION").frame(width: 200, alignment: .leading)
-                Text("CHANGES").frame(width: 120, alignment: .leading)
-                Text("PR").frame(width: 110, alignment: .leading)
-                Text("TOUCHED").frame(width: 72, alignment: .leading)
-            }
-            .font(Theme.ui(10.5, weight: .semibold))
-            .tracking(0.7)
-            .foregroundStyle(Theme.fg3)
-            FilterPill(view: .repos).padding(.leading, 8)
-        }
-        .padding(.trailing, 16)
-        .frame(height: 34)
-        .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
-    }
 }
 
-/// A button for one of the view's commands, with its key: `Add or clone a`, `GitHub gR`.
+/// A button for one of the view's commands: its label, and the key as a cap that shows in HINT mode.
 private struct RepoButton: View {
     @Environment(AppModel.self) private var model
     let label: String
@@ -157,16 +136,17 @@ private struct RepoButton: View {
 
     var body: some View {
         HStack(spacing: 7) {
-            Text(label).font(Theme.ui(12.5, weight: primary ? .medium : .regular))
+            Text(label).font(Theme.ui(12.5, weight: primary ? .semibold : .medium))
                 .foregroundStyle(primary ? Theme.ink : Theme.fg)
-            Text(key ?? model.keyText(for: command, in: scope)).font(Theme.mono(10.5))
-                .foregroundStyle(primary ? Theme.ink.opacity(0.7) : Theme.fg3)
+            KeyCap(text: key ?? model.keyText(for: command, in: scope))
         }
         .fixedSize()
-        .padding(.horizontal, 10)
-        .padding(.vertical, 4)
-        .background(RoundedRectangle(cornerRadius: 6).fill(primary ? Theme.inverse : Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(primary ? .clear : Theme.keyCapBorder))
+        .padding(.horizontal, 13)
+        .frame(height: 30)
+        .background(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
+            .fill(primary ? Theme.inverse : Theme.raised))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
+            .strokeBorder(primary ? .clear : Theme.hairline2))
         .clickRuns(CommandInvocation(name: command, arguments: arguments, target: target))
     }
 }
@@ -211,10 +191,10 @@ private struct CleanupBar: View {
             HStack(spacing: 10) {
                 Group {
                     if rule.enabled {
-                        Text("Cleanup: worktrees with no activity for \(rule.idleDays) days are removed")
+                        Text("Cleanup removes worktrees idle for \(rule.idleDays) days")
                             + Text(rule.askBeforeSweep ? ", when you say so" : ", hourly").foregroundColor(Theme.fg3)
                     } else {
-                        Text("Cleanup: worktrees stay until you remove them · ")
+                        Text("Cleanup removes worktrees idle for \(rule.idleDays) days · ")
                             + Text("off").foregroundColor(Theme.block)
                     }
                 }
@@ -224,19 +204,18 @@ private struct CleanupBar: View {
                 Text("dirty or unpushed work is never removed").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
                     .lineLimit(1)
                 Spacer(minLength: 8)
-                RepoButton(label: "Clean up worktrees", command: "cleanup.run")
+                RepoButton(label: "Clean up", command: "cleanup.run")
                 RepoButton(
-                    label: "Cleanup settings",
+                    label: "Settings",
                     command: "cleanup.rules",
                     key: model.keyText(for: "settings.open")
                 )
             }
         }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 12)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.bg)
-        .overlay(alignment: .top) { Theme.line.frame(height: 1) }
+        .overlay(alignment: .top) { Theme.hairline.frame(height: 1) }
     }
 }
 
@@ -245,22 +224,20 @@ private struct GroupHeader: View {
     let repo: Repo
 
     var body: some View {
-        HStack(spacing: 6) {
-            OrgTile(org: repo.org, color: repo.color, size: 12)
-            Text(repo.name).font(Theme.mono(11.5, weight: .semibold)).foregroundStyle(Theme.fg2)
+        HStack(spacing: 7) {
+            OrgTile(org: repo.org, color: repo.color, size: 14)
+            Text(repo.name).font(Theme.ui(12.5, weight: .medium)).foregroundStyle(Theme.fg2)
             Spacer()
         }
-        .padding(.leading, 64)
-        .padding(.top, 10)
+        .padding(.leading, 22)
+        .padding(.top, 12)
         .padding(.bottom, 4)
-        .overlay(alignment: .bottom) { Theme.line.opacity(0.6).frame(height: 1) }
     }
 }
 
 private struct WorktreeRow: View {
     let worktree: Worktree
     let session: Session?
-    let number: Int
     let isCursor: Bool
     let isSelected: Bool
     let roots: [String]
@@ -276,10 +253,6 @@ private struct WorktreeRow: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            Text("\(number)")
-                .font(Theme.mono(11, weight: isCursor ? .bold : .regular))
-                .foregroundStyle(isCursor ? Theme.fg : Theme.fg3)
-                .frame(width: 30, alignment: .trailing)
             Group {
                 if let session {
                     StateGlyph(state: session.state.state, guessed: session.state.source == .guessed)
@@ -318,12 +291,15 @@ private struct WorktreeRow: View {
                 if let pilot, pilot != .unwatched { PilotMark(status: pilot, compact: true) }
             }
             .frame(width: 110, alignment: .leading)
-            Text(age ?? "—").font(Theme.mono(11.5)).foregroundStyle(Theme.fg3).frame(width: 72, alignment: .leading)
+            Text(age ?? "—").font(Theme.ui(12)).foregroundStyle(Theme.fg4).frame(width: 52, alignment: .trailing)
         }
-        .padding(.trailing, 16)
-        .frame(height: 48)
-        .background(isSelected ? Theme.block.opacity(0.18) : isCursor ? Theme.bg3 : .clear)
-        .overlay(alignment: .bottom) { Theme.line.opacity(0.6).frame(height: 1) }
+        .padding(.horizontal, 12)
+        .frame(height: 56)
+        .background(
+            isSelected ? Theme.block.opacity(0.18) : .clear,
+            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+        )
+        .calmRow(selected: isCursor && !isSelected)
     }
 
     /// `claude · blocked`, or what ↩ does for one with no session: import it.

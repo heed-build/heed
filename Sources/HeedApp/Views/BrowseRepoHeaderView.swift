@@ -15,18 +15,19 @@ struct BrowseRepoHeader: View {
         let record = repoRecord(scope)
         HStack(spacing: 14) {
             title(scope)
-            HStack(spacing: 18) {
+            HStack(spacing: 2) {
                 tab(.issues, selected: !onWorktrees, count: model.browse.scopeCount(scope))
                 tab(.worktrees, selected: onWorktrees, count: worktreeCount(scope))
             }
+            .padding(3)
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))
             Spacer(minLength: 8)
             if !compact, let record { facts(record) }
             actions(record, onWorktrees: onWorktrees)
         }
-        .padding(.horizontal, 16)
-        .frame(height: 46)
-        .background(Theme.bg)
-        .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
+        .padding(.horizontal, 20)
+        .frame(height: 56)
+        .overlay(alignment: .bottom) { Theme.hairline.frame(height: 1) }
         .shotRegion(.repoHeader)
     }
 
@@ -70,13 +71,13 @@ struct BrowseRepoHeader: View {
 
     private func tab(_ tab: BrowseTab, selected: Bool, count: Int?) -> some View {
         HStack(spacing: 5) {
-            Text(tab.title).font(Theme.ui(14, weight: selected ? .semibold : .regular))
-                .foregroundStyle(selected ? Theme.fg : Theme.fg2)
-            if let count { Text(verbatim: BrowseNumber.compact(count)).font(Theme.mono(11)).foregroundStyle(Theme.fg3) }
+            Text(tab.title).font(Theme.ui(12.5, weight: selected ? .semibold : .regular))
+                .foregroundStyle(selected ? Theme.fg : Theme.fg3)
+            if let count { Text(verbatim: BrowseNumber.compact(count)).font(Theme.ui(12)).foregroundStyle(Theme.fg3) }
         }
         .fixedSize()
-        .frame(height: 46)
-        .overlay(alignment: .bottom) { if selected { Theme.fg.frame(height: 2) } }
+        .padding(.horizontal, 13).padding(.vertical, 5)
+        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(selected ? Theme.raised2 : .clear))
         .contentShape(Rectangle())
         .tap { model.openBrowseTab(tab.rawValue) }
         .help(selected ? tab.title : "\(tab.title)  \(model.keyText(for: "browse.tab", in: "browse"))")
@@ -127,8 +128,8 @@ struct GlyphButton: View {
 
     var body: some View {
         Image(systemName: symbol).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.fg2)
-            .frame(width: 30, height: 28)
-            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.keyCapBorder))
+            .frame(width: 34, height: 32)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised))
             .contentShape(Rectangle())
             .clickRuns(CommandInvocation(name: command, target: target))
     }
@@ -137,9 +138,9 @@ struct GlyphButton: View {
 /// The glyph-only `+` on the rail's Repos header: Add or clone.
 struct AddRepoGlyph: View {
     var body: some View {
-        Image(systemName: "plus").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.ink)
-            .frame(width: 24, height: 22)
-            .background(RoundedRectangle(cornerRadius: 6).fill(Theme.inverse))
+        Image(systemName: "plus").font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.fg)
+            .frame(width: 32, height: 30)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised))
             .contentShape(Rectangle())
             .clickRuns(CommandInvocation(name: "repo.add"))
     }

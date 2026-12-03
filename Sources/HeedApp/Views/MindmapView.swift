@@ -46,6 +46,7 @@ struct MindmapView: View {
         let siblings = mindmap.siblings
         let inside = focus.map { tree.children(of: $0.id) } ?? []
         return VStack(spacing: 0) {
+            FacetFilterBar(view: .mindmap).padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 4)
             HStack(spacing: 10) {
                 instancePicker
                 Spacer()
@@ -138,8 +139,42 @@ private struct MindmapCard: View {
     var depth = 0
 
     var body: some View {
+        if node.kind == .work, style != .path { workRow } else { card }
+    }
+
+    /// A piece of work is a list row, like the ledger's and History's, in one line: its outcome glyph, title, what it
+    /// was
+    /// and how big, what is still open in it, and its day.
+    private var workRow: some View {
+        let entry = node.entry.flatMap { model.ledger.entries[$0] }
         let open = tree.stillOpen(under: node.id).count
-        VStack(alignment: .leading, spacing: 4) {
+        return HStack(spacing: 10) {
+            LedgerGlyph(outcome: entry?.outcome ?? "active").frame(width: 16)
+            Text(node.title).font(Theme.ui(13, weight: .medium))
+                .foregroundStyle(style == .sibling ? Theme.fg2 : Theme.fg).lineLimit(1)
+            Spacer(minLength: 4)
+            if let kind = entry?.workKind { WorkKindBadge(kind: kind) }
+            if let size = WorkSize.of(lines: entry?.diff.map { $0.added + $0.removed }, files: entry?.diff?.files) {
+                SizeBars(size: size)
+            }
+            if node.suggested { MindmapTag(text: "suggested", tint: Theme.ask) }
+            if open > 0 { Text("● \(open) open").font(Theme.ui(11.5)).foregroundStyle(Theme.block) }
+            if node.unconfirmed || node.suggested { MindmapJudge(node: node) }
+            if let entry {
+                Text(LedgerGroups.dayWord(entry.updatedAt, now: Clock.now))
+                    .font(Theme.ui(12)).foregroundStyle(Theme.fg3).fixedSize()
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .calmRow(selected: style == .focus)
+        .opacity(node.stage == .done ? 0.6 : 1)
+    }
+
+    private var card: some View {
+        let open = tree.stillOpen(under: node.id).count
+        return VStack(alignment: .leading, spacing: 4) {
             Text(node.title)
                 .font(node.kind == .work ? Theme.mono(12) : Theme.ui(style == .path ? 12 : 13, weight: .semibold))
                 .foregroundStyle(style == .sibling ? Theme.fg2 : Theme.fg)
@@ -187,11 +222,9 @@ private struct MindmapCard: View {
         .padding(.horizontal, 11)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(style == .focus ? Theme.bg3 : Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(style == .focus ? Theme.block : Theme.line))
-        .overlay(alignment: .leading) {
-            if style != .path { tint.frame(width: 3).clipShape(RoundedRectangle(cornerRadius: 1.5)) }
-        }
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .fill(style == .focus ? Theme.selected : Theme.raised))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.hairline))
         .opacity(node.stage == .done ? 0.6 : 1)
         .contentShape(Rectangle())
     }

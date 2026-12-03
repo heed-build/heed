@@ -410,23 +410,32 @@ final class BrowseModel {
         recomputePending(now: now)
     }
 
-    /// The items `query` keeps, in the sort order, and the search words (`/` in the list) over them.
-    private func narrowed(_ query: BrowseQuery, now: Date, from pool: [BrowseItem]? = nil) -> [BrowseItem] {
-        var kept = BrowseFilter(
+    /// The items `query` keeps, in the sort order, and what `/` says over them: its words, as before, and its
+    /// `facet:value` tokens.
+    private func narrowed(
+        _ query: BrowseQuery, now: Date, from pool: [BrowseItem]? = nil, searching: Bool = true
+    ) -> [BrowseItem] {
+        let kept = BrowseFilter(
             query: query, viewer: viewer, maxAgeDays: settings.maxAgeDays, reads: reads, checkouts: checkouts
         )
         .apply(to: pool ?? visible(query), sort: sort, now: now)
-        let words = search.trimmingCharacters(in: .whitespaces)
-        if !words.isEmpty {
-            let parts = words.split(separator: " ").map(String.init)
-            kept = kept.filter { item in
-                parts.allSatisfy { part in
+        guard searching else { return kept }
+        let typed = FilterScope.browse.query(search.trimmingCharacters(in: .whitespaces))
+        guard !typed.isEmpty else { return kept }
+        let parts = typed.words
+        return kept.filter { item in
+            typed.matchesTokens(item.facetRow(read: reads[item.id], now: now))
+                && parts.allSatisfy { part in
                     item.title.contains(part) || item.place.localizedCaseInsensitiveContains(part)
                         || item.labels.contains { $0.localizedCaseInsensitiveContains(part) }
                 }
-            }
         }
-        return kept
+    }
+
+    /// The list before `/` narrows it: what the Filter menu counts.
+    func facetRows(now: Date = Clock.now) -> [FacetRow] {
+        guard BrowseFetch.refusal(for: query, checkouts: checkouts) == nil else { return [] }
+        return narrowed(query, now: now, searching: false).map { $0.facetRow(read: reads[$0.id], now: now) }
     }
 
     /// The rows heed may read: the view without heed's own filters (they need a read to match, so a view narrowed by

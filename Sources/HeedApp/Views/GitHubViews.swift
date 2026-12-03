@@ -462,6 +462,10 @@ struct ListBody<Row: View>: View {
     let empty: String
     /// The view whose rows get hint labels in HINT mode.
     var hintView: AppView?
+    /// Group headers: the row an index starts a group at, with the group's name and count.
+    var groups: [Int: (title: String, count: Int)] = [:]
+    /// What the headers say of the order (`newest first`).
+    var sortedBy: String?
     @ViewBuilder let row: (Int) -> Row
 
     var body: some View {
@@ -478,17 +482,23 @@ struct ListBody<Row: View>: View {
                         // Keyed by row id, not position: under a filter the same position holds another row, and a
                         // row keyed by position kept the tap handler of the one it replaced.
                         ForEach(Array(ids.prefix(count).enumerated()), id: \.element) { index, id in
-                            row(index)
-                                .hint(hintView.flatMap { model.hintLabel(for: .row($0, index)) })
-                                .contentShape(Rectangle())
-                                .tap { if let hintView { model.clickRow(hintView, index) } }
-                                .simultaneousGesture(TapGesture(count: 2).onEnded {
-                                    if let hintView { model.clickRow(hintView, index, open: true) }
-                                })
-                                .rightClickMenu { hintView.map { model.rightClickRow($0, index) } ?? false } _: {
-                                    hintView.map { model.rowMenu($0, index) } ?? []
+                            VStack(spacing: 0) {
+                                if let group = groups[index] {
+                                    CalmGroupHeader(title: group.title, count: "\(group.count)", note: sortedBy)
+                                        .padding(.horizontal, 10)
                                 }
-                                .id(id)
+                                row(index)
+                                    .hint(hintView.flatMap { model.hintLabel(for: .row($0, index)) })
+                                    .contentShape(Rectangle())
+                                    .tap { if let hintView { model.clickRow(hintView, index) } }
+                                    .simultaneousGesture(TapGesture(count: 2).onEnded {
+                                        if let hintView { model.clickRow(hintView, index, open: true) }
+                                    })
+                                    .rightClickMenu { hintView.map { model.rightClickRow($0, index) } ?? false } _: {
+                                        hintView.map { model.rowMenu($0, index) } ?? []
+                                    }
+                                    .id(id)
+                            }
                         }
                     }
                 }

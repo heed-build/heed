@@ -429,6 +429,10 @@ public enum Commands {
             arguments: "[outcome]"
         ),
         .init(
+            "history.sort", "History: sort each day by the next column (ended, outcome, open for), or by one by name; "
+                + "the column already sorted turns round", .selection, arguments: "[column|reverse]"
+        ),
+        .init(
             "history.list",
             "Insights' History: the work that ended, by day, each with its story (again: the dashboard)",
             .views

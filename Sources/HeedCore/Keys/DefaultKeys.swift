@@ -127,7 +127,7 @@ public enum DefaultKeys {
         "history": [
             ("R", "history.reopen"), ("<CR>", "history.reopen"),
             ("O", "history.again"),
-            ("t", "history.outcome"),
+            ("t", "history.outcome"), ("s", "history.sort"),
             ("e", "history.events"),
             ("r", "timeline.repo"), ("w", "timeline.where"), ("K", "timeline.kind"), ("c", "timeline.gone"),
             ("H", "history.list"), ("L", "history.ledger"), ("D", "history.dashboard"),

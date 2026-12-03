@@ -127,6 +127,9 @@ final class LedgerBrowser {
         noteSelection()
     }
 
+    /// Every entry's facets, before `/` narrows them: what the Filter menu counts.
+    var facetRows: [FacetRow] { entries.values.map { $0.facetRow(versions: counts[$0.id] ?? 1) } }
+
     func setSearch(_ text: String) {
         guard text != search else { return }
         search = text
@@ -137,11 +140,12 @@ final class LedgerBrowser {
     /// Only what changed is written; the cursor stays on its entry.
     private func refilter() {
         let current = selected?.id
+        let query = FilterScope.ledger.query(search)
         let fresh = entries.values.filter { entry in
-            FilterQuery.matches(
-                search,
-                [entry.title, entry.place, entry.branch, entry.outcome, entry.agent, entry.summary ?? ""]
-                    + entry.decisions + entry.followUps + entry.repos
+            query.matches(
+                fields: [entry.title, entry.place, entry.branch, entry.outcome, entry.agent, entry.summary ?? ""]
+                    + entry.decisions + entry.followUps + entry.repos,
+                row: entry.facetRow(versions: counts[entry.id] ?? 1)
             )
         }
         .sorted { $0.updatedAt != $1.updatedAt ? $0.updatedAt > $1.updatedAt : $0.id < $1.id }

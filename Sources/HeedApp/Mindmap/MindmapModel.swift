@@ -59,11 +59,28 @@ final class MindmapModel {
         return tree.roots.first
     }
 
-    /// The focus and its siblings: the column the cursor moves in.
-    var siblings: [MindNode] {
+    /// What `/` says: its words and `kind:` and `stage:` tokens narrow the column. The focus always stays in it, so
+    /// narrowing never takes the cursor's node away.
+    var search = ""
+
+    /// The focus and its siblings, before `/` narrows them.
+    var allSiblings: [MindNode] {
         let tree = shown
         guard let node = focused else { return [] }
         return node.parent.flatMap { tree[$0] == nil ? nil : tree.children(of: $0) } ?? tree.roots
+    }
+
+    /// The focus and its siblings that `/` leaves: the column the cursor moves in.
+    var siblings: [MindNode] {
+        let all = allSiblings
+        guard !search.isEmpty else { return all }
+        let query = FilterScope.mindmap.query(search)
+        let focus = focused?.id
+        return all.filter { node in
+            node.id == focus || query.matches(
+                fields: [node.title, node.intent ?? "", node.synopsis ?? ""], row: node.facetRow()
+            )
+        }
     }
 
     var cursor: Int { siblings.firstIndex { $0.id == focused?.id } ?? 0 }

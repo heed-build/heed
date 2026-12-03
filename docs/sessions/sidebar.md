@@ -9,8 +9,8 @@ The sidebar lists every open session, grouped so that whatever needs you is near
 ![The sidebar: pinned sessions, then those needing you, stalled, working, watching and parked](../images/shots/sessions/sidebar.png)
 
 Under the title, **Group** and **Sort** are two menus ([below](#grouping-and-sorting)); **+** in the header runs what `o` does, and
-a right-click on it offers **new chat** (`gc`). Each group has a header you click, or fold with `za`, with its count and, on the
-right, a quiet note.
+a right-click on it offers **new chat** (`gc`). Each group has a header you click, or fold with `za`, with its count and, only when sorted by idle, a quiet note on a repo's right (how long its quietest session has been left
+alone); Can close says `merged`.
 
 | Group | Holds |
 |---|---|
@@ -22,13 +22,15 @@ right, a quiet note.
 | **Chats** | [Chats](chats.md): sessions with no repo or worktree. One that asks or is blocked is in Needs you instead. |
 | **Parked** | Sessions you set aside with `zz`, and finished ones. |
 
-Each row is two lines: the session's state glyph and its title (`zt` shows worktree names instead; hover for the other),
-with a pin and how long it has been since you touched it at the end; then its first repo's tile and name, `+2` for the
-others it touches, and one phrase for what it is doing or wants (`getting it green`, `writing tests`, `stalled after 3
-rounds`, `wants to run dotnet publish`). The cursor's row says the rest under it, quietly: every repo (one chip per worktree,
-then one per repo it opened a PR in), what kind of work it is and how big it got, its goal, its agent's line and what it
-holds. Grouped by repo, a row leaves out the repo its header names. Pin keys (`'1`) and the numbers that count rows from the
-cursor show while keys do (`F`).
+Each row has one shape: the session's state glyph, its title (`zt` shows worktree names instead; hover for the other) and,
+at the end, a pin and how long it has been since you touched it, in quiet grey: colour on a row means state, so only a
+row that waits on you takes its state's colour on the age. A title heed just renamed has a small blue dot until the cursor
+has been on it. A second line shows only when there is something to say: the session's repo (its tile and name; `+2` for
+the others it touches), then one phrase for what it is doing or wants (`getting it green`, `writing tests`, `stalled
+after 3 rounds`, `wants to run dotnet publish`). A session with no repo record still shows the best it has: the repo of a PR it
+tracks, else its worktree's folder. Grouped by repo, the second line leaves out the repo its header names. The cursor's
+row has the same lines as any row; what the rows leave out is under the [inspector](inspector.md)'s summary. Pin keys
+(`'1`) and the numbers that count rows from the cursor show while keys do (`F`).
 
 **A session that waits on you lights up.** A blocked session (its agent asks for a permission) shows a raised hand in amber,
 its row tints amber with a soft edge, its phrase says what it wants and its age says how long it has waited
@@ -36,19 +38,17 @@ its row tints amber with a soft edge, its phrase says what it wants and its age 
 pulses. The pane header of its agent carries the same hand and the same words. Heed does not repeat the agent's prompt: you
 answer it where it is, in the agent's own prompt in the terminal, and `gy` still lists every ask in one place.
 
-![One session row: its number, state glyph and title, the repo chips, the fix kind and size bars, the goal chip, the agent and context line, the commits and PR chips, and what heed is doing about its PR](../images/shots/sessions/row.png)
+![One session row: its state glyph and title, how long ago you touched it, then its repo and what heed is doing about its PR](../images/shots/sessions/row.png)
 
-**Kind and size.** The kind (`feat`, `fix`, `refactor`, `docs`, `chore`, `plan`) is the one picked in Start work or
-named by heed; else what its PR's title says in conventional-commit style (`fix(nav): …`); else its branch's prefix.
-`K` (`:session.kind docs`) changes it. The three bars are its size against where its branch left the base, committed
-or not: one under 100 lines, three past 800 lines or 20 files. Heed measures it for open sessions' worktrees, again
-each time their agent finishes a turn. The same badges show on the session's [Mindmap](../insights/mindmap.md) card. Below that, the agent's
-line: its model (shortened: `model-a · ctx 38%`) and, while it works, how full its context is, in amber from 80%; when
-it is not working, what it waits on. The agent's name shows only when it is not your default agent. At the end of the
-agent's line sit what the session holds: `↑2` in amber for commits not pushed, `~3` for files not committed (summed
-over its worktrees, only when there are any; hovering `↑` says when no PR carries those commits yet), heed's mark on
-its PRs, and how many it tracks. The numbers on the left are relative to the cursor, as in vim: the number on a row is
-how many `j` or `k` presses away it is.
+**Kind and size.** The inspector's summary shows every repo of the session (one chip per worktree, then one per repo it
+opened a PR in), the kind of work (`feat`, `fix`, `refactor`, `docs`, `chore`, `plan`) and its size, and `↑2` in amber for
+commits not pushed and `~3` for files not committed (summed over its worktrees, only when there are any; hovering `↑` says
+when no PR carries those commits yet). The kind is the one picked in Start work or named by heed; else what its PR's title says
+in conventional-commit style (`fix(nav): …`); else its branch's prefix. `K` (`:session.kind docs`) changes it. The three bars
+are its size against where its branch left the base, committed or not: one under 100 lines, three past 800 lines or 20 files.
+Heed measures it for open sessions' worktrees, again each time their agent finishes a turn. The same badges show on the
+session's [Mindmap](../insights/mindmap.md) card. The numbers on the left of a row are relative to the cursor, as in vim: the
+number on a row is how many `j` or `k` presses away it is.
 
 **Titles follow the work.** A session starts with its prompt's first words as its title. Heed names it once its agent
 finishes its first turn, and again when it opens a PR, from what it is doing now: on Apple's on-device model where the
@@ -56,14 +56,13 @@ Mac has it, else a model call (at most 40 a day). Once the session's [summary](.
 has a *what*, the title is a short form of it (at most eight words) and is renamed whenever a new version's what changes,
 so the title and the summary cannot disagree; that rides the summary's call and needs no budget of its own. A title that
 is just a link or a bare host (a session started by pasting a URL) is replaced as soon as any what exists. A new name
-shows in heed's blue until the cursor has been on the row, and the session's timeline and the ledger's versions keep the
+has a blue dot until the cursor has been on the row, and the session's timeline and the ledger's versions keep the
 old one. The first-name path renames a session at most six times, so a title settles. `R` (or
 `:session.rename Your title`) gives it your title, which heed keeps; `:session.autoname` hands it back. Your title is
 on its [Mindmap](../insights/mindmap.md) card too. `[sessions] name_sessions = false` turns naming off.
 
 **How long you have been away.** The age on a row (`48m`, `3h`, `2d`) is the time since you last typed in the session
-or went into it, not since its agent last did something. It shows from 15 minutes, in grey, then amber past an hour
-and rust past a day.
+or went into it, not since its agent last did something. It shows from 15 minutes, always in grey.
 
 A session with a get it green or get it merged [run](../autopilot/green-and-merged.md#runs) working gets a second row under it, in
 any group: `↳`, the goal and PR (`get it green #412`), how long it has run, then its agent and model and the last line
@@ -139,13 +138,13 @@ menu, which also holds **Rows**. Each choice is a command too, with a key in the
 
 | | Key | Choices |
 |---|---|---|
-| Group | `zG` (`:sessions.group repo`) | **status** (the groups above), **campaign** (the [Mindmap](../insights/mindmap.md) campaign the work is in, Unplaced for the rest), **repo** (each session's first repo), **none** |
+| Group | `zG` (`:sessions.group repo`) | **status** (the groups above), **repo** (each session's first repo), **none** |
 | Sort | `T` (`:sessions.sort idle`) | **attention** (as they came, Parked last touched first), **you, recent first**, **idle longest**, **started** (newest first), **size** (most lines changed first) |
-| Rows | `zR` (`:sessions.rows one`) | **two lines**, or **one line** each: the state, the repo's mark and the title alone; the cursor's row in full |
+| Rows | `zR` (`:sessions.rows one`) | **two lines**, or **one line** each: the state and the title alone; the cursor's row shows its second line |
 
-Whatever groups the rest, **Pinned** and **Needs you** stay on top, and never fold. Grouped by campaign or repo, a parked session stays
-in its group, after the live ones, on one quiet line; a group sits where its first live session comes in the sort.
-Grouped by repo, a row leaves out the repo its header names. The choice is kept on this Mac.
+Whatever groups the rest, **Pinned** and **Needs you** stay on top, and never fold. Grouped by repo, a parked session stays
+in its group, after the live ones, dimmed; a group sits where its first live session comes in the sort.
+A stored grouping by campaign (an older version) reads as status. The choice is kept on this Mac.
 
 ![Sessions grouped by repo: Pinned and Needs you on top, then each repo](../images/shots/sessions/by-repo.png)
 

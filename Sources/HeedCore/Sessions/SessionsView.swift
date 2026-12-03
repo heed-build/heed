@@ -6,17 +6,20 @@ public struct SessionsView: Hashable, Sendable, Codable {
     public enum Grouping: String, CaseIterable, Hashable, Sendable, Codable {
         /// Pinned, Needs you, Stalled, Working, Watching, Chats, Parked: the sidebar as it always was.
         case status
-        /// The Mindmap campaign each session's work is in; Unplaced for the rest.
-        case campaign
         /// Each session's first repo.
         case repo
         /// One list.
         case none
 
+        /// A `campaign` kept per Mac by an earlier version reads as `status`: there is no such grouping any more.
+        public init(from decoder: Decoder) throws {
+            let raw = try decoder.singleValueContainer().decode(String.self)
+            self = Grouping(rawValue: raw) ?? .status
+        }
+
         public var title: String {
             switch self {
             case .status: "status"
-            case .campaign: "campaign"
             case .repo: "repo"
             case .none: "none"
             }
@@ -96,15 +99,9 @@ public struct SessionsView: Hashable, Sendable, Codable {
         let days = hours / 24
         return days < 14 ? "\(days)d" : "\(days / 7)w"
     }
-
-    /// How warm the idle age is drawn: 0 under an hour, 1 under a day, 2 after.
-    public static func idleWarmth(since date: Date, now: Date) -> Int {
-        let seconds = now.timeIntervalSince(date)
-        return seconds < 3600 ? 0 : seconds < 86400 ? 1 : 2
-    }
 }
 
-/// The Mindmap campaign a session's work sits in, for grouping by campaign.
+/// The Mindmap campaign a session's work sits in, for the filter and the inspector.
 public struct SessionCampaign: Hashable, Sendable {
     public var id: String
     /// `Docs nav › Redirects`: the area, when it has one, then the campaign.

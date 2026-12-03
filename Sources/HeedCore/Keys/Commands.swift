@@ -308,8 +308,8 @@ public enum Commands {
         .init("sidebar.toggle", "collapse / expand the sessions sidebar", .views),
         .init("sidebar.titles", "show session titles / worktree names in the sidebar rows", .views),
         .init(
-            "sessions.group", "group the sessions by status, campaign, repo or not at all (no argument: the next)",
-            .views, arguments: "[status|campaign|repo|none]"
+            "sessions.group", "group the sessions by status, repo or not at all (no argument: the next)",
+            .views, arguments: "[status|repo|none]"
         ),
         .init(
             "sessions.sort",

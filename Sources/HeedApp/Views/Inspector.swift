@@ -105,6 +105,7 @@ struct Inspector: View {
             }
             .help("Its campaign in the Mindmap")
         }
+        SessionFacts(session: session)
         if let goal = model.goals.bySession[session.id] {
             let target = CommandTarget.session(session.id)
             HStack(spacing: 7) {

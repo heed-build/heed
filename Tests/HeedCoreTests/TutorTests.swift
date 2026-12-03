@@ -59,7 +59,7 @@ struct TutorTests {
             "panes", "sidebar", "needsYou", "dialog", "viewTabs", "statusBar", "list", "reader", "pipeline",
             "worktreeTable", "confirm", "historyList", "diffBody", "pilotDetail", "autopilotCards", "autopilotDetail",
             "autopilotMatrix", "autopilotDone", "attentionTabs", "logList",
-            "logUsage", "goalsList", "goalsOverview", "goalsDoc", "sessionGoal", "goalProposals", "goalsBoard",
+            "logUsage", "goalsList", "goalsOverview", "goalsDoc", "inspectorGoal", "goalProposals", "goalsBoard",
             "goalsUnassigned", "goalReviewers", "goalReviewerDetail", "goalPersonas", "swarmPlan", "swarmSteering",
             "swarmMap",
             "goalEvaluations",

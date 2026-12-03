@@ -43,7 +43,7 @@ enum ShotRegion: String, CaseIterable {
     case ledgerVersions, browseRail, browseList, browseDetail, browsePalette, browseBuilder, browseRead, browseWork,
          browseRun,
          browseBulk
-    case goalsList, goalsOverview, goalsDoc, goalVersions, goalForm, sessionGoal, inspectorGoal
+    case goalsList, goalsOverview, goalsDoc, goalVersions, goalForm, inspectorGoal
     case historyPaneTabs, historyPaneBar, mindmapColumns, mindmapDetail, standupList, standupDetail, goalPaneTabs,
          goalPaneBar, goalGuide, goalLeft,
          goalRow

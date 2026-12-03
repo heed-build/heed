@@ -158,18 +158,23 @@ struct CalmGroupHeader<Lead: View, Trail: View>: View {
     /// The quiet note on the right, then anything after it.
     var note: String?
     @ViewBuilder var trail: () -> Trail
+    /// Without a chevron, leave its room, so the titles of a list's headers start at one edge.
+    var reservesChevron = false
 
     var body: some View {
         HStack(spacing: 8) {
             if let folded {
                 Image(systemName: folded ? "chevron.right" : "chevron.down")
                     .font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.fg4).frame(width: 10)
+            } else if reservesChevron {
+                Color.clear.frame(width: 10, height: 1)
             }
             lead()
             Text(title).font(Theme.ui(12, weight: .medium)).foregroundStyle(color).lineLimit(1)
             if let count { Text(count).font(Theme.ui(12)).foregroundStyle(Theme.fg4).lineLimit(1) }
             Spacer(minLength: 4)
-            if let note { Text(note).font(Theme.ui(11.5)).foregroundStyle(Theme.fg4).lineLimit(1) }
+            // The same size as the title and count, so the three share one baseline.
+            if let note { Text(note).font(Theme.ui(12)).foregroundStyle(Theme.fg4).lineLimit(1) }
             trail()
         }
         .padding(.horizontal, 10)
@@ -436,8 +441,10 @@ struct CalmMenuPill<Items: View>: View {
         if ShotMode.active {
             pill
         } else {
+            // The button style keeps the whole label ("Group status" and the chevron after it); the borderless menu
+            // style flattens it to its first text and image.
             Menu { items() } label: { pill }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
         }
     }
 

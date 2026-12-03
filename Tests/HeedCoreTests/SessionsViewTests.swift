@@ -2,7 +2,7 @@ import Foundation
 @testable import HeedCore
 import Testing
 
-/// The sidebar's View menu: grouping by status, campaign, repo or nothing; sorting; and how long you have been away.
+/// The sidebar's View menu: grouping by status, repo or nothing; sorting; and how long you have been away.
 struct SessionsViewTests {
     private let base = Date(timeIntervalSince1970: 1_000_000)
 
@@ -63,15 +63,45 @@ struct SessionsViewTests {
         #expect(list.ordered.count == sessions.count)
     }
 
-    @Test func groupingByCampaignPutsUnplacedLast() {
-        let redirects = SessionCampaign(id: "c1", title: "Docs nav › Redirects", stage: .landing)
-        let sessions = [session("loose", touched: 0), session("anchors", touched: 5), session("moved", touched: 9)]
-        let list = SessionList(
-            sessions, view: SessionsView(grouping: .campaign, sort: .touched),
-            campaign: { $0.id == "loose" ? nil : redirects }
+    @Test func aStoredCampaignGroupingReadsAsStatus() throws {
+        let stored = Data(#"{"grouping":"campaign","sort":"idle","rows":"one"}"#.utf8)
+        let view = try JSONDecoder().decode(SessionsView.self, from: stored)
+        #expect(view == SessionsView(grouping: .status, sort: .idle, rows: .one))
+        #expect(SessionsView.Grouping.allCases.map(\.rawValue) == ["status", "repo", "none"])
+        let repo = try JSONDecoder().decode(
+            SessionsView.self,
+            from: JSONEncoder().encode(SessionsView(grouping: .repo))
         )
-        #expect(list.sections.map(\.header) == [.campaign(redirects), .unplaced])
-        #expect(list.sections[0].sessions.map(\.id) == ["anchors", "moved"])
+        #expect(repo.grouping == .repo)
+        #expect(SessionsView.Grouping(rawValue: "campaign") == nil)
+    }
+
+    @Test func aSessionAlwaysHasARepoToShow() {
+        let docs = Repo(org: "acme", name: "docs")
+        let graph = Repo(org: "acme", name: "graph")
+        // Its own repo first.
+        #expect(session("a").placeRepo == docs)
+        // No repo record: the repo of a PR it tracks.
+        var tracked = session("b", repo: nil)
+        tracked.trackedPRs = [PullRef(repo: graph, number: 4)]
+        #expect(tracked.placeRepo == graph)
+        // Neither: its worktree's folder, as a repo heed has no record of.
+        var worktree = session("c", repo: nil)
+        worktree.worktreePaths = ["/wt/docs/fix-anchors"]
+        #expect(worktree.placeRepo == Repo(org: "local", name: "fix-anchors"))
+        // Nothing but a branch.
+        #expect(session("d", repo: nil).placeRepo == Repo(org: "local", name: "d"))
+        // A chat shows its folder instead.
+        var chat = session("e", repo: nil)
+        chat.workspace = .chat(ChatFolder(.scratch, path: "/tmp/x"))
+        #expect(chat.placeRepo == nil)
+    }
+
+    @Test func groupingByRepoUsesTheBestRepoNotChats() {
+        var viaPR = session("via-pr", repo: nil, touched: 1)
+        viaPR.trackedPRs = [PullRef(repo: Repo(org: "acme", name: "graph"), number: 4)]
+        let list = SessionList([session("a", touched: 2), viaPR], view: SessionsView(grouping: .repo, sort: .touched))
+        #expect(list.sections.map(\.id) == ["repo:acme/graph", "repo:acme/docs"])
     }
 
     @Test func noGroupingIsOneListUnderTheBands() {
@@ -106,9 +136,6 @@ struct SessionsViewTests {
         #expect(text(185) == "3h")
         #expect(text(60 * 24 * 2) == "2d")
         #expect(text(60 * 24 * 35) == "5w")
-        #expect(SessionsView.idleWarmth(since: base.addingTimeInterval(-30 * 60), now: base) == 0)
-        #expect(SessionsView.idleWarmth(since: base.addingTimeInterval(-2 * 3600), now: base) == 1)
-        #expect(SessionsView.idleWarmth(since: base.addingTimeInterval(-2 * 86400), now: base) == 2)
     }
 
     @Test func choicesStepAndTheLabelSaysThem() {

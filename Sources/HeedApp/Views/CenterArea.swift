@@ -577,7 +577,11 @@ private struct PaneView: View {
 
     /// What it wants, in the words the sidebar row uses.
     private func wants(_ session: Session) -> String {
-        SessionRowText.phrase(.init(state: session.state.state, activity: session.activity, reason: session.state.reason))?
+        SessionRowText.phrase(.init(
+            state: session.state.state,
+            activity: session.activity,
+            reason: session.state.reason
+        ))?
             .text ?? session.state.state.rawValue
     }
 

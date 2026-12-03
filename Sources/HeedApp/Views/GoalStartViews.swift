@@ -4,7 +4,8 @@ import SwiftUI
 /// A goal's tint where Sessions points into Goals: the sizing card and the growing session's line.
 private let goalTint = Color.adaptive(0xC9E27A)
 
-/// Make it a goal's popover (`gP`, the context menu, Autopilot's Goals): the goal statement, the merged PRs as done parts, what was found, and that
+/// Make it a goal's popover (`gP`, the context menu, Autopilot's Goals): the goal statement, the merged PRs as done
+/// parts, what was found, and that
 /// the session stays as part 1. ↩ or ⌘↩ asks the agent for a handoff and opens the plan step (s, while it waits, starts
 /// without the handoff), x is not now, ⎋ closes.
 struct PromotionPopover: View {

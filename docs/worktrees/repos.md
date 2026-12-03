@@ -11,6 +11,10 @@ checked out, each with how many issues and PRs it holds. An amber ◆ beside a r
 glyph-only **+** on the header is [Add or clone](#add-or-clone), and the foot of the rail says where heed looks for
 repos (`r` rescans).
 
+A rescan keeps what is on screen and commits only what changed. It reads the open sessions' worktrees first, then the repos
+you are looking at, then the rest, with about one git process per core at a time; hosts are asked beside it, so a slow
+host never delays the local ones. `r` again starts it over.
+
 Pick a repo and one slim row heads its lists. From the left: its tile and name, the tabs **Issues & PRs** and
 **Worktrees** (`⇥` switches), then how it stands, as quiet facts:
 

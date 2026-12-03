@@ -839,19 +839,15 @@ public enum StartWorkError: Error, Equatable, CustomStringConvertible {
 /// Finds repositories under the configured roots, two levels deep, without descending into them.
 public enum RepoScanner {
     public static func scan(roots: [String], depth: Int = 2) async -> [RepoRecord] {
+        let walk = Perf.begin("repos.walk")
         let paths = await Task.detached(priority: .utility) {
             roots.flatMap { candidates(in: Paths.expand($0), depth: depth) }
         }.value
-        return await withTaskGroup(of: RepoRecord?.self) { group in
-            for path in Set(paths) {
-                group.addTask { await Git.record(at: path) }
-            }
-            var records: [RepoRecord] = []
-            for await record in group {
-                if let record { records.append(record) }
-            }
-            return records.sorted { $0.id < $1.id }
-        }
+        walk.end()
+        let records = Perf.begin("repos.records")
+        defer { records.end() }
+        let found = await Bounded.map(Array(Set(paths)).sorted()) { await Git.record(at: $0) }
+        return found.compactMap(\.self).sorted { $0.id < $1.id }
     }
 
     /// Directories with a `.git` directory (a main checkout; a `.git` file marks a worktree, skipped).

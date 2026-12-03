@@ -92,6 +92,8 @@ public struct HistoryFeed: Equatable, Sendable {
         /// How the lines of a day are ordered; the days stay newest first.
         public var sort = Sort.ended
         public var reversed = false
+        /// The components each ledger entry's work affects, by session id: what `component:` narrows by.
+        public var components: [String: [String]] = [:]
 
         public init(
             outcome: Outcome? = nil,
@@ -99,7 +101,8 @@ public struct HistoryFeed: Equatable, Sendable {
             search: String = "",
             everyEvent: Bool = false,
             sort: Sort = .ended,
-            reversed: Bool = false
+            reversed: Bool = false,
+            components: [String: [String]] = [:]
         ) {
             self.outcome = outcome
             self.filter = filter
@@ -107,6 +110,7 @@ public struct HistoryFeed: Equatable, Sendable {
             self.everyEvent = everyEvent
             self.sort = sort
             self.reversed = reversed
+            self.components = components
         }
     }
 
@@ -151,7 +155,16 @@ public struct HistoryFeed: Equatable, Sendable {
             for item in items where narrowing.filter.matches(item) {
                 let outcome = item.session.flatMap { outcomes[$0] }
                 if let wanted = narrowing.outcome, outcome != wanted { continue }
-                if !matches(item, narrowing.search, outcome: outcome, now: now, calendar: calendar) { continue }
+                if !matches(
+                    item,
+                    narrowing.search,
+                    outcome: outcome,
+                    components: narrowing.components,
+                    now: now,
+                    calendar: calendar
+                ) {
+                    continue
+                }
                 lines.append(.event(item))
             }
         } else {
@@ -161,7 +174,14 @@ public struct HistoryFeed: Equatable, Sendable {
             }
             if narrowing.outcome == nil {
                 for item in items where item.session == nil && narrowing.filter.matches(item)
-                    && matches(item, narrowing.search, outcome: nil, now: now, calendar: calendar)
+                    && matches(
+                        item,
+                        narrowing.search,
+                        outcome: nil,
+                        components: narrowing.components,
+                        now: now,
+                        calendar: calendar
+                    )
                 {
                     lines.append(.event(item))
                 }
@@ -252,16 +272,20 @@ public struct HistoryFeed: Equatable, Sendable {
         return FilterScope.history.query(narrowing.search).matches(
             fields: [session.title, session.prompt, session.branch, session.agent, session.location.label]
                 + session.repos.map(\.name),
-            row: entry.facetRow(now: now, calendar: calendar)
+            row: entry.facetRow(now: now, calendar: calendar, components: narrowing.components[entry.id] ?? [])
         )
     }
 
     static func matches(
-        _ item: TimelineItem, _ search: String, outcome: Outcome?, now: Date = Clock.now, calendar: Calendar = .current
+        _ item: TimelineItem, _ search: String, outcome: Outcome?, components: [String: [String]] = [:],
+        now: Date = Clock.now, calendar: Calendar = .current
     ) -> Bool {
         FilterScope.history.query(search).matches(
             fields: [item.lead, item.name, item.detail, item.badge, item.place, item.repo ?? ""],
-            row: item.facetRow(outcome: outcome, now: now, calendar: calendar)
+            row: item.facetRow(
+                outcome: outcome, components: item.session.flatMap { components[$0] } ?? [], now: now,
+                calendar: calendar
+            )
         )
     }
 

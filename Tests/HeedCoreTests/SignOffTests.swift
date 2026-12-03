@@ -63,7 +63,10 @@ private final class Model: Sendable {
     var summarizer: Summarizer {
         Summarizer { _ in
             self.calls.withLock { $0 += 1 }
-            return LLMResponse(text: "Summary: model words\nDecisions:\n- d1\nFollow-ups:\n- f1", agent: "claude")
+            return LLMResponse(
+                text: #"{"what": "model words", "why": "y", "how": "h", "affects": ["c"], "decisions": ["d1"], "follow_ups": ["f1"]}"#,
+                agent: "claude"
+            )
         }
     }
 }
@@ -71,21 +74,24 @@ private final class Model: Sendable {
 struct SignOffLedgerTests {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
-    @Test func theSignOffIsTheSummaryAndTheModelOnlyFillsTheRest() async {
+    @Test func theSignOffIsTheWhatAndTheModelFillsTheRest() async {
         let model = Model()
         let entry = LedgerEntry(id: "s", title: "t", startedAt: now)
         let signed = await Ledger.write(
             entry, inputs: SummaryInputs(title: "t"), include: Set(LedgerPart.allCases), trigger: .prMerged,
             summarizer: model.summarizer, instructions: "", signedOff: "Agent's own words.", now: now
         )
-        #expect(signed.summary == "Agent's own words." && signed.source == .signOff)
+        #expect(signed.what == "Agent's own words." && signed.source == .signOff)
+        #expect(signed.why == "y" && signed.how == "h" && signed.affects == ["c"])
+        #expect(signed.summary == "Agent's own words. h")
         #expect(signed.decisions == ["d1"] && signed.followUps == ["f1"])
         #expect(model.calls.withLock { $0 } == 1)
-        // Nothing else to write: no model call at all.
+        // Nothing of the summary included: the sign-off stands alone, no model call.
         let only = await Ledger.write(
-            entry, inputs: SummaryInputs(title: "t"), include: [.summary, .files], trigger: .prMerged,
+            entry, inputs: SummaryInputs(title: "t"), include: [.files], trigger: .prMerged,
             summarizer: model.summarizer, instructions: "", signedOff: "Agent's own words.", now: now
         )
-        #expect(only.summary == "Agent's own words." && model.calls.withLock { $0 } == 1)
+        #expect(only.what == "Agent's own words." && only.summary == "Agent's own words.")
+        #expect(model.calls.withLock { $0 } == 1)
     }
 }

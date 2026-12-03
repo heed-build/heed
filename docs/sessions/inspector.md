@@ -11,8 +11,12 @@ parts at the bottom stay put, each kept small, and each shows only when it has s
 
 At the top, scrolling:
 
-- **Summary**: what the session is about, a few sentences from its [ledger](../insights/ledger.md) entry while that is
-  fresh, else from what its agent said last. Under it, the [Mindmap](../insights/mindmap.md) campaign its work sits in
+- **Summary**: its [ledger](../insights/ledger.md) entry in four parts. **What** comes first, the result in a sentence;
+  **Why** is the reason; **Affects** shows the components the work touched as chips, with the repos they are in; **How**,
+  the approach, is folded behind *Show how*. When the ledger has more than one version of it, `‹ v3 · PR merged ›` in the
+  header steps through them (older versions show what they said then). An entry written before the structured summary
+  shows its old summary until it is next written; with no entry yet, what its agent said last. Under it, the
+  [Mindmap](../insights/mindmap.md) campaign its work sits in
   and that campaign's stage, and its goal as a pill (click it to go there; right-click to move it to another goal or
   take it off).
 - **Pull requests**, open first, then merged, then closed, each newest first. A merged or closed one shrinks to its

@@ -35,11 +35,13 @@ matched before still does.
 | Sessions | `state`, `repo`, `kind`, `agent`, `host`, `goal`, `pr` (has a PR), `pinned` |
 | Browse | `type`, `state`, `age`, `label`, `author`, `assignee`, `repo`, `readiness` |
 | Worktrees | `repo`, `host`, `dirty`, `sync` (ahead or behind), `pr`, `idle` |
-| [History](../insights/history.md) | `outcome`, `kind`, `repo`, `host`, `day` |
-| [Ledger](../insights/ledger.md) | `outcome`, `repo`, `agent`, `followups`, `decisions`, `version` |
-| [Mindmap](../insights/mindmap.md) | `kind`, `stage` |
+| [History](../insights/history.md) | `outcome`, `kind`, `repo`, `host`, `day`, `component` |
+| [Ledger](../insights/ledger.md) | `outcome`, `repo`, `agent`, `followups`, `decisions`, `version`, `component` |
+| [Mindmap](../insights/mindmap.md) | `kind`, `stage`, `component` |
 
-`has a PR`, `pinned`, `dirty` and the like take `yes` or `no`.
+`has a PR`, `pinned`, `dirty` and the like take `yes` or `no`. `component` is one of the components a piece of work
+affects, as its [summary](../insights/ledger.md#what-why-how-and-affects) names it (`component:"Redirect map"`); the
+Mindmap matches a campaign by the components of the work under it.
 
 ## Keeping the filter
 
@@ -71,5 +73,5 @@ view:
 | [History](../insights/history.md) | The title, the prompt, the branch, the agent, the repo names and the host |
 
 Browse matches the title, the repo and the labels; Mindmap the title, intent and synopsis of a node (the node under the
-cursor always stays); the Ledger the title, branch, summary, decisions and follow-ups. Autopilot, the call log and the
+cursor always stays); the Ledger the title, branch, what, why, how, affects, decisions and follow-ups. Autopilot, the call log and the
 other lists match the words their rows show, and have no facets.

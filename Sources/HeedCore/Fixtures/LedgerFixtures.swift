@@ -22,9 +22,14 @@ public extension Fixtures {
                     "tests/Fixtures/redirects.yml", "src/Redirects/AnchorIndex.cs", "CHANGELOG.md",
                 ],
                 agentTime: 3 * 3600 + 12 * 60,
-                summary: "Redirect targets are now checked against the headings they point at; a failing test names "
-                    + "the redirect and the missing anchor. The redirect map is generated at build time. Two review "
+                summary: "Redirect targets are now checked against the headings they point at. A build-time map of "
+                    + "redirects and an anchor pass that names the redirect and the missing anchor. Two review "
                     + "rounds, both addressed; waiting on the last approval.",
+                what: "Redirect targets are now checked against the headings they point at.",
+                why: "Broken anchors reached the published docs twice, and nothing named the redirect that caused them.",
+                how: "A build-time map of redirects and an anchor pass that names the redirect and the missing anchor. "
+                    + "Two review rounds, both addressed; waiting on the last approval.",
+                affects: ["Redirect map", "Anchor check", "Docs build"],
                 decisions: [
                     "Generate the redirect map at build time, not checked in",
                     "Check anchors in a pass of their own so errors batch",
@@ -40,6 +45,11 @@ public extension Fixtures {
 
                 summary: "Table of contents entries keep the order of the folder's index file instead of sorting by "
                     + "title. Merged after one review.",
+                what: "Table of contents entries keep the order of the folder's index file.",
+                why: "Sorting by title scrambled guides that are meant to be read in order.",
+                how: "The builder reads the index file's order and falls back to title order only when a folder has "
+                    + "none. Merged after one review.",
+                affects: ["Navigation", "Docs build"],
                 decisions: ["Fall back to title order when a folder has no index"],
                 source: .model, trigger: "PR merged", summarizedAt: ago(1)
             ),
@@ -93,6 +103,10 @@ public extension Fixtures {
         first.summary = "Redirect targets are checked against the headings they point at. One test names the missing anchor."
         first.decisions = ["Check anchors in a pass of their own so errors batch"]
         first.followUps = []
+        first.what = nil
+        first.why = nil
+        first.how = nil
+        first.affects = nil
         first.trigger = "idle"
         var renamed = first
         renamed.title = latest.title

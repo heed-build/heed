@@ -15,13 +15,15 @@ public enum FilterScope: String, CaseIterable, Sendable {
             [
                 .init("outcome", "Outcome"), .init("kind", "Kind"), .init("repo", "Repo"), .init("host", "Host"),
                 .init("day", "Day"),
+                .init("component", "Component"),
             ]
         case .ledger:
             [
                 .init("outcome", "Outcome"), .init("repo", "Repo"), .init("agent", "Agent"),
                 .init("followups", "Has follow-ups"), .init("decisions", "Has decisions"), .init("version", "Version"),
+                .init("component", "Component"),
             ]
-        case .mindmap: [.init("kind", "Kind"), .init("stage", "Stage")]
+        case .mindmap: [.init("kind", "Kind"), .init("stage", "Stage"), .init("component", "Component")]
         case .browse:
             [
                 .init("type", "Type"), .init("state", "State"), .init("age", "Age"), .init("label", "Label"),
@@ -118,8 +120,10 @@ public extension Session {
 }
 
 public extension HistoryEntry {
-    func facetRow(now: Date, calendar: Calendar = .current) -> FacetRow {
+    /// `components`: what the work's ledger entry says it affects.
+    func facetRow(now: Date, calendar: Calendar = .current, components: [String] = []) -> FacetRow {
         [
+            "component": components,
             "outcome": [outcome.rawValue],
             "kind": [session.isChat ? "chat" : "session"],
             "repo": session.repos.map(\.name),
@@ -130,8 +134,11 @@ public extension HistoryEntry {
 }
 
 public extension TimelineItem {
-    func facetRow(outcome: Outcome? = nil, now: Date, calendar: Calendar = .current) -> FacetRow {
+    func facetRow(
+        outcome: Outcome? = nil, components: [String] = [], now: Date, calendar: Calendar = .current
+    ) -> FacetRow {
         [
+            "component": components,
             "outcome": outcome.map { [$0.rawValue] } ?? [],
             "kind": [kind.rawValue],
             "repo": repo.map { [String($0.split(separator: "/").last ?? "")] } ?? [],
@@ -150,13 +157,15 @@ public extension LedgerEntry {
             "followups": FacetWords.yes(!followUps.isEmpty),
             "decisions": FacetWords.yes(!decisions.isEmpty),
             "version": versions > 1 ? ["rewritten"] : ["first"],
+            "component": affects ?? [],
         ]
     }
 }
 
 public extension MindNode {
-    func facetRow() -> FacetRow {
-        ["kind": [kind.rawValue], "stage": stage.map { [$0.rawValue] } ?? []]
+    /// `components`: what the work under it affects (`MindmapTree.components`).
+    func facetRow(components: [String] = []) -> FacetRow {
+        ["kind": [kind.rawValue], "stage": stage.map { [$0.rawValue] } ?? [], "component": components]
     }
 }
 

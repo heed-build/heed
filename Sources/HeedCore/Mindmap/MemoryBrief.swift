@@ -48,7 +48,7 @@ public enum MemoryBrief {
         }
         if !dropped.isEmpty {
             parts.append("Tried and dropped: " + dropped.map { entry in
-                entry.title + (entry.summary.map { " (\(firstSentence($0)))" } ?? "")
+                entry.title + (entry.gist.map { " (\(firstSentence($0)))" } ?? "")
             }.joined(separator: "; ") + ".")
         }
         if !open.isEmpty { parts.append("Still open: " + open.map(\.text).joined(separator: "; ") + ".") }

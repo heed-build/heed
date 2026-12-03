@@ -2,11 +2,11 @@ import Foundation
 
 /// What a summary is of, which decides heed's prompt for it.
 public enum SummaryKind: String, Sendable, CaseIterable {
-    /// Where a session's work stands and what it did: for history and the timeline.
+    /// A session's structured summary (what, why, how, affects): the same call and prompt as `ledger`.
     case session
     /// A brief for an agent taking work over (a chat promoted to a session): what was decided and what is left.
     case handoff
-    /// History's ledger: a summary, the decisions and the follow-ups, in the sections `LedgerText` reads.
+    /// History's ledger: the structured summary, the decisions and the follow-ups, as JSON (`StructuredSummary`).
     case ledger
     /// A goal broken into items, one `- ` line each (`GoalPlanner`).
     case goalPlan
@@ -56,6 +56,19 @@ public struct SummaryInputs: Hashable, Sendable {
     public var goal: String?
     /// What is known already (a goal's items), one per line.
     public var known: [Prompt]
+    /// More named sections, after the pull request's (the structured summary's reason, components and vocabulary).
+    public var sections: [Section] = []
+
+    /// A section of the input under its own heading.
+    public struct Section: Hashable, Sendable {
+        public var name: String
+        public var body: Prompt
+
+        public init(name: String, body: Prompt) {
+            self.name = name
+            self.body = body
+        }
+    }
 
     /// Inputs that are all heed's or yours.
     public init(
@@ -111,6 +124,9 @@ public struct SummaryInputs: Hashable, Sendable {
         }
         section("Git", git)
         section("Pull request", pullRequest)
+        for extra in sections {
+            section(extra.name, extra.body)
+        }
         section("Timeline", timeline.joined(separator: "\n"))
         section("The agent's last message", lastMessage)
         section("GOAL.md", goal)
@@ -131,26 +147,14 @@ public struct Summarizer: Sendable {
 
     static func system(_ kind: SummaryKind, instructions: String) -> String {
         let base = switch kind {
-        case .session:
-            """
-            You summarize a piece of software work for the developer who owns it, from its git history, pull request, \
-            timeline and the coding agent's last message. Say where it stands first (done, waiting on review, blocked \
-            on something, still in progress), then what changed, in at most three short sentences of plain prose. \
-            Name files, checks and people only when they matter. No preamble, no headings, no lists.
-            """
+        case .session, .ledger:
+            // One structured call feeds the inspector's summary and the ledger (`StructuredSummary`).
+            StructuredSummary.system(instructions: "")
         case .handoff:
             """
             You write a handoff brief for a coding agent that takes this work over, from its git history, pull \
             request, timeline and the last message. State the goal, what was decided, what is done and what is left, \
             in at most six short lines. Only facts from the input; no preamble.
-            """
-        case .ledger:
-            """
-            You keep a ledger of software work for the developer who owns it, from its git history, pull request, \
-            timeline and the coding agent's last message. Answer in exactly these sections, each heading on its own \
-            line: "Summary:" then at most three short sentences of plain prose on what the work did and where it \
-            stands; "Decisions:" then one "- " line per decision that was taken (none: "- none"); "Follow-ups:" then \
-            one "- " line per thing left to do (none: "- none"). Only facts from the input; no preamble.
             """
         case .goalPlan:
             """
@@ -280,6 +284,26 @@ public struct Summarizer: Sendable {
         }
         let extra = instructions.trimmingCharacters(in: .whitespacesAndNewlines)
         return extra.isEmpty ? base : base + "\n\nAlso: " + extra
+    }
+
+    /// The structured summary in one call: JSON by schema (read from the reply's text where the CLI cannot enforce
+    /// one). `instructions` are the repo's `summary_instructions`, `prompts` the per-field overrides.
+    public func structured(
+        inputs: SummaryInputs, instructions: String = "", prompts: [SummaryField: String] = [:], caller: String,
+        priority: LLMRequest.Priority = .background
+    ) async throws -> (answer: SummaryAnswer, agent: String, model: String?) {
+        let response = try await run(LLMRequest(
+            call: LLMCall(
+                system: StructuredSummary.system(instructions: instructions, prompts: prompts),
+                prompt: inputs.prompt, schema: SummaryAnswer.schema
+            ),
+            priority: priority, caller: caller, operation: "summarize ledger"
+        ))
+        let parsed = response.json.flatMap(SummaryAnswer.parse) ?? SummaryAnswer.parse(text: response.text)
+        guard let answer = parsed else {
+            throw LLMError.failed(reasons: ["\(response.agent): not a structured summary"])
+        }
+        return (answer, response.agent, response.model)
     }
 
     /// A summary with who wrote it: the text, the agent and the model (nil from the cache's answer when it did not

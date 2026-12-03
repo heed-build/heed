@@ -847,6 +847,12 @@ public enum ConfigLoader {
                 ))
             }
         }
+        for field in SummaryField.allCases {
+            if let text = string(["summary", "prompts", field.rawValue]) {
+                let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                config.ledger.prompts[field] = trimmed.isEmpty ? nil : trimmed
+            }
+        }
         // [updates]
         if let flag = bool(["updates", "check"]) { config.updates.check = flag }
         if let text = string(["updates", "install"]) {
@@ -1341,10 +1347,22 @@ public enum ConfigLoader {
     # History's ledger (L in History): a short summary of each piece of work, kept after its worktree is gone, written
     # by a cheap model through heed's model calls ([llm]). When: "pr_opened", "pr_merged", "worktree_removed" (the
     # removal waits for it, 30 s at most), "idle" (no activity for idle_hours), "chat_closed". ledger.summarize writes
-    # one any time. Include: "summary", "decisions", "follow_ups", "files" (from git, no model).
+    # one any time. Include: "summary" (what, why, how and affects), "decisions", "follow_ups", "files" (from git, no
+    # model). A summary is one model call; a new version is written only when something happened (commits, a PR
+    # opened, merged or closed, a review, checks, an answer from you, the idle timer) and the decider says its what,
+    # why or affects changed.
     when = ["pr_opened", "pr_merged", "worktree_removed", "idle"]
     idle_hours = 24
     include = ["summary", "decisions", "follow_ups", "files"]
+
+    [summary.prompts]
+    # A short instruction for one field of the summary, added to heed's own for it (summary_instructions still
+    # applies to all of them). what: the result in a sentence. why: the reason. how: the approach. affects: the
+    # components touched.
+    # what = "Lead with the user-visible change."
+    # why = "Name the issue or goal when there is one."
+    # how = "Mention the tests added."
+    # affects = "Use the package names, not folder names."
 
     [updates]
     # Look for a new version of heed once a day (on GitHub, heed's releases). Each update is signed; heed installs

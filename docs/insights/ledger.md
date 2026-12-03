@@ -1,14 +1,14 @@
 ---
-description: A short summary of each piece of work, written by a cheap model, kept after its worktree is gone.
+description: What each piece of work did, why, how and which components it affects, written by a cheap model and kept after its worktree is gone.
 ---
 
 # Ledger
 
-`L` in Insights (or `:ledger`, `history.ledger`) shows the ledger: one entry per session or chat, newest first. Each entry has a short summary of what the work did and where it stands, and the entry stays after the worktree is removed. `L` again goes back to
+`L` in Insights (or `:ledger`, `history.ledger`) shows the ledger: one entry per session or chat, newest first. Each entry says what the work did, why, how and which components it affects, and the entry stays after the worktree is removed. `L` again goes back to
 History.
 
 The list is the [filter every list shares](../sessions/filtering.md) (facets `outcome`, `repo`, `agent`, `followups`,
-`decisions`, `version`) over entries grouped by week, each in three lines. The detail is a column of cards: the summary
+`decisions`, `version`, `component`) over entries grouped by week, each in three lines. The detail is a column of cards: the summary (what, why, affects, how)
 with its version stepper, decisions, follow-ups, the versions, then the facts and files.
 
 ![The ledger: the filter bar and week groups on the left, the selected entry as a column of cards on the right](../images/shots/history/ledger.png)
@@ -19,15 +19,46 @@ with its version stepper, decisions, follow-ups, the versions, then the facts an
 
 | Part | From |
 |---|---|
-| Summary, decisions, follow-ups | A cheap model, through heed's [model calls](../agents/model-calls.md) |
+| What, why, how, affects, decisions, follow-ups | A cheap model, through heed's [model calls](../agents/model-calls.md), in one call |
 | Diff and files | git, in the worktree, or its branch, or the work [saved when it was removed](../worktrees/removing.md#saved-first) |
 | Lifetime, PRs, outcome | The session |
 | Agent time | The states the agent's hooks reported (`≈` when some were read from the screen) |
 | Model, tokens, cost | What the agent reported for the session |
 
-The model reads the work's commits and diff against its base branch, its PR (description, reviews, review
+## What, why, how and affects
+
+One structured call writes four fields, each from its own inputs:
+
+| Field | Is | Read from |
+|---|---|---|
+| **what** | The result, one sentence. The session's title is a short form of it. | The PR's title and description, the outcome, the commits |
+| **why** | The reason, one sentence | The session's prompt, the issues it links, its goal and the goal's criteria, the review discussion (other people's text stays fenced as data) |
+| **how** | The approach, a short paragraph | The diff, the commits and the decisions |
+| **affects** | The components the work touched, at most six | The changed files, grouped by heed into candidates (a project, a package or a folder, with its tests); the model names each the way the repo names it |
+
+Affects is built in two steps so that the same part of a repo gets the same name every time: heed groups the changed
+files into candidates without a model, then the model names them, and is given the names the repo's earlier entries
+used and asked to reuse one when it is the same thing. That is what makes `component:` a useful filter in History, the
+Ledger and the Mindmap, and what makes "what did we decide about the preview bundler" a search.
+
+The Mindmap's synopses, the campaign naming and the memory a new session starts with read **what** and **why**; **how**
+stays in the entry. The inspector's Summary and the ledger are fed from this one result, with no second call. An entry
+written before this keeps its old summary, shown until the work is next written up.
+
+The model also reads the work's commits and diff against its base branch, its PR (description, reviews, review
 threads), heed's timeline of the session, and the agent's last message.
 heed adds your `summary_instructions` (Settings › Autopilot › Instructions, or per org and repo) to its prompt. Summaries and the ledger stay in `heed.sqlite` on this Mac.
+
+A field can have an instruction of its own, added to heed's for it (and after `summary_instructions`, which applies to
+all of them):
+
+```toml
+[summary.prompts]
+what = "Lead with the user-visible change."
+why = "Name the issue or goal when there is one."
+how = "Mention the tests added."
+affects = "Use the package names, not folder names."
+```
 
 ![An abandoned spike's entry: its summary, one follow-up, its facts with the agent time marked as an estimate, its files, and the keys](../images/shots/history/ledger-detail.png)
 
@@ -40,21 +71,35 @@ it was written (when the PR opened, on demand, idle, renamed, edited by you); ho
 ![An entry's versions: three, the second shown, and what it changed from the first](../images/shots/history/ledger-versions.png)
 
 `<` shows the version before the one shown and `>` the one after (`ledger.version.older`, `ledger.version.newer`); the
-stepper's arrows do the same, and a click on a chip shows it. The version's title, summary, decisions and follow-ups take the place of the entry's, and under the
-list heed says what changed from the version before it: the title (`Title: old → new`), that the summary was rewritten,
-and each decision and follow-up added (`+`) or removed (`−`). The facts below, the diff, the files and the outcome, stay
+stepper's arrows do the same, and a click on a chip shows it. The version's title, what, why, how, affects, decisions and follow-ups take the place of the entry's, and under the
+list heed says what changed from the version before it: the title (`Title: old → new`), which of what, why, how and
+affects changed (`Changed: what and affects`), each component added (`+ Affects:`) or removed (`−`), that an older entry's
+summary was rewritten, and each decision and follow-up added (`+`) or removed (`−`). The facts below, the diff, the files and the outcome, stay
 the entry's own, as they are now.
 
 A version is written with the entry, in the same step, when:
 
 - the entry has a summary and its last attempt did not fail (a failed attempt keeps the summary before it and writes
   nothing), and
-- the title, the summary, the decisions or the follow-ups differ from the latest version's.
+- the title, the what, why, how or affects (or an older entry's summary), the decisions or the follow-ups differ from
+  the latest version's. The same components in another order are the same version.
 
 So writing again with the same words adds nothing, and neither does the outcome or the diff moving on. A rename that
 shows the next time the entry is written is a version of its own (*renamed*), and so is your edit (*edited*). All the
 versions of a session are kept, and they stay as long as its ledger entry does, which heed never deletes. The first time
 this build opens an older `heed.sqlite`, it starts every entry's history with the summary it holds.
+
+## When a new version is written
+
+A trigger (below) does not always write. heed first looks, without a model, for something concrete that happened since
+the last version: new commits, a PR opened, merged or closed, a review verdict, checks that flipped to passing or
+failing, a question you answered, or the idle timer. If nothing did, nothing is written and no model is called.
+
+If something did, heed asks the decider (`[decisions]`, see [inference](../configuration/inference.md)) one yes/no question, with the previous summary and what
+happened since: *has the what, why or affects of this work changed, as opposed to only how or progress?* A yes writes a
+version; a no only refreshes the entry's quiet stamp, so the same events do not ask again. The decisions are logged with
+the session as their subject, like the others. With decisions off, or the decider unavailable, the trigger itself is
+enough, as it was before. Writing on demand (`S`) never asks, and neither does the first summary of a session.
 
 ## When it is written
 
@@ -82,13 +127,13 @@ written; the daily caps of `[llm]` apply.
 | `E` | Edit it: the command line opens with the summary typed (`ledger.edit`) |
 | `R` | Reopen the session, when it is in History |
 | `<` `>` | Show the version before or after the one shown |
-| `/` | Search titles, summaries, decisions and follow-ups |
+| `/` | Search titles, what, why, how, affects, decisions and follow-ups |
 
-An edited summary says so, and stays until you write it again.
+An edited summary says so, and stays until you write it again. Editing a structured entry changes its **what**.
 
 ## The agent's own summary
 
-This is off by default. With `summary_sign_off` on, heed asks the agent at launch to end its final message with one line that starts with `heed-summary:`. When the session's last message has that line, it becomes the summary, marked "the agent's own sign-off". The model then writes only what else the entry includes (decisions, follow-ups). With nothing else to write, heed calls no model at all. The sign-off works with model calls off too.
+This is off by default. With `summary_sign_off` on, heed asks the agent at launch to end its final message with one line that starts with `heed-summary:`. When the session's last message has that line, it becomes the summary, marked "the agent's own sign-off". It becomes the **what**; the model writes the rest (why, how, affects, and the decisions and follow-ups when included). With nothing of the summary included, heed calls no model at all. The sign-off works with model calls off too.
 
 ```toml
 [pilot]

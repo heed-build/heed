@@ -123,7 +123,7 @@ public enum StandupInputs {
             let campaign = MemoryBrief.anchor(of: node.id, in: tree)?.title ?? "Unsorted"
             let pulls = entry.pulls.map { "\($0.repo.slug)#\($0.number)" }.joined(separator: " ")
             lines.append("work [\(campaign)] \(entry.title) (\(entry.outcome))\(pulls.isEmpty ? "" : " \(pulls)"): "
-                + (entry.summary ?? ""))
+                + (entry.gist ?? ""))
         }
         let touched = Set(work.compactMap { MemoryBrief.anchor(of: $0.0.id, in: tree)?.id })
         for campaign in tree.campaigns where touched.contains(campaign.id) {

@@ -93,6 +93,13 @@ final class HistoryBrowser {
         rebuild()
     }
 
+    /// The components each session's ledger entry says its work affects, for `component:`.
+    func setComponents(_ fresh: [String: [String]]) {
+        guard fresh != narrowing.components else { return }
+        narrowing.components = fresh
+        rebuild()
+    }
+
     func setSearch(_ text: String) {
         guard text != narrowing.search else { return }
         narrowing.search = text

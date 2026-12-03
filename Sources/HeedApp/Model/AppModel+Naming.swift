@@ -15,6 +15,13 @@ extension AppModel {
     /// Asks for a name and puts it on the session, if it is still there and still heed's to name.
     func nameSession(_ id: String) async {
         guard let session = sessions.first(where: { $0.id == id }), SessionNaming.mayName(session) else { return }
+        // Once the summary has a what, the title follows it (`SessionNaming.title(forWhat:)`), not a first guess.
+        if let what = ledger.entries[id]?.what, let title = SessionNaming.title(fromWhat: what) {
+            var renamed = session
+            SessionNaming.apply(title: title, to: &renamed)
+            if renamed.title != session.title { commit(.sessionUpserted(renamed)) }
+            return
+        }
         let titles = session.trackedPRs.compactMap { ref in github.pulls.first { $0.ref == ref }?.title }
         let question = SessionNaming.Question.of(session, pullTitles: titles, others: sessions)
         guard let answer = await askName(question) else { return }
@@ -73,7 +80,7 @@ extension AppModel {
     }
 
     /// Your title on the session's Mindmap card too, wherever its work is placed.
-    private func renameMindmapWork(_ session: Session) {
+    func renameMindmapWork(_ session: Session) {
         for instance in mindmap.instances where mindmap.tree(instance).work(for: session.id) != nil {
             Task { await mindmap.change(instance) { $0.rename("work:\(session.id)", to: session.title, now: Date()) } }
         }

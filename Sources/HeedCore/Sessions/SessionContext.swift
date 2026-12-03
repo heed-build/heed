@@ -88,3 +88,66 @@ public enum SessionContext {
         }
     }
 }
+
+/// What the inspector's Summary panel shows: the structured summary (what first, why, the components it affects, how
+/// behind a toggle), or an old entry's summary until it is rewritten, with the stepper over the ledger's versions.
+public struct SummaryPanel: Equatable, Sendable {
+    public var what: String?
+    public var why: String?
+    public var how: String?
+    public var affects: [String]
+    /// The repos the affected components are in: `ingest`, `ingest and docs-internal-workflows`.
+    public var inRepos: String?
+    /// What shows when there is no `what`: an old entry's summary, or the agent's last words.
+    public var legacy: String?
+    /// The version shown, from 0, and how many there are; the stepper shows from two.
+    public var index: Int?
+    public var count: Int
+    /// `v3 · PR merged`.
+    public var versionLabel: String?
+
+    public var isStructured: Bool { what?.isEmpty == false }
+    public var hasOlder: Bool { (index ?? 0) > 0 }
+    public var hasNewer: Bool { index.map { $0 < count - 1 } ?? false }
+    public var showsStepper: Bool { count > 1 }
+
+    /// The panel for `session`. `versions` are the ledger's, oldest first; `shown` the one stepped to (nil: the latest,
+    /// which is the entry as it is now).
+    public static func of(
+        session: Session, entry: LedgerEntry?, versions: [LedgerVersion] = [], shown: Int? = nil
+    ) -> SummaryPanel {
+        let last = versions.count - 1
+        let at = versions.isEmpty ? nil : min(max(shown ?? last, 0), last)
+        let older = at.map { $0 < last } ?? false
+        let source = older ? versions[at!].entry : entry
+        var panel = SummaryPanel(affects: [], count: versions.count)
+        panel.index = at
+        if let at {
+            panel.versionLabel = "v\(at + 1) · " + (versions[at].trigger ?? "written")
+        }
+        guard let source else {
+            panel.legacy = SessionContext.summary(of: session, entry: nil)
+            return panel
+        }
+        func text(_ value: String?) -> String? {
+            guard let value = value?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty else { return nil }
+            return value
+        }
+        panel.what = text(source.what)
+        panel.why = text(source.why)
+        panel.how = text(source.how)
+        panel.affects = source.affects ?? []
+        if !panel.affects.isEmpty {
+            let names = source.repos.map { String($0.split(separator: "/").last ?? "") }.filter { !$0.isEmpty }
+            if !names.isEmpty {
+                panel.inRepos = names.count > 1
+                    ? names.dropLast().joined(separator: ", ") + " and " + names[names.count - 1] : names[0]
+            }
+        }
+        if panel.what == nil {
+            panel.legacy = older ? text(source.summary).map(SessionContext.clip)
+                : SessionContext.summary(of: session, entry: entry)
+        }
+        return panel
+    }
+}

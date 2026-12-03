@@ -64,6 +64,14 @@ final class MindmapModel {
     var search = ""
 
     /// The focus and its siblings, before `/` narrows them.
+    /// The components each session's ledger entry says its work affects (fed by the app), for `component:`.
+    var entryComponents: [String: [String]] = [:]
+
+    /// What the work under `node` affects.
+    func components(of node: MindNode) -> [String] {
+        shown.components(under: node.id, affects: entryComponents)
+    }
+
     var allSiblings: [MindNode] {
         let tree = shown
         guard let node = focused else { return [] }
@@ -78,7 +86,8 @@ final class MindmapModel {
         let focus = focused?.id
         return all.filter { node in
             node.id == focus || query.matches(
-                fields: [node.title, node.intent ?? "", node.synopsis ?? ""], row: node.facetRow()
+                fields: [node.title, node.intent ?? "", node.synopsis ?? ""],
+                row: node.facetRow(components: components(of: node))
             )
         }
     }

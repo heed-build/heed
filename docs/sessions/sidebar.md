@@ -52,8 +52,12 @@ how many `j` or `k` presses away it is.
 
 **Titles follow the work.** A session starts with its prompt's first words as its title. Heed names it once its agent
 finishes its first turn, and again when it opens a PR, from what it is doing now: on Apple's on-device model where the
-Mac has it, else a model call (at most 40 a day). A new name shows in heed's blue until the cursor has been on the row,
-and the session's timeline keeps the old one. Heed renames a session at most six times, so a title settles. `R` (or
+Mac has it, else a model call (at most 40 a day). Once the session's [summary](../insights/ledger.md#what-why-how-and-affects)
+has a *what*, the title is a short form of it (at most eight words) and is renamed whenever a new version's what changes,
+so the title and the summary cannot disagree; that rides the summary's call and needs no budget of its own. A title that
+is just a link or a bare host (a session started by pasting a URL) is replaced as soon as any what exists. A new name
+shows in heed's blue until the cursor has been on the row, and the session's timeline and the ledger's versions keep the
+old one. The first-name path renames a session at most six times, so a title settles. `R` (or
 `:session.rename Your title`) gives it your title, which heed keeps; `:session.autoname` hands it back. Your title is
 on its [Mindmap](../insights/mindmap.md) card too. `[sessions] name_sessions = false` turns naming off.
 

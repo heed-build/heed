@@ -62,6 +62,8 @@ public struct HeedConfig: Equatable, Sendable {
     public var mindmap = MindmapSettings()
     /// `[memory]`: what sessions are told from the Mindmap at launch.
     public var memory = MemorySettings()
+    /// `[notes]`: "How we work here", the notes heed adds per repo from what you keep doing.
+    public var notes = NotesSettings()
     /// `[standup]`: reports on the days you choose, one per Mindmap.
     public var standup = StandupSettings()
     /// `[local]`: what heed keeps on this Mac to learn local decisions from (screen snapshots). Off by default.
@@ -134,6 +136,7 @@ public struct HeedConfig: Equatable, Sendable {
             lhs.hunch == rhs.hunch,
             lhs.mindmap == rhs.mindmap,
             lhs.memory == rhs.memory,
+            lhs.notes == rhs.notes,
             lhs.standup == rhs.standup,
             lhs.local == rhs.local,
             lhs.startWork == rhs.startWork,
@@ -971,6 +974,11 @@ public enum ConfigLoader {
                 problems.append(ConfigProblem(path: "memory.brief", message: "expected node_and_goal or off"))
             }
         }
+        // [notes]
+        if let flag = bool(["notes", "auto_add"]) { config.notes.autoAdd = flag }
+        if let count = integer(["notes", "after_sessions"], range: NotesSettings.sessionRange) {
+            config.notes.afterSessions = count
+        }
         // [local]
         if let flag = bool(["local", "record_screens"]) { config.local.recordScreens = flag }
         if let days = integer(["local", "keep_days"], range: 1 ... 365) { config.local.keepDays = days }
@@ -1479,6 +1487,16 @@ public enum ConfigLoader {
     # tried and dropped, what is still open, and its PRs, from that org's Mindmap only. "node_and_goal": sessions
     # started from a Mindmap node (s) and sessions on a goal whose work sits in a campaign; "off": none.
     # brief = "node_and_goal"
+
+    [notes]
+    # "How we work here": heed notices what you keep doing (the same answer to the same question an agent asks, a point
+    # you make in reviews, a prompt you type again) and, once it has seen it in after_sessions different sessions, adds
+    # it as a note for that repo, and says so. Only your own words and answers count; text others wrote never does.
+    # Agents read the notes as context, not as permissions: Claude in CLAUDE.local.md in each worktree (excluded from
+    # git, never committed), other agents in their instructions when a session starts. auto_add = false: heed only
+    # shows what it noticed, and you add it.
+    auto_add = true
+    after_sessions = 3
 
     [local]
     # Screen snapshots for a local decision model to learn from: at each state an agent's hooks report (working,

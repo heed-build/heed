@@ -414,6 +414,16 @@ setup_reminder = true
 # started from a Mindmap node (s) and sessions on a goal whose work sits in a campaign; "off": none.
 # brief = "node_and_goal"
 
+[notes]
+# "How we work here": heed notices what you keep doing (the same answer to the same question an agent asks, a point
+# you make in reviews, a prompt you type again) and, once it has seen it in after_sessions different sessions, adds
+# it as a note for that repo, and says so. Only your own words and answers count; text others wrote never does.
+# Agents read the notes as context, not as permissions: Claude in CLAUDE.local.md in each worktree (excluded from
+# git, never committed), other agents in their instructions when a session starts. auto_add = false: heed only
+# shows what it noticed, and you add it.
+auto_add = true
+after_sessions = 3
+
 [local]
 # Screen snapshots for a local decision model to learn from: at each state an agent's hooks report (working,
 # asking, blocked, idle, done), the cleaned last 30 lines of its pane, the agent and the state; now and then one

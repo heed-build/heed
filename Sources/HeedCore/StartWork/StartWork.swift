@@ -45,6 +45,10 @@ public struct WorkSettings: Hashable, Sendable, Codable {
     public var goalPlugin: String?
     /// What sessions are told from the Mindmap (`MemoryBrief`), by session id. Not config: the app sets it.
     public var memoryBriefs: [String: String] = [:]
+    /// What sessions are told from the repo's "How we work here" notes (`NotesBrief`), by repo slug. Not config: the
+    /// app
+    /// sets it. Claude is not told here; it reads `CLAUDE.local.md`.
+    public var noteBriefs: [String: String] = [:]
 
     /// The launch arguments carrying what `agent` is told: the sign-off when it applies in `repo`, and, when
     /// `session` is on a goal, the goal (`GoalLaunch`). `host`: where the session runs; heed's plugin is on this Mac.
@@ -54,7 +58,11 @@ public struct WorkSettings: Hashable, Sendable, Codable {
         GoalLaunch.arguments(
             agent: agent.name, signOff: signOff.applies(to: repo) ? SignOff.instruction : nil,
             pointer: session.flatMap { goalPointers[$0] }, plugin: host == nil ? goalPlugin : nil,
-            brief: session.flatMap { memoryBriefs[$0] }
+            brief: [
+                session.flatMap { memoryBriefs[$0] },
+                agent.name == "claude" ? nil : repo.flatMap { noteBriefs[$0.slug] },
+            ]
+            .compactMap(\.self).joined(separator: " ").nilIfEmpty
         )
     }
 

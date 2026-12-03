@@ -398,11 +398,11 @@ struct CalmTabs: View {
         }
         .padding(3)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))
-||||||| parent of 1bac3fbe (Calm sessions: group and sort controls, folding headers, lit rows, PR well with split buttons)
         .fixedSize()
     }
 }
 
+/// A choice under a list's title, `Group status ⌄`: its label quiet, its value bold, opening a menu of the choices. In
 /// shots, which draw no AppKit views, the pill alone.
 struct CalmMenuPill<Items: View>: View {
     let label: String

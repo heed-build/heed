@@ -28,6 +28,18 @@ extension AppModel {
         return needsYouAsks.first { $0.id == id }
     }
 
+    /// What the status card and the help call the state of the keys: the mode, or FILTER, ASK and ZOOM, which are
+    /// NORMAL's keys under a name (`ModeName`). Derived from what is on screen; no key or scope depends on it.
+    var modeName: ModeName {
+        // A dialog, overlay or confirmation over the window has its own keys and its own line: not ASK or ZOOM.
+        let clear = !busy
+        return ModeName(
+            mode: mode, filtering: filtering, thread: reader != nil || issueReader != nil,
+            asking: clear && askSelected != nil,
+            paneZoomed: clear && view == .sessions && currentTab?.zoomed == true
+        )
+    }
+
     /// `asks.focus [text]`: the first ask whose title has the text; none given, the first ask, or (on one) the next,
     /// wrapping. Nothing waits: say so.
     func focusAsks(matching text: String = "") {

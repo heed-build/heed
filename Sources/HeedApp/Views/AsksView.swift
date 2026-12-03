@@ -67,7 +67,7 @@ struct AskDetail: View {
                 if let key = GoalAttachAsks.key(of: ask.id),
                    let decision = model.goals.attach.asks.first(where: { $0.subject.key == key })
                 {
-                    AskCard(decision: decision, isCursor: true, scope: scope).shotRegion(.goalAsk)
+                    AskCard(decision: decision, isCursor: true, scope: scope, ring: Theme.askMode).shotRegion(.goalAsk)
                 }
                 if let (board, question) = model.swarmQuestion(for: ask) {
                     SwarmAskCard(board: board, question: question).shotRegion(.swarmAsk)
@@ -165,6 +165,6 @@ private struct SwarmAskCard: View {
         }
         .padding(14)
         .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.ask.opacity(0.5)))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.askMode.opacity(0.7), lineWidth: 1.5))
     }
 }

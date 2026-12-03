@@ -37,6 +37,64 @@ struct StatusCardTests {
     }
 }
 
+struct ModeNameTests {
+    @Test func theKeymapsModesKeepTheirNames() {
+        for mode in Mode.allCases {
+            let name = ModeName(mode: mode, filtering: true, thread: true, asking: true, paneZoomed: true)
+            if mode == .normal { continue }
+            #expect(name.pill == mode.label, "\(mode) is not renamed by what is on")
+            #expect(name.mode == mode)
+        }
+    }
+
+    @Test func normalIsNamedByWhatIsOn() {
+        #expect(ModeName(mode: .normal) == .normal)
+        #expect(ModeName(mode: .normal, paneZoomed: true) == .zoom)
+        #expect(ModeName(mode: .normal, thread: true) == .zoom)
+        #expect(ModeName(mode: .normal, asking: true) == .ask)
+        #expect(ModeName(mode: .normal, filtering: true, thread: true, asking: true, paneZoomed: true) == .filter)
+    }
+
+    @Test func aThreadOpenedFromAnAskIsZoomAndAnAskTakesThePlaceOfAZoomedPane() {
+        #expect(ModeName(mode: .normal, thread: true, asking: true) == .zoom)
+        #expect(ModeName(mode: .normal, asking: true, paneZoomed: true) == .ask)
+    }
+
+    @Test func theNewNamesSitOnNormalAndAreNotMoreModes() {
+        #expect([ModeName.filter, .ask, .zoom].allSatisfy { $0.mode == .normal })
+        #expect(ModeName.allCases.count == Mode.allCases.count + 3)
+        #expect(ModeName.ask.pill == "ASK" && ModeName.zoom.pill == "ZOOM")
+    }
+
+    @Test func zoomNamesHowToLeaveAsBound() {
+        let hints = StatusCard.hints(name: .zoom, keys: .init(zoom: "⌃w z"))
+        #expect(hints.map { StatusCard.text($0) } == ["⌃w z back"])
+        #expect(hints.first?.command == "pane.zoom")
+        #expect(StatusCard.hints(name: .zoom, keys: .init(zoom: "gz")).map { StatusCard.text($0) } == ["gz back"])
+        #expect(StatusCard.hints(name: .ask).count <= StatusCard.maxHints)
+    }
+}
+
+struct AskLineTests {
+    @Test func aQuestionNamesItsOptionsTheAnswerAndTheWayBack() {
+        let line = AskLine.text(.question(options: 3, suggestion: false))
+        #expect(line == "1…3 pick · i answer · c ask the controller · ⎋ back")
+    }
+
+    @Test func aSuggestionIsTakenWithY() {
+        let line = AskLine.text(.question(options: 1, suggestion: true))
+        #expect(line == "1 pick · y take the suggestion · i answer · c ask the controller · ⎋ back")
+    }
+
+    @Test func moreThanNineOptionsReadToNine() {
+        #expect(AskLine.text(.question(options: 12, suggestion: false)).hasPrefix("1…9 pick"))
+    }
+
+    @Test func aDecisionKeepsTodaysLine() {
+        #expect(AskLine.text(.decision) == "y n answer · ↩ its goal · j k move · ⎋ back")
+    }
+}
+
 struct NeedsYouPillTests {
     @Test func nothingWaitingIsNoPill() {
         #expect(NeedsYouPill(blocked: 0, asking: 0, approvals: 0, approvalSessions: 0).isEmpty)

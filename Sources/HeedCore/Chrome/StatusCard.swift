@@ -25,19 +25,32 @@ public enum StatusCard {
         public var reveal: String
         public var help: String
         public var insertEscape: String
+        public var zoom: String
 
-        public init(reveal: String = "F", help: String = "?", insertEscape: String = "⌃\\") {
+        public init(reveal: String = "F", help: String = "?", insertEscape: String = "⌃\\", zoom: String = "⌃w z") {
             self.reveal = reveal
             self.help = help
             self.insertEscape = insertEscape
+            self.zoom = zoom
         }
     }
 
     /// The hints for the ordinary case of `mode`. `filtering` is the `/` line, which is NORMAL underneath but reads
     /// as its own mode.
     public static func hints(mode: Mode, filtering: Bool = false, keys: Keys = Keys()) -> [StatusHint] {
-        if filtering { return [StatusHint("↩", "keep"), StatusHint("⎋", "clear")] }
-        switch mode {
+        hints(name: ModeName(mode: mode, filtering: filtering), keys: keys)
+    }
+
+    /// The hints for what is on now. ASK's own line (the options' keys) is `AskLine`, which the app puts where a
+    /// state that owns its keys shows them; the two it names here are the ordinary way out.
+    public static func hints(name: ModeName, keys: Keys = Keys()) -> [StatusHint] {
+        switch name {
+        case .filter: return [StatusHint("↩", "keep"), StatusHint("⎋", "clear")]
+        case .ask: return [StatusHint("⎋", "back")]
+        case .zoom: return [StatusHint(keys.zoom, "back", command: "pane.zoom")]
+        default: break
+        }
+        switch name.mode {
         case .normal:
             return [
                 StatusHint(keys.reveal, "keys", command: "mode.hint"),
@@ -61,6 +74,6 @@ public enum StatusCard {
 
     /// The mode pill's text: the mode's name, or FILTER while the `/` line is open.
     public static func pill(mode: Mode, filtering: Bool) -> String {
-        filtering && mode == .normal ? "FILTER" : mode.label
+        ModeName(mode: mode, filtering: filtering).pill
     }
 }

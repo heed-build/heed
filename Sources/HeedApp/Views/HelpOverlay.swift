@@ -9,7 +9,7 @@ struct HelpOverlay: View {
     @Environment(AppModel.self) private var model
 
     private var tab: HelpSheet.Tab {
-        model.helpTab ?? HelpSheet.Tab(mode: model.mode, filtering: model.filtering)
+        model.helpTab ?? HelpSheet.Tab(name: model.modeName)
     }
 
     private var query: HelpSheet.Query {
@@ -90,14 +90,7 @@ struct HelpOverlay: View {
     }
 
     private static func color(_ tab: HelpSheet.Tab) -> Color {
-        switch tab {
-        case .normal: Theme.modeColor(.normal)
-        case .insert: Theme.modeColor(.insert)
-        case .visual: Theme.modeColor(.visual)
-        case .command: Theme.modeColor(.command)
-        case .hint: Theme.modeColor(.hint)
-        case .filter: Theme.filter
-        }
+        Theme.modeColor(ModeName(rawValue: tab.rawValue) ?? .normal)
     }
 
     /// `/` types into it; with nothing typed it says what it finds.

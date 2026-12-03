@@ -85,7 +85,21 @@ struct HelpSheetTests {
         #expect(HelpSheet.Tab(mode: .normal, filtering: true) == .filter)
         #expect(HelpSheet.Tab(mode: .insert, filtering: true) == .insert)
         #expect(HelpSheet.Tab(mode: .command, filtering: false) == .command)
-        #expect(HelpSheet.Tab.allCases.count == 6)
+        #expect(HelpSheet.Tab(name: .ask) == .ask)
+        #expect(HelpSheet.Tab(name: .zoom) == .zoom)
+        #expect(HelpSheet.Tab.allCases.map(\.rawValue) == ModeName.allCases.map(\.rawValue))
+    }
+
+    @Test("ASK and ZOOM each have a section that says what its keys do")
+    func askAndZoomTabs() {
+        let ask = HelpSheet.sections(query(.ask))
+        #expect(ask.map(\.title) == ["In ASK"])
+        #expect(ask[0].rows.compactMap(\.runs).contains("swarm.answer"))
+        #expect(ask[0].rows.compactMap(\.runs).contains("asks.leave"))
+        let zoom = HelpSheet.sections(query(.zoom))
+        #expect(zoom.map(\.title) == ["In ZOOM"])
+        #expect(zoom[0].rows.compactMap(\.runs).contains("pane.zoom"))
+        #expect(!HelpSheet.Tab.ask.blurb.isEmpty && !HelpSheet.Tab.zoom.blurb.isEmpty)
     }
 
     @Test("INSERT names the configured escape chord once, and not twice when it is the default one")

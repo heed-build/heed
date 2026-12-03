@@ -13,6 +13,7 @@ extension AppModel {
             historyBrowser.setComponents(components)
             if mindmap.entryComponents != components { mindmap.entryComponents = components }
         }
+        ledger.onVersions = { [weak self] versions in self?.recallIngest(versions: versions) }
         ledger.attach(log: log)
         ledger.onChange?()
         guard !isFixture else { return }

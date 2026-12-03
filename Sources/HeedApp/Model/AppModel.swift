@@ -465,6 +465,10 @@ final class AppModel {
     let hunch: HunchModel
     /// Insights' Mindmap: one per org and one for personal work (AppModel+Mindmap).
     let mindmap: MindmapModel
+    /// The full-text index over what heed remembers, one per org (AppModel+Recall). Fixtures keep it in memory.
+    @ObservationIgnored let recall: RecallLibrary
+    /// The newest ledger version the index has taken.
+    @ObservationIgnored var recallWatermark = Date.distantPast
     /// Insights' standup reports, one per Mindmap (AppModel+Standup).
     let standup: StandupModel
     /// Insights' OpenTelemetry and sessions' traces (AppModel+Telemetry).
@@ -776,6 +780,7 @@ final class AppModel {
         browse = BrowseModel(fixture: isFixture)
         hunch = HunchModel(fixture: isFixture)
         mindmap = MindmapModel(fixture: isFixture)
+        recall = RecallLibrary(directory: isFixture ? nil : RecallIndex.defaultDirectory())
         standup = StandupModel(fixture: isFixture)
         telemetry = TelemetryBrowser(fixture: isFixture)
         audit = AuditBrowser(fixture: isFixture)
@@ -891,6 +896,7 @@ final class AppModel {
         startAudit(log: log)
         noticeOrigins()
         startMindmap()
+        startRecall(log: log)
         startStandup()
         // What Attention kept is not read any more: removed once, off the main actor.
         if !isFixture {

@@ -101,6 +101,6 @@ session's shell. It reads that session's own org's Mindmap only.
 | Command | What it does |
 |---|---|
 | `show` | What heed keeps about the work this session continues |
-| `search <words>` | Decisions, follow-ups and campaigns that mention all the words |
+| `search <words>` | What heed remembers that mentions all the words: this org's facts and Mindmap. `--all-orgs` adds the other orgs' public facts |
 | `note <decision>` | Keep a decision on this session's campaign |
 

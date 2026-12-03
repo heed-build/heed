@@ -384,7 +384,7 @@ extension AppModel {
         switch verb {
         case "search":
             let instance = found?.instance ?? memoryInstance(forSession: session)
-            return ControlReply(memory: MemoryQuery.search(text, in: mindmap.tree(instance), ledger: ledger.entries))
+            return await ControlReply(memory: recallSearch(words: Array(words.dropFirst()), as: instance))
         case "show":
             guard let found else { return ControlReply(memory: "nothing kept for this work yet") }
             return ControlReply(memory: MemoryQuery.show(

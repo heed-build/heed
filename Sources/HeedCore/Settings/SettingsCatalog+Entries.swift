@@ -26,7 +26,7 @@ extension SettingsCatalog {
     // MARK: Global settings
 
     static let globalEntries: [SettingsEntry] = general + notifications + updates + modelCalls + decisions
-        + personas + worktrees + goals + history + github + pilot + helpers + tools + keys
+        + personas + worktrees + notes + goals + history + github + pilot + helpers + tools + keys
 
     /// Settings › Personas › In sessions: when the library's personas look at a session's work.
     static let personas: [SettingsEntry] = [
@@ -322,6 +322,20 @@ extension SettingsCatalog {
             "local.keep_days", .decisions, "Local decisions", "Keep",
             "Older snapshots go, and the oldest past 64 MB of text.", level: .advanced, since: "0.13.0"
         ) { .integer($0.local.keepDays) },
+    ]
+
+    static let notes: [SettingsEntry] = [
+        global(
+            "notes.auto_add", .worktrees, "How we work here", "Add notes by itself",
+            "Heed adds a note for a repo once it has seen the same answer, review point or prompt from you in "
+                + "after_sessions sessions, and says so. Off: it only shows what it noticed.",
+            since: "0.55.0"
+        ) { .bool($0.notes.autoAdd) },
+        global(
+            "notes.after_sessions", .worktrees, "How we work here", "After sessions",
+            "How many different sessions show a pattern before it becomes a note.", level: .advanced,
+            since: "0.55.0"
+        ) { .integer($0.notes.afterSessions) },
     ]
 
     static let worktrees: [SettingsEntry] = [

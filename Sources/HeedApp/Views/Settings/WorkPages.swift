@@ -49,6 +49,17 @@ struct WorktreesPage: View {
                 ConfigSwitch(path: ["start_work", "size_check"], isOn: model.config.startWork.sizeCheck)
             }
         }
+        SettingsCard(title: "How we work here") {
+            SettingRow("notes.auto_add") {
+                ConfigSwitch(path: ["notes", "auto_add"], isOn: model.config.notes.autoAdd)
+            }
+            SettingRow("notes.after_sessions", unit: "sessions") {
+                NumberField(
+                    path: ["notes", "after_sessions"], value: model.config.notes.afterSessions, unit: "sessions",
+                    range: NotesSettings.sessionRange
+                )
+            }
+        }
         SettingsCard(title: "Cleanup") {
             SettingRow("cleanup.enabled") {
                 ConfigSwitch(path: ["cleanup", "enabled"], isOn: rule.enabled)

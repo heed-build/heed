@@ -117,7 +117,7 @@ public struct BranchPrefixes: Hashable, Sendable, Codable {
 }
 
 /// A task a worktree can run in a tab of its own: test, build, docs preview. Pinned ones come from config; the others
-/// are discovered in the worktree (mise tasks, make targets, package.json scripts).
+/// are discovered in the worktree (see `TaskDiscovery`).
 public struct TaskSpec: Hashable, Sendable, Codable {
     public var name: String
     public var command: String
@@ -125,15 +125,26 @@ public struct TaskSpec: Hashable, Sendable, Codable {
     public var source: TaskSource
     /// What it does, when its source says (a mise description, a make target's `## comment`).
     public var detail: String?
+    /// A conventional command heed offers because the repo has the toolchain (`cargo test`), not because the repo
+    /// defines it. Offered only where the repo defines no task for that.
+    public var builtIn: Bool
+    /// Not runnable here: `command` opens the config in VS Code (a launch configuration heed cannot run as a plain
+    /// command: an attach, a compound, another debug adapter).
+    public var opensInEditor: Bool
 
-    public init(name: String, command: String, source: TaskSource = .config, detail: String? = nil) {
+    public init(
+        name: String, command: String, source: TaskSource = .config, detail: String? = nil,
+        builtIn: Bool = false, opensInEditor: Bool = false
+    ) {
         self.name = name
         self.command = command
         self.source = source
         self.detail = detail
+        self.builtIn = builtIn
+        self.opensInEditor = opensInEditor
     }
 
-    private enum CodingKeys: String, CodingKey { case name, command, source, detail }
+    private enum CodingKeys: String, CodingKey { case name, command, source, detail, builtIn, opensInEditor }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -141,6 +152,8 @@ public struct TaskSpec: Hashable, Sendable, Codable {
         command = try container.decode(String.self, forKey: .command)
         source = try container.decodeIfPresent(TaskSource.self, forKey: .source) ?? .config
         detail = try container.decodeIfPresent(String.self, forKey: .detail)
+        builtIn = try container.decodeIfPresent(Bool.self, forKey: .builtIn) ?? false
+        opensInEditor = try container.decodeIfPresent(Bool.self, forKey: .opensInEditor) ?? false
     }
 
     /// The pane that runs it: its exit code reported to heed, which sets the tab's glyph.
@@ -159,6 +172,20 @@ public enum TaskSource: String, Sendable, Codable, CaseIterable {
     case mise
     case make
     case packageJSON = "package.json"
+    /// A `justfile`'s recipes.
+    case just
+    /// A `Taskfile.yml`'s tasks.
+    case taskfile = "task"
+    /// `deno.json`'s tasks.
+    case deno
+    /// `[alias]` in `.cargo/config.toml`, and the built-in `cargo test` and `cargo build`.
+    case cargo
+    /// Built-in `go test ./...` and `go build ./...`.
+    case go
+    /// Built-in `dotnet test` and `dotnet build`.
+    case dotnet
+    /// `.vscode/tasks.json` and `.vscode/launch.json`.
+    case vscode
 }
 
 public enum Paths {

@@ -30,7 +30,7 @@ heed reads, with `gh`, and changes nothing:
 - its CI on PRs: the last 100 runs (a run that passed on a second attempt is flaky), and up to 20 failed runs, each
   failed job classified as lint or format, test, build, or setup and infrastructure (from the failed step's name, else
   its log);
-- heed's own get it green runs on the repo, and the repo's tasks (mise, make, package.json).
+- heed's own get it green runs on the repo, and the repo's tasks (mise, make, package.json, just, Taskfile, deno, Cargo aliases, VS Code).
 
 ![Sampling: settings read, merged PRs on their way](../images/shots/github/repo-setup-1-sampling.png)
 

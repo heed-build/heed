@@ -1,7 +1,8 @@
 import Foundation
 
-/// The tasks a worktree can run besides its pinned ones: its mise tasks, its make targets, and its package.json
-/// scripts.
+/// The tasks a worktree can run besides its pinned ones: its mise tasks, make targets, package.json scripts, just
+/// recipes, Taskfile tasks, deno tasks, Cargo aliases, VS Code tasks and launch configurations, and, where the repo
+/// defines none, the built-in `cargo`, `go` and `dotnet` commands (`TaskSources.swift`).
 /// Read from the worktree itself (here or on a host), so a branch that adds a task offers it.
 public enum TaskDiscovery {
     /// What a worktree offers, and why a source offered nothing when it should have (an untrusted mise config).
@@ -15,7 +16,9 @@ public enum TaskDiscovery {
         }
     }
 
-    /// The pinned tasks first, then what the worktree at `path` offers: mise, make, package.json.
+    /// The pinned tasks first, then what the worktree at `path` offers: mise, make, package.json, then the other
+    /// sources,
+    /// then built-in commands for a toolchain the repo defines no task for.
     public static func discover(
         at path: String, on location: Location = .local, pinned: [TaskSpec] = []
     ) async -> Result {
@@ -23,8 +26,12 @@ public enum TaskDiscovery {
         async let mise = miseTasks(at: path, on: location, files: files)
         async let make = makeTargets(at: path, on: location, files: files)
         async let scripts = packageScripts(at: path, on: location, files: files)
-        let found = await [mise, make, scripts]
-        return Result(tasks: pinned + found.flatMap(\.tasks), notes: found.flatMap(\.notes))
+        async let other = otherSources(at: path, on: location, files: files)
+        let found = await [mise, make, scripts, other]
+        let defined = pinned + found.flatMap(\.tasks)
+        return Result(
+            tasks: defined + builtInTasks(files: files, defined: defined), notes: found.flatMap(\.notes)
+        )
     }
 
     // MARK: mise

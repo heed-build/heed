@@ -526,7 +526,8 @@ resume = "--resume {id}"
 # setup = ["pnpm install"]
 
 # Pinned tasks per repo, each run in its own pane; the exit code sets the tab's glyph. New sessions open them as
-# tabs; ! picks one to run, from these and what the worktree offers (mise tasks, make targets, package.json scripts).
+# tabs; ! picks one to run, from these and what the worktree offers (mise tasks, make targets, package.json scripts,
+# just recipes, Taskfile and deno tasks, Cargo aliases, VS Code tasks, and cargo, go and dotnet built in).
 # [repos."acme/docs-toolkit".tasks]
 # test = "dotnet test"
 

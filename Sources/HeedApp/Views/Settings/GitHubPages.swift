@@ -83,14 +83,7 @@ struct PilotPage: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let counts = SettingsCatalog.counts(in: model.config, problems: model.configProblems)
-        let (tabs, tab) = model.settingsFilter.tabs(
-            SettingsPage.pilot.tabs, current: SettingsPage.pilot.tabs.contains(model.pilotTab) ? model.pilotTab : .green
-        ) { counts.isChanged(.tab(.pilot, .global, $0)) }
-        SettingsTabStrip(
-            tabs: tabs, current: tab, count: { counts.modified(.tab(.pilot, .global, $0)) },
-            pick: { model.pilotTab = $0 }
-        )
+        let tab = PilotTabs.current(model)
         switch tab {
         case .merged: PilotMerged(pilot: model.config.pilot.defaults)
         case .reviews: PilotReviews(pilot: model.config.pilot.defaults)
@@ -140,7 +133,7 @@ struct PilotSearchResults: View {
                 default: PilotGreen(pilot: pilot)
                 }
             }
-            .environment(\.settingsCrumbs, [SettingsPage.pilot.title, tab.title])
+            .environment(\.settingsCrumbs, SettingsPage.pilot.path() + [tab.title])
         }
     }
 }
@@ -154,19 +147,27 @@ private struct PilotGreen: View {
     @Environment(AppModel.self) private var model
     let pilot: PilotSettings
 
+    /// What the level does, and that the button does not wait for it.
+    static let levelDetail = "Auto sends review comments and failing checks to the PR's agent once it is idle, and "
+        + "checks again after each push. Ask waits for you to queue them; Off only shows them. The Make it green "
+        + "button always works, whatever this says."
+
     var body: some View {
+        PilotCoverageStrip(setting: .green)
         SettingsCard(title: "Watching") {
             SettingRow("pilot.watch") {
                 ConfigSwitch(path: ["pilot", "watch"], isOn: pilot.watch)
             }
         }
         SettingsCard(title: "Get it green") {
-            SettingRow("pilot.green") {
+            SettingRow("pilot.green", label: "Level", detail: Self.levelDetail) {
                 SegmentedChoice(
-                    path: ["pilot", "green"], value: pilot.green, options: AutoFeed.allCases.map { ($0, $0.rawValue) },
-                    name: \.configName, width: 180
+                    path: ["pilot", "green"], value: pilot.green,
+                    options: AutoFeed.allCases.map { ($0, $0.levelTitle) },
+                    name: \.configName, glyph: { PullActions.glyph(green: $0).symbol }
                 )
             }
+            PilotRepoLevels(setting: .green)
             SettingRow("pilot.max_rounds", unit: "rounds") {
                 NumberField(path: ["pilot", "max_rounds"], value: pilot.maxRounds, unit: "rounds", range: 1 ... 20)
             }
@@ -246,14 +247,21 @@ private struct PilotMerged: View {
     @Environment(AppModel.self) private var model
     let pilot: PilotSettings
 
+    /// What the level does, and that the button does not wait for it.
+    static let levelDetail = "Auto turns on GitHub's auto-merge once nothing fails; Heed merges itself once its rules "
+        + "hold. Off leaves it to you: the Get it merged button always merges now, whatever this says."
+
     var body: some View {
+        PilotCoverageStrip(setting: .merge)
         SettingsCard(title: "Get it merged") {
-            SettingRow("pilot.merge") {
+            SettingRow("pilot.merge", label: "Level", detail: Self.levelDetail) {
                 SegmentedChoice(
-                    path: ["pilot", "merge"], value: pilot.merge, options: MergeMode.allCases.map { ($0, $0.rawValue) },
-                    name: \.configName, width: 270
+                    path: ["pilot", "merge"], value: pilot.merge,
+                    options: MergeMode.allCases.map { ($0, $0.levelTitle) },
+                    name: \.configName, glyph: { PullActions.glyph(merge: $0).symbol }
                 )
             }
+            PilotRepoLevels(setting: .merge)
             SettingRow("pilot.merge_method", defaultText: "the first the repo allows") {
                 MenuChoice(
                     path: ["pilot", "merge_method"], value: pilot.mergeMethod ?? "",
@@ -355,4 +363,147 @@ private struct PilotInstructions: View {
             }
         }
     }
+}
+
+/// Autopilot's tabs, as the header's segmented control: each with the number of its modified settings.
+struct PilotTabs: View {
+    @Environment(AppModel.self) private var model
+
+    /// The tab shown: the one chosen, unless Only modified keeps only others.
+    static func current(_ model: AppModel) -> SettingsTab {
+        let counts = SettingsCatalog.counts(in: model.config, problems: model.configProblems)
+        let chosen = SettingsPage.pilot.tabs.contains(model.pilotTab) ? model.pilotTab : .green
+        return model.settingsFilter.tabs(SettingsPage.pilot.tabs, current: chosen) {
+            counts.isChanged(.tab(.pilot, .global, $0))
+        }.current
+    }
+
+    var body: some View {
+        let counts = SettingsCatalog.counts(in: model.config, problems: model.configProblems)
+        let chosen = SettingsPage.pilot.tabs.contains(model.pilotTab) ? model.pilotTab : .green
+        let (tabs, current) = model.settingsFilter.tabs(SettingsPage.pilot.tabs, current: chosen) {
+            counts.isChanged(.tab(.pilot, .global, $0))
+        }
+        CalmTabs(
+            tabs: tabs.map { tab in
+                CalmTabs.Tab(
+                    id: tab.rawValue, title: tab.pillTitle, count: model.settingsFilter.onlyModified
+                        ? counts.modified(.tab(.pilot, .global, tab)) : 0,
+                    help: "\(tab.title) (⌘\(SettingsPage.pilot.tabs.firstIndex(of: tab).map { $0 + 1 } ?? 1))"
+                )
+            },
+            active: current.rawValue
+        ) { id in
+            if let tab = SettingsTab(rawValue: id) { model.pilotTab = tab }
+        }
+        .background {
+            // ⌘1 to ⌘4, as the strip had them.
+            ForEach(Array(SettingsPage.pilot.tabs.enumerated()), id: \.element) { index, tab in
+                Button("") { model.pilotTab = tab }
+                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
+                    .opacity(0).allowsHitTesting(false)
+            }
+        }
+    }
+}
+
+/// Where Get it green or Get it merged is on: a strip with a bolt, the headline, and each repo with the level it
+/// resolves to (green when heed does it on its own, amber for Ask, quiet for Off).
+struct PilotCoverageStrip: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.settingsSearch) private var search
+    let setting: PullActions.Setting
+
+    var body: some View {
+        if search == nil, !model.settingsFilter.onlyModified {
+            let coverage = PilotCoverage(setting: setting, repos: model.repos.map(\.repo), rules: model.config.pilot)
+            if !coverage.entries.isEmpty {
+                HStack(alignment: .center, spacing: 14) {
+                    Image(systemName: "bolt.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.busy)
+                    Text(coverage.headline).font(Theme.ui(13.5, weight: .medium)).foregroundStyle(Theme.fg)
+                    Spacer(minLength: 12)
+                    FlowLayout(spacing: 6, lineSpacing: 6) {
+                        ForEach(coverage.entries, id: \.repo) { entry in
+                            CalmChip(text: Self.text(entry), tint: Self.tint(entry.level))
+                        }
+                    }
+                    .frame(maxWidth: 560, alignment: .trailing)
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 14)
+                .settingsCard()
+            }
+        }
+    }
+
+    private static func text(_ entry: PilotCoverage.Entry) -> String {
+        switch entry.level {
+        case .on: entry.repo
+        case .ask: "\(entry.repo) · ask"
+        case .off: "\(entry.repo) · off"
+        }
+    }
+
+    private static func tint(_ level: AutopilotSwitch.Choice) -> Color? {
+        switch level {
+        case .on: Theme.done
+        case .ask: Theme.block
+        case .off: nil
+        }
+    }
+}
+
+/// The repos and orgs that set this level themselves: a row each with the violet chip, and ↺ to go back to the default.
+struct PilotRepoLevels: View {
+    @Environment(AppModel.self) private var model
+    let setting: PullActions.Setting
+
+    private var key: String { setting == .green ? "green" : "merge" }
+
+    var body: some View {
+        let rules = model.config.pilot
+        ForEach(overrides(rules.orgs).map { (SettingTarget.org($0.0), $0.0, $0.1) }, id: \.1) { target, name, level in
+            row(target: target, name: name, level: level)
+        }
+        ForEach(overrides(rules.repos).map { (SettingTarget.repo($0.0), $0.0, $0.1) }, id: \.1) { target, name, level in
+            row(target: target, name: name, level: level)
+        }
+    }
+
+    private func overrides(_ table: [String: PilotOverrides]) -> [(String, AutopilotSwitch.Choice)] {
+        table.keys.sorted().compactMap { name in
+            guard let own = table[name] else { return nil }
+            switch setting {
+            case .green: return own.green.map { (name, PullActions.level(.green, green: $0, merge: .off)) }
+            case .merge: return own.merge.map { (name, PullActions.level(.merge, green: .off, merge: $0)) }
+            }
+        }
+    }
+
+    @ViewBuilder private func row(target: SettingTarget, name: String, level _: AutopilotSwitch.Choice) -> some View {
+        let rules = model.config.pilot
+        let prefix = target.table
+        SettingRow(
+            "override.\(key)", target: target, label: name,
+            detail: target.isOrg ? "This org overrides the default." : "This repo overrides the default."
+        ) {
+            if setting == .green {
+                let feed = (target.isOrg ? rules.orgs[name]?.green : rules.repos[name]?.green) ?? .off
+                SegmentedChoice(
+                    path: prefix + ["green"], value: feed, options: AutoFeed.allCases.map { ($0, $0.levelTitle) },
+                    name: \.configName, glyph: { PullActions.glyph(green: $0).symbol }
+                )
+            } else {
+                let mode = (target.isOrg ? rules.orgs[name]?.merge : rules.repos[name]?.merge) ?? .off
+                SegmentedChoice(
+                    path: prefix + ["merge"], value: mode, options: MergeMode.allCases.map { ($0, $0.levelTitle) },
+                    name: \.configName, glyph: { PullActions.glyph(merge: $0).symbol }
+                )
+            }
+        }
+    }
+}
+
+private extension SettingTarget {
+    var isOrg: Bool { if case .org = self { true } else { false } }
 }

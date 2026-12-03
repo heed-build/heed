@@ -390,7 +390,7 @@ public enum SettingsPage: String, CaseIterable, Sendable, Identifiable {
         case .orgsAndRepos: "Orgs & repos"
         case .hosts: "Hosts"
         case .tools: "Tools"
-        case .keys: "Keys & modes"
+        case .keys: "Keys"
         }
     }
 

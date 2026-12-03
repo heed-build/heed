@@ -70,6 +70,8 @@ This page is generated from the code (`mise run shots`).
 | `personas.move` `<1|-1>` | `j` (personaadd), `k` (personaadd), `<Down>` (personaadd), `<Up>` (personaadd), `j` (personas), `k` (personas) | Personas: the persona below (1) or above (-1) |
 | `panel.row` `<1|-1>` | `j` (sessionspanel), `k` (sessionspanel), `<Down>` (sessionspanel), `<Up>` (sessionspanel), `j` (sessionspanelpr), `k` (sessionspanelpr), `<Down>` (sessionspanelpr), `<Up>` (sessionspanelpr) | the panel's popover: the persona below (1) or above (-1) |
 | `personas.signal` `<1|-1>` | `j` (personasessions), `k` (personasessions) | Personas in sessions: the milestone below (1) or above (-1) |
+| `settings.row` `<1|-1>` | `j` (settings), `k` (settings) | Settings: the ring moves to the row below (1) or above (-1) |
+| `settings.row.edge` `<first|last>` | `gg` (settings), `G` (settings) | Settings: the ring moves to the first (first) or last (last) row |
 
 ## Panes & tabs
 
@@ -204,6 +206,9 @@ This page is generated from the code (`mise run shots`).
 | `goal.tldr` | `T` (goalagents), `T` (goalboard), `T` (goaldoc), `T` (goalevals), `T` (goalmap), `T` (goalpage), `T` (goalpersonas), `T` (goalplan), `T` (goalreviewers), `T` (goals), `T` (splitdefine), `T` (splitfold), `T` (tldr), `<Esc>` (tldr), `q` (tldr), `T` (unassigned), `T` (wizardcareful), `T` (wizardchat), `T` (wizarddone), `T` (wizardgo), `T` (wizardpanel), `T` (wizardplan), `T` (wizardsplit) | the goal's TL;DR: each step's summary, what is settled, what is still open (toggle) |
 | `personas.open` |  | Settings › Personas: the people heed asks for a view, in one library |
 | `personas.sessions` | `s` (personas), `s` (personasessions), `<Esc>` (personasessions) | Settings › Personas: the library, or when personas look at sessions |
+| `settings.search` | `/` (settings) | Settings: type in the search field (FILTER); what it holds stays |
+| `settings.keys` | `F` (settings) | Settings: show the keys, or hide them again |
+| `settings.close` | `<Esc>` (settings) | Settings: clear the search, or else close the window |
 
 ## Modes
 
@@ -603,3 +608,5 @@ This page is generated from the code (`mise run shots`).
 | `panel.close` | `<Esc>` (sessionspanel), `<Esc>` (sessionspanelpr) | close the panel's popover |
 | `panel.pr` `<open|concern|hold>` | `<CR>` (sessionspanelpr), `s` (sessionspanelpr), `h` (sessionspanelpr) | a PR held for the panel: let it open, send the concern first, or hold the PR |
 | `personas.signal.toggle` | `<Space>` (personasessions) | Personas in sessions: the milestone under the cursor on or off |
+| `settings.change` `<1|-1>` | `h` (settings), `l` (settings) | Settings: on the row with the ring, the next (1) or previous (-1) choice, or one step of a number |
+| `settings.toggle` | `<CR>` (settings), `<Space>` (settings) | Settings: on the row with the ring, switch it, or take a choice's next option |

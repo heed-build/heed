@@ -1574,6 +1574,42 @@ enum Shots {
         Shot(id: "configuration/problem", keys: "", crop: .statusBar, cropPadding: 0, prepare: { model in
             model.applyConfig(source: "[cleanup]\nidle_days = 0\n")
         }),
+        // The calm Settings window, board by board: General with changed rows, the ring on a row, search with its
+        // paths,
+        // Autopilot's levels and coverage, and Keys.
+        Shot(
+            id: "settings/general", subject: .settings(.general), size: CGSize(width: 1440, height: 900),
+            prepare: { $0.applyConfig(source: "[sessions]\ncontinue_prompt = \"Continue where you left off.\"\n") }
+        ),
+        Shot(
+            id: "settings/focus", subject: .settings(.general), size: CGSize(width: 1440, height: 900),
+            prepare: { $0.settingsShotFocus = "row:sessions.resume_on_launch@global" }
+        ),
+        Shot(
+            id: "settings/search", subject: .settings(.general), size: CGSize(width: 1440, height: 900),
+            prepare: { model in
+                model.settingsQuery = "resume"
+                model.settingsTyping = true
+            }
+        ),
+        Shot(
+            id: "settings/autopilot", subject: .settings(.pilot), size: CGSize(width: 1440, height: 1100),
+            prepare: { model in
+                model.applyConfig(source: """
+                [pilot]
+                green = "ask"
+                merge = "auto"
+                [repos."acme/docs-website"]
+                green = "off"
+                [repos."acme/docs-toolkit"]
+                green = "auto"
+                """)
+            }
+        ),
+        Shot(
+            id: "settings/keys", subject: .settings(.keys), size: CGSize(width: 1440, height: 1100),
+            prepare: { $0.applyConfig(source: "[keys.normal]\n\"zq\" = \"mode.hint\"\n") }
+        ),
         // Settings › General, as heed ships.
         Shot(id: "configuration/settings", subject: .settings(), size: CGSize(width: 1080, height: 720)),
         // The tree: groups folded keep their counts, a refused value marks its page and group, the page shown lists

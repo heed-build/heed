@@ -21,8 +21,27 @@ struct SettingsPageHeader: View {
     @State private var confirming = false
 
     var body: some View {
+        HStack(alignment: .top, spacing: 16) {
+            titles
+            Spacer(minLength: 12)
+            accessory
+        }
+    }
+
+    /// What sits at the title's right: Autopilot's tabs, Keys' way into the file.
+    @ViewBuilder private var accessory: some View {
+        switch page {
+        case .pilot: PilotTabs()
+        case .keys:
+            Button("Open config.toml") { NSWorkspace.shared.open(model.configFile) }
+                .buttonStyle(.calm(.secondary, small: true))
+        default: EmptyView()
+        }
+    }
+
+    private var titles: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(page.title).font(Theme.ui(17, weight: .semibold))
+            Text(page.title).font(Theme.ui(24, weight: .semibold)).tracking(-0.2)
             if model.settingsFilter.onlyModified {
                 let changes = SettingsCatalog.changes(on: page, in: model.config, problems: model.configProblems)
                 HStack(spacing: 4) {
@@ -43,8 +62,9 @@ struct SettingsPageHeader: View {
                     Text(Self.removing(SettingsCatalog.resetPaths(changes)))
                 }
             } else {
-                Text(page.subtitle).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
+                Text(page.subtitle).font(Theme.ui(13)).foregroundStyle(Theme.fg2)
                     .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 640, alignment: .leading)
             }
         }
     }
@@ -109,18 +129,15 @@ struct SettingsCard<Content: View>: View {
                     section {
                         VStack(spacing: 0) {
                             ForEach(rows) { row in
-                                if row.id != rows.first?.id { Theme.line.frame(height: 1) }
+                                if row.id != rows.first?.id { Theme.hairline.frame(height: 1) }
                                 row
                             }
                             if hidden > 0 {
-                                if !rows.isEmpty { Theme.line.frame(height: 1) }
+                                if !rows.isEmpty { Theme.hairline.frame(height: 1) }
                                 AdvancedHiddenNote(count: hidden)
                             }
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Theme.bg2)
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
+                        .settingsCard()
                     }
                 }
             }
@@ -137,14 +154,14 @@ struct SettingsCard<Content: View>: View {
     private func section(@ViewBuilder _ body: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             if search != nil {
-                SettingsBreadcrumb(title: title).padding(.leading, 2)
+                SettingsBreadcrumb(title: title).padding(.leading, 4)
             } else {
-                SectionHeader(title: title).padding(.leading, 2)
+                Text(title).font(Theme.ui(13, weight: .semibold)).foregroundStyle(Theme.fg).padding(.leading, 4)
             }
             if let note, !model.settingsFilter.onlyModified, search == nil {
-                Text(note).font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
+                Text(note).font(Theme.ui(12)).foregroundStyle(Theme.fg3)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, 2)
+                    .padding(.leading, 4)
             }
             body().environment(\.settingsCardTitle, title)
         }
@@ -172,8 +189,8 @@ struct AdvancedHiddenNote: View {
                 .help("Show advanced settings, on every page (:settings.advanced)")
         }
         .font(Theme.ui(12))
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -195,9 +212,10 @@ extension View {
 }
 
 /// One setting (or a few shown as one, like a model and its effort): label, description, the control right-aligned.
-/// Driven by the catalog: modified is an amber bar on the leading edge, "Default: …" under the description and ↺ (dim
-/// when there is nothing to reset); a value config.toml refuses is a red bar, the reason and an example. A setting
-/// that only means something while another is on is indented, and hidden while that one is off.
+/// Driven by the catalog: modified is a blue dot beside the name and ↺ at the end (its tooltip says the default); a
+/// repo or org that sets it itself has a violet chip; a value config.toml refuses has a red name, the reason and an
+/// example. A setting that only means something while another is on is indented, hidden while that one is off, and,
+/// when set anyway, dimmed with the reason. The row the keys are on has the one quiet ring.
 struct SettingRow<Control: View>: View {
     @Environment(AppModel.self) private var model
     @Environment(\.settingsSearch) private var search
@@ -251,29 +269,26 @@ struct SettingRow<Control: View>: View {
             // Under Only modified the parent may not show: nothing is indented under what is not there.
             let indent = !model.settingsFilter.onlyModified && search == nil
                 && (indented || SettingsCatalog.parents[ids[0]] != nil)
+            let key = SettingsSearchSpot.key(ids[0], target)
+            let title = label ?? entries.first?.label ?? ids[0]
             VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .center, spacing: 14) {
-                    text(entries, modified: !modified.isEmpty, problems: problems)
+                HStack(alignment: .center, spacing: 24) {
+                    text(entries, label: title, modified: modified, problems: problems)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if !stacked { control.fixedSize() }
+                    if !stacked { control.environment(\.settingsRowID, key).fixedSize() }
                     reset(modified, refused: problems)
                 }
-                if stacked { control.padding(.trailing, 28) }
+                if stacked { control.environment(\.settingsRowID, key).padding(.trailing, 28) }
             }
-            .padding(.leading, indent ? 34 : 14)
-            .padding(.trailing, 12)
-            .padding(.vertical, 9)
+            .padding(.leading, indent ? 40 : 18)
+            .padding(.trailing, 14)
+            .padding(.vertical, 14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(alignment: .leading) {
-                if !problems.isEmpty {
-                    Theme.err.frame(width: 3)
-                } else if !modified.isEmpty {
-                    Theme.block.frame(width: 3)
-                }
-            }
-            .opacity(isDimmed ? 0.55 : 1)
+            .opacity(isDimmed ? 0.5 : 1)
+            .modifier(SettingsRowRing(key: key))
             .shotRegion(.settingsRow, item: ids[0])
             .settingsSearchRow(ids, target: target)
+            .settingsRowMark(key: key, label: title)
             .settingsLine(.shown)
         } else {
             EmptyView().settingsLine(visibility)
@@ -281,16 +296,29 @@ struct SettingRow<Control: View>: View {
     }
 
     /// Set although its parent is off: shown, but quiet.
-    private var isDimmed: Bool {
-        guard let parent = SettingsCatalog.parents[ids[0]].flatMap(SettingsCatalog.entry) else { return false }
-        return SettingsCatalog.value(parent, in: model.config) == .bool(false)
+    private var isDimmed: Bool { parentOff != nil }
+
+    /// The parent setting's name while it is off.
+    private var parentOff: String? {
+        guard let parent = SettingsCatalog.parents[ids[0]].flatMap(SettingsCatalog.entry),
+              SettingsCatalog.value(parent, in: model.config) == .bool(false)
+        else { return nil }
+        return parent.label
     }
 
-    private func text(_ entries: [SettingsEntry], modified: Bool, problems: [SettingProblem]) -> some View {
+    private func text(
+        _ entries: [SettingsEntry], label: String, modified: [SettingsEntry], problems: [SettingProblem]
+    ) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 6) {
-                Text(searchHighlighted(label ?? entries.first?.label ?? ids[0], search)).font(Theme.ui(13))
-                    .foregroundStyle(Theme.fg)
+            HStack(spacing: 8) {
+                Text(searchHighlighted(label, search)).font(Theme.ui(14))
+                    .foregroundStyle(problems.isEmpty ? Theme.fg : Theme.err)
+                // Changed from heed's default: the blue dot, and ↺ at the row's end.
+                if !modified.isEmpty, problems.isEmpty {
+                    Circle().fill(Theme.busy).frame(width: 6, height: 6).help("Changed from heed's default")
+                }
+                // A repo or org that sets this itself rather than taking the default.
+                if !modified.isEmpty, let word = overrideWord { CalmChip(text: word, tint: Theme.ask) }
                 // Found by search although its page hides it with Show advanced off.
                 if search != nil, entries.allSatisfy({ $0.level == .advanced }) { AdvancedTag() }
             }
@@ -300,20 +328,28 @@ struct SettingRow<Control: View>: View {
                     .foregroundStyle(Theme.fg3)
             }
             if let detail = detail ?? entries.first?.detail, !detail.isEmpty {
-                Text(searchHighlighted(detail, search)).font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
+                Text(searchHighlighted(detail, search)).font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+                    .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if modified, problems.isEmpty {
-                Text("Default: \(defaultText ?? Self.defaultText(entries, at: target, in: model.config, unit: unit)).")
-                    .font(Theme.ui(11.5)).foregroundStyle(Theme.fg2)
-                    .fixedSize(horizontal: false, vertical: true)
+            if let parentOff {
+                Text("Unavailable while \(parentOff) is off.").font(Theme.ui(12)).foregroundStyle(Theme.fg4)
             }
             ForEach(problems, id: \.self) { problem in
                 Text("config.toml: \(problem.reason). Like \(problem.example)")
-                    .font(Theme.ui(11.5)).foregroundStyle(Theme.err)
+                    .font(Theme.ui(12)).foregroundStyle(Theme.err)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
             }
+        }
+    }
+
+    /// `override` on a repo's row, `org override` on an org's.
+    private var overrideWord: String? {
+        switch target {
+        case .repo: "override"
+        case .org: "org override"
+        default: nil
         }
     }
 
@@ -322,18 +358,22 @@ struct SettingRow<Control: View>: View {
         let refusedEntries = refused.compactMap { SettingsCatalog.entry($0.entryID) }
         let entries = modified + refusedEntries.filter { entry in !modified.contains { $0.id == entry.id } }
         let canReset = resettable && !entries.isEmpty
+        let defaultText = defaultText ?? Self.defaultText(
+            ids.compactMap(SettingsCatalog.entry), at: target, in: model.config, unit: unit
+        )
         return Button {
             for entry in entries {
                 if let path = entry.path(at: target) { model.unsetConfig(path) }
             }
         } label: {
-            Image(systemName: "arrow.uturn.backward").font(.system(size: 11))
+            Image(systemName: "arrow.uturn.backward").font(.system(size: 11)).frame(width: 22, height: 22)
         }
         .buttonStyle(HoverButtonStyle())
-        .foregroundStyle(canReset ? Theme.fg2 : Theme.fg3.opacity(0.3))
+        .foregroundStyle(Theme.fg3)
+        .opacity(canReset ? 1 : 0)
         .disabled(!canReset)
-        .help(canReset ? "Back to heed's default" : "At heed's default")
-        .frame(width: 14)
+        .help(canReset ? "Back to heed's default: \(defaultText)" : "At heed's default")
+        .frame(width: 22)
     }
 
     /// heed's default as the row says it: `30 s`, `on`, `none`, the agent's own (unset).
@@ -363,20 +403,20 @@ struct InfoRow<Value: View>: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: 14) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(label).font(Theme.ui(13)).foregroundStyle(Theme.fg2)
+                    Text(label).font(Theme.ui(14)).foregroundStyle(Theme.fg)
                     if let detail {
-                        Text(detail).font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
+                        Text(detail).font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if !stacked { value }
-                Color.clear.frame(width: 14, height: 1)
+                Color.clear.frame(width: 22, height: 1)
             }
             if stacked { value }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 9)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -389,8 +429,8 @@ struct CardNote<Content: View>: View {
         HStack(spacing: 8) { content }
             .font(Theme.ui(12))
             .foregroundStyle(Theme.fg3)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -425,10 +465,70 @@ struct ConfigSwitch: View {
 
     var body: some View {
         Toggle("", isOn: Binding(get: { isOn }, set: { writes.set(model, path, .bool($0)) }))
-            .toggleStyle(.switch)
-            .controlSize(.small)
-            .tint(Theme.done)
+            .toggleStyle(CalmToggleStyle())
             .labelsHidden()
+            .settingsControl(.toggle(path: path, isOn: isOn))
+    }
+}
+
+/// The switch: a 38 by 22 track, blue while on, with a round knob.
+struct CalmToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        let on = configuration.isOn
+        return Button { configuration.isOn.toggle() } label: {
+            ZStack(alignment: on ? .trailing : .leading) {
+                Capsule().fill(on ? Theme.busy : Theme.raised2)
+                    .overlay(Capsule().strokeBorder(on ? Color.clear : Theme.hairline2, lineWidth: 1))
+                Circle().fill(on ? Color.white : Theme.fg2).frame(width: 16, height: 16).padding(3)
+            }
+            .frame(width: 38, height: 22)
+            .animation(.easeOut(duration: 0.12), value: on)
+        }
+        .buttonStyle(.plain)
+        .pointerStyle(.link)
+        .accessibilityValue(on ? "on" : "off")
+    }
+}
+
+extension View {
+    /// A text control's frame: 30 high on the page's darker fill, mono by the caller.
+    func calmInput(width: CGFloat? = nil) -> some View {
+        textFieldStyle(.plain)
+            .padding(.horizontal, 12)
+            .frame(width: width, height: 30)
+            .background(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous).fill(Theme.canvas))
+            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
+                .strokeBorder(Theme.hairline2, lineWidth: 1))
+    }
+}
+
+/// A choice from a menu, drawn as the select: its value, a chevron, 30 high. Shots (no AppKit menus) draw it closed.
+struct SettingsSelect<Items: View>: View {
+    let value: String
+    var width: CGFloat = 200
+    @ViewBuilder let items: () -> Items
+
+    var body: some View {
+        if ShotMode.active {
+            label
+        } else {
+            Menu { items() } label: { label }
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+        }
+    }
+
+    private var label: some View {
+        HStack(spacing: 8) {
+            Text(value).font(Theme.ui(13)).foregroundStyle(Theme.fg).lineLimit(1)
+            Spacer(minLength: 4)
+            Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.fg3)
+        }
+        .padding(.leading, 12).padding(.trailing, 10)
+        .frame(width: width, height: 30)
+        .background(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous).fill(Theme.raised))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
+            .strokeBorder(Theme.hairline2, lineWidth: 1))
+        .contentShape(Rectangle())
     }
 }
 
@@ -474,25 +574,41 @@ struct NumberField: View {
     }
 
     var body: some View {
-        HStack(spacing: 6) {
-            TextField("", text: $text)
-                .textFieldStyle(.roundedBorder)
-                .font(Theme.mono(12.5))
-                .multilineTextAlignment(.trailing)
-                .frame(width: width)
-                .focused($focused)
-                .onAppear { text = Self.text(value, places) }
-                .onChange(of: value) { if !focused { text = Self.text(value, places) } }
-                .onSubmit { save(text) }
-                .onChange(of: focused) { if !focused { save(text) } }
+        HStack(spacing: 8) {
+            // − 3 +: the stepper's box, one 30 px control; the number can be typed.
+            HStack(spacing: 0) {
+                stepButton("minus", by: -1)
+                TextField("", text: $text)
+                    .textFieldStyle(.plain)
+                    .font(Theme.mono(12.5, weight: .semibold))
+                    .multilineTextAlignment(.center)
+                    .frame(width: width)
+                    .focused($focused)
+                    .onAppear { text = Self.text(value, places) }
+                    .onChange(of: value) { if !focused { text = Self.text(value, places) } }
+                    .onSubmit { save(text) }
+                    .onChange(of: focused) { if !focused { save(text) } }
+                stepButton("plus", by: 1)
+            }
+            .frame(height: 30)
+            .background(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous).fill(Theme.raised))
+            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
+                .strokeBorder(Theme.hairline2, lineWidth: 1))
             if let unit {
                 Text(unit).font(Theme.ui(12)).foregroundStyle(Theme.fg3)
                     .lineLimit(1)
                     .fixedSize()
             }
-            Stepper("", value: Binding(get: { value }, set: { write($0) }), in: range, step: step).labelsHidden()
-                .padding(.leading, -4)
         }
+        .settingsControl(.stepper(path: path, value: value, step: step, range: range, places: places))
+    }
+
+    private func stepButton(_ symbol: String, by direction: Double) -> some View {
+        Image(systemName: symbol).font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.fg2)
+            .frame(width: 28, height: 30)
+            .contentShape(Rectangle())
+            .tap { write(min(max(value + step * direction, range.lowerBound), range.upperBound)) }
+            .pointerStyle(.link)
     }
 
     static func text(_ value: Double, _ places: Int) -> String {
@@ -516,7 +632,8 @@ struct NumberField: View {
     }
 }
 
-/// A short choice, as segments.
+/// A short choice, as segments: a raised track, the chosen one lifted and bold, 30 high. A segment may carry a glyph
+/// (Autopilot's levels: a bolt where heed does it on its own, a pointer where you do).
 struct SegmentedChoice<Value: Hashable>: View {
     @Environment(AppModel.self) private var model
     @Environment(\.configWrites) private var writes
@@ -526,14 +643,35 @@ struct SegmentedChoice<Value: Hashable>: View {
     /// What config.toml takes for an option.
     let name: (Value) -> String
     var width: CGFloat?
+    var glyph: ((Value) -> String?)?
 
     var body: some View {
-        Picker("", selection: Binding(get: { value }, set: { writes.set(model, path, .string(name($0))) })) {
-            ForEach(options, id: \.0) { Text($0.1).tag($0.0) }
+        HStack(spacing: 2) {
+            ForEach(options.indices, id: \.self) { index in
+                let option = options[index]
+                let on = option.0 == value
+                HStack(spacing: 6) {
+                    if let symbol = glyph?(option.0) {
+                        Image(systemName: symbol).font(.system(size: 10.5, weight: .bold))
+                            .foregroundStyle(symbol == "bolt.fill" ? Theme.busy : Theme.fg3)
+                    }
+                    Text(option.1)
+                }
+                .font(Theme.ui(12.5, weight: on ? .semibold : .regular))
+                .foregroundStyle(on ? Theme.fg : Theme.fg3)
+                .lineLimit(1)
+                .padding(.horizontal, 13)
+                .frame(height: 24)
+                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(on ? Theme.raised2 : .clear))
+                .contentShape(Rectangle())
+                .tap { if !on { writes.set(model, path, .string(name(option.0))) } }
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .frame(width: width ?? CGFloat(options.count) * 70)
+        .padding(3)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))
+        .fixedSize()
+        .settingsControl(.choice(path: path, options: options.map { name($0.0) }, current: name(value)))
     }
 }
 
@@ -562,8 +700,10 @@ struct ChipToggles: View {
                         .foregroundStyle(on ? Theme.fg : Theme.fg3)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
-                        .background(RoundedRectangle(cornerRadius: 5).fill(on ? Theme.selected : .clear))
-                        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(on ? Theme.keyCapBorder : Theme.line))
+                        .background(RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(on ? Theme.raised2 : .clear))
+                        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .strokeBorder(on ? Theme.hairline2 : Theme.hairline))
                 }
                 .buttonStyle(HoverButtonStyle())
             }
@@ -586,9 +726,8 @@ struct ConfigTextField: View {
 
     var body: some View {
         TextField(placeholder, text: $text)
-            .textFieldStyle(.roundedBorder)
             .font(Theme.mono(12.5))
-            .frame(width: width)
+            .calmInput(width: width)
             .focused($focused)
             .onAppear { text = value }
             .onChange(of: value) { if !focused { text = value } }
@@ -618,9 +757,8 @@ struct ListField: View {
 
     var body: some View {
         TextField("comma separated", text: $text)
-            .textFieldStyle(.roundedBorder)
             .font(Theme.mono(12.5))
-            .frame(width: width)
+            .calmInput(width: width)
             .focused($focused)
             .onAppear { text = values.joined(separator: ", ") }
             .onChange(of: values) { if !focused { text = values.joined(separator: ", ") } }
@@ -647,8 +785,11 @@ struct LinesField: View {
     var body: some View {
         TextField("one a line", text: $text, axis: .vertical)
             .lineLimit(2 ... 8)
-            .textFieldStyle(.roundedBorder)
             .font(Theme.ui(12.5))
+            .padding(10)
+            .background(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous).fill(Theme.canvas))
+            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
+                .strokeBorder(Theme.hairline2, lineWidth: 1))
             .focused($focused)
             .onAppear { text = values.joined(separator: "\n") }
             .onChange(of: values) { if !focused { text = values.joined(separator: "\n") } }
@@ -676,8 +817,12 @@ struct InstructionsField: View {
     var body: some View {
         TextField("none", text: $text, axis: .vertical)
             .lineLimit(2 ... 6)
-            .textFieldStyle(.roundedBorder)
             .font(Theme.ui(12.5))
+            .textFieldStyle(.plain)
+            .padding(10)
+            .background(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous).fill(Theme.canvas))
+            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
+                .strokeBorder(Theme.hairline2, lineWidth: 1))
             .frame(maxWidth: width ?? .infinity)
             .focused($focused)
             .onAppear { text = value }
@@ -701,11 +846,13 @@ struct DurationPicker: View {
     let current: String
 
     var body: some View {
-        Picker("", selection: Binding(get: { current }, set: { writes.set(model, path, .string($0)) })) {
-            ForEach(options.contains(current) ? options : options + [current], id: \.self) { Text($0).tag($0) }
+        let all = options.contains(current) ? options : options + [current]
+        SettingsSelect(value: current, width: 160) {
+            ForEach(all, id: \.self) { option in
+                Button(option) { writes.set(model, path, .string(option)) }
+            }
         }
-        .labelsHidden()
-        .frame(width: 160)
+        .settingsControl(.choice(path: path, options: all, current: current))
     }
 }
 
@@ -719,15 +866,15 @@ struct MenuChoice: View {
     var width: CGFloat = 200
 
     var body: some View {
-        Picker("", selection: Binding(
-            get: { value },
-            set: { $0.isEmpty ? writes.unset(model, path) : writes.set(model, path, .string($0)) }
-        )) {
-            ForEach(options, id: \.0) { Text($0.1).tag($0.0) }
-            if !options.contains(where: { $0.0 == value }) { Text(value).tag(value) }
+        let all = options.contains(where: { $0.0 == value }) ? options : options + [(value, value)]
+        SettingsSelect(value: all.first { $0.0 == value }?.1 ?? value, width: width) {
+            ForEach(all, id: \.0) { option in
+                Button(option.1) {
+                    option.0.isEmpty ? writes.unset(model, path) : writes.set(model, path, .string(option.0))
+                }
+            }
         }
-        .labelsHidden()
-        .frame(width: width)
+        .settingsControl(.choice(path: path, options: all.map(\.0), current: value))
     }
 }
 
@@ -747,10 +894,9 @@ struct DollarsField: View {
             HStack(spacing: 6) {
                 Text("$").font(Theme.mono(12.5)).foregroundStyle(Theme.fg3)
                 TextField("", text: $text)
-                    .textFieldStyle(.roundedBorder)
                     .font(Theme.mono(12.5))
                     .multilineTextAlignment(.trailing)
-                    .frame(width: 62)
+                    .calmInput(width: 78)
                     .focused($focused)
                     .onAppear { text = Self.text(value) }
                     .onChange(of: value) { if !focused { text = Self.text(value) } }
@@ -808,11 +954,12 @@ struct PageLink: View {
 }
 
 extension View {
-    /// A card's look, for what a bare section draws itself.
+    /// A card's look, for what a bare section draws itself: a rounded card of rows on the page's section.
     func settingsCard() -> some View {
-        frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.bg2)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+        return frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.raised)
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(Theme.hairline))
     }
 }

@@ -108,31 +108,26 @@ struct AdvancedTag: View {
     }
 }
 
-/// The field at the top of the tree: ⌘F focuses it, ↑ ↓ move through what it found, ↩ opens the row on its page, ⎋
-/// clears it.
+/// The field at the top of the tree: ⌘F or `/` focuses it (FILTER: the blue ring), ↑ ↓ move through what it found, ↩
+/// opens the row on its page, ⎋ clears it. While it holds a query it counts the settings it found.
 struct SettingsSearchField: View {
     @Environment(AppModel.self) private var model
-    /// Bumped to put the keyboard in the field (⌘F, `:settings.find`).
+    /// Bumped to put the keyboard in the field (⌘F, `/`, `:settings.find`).
     let focusRequest: Int
+    /// How many settings the query matches; nil: nothing is searched.
+    var matches: Int?
     let key: (SettingsSearchKey) -> Void
-    @State private var editing = false
 
     var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass").font(.system(size: 11)).foregroundStyle(Theme.fg3)
+        CalmField(ring: model.settingsTyping ? Theme.filter : nil) {
             SettingsQueryField(
                 text: Bindable(model).settingsQuery, focusRequest: focusRequest, key: key,
-                editing: { editing = $0 }
+                editing: { model.settingsTyping = $0 }
             )
             .frame(height: 17)
-            Text(model.settingsQuery.isEmpty ? "⌘F" : "esc").font(Theme.mono(10.5)).foregroundStyle(Theme.fg3)
+            if let matches { Text("\(matches)").font(Theme.ui(12)).foregroundStyle(Theme.fg3) }
+            Text("⌘F").font(Theme.mono(11)).foregroundStyle(Theme.fg4)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
-        .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(
-            editing || !model.settingsQuery.isEmpty ? Theme.fg3 : Theme.keyCapBorder
-        ))
     }
 }
 
@@ -150,13 +145,14 @@ private struct SettingsQueryField: NSViewRepresentable {
     func makeNSView(context: Context) -> NSTextField {
         let field = NSTextField()
         field.isBordered = false
+        field.identifier = NSUserInterfaceItemIdentifier(SettingsWindow.searchField)
         field.drawsBackground = false
         field.focusRingType = .none
-        field.font = .systemFont(ofSize: 12.5)
+        field.font = .systemFont(ofSize: 13)
         field.textColor = NSColor(Theme.fg)
         field.placeholderAttributedString = NSAttributedString(
             string: "Search settings",
-            attributes: [.foregroundColor: NSColor(Theme.fg3), .font: NSFont.systemFont(ofSize: 12.5)]
+            attributes: [.foregroundColor: NSColor(Theme.fg3), .font: NSFont.systemFont(ofSize: 13)]
         )
         field.cell?.isScrollable = true
         field.cell?.wraps = false
@@ -221,14 +217,14 @@ struct SettingsSearchPane: View {
                     case .agents: AgentsSearchResults(search: search)
                     case .pilot: PilotSearchResults(search: search)
                     case .orgsAndRepos: OrgRepoSearchResults(search: search)
-                    default: SettingsPageBody(page: page).environment(\.settingsCrumbs, [page.title])
+                    default: SettingsPageBody(page: page).environment(\.settingsCrumbs, page.path())
                     }
                     let rowless = search.matches(on: page).filter(Self.hasNoRow)
                     if !rowless.isEmpty {
                         SettingsCard(title: rowless[0].entry.section) {
                             ForEach(rowless, id: \.self) { SearchPlainRow(match: $0) }
                         }
-                        .environment(\.settingsCrumbs, [page.title])
+                        .environment(\.settingsCrumbs, page.path())
                     }
                 }
                 .environment(\.settingsPage, page)
@@ -247,7 +243,8 @@ struct SettingsSearchPane: View {
         let quoted = "“\(search.query.trimmingCharacters(in: .whitespaces))”"
         VStack(alignment: .leading, spacing: 4) {
             if search.isEmpty {
-                Text("No settings match \(quoted)").font(Theme.ui(17, weight: .semibold))
+                Text("Search").font(Theme.ui(24, weight: .semibold)).tracking(-0.2)
+                Text("No settings match \(quoted)").font(Theme.ui(13)).foregroundStyle(Theme.fg2)
                 if model.settingsFilter.onlyModified {
                     HStack(spacing: 4) {
                         Text("Only modified is on: it finds only what differs from heed's defaults.")
@@ -264,10 +261,10 @@ struct SettingsSearchPane: View {
                 }
             } else {
                 let count = search.matches.count
+                Text("Search").font(Theme.ui(24, weight: .semibold)).tracking(-0.2)
                 Text("\(count) setting\(count == 1 ? "" : "s")\(model.settingsFilter.onlyModified ? " modified" : "") "
-                    + "match\(count == 1 ? "es" : "") \(quoted)")
-                    .font(Theme.ui(17, weight: .semibold))
-                Text("↑↓ move · ↩ opens it on its page · esc clears").font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
+                    + "match\(count == 1 ? "es" : "") \(quoted). Changes apply here, in place.")
+                    .font(Theme.ui(13)).foregroundStyle(Theme.fg2)
             }
         }
     }
@@ -300,7 +297,7 @@ struct SettingsBreadcrumb: View {
                     Text(part).foregroundStyle(index == parts.count - 1 ? Theme.fg2 : Theme.fg3)
                 }
             }
-            .font(Theme.ui(12))
+            .font(Theme.ui(12.5))
             .contentShape(Rectangle())
         }
         .buttonStyle(HoverButtonStyle())

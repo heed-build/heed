@@ -6,6 +6,14 @@ description: Splitting, moving between, zooming and closing panes, and tabs.
 
 A session's terminals are panes, arranged in tabs. Pane keys start with `⌃w`, as in vim.
 
+With one tab there is no tab bar. The focused pane's header carries the state glyph, the agent and the session, and, on
+the right, three buttons: split right, split below and new tab (zoom joins them once the tab has more than one pane).
+Open a second tab and the bar appears: each tab with its own state, `+` right after the last tab, and split right, split
+below and zoom on the right. Close back to one tab and the bar goes again. The keys below work either way, and the
+buttons run the same commands (their tooltips name the keys).
+
+![One tab: the pane header with the agent's state and the split and new tab buttons](../images/shots/sessions/pane-header.png)
+
 | Key | |
 |---|---|
 | `⌃w v` | Split right |
@@ -43,10 +51,8 @@ one you are in.
 
 ![The tab strip: agent, shell and a tests task](../images/shots/sessions/tab-strip.png)
 
-The right of the tab strip shows the keys that matter where you are looking, as you have them bound: in NORMAL,
-`i` to type into the pane, the splits and the next tab; in INSERT, how to get back out.
-
-![The tab strip in INSERT: ⇧esc (or your escape chord) goes back to NORMAL](../images/shots/sessions/tab-strip-insert.png)
+The keys that matter where you are looking are on the status card at the foot of the window, and `F` shows every key in
+place. In INSERT the card says how to get back out.
 
 ## When terminals end
 

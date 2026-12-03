@@ -14,13 +14,13 @@ enum ShotMode {
 /// The parts of the UI a shot can crop to or highlight. Views mark them with `.shotRegion(_:)`.
 enum ShotRegion: String, CaseIterable {
     case titleBar, viewTabs, statusBar
-    case sidebar, rail, center, tabStrip, panes, inspector, needsYou
+    case sidebar, rail, center, tabStrip, paneHeader, panes, inspector, needsYou
     case dialog, confirm, picker, leaderHints, commandLine, filterPill, help
     case tutorBanner, tutorCard, tutorReminder, inferenceReminder, nudgePill
     case worktreeTable, repoHeader, cleanupBar, setupBanner, addRepo
     case list, syncBanner
     case helperSplit, helperCloseOut, helperTiles, helperLine, helperList
-    case resumeBanner, unheardBanner, sizeCard, growthLine, promotion, panelLine, panelPopover
+    case resumeBanner, unheardBanner, growthLine, promotion, panelLine, panelPopover
     case pipeline, delivery, promptPreview, reader
     case diffFiles, diffBody
     case historyFilters, historyList, historyDetail

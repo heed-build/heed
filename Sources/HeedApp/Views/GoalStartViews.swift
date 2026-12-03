@@ -4,45 +4,6 @@ import SwiftUI
 /// A goal's tint where Sessions points into Goals: the sizing card and the growing session's line.
 private let goalTint = Color.adaptive(0xC9E27A)
 
-// MARK: Start work's sizing hint
-
-/// One quiet line under the prompt when it is bigger than one session: the rough size, Make it a goal (⌘G) and ✕ for
-/// not now. It never takes the place of the fields and starts nothing: ⌘↩ starts what the fields show.
-struct SizeHint: View {
-    @Environment(AppModel.self) private var model
-    let sizing: TaskSizing
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "square.stack.3d.up").font(.system(size: 11, weight: .medium)).foregroundStyle(goalTint)
-            Text("Looks bigger than one session").font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
-            if let facts = sizing.facts {
-                Text("~\(facts.parts) parts · \(facts.time.value) \(facts.time.unit)")
-                    .font(Theme.mono(11.5)).foregroundStyle(Theme.fg3)
-            }
-            Spacer(minLength: 8)
-            HStack(spacing: 6) {
-                Text("Make it a goal").foregroundStyle(goalTint)
-                KeyCap(text: "⌘G")
-            }
-            .font(Theme.ui(12.5))
-            .contentShape(Rectangle())
-            .tap { model.clickStartWorkKey(KeyStroke("g", .command)) }
-            Image(systemName: "xmark").font(.system(size: 10, weight: .medium)).foregroundStyle(Theme.fg3)
-                .padding(4)
-                .contentShape(Rectangle())
-                .tap { model.clickStartWork { $0.setSizingAside() } }
-                .help("Not now")
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 7)
-        .background(RoundedRectangle(cornerRadius: 5).fill(goalTint.opacity(0.07)))
-        .padding(.horizontal, 20)
-        .padding(.bottom, 12)
-        .shotRegion(.sizeCard)
-    }
-}
-
 // MARK: A session growing into a goal
 
 /// The quiet line at the foot of a growing session's panes (design g10-promote): why it looks like a goal, Make it a

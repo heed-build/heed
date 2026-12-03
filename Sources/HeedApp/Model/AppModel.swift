@@ -485,6 +485,39 @@ final class AppModel {
     let callLog: CallLogBrowser
 
     private(set) var overlay: Overlay? { didSet { updateScope() } }
+
+    // The keyboard help (`?`): the mode tab shown (nil: the mode you are in), and what is typed in its search field.
+    private(set) var helpTab: HelpSheet.Tab?
+    private(set) var helpSearch = EditableText()
+    /// `/` in the help: typing goes to its search field until ↩ (keep) or ⎋ (clear).
+    private(set) var helpSearching = false
+
+    func showHelpTab(_ tab: HelpSheet.Tab) { helpTab = tab }
+
+    /// Keys while the help is open: `/` starts the search, typing goes into it, ↩ keeps it and ⎋ clears it. Anything
+    /// else is the help's usual keys (⎋ closes it, ⌘/ and ? toggle it, t starts the lesson).
+    private func typeIntoHelp(_ stroke: KeyStroke) -> Bool {
+        guard !stroke.modifiers.contains(.command) else { return false }
+        if !helpSearching {
+            guard stroke == KeyStroke("/") else { return false }
+            helpSearching = true
+            return true
+        }
+        switch stroke {
+        case .escape:
+            helpSearch.set("")
+            helpSearching = false
+        case KeyStroke("CR"):
+            helpSearching = false
+        case KeyStroke("BS") where helpSearch.isEmpty:
+            helpSearching = false
+        default:
+            guard !(stroke.modifiers.contains(.option) && !stroke.isNamed) else { return true }
+            _ = helpSearch.handle(stroke)
+        }
+        return true
+    }
+
     /// Opens or closes the approvals modal (AppModel+Approvals), which lives outside this file.
     func showApprovals(_ open: Bool) {
         if open { overlay = .approvals } else if overlay == .approvals { overlay = nil }
@@ -2797,6 +2830,7 @@ final class AppModel {
         {
             return true
         }
+        if overlay == .help, typeIntoHelp(stroke) { return true }
         // `?` then `t`: the lesson for the view you are on.
         if overlay == .help, stroke == KeyStroke("t") {
             let lesson = Tutor.lessonID(forView: view.rawValue)
@@ -3402,7 +3436,11 @@ final class AppModel {
             performAutopilot(command)
         case "view.sessions": view = .sessions
         case "view.prs": view = .prs
-        case "overlay.help": overlay = overlay == .help ? nil : .help
+        case "overlay.help":
+            overlay = overlay == .help ? nil : .help
+            helpTab = nil
+            helpSearch.set("")
+            helpSearching = false
         case "tutor": openTutor(command.arguments)
         case "host.open": openHostsPicker()
         case "host.filter": filterByHost(command.arguments.first)
@@ -9224,12 +9262,6 @@ final class AppModel {
         change(&form)
         startWork = form
         lookUpStartWorkLinks()
-    }
-
-    /// A click on the sizing hint's Make it a goal: exactly its key (⌘G).
-    func clickStartWorkKey(_ stroke: KeyStroke) {
-        guard startWork != nil, !startingWork else { return }
-        handleStartWork(stroke)
     }
 
     /// The Start button: exactly ⌘↩.

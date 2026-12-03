@@ -8,7 +8,8 @@ struct CenterArea: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            TabStrip().shotRegion(.tabStrip)
+            // One tab has no bar: the focused pane's header carries the controls (`PaneChrome`).
+            if PaneChrome.showsTabBar(tabCount: model.currentTabs.count) { TabStrip().shotRegion(.tabStrip) }
             // heed can't hear its agent pane: restarting it reconnects. Otherwise its agent is not running, and its
             // conversation can be picked up again.
             if let session = model.currentSession, let unheard = session.unheard {
@@ -96,7 +97,7 @@ private struct TabStrip: View {
     /// Each tab's width as drawn, for working out where a dragged tab lands.
     @State private var widths: [String: Double] = [:]
     /// The tab being dragged and how far, while it is.
-    @State private var dragging: (id: String, offset: Double)?
+    @State fileprivate var dragging: (id: String, offset: Double)?
 
     var body: some View {
         let tabs = model.currentTabs
@@ -107,29 +108,14 @@ private struct TabStrip: View {
             ForEach(Array(tabs.enumerated()), id: \.element.id) { index, tab in
                 let on = index == model.currentTabIndex
                 HStack(spacing: 8) {
-                    if index == 0, let session = model.currentSession {
-                        StateGlyph(state: session.state.state, guessed: session.state.source == .guessed, size: 11)
-                    } else if let helper = tab.tree.panes.first(where: { $0.role == .helper }) {
-                        // A get it green / get it merged run: its own agent's state.
-                        StateGlyph(state: model.runStates[helper.id] ?? .idle, size: 11)
-                    } else if let task = tab.tree.panes.first(where: { $0.role == .task }),
-                              let code = model.taskResults[task.id]
-                    {
-                        // A pinned task's last run: done when it passed, a red square when it failed.
-                        if code == 0 {
-                            StateGlyph(state: .done, size: 11)
-                        } else {
-                            RoundedRectangle(cornerRadius: 2).fill(Theme.err).frame(width: 9, height: 9)
-                        }
-                    }
+                    tabGlyph(index: index, tab: tab)
                     Text(tab.title).lineLimit(1).fixedSize()
                     TabCloseButton { model.closeTab(index) }
                 }
-                .font(Theme.mono(12))
+                .font(Theme.ui(12.5, weight: on ? .semibold : .regular))
                 .foregroundStyle(on ? Theme.fg : Theme.fg3)
                 .padding(.horizontal, 14)
-                .frame(height: 36)
-                .background(on ? Theme.pane : .clear)
+                .frame(height: 40)
                 .overlay(alignment: .bottom) { if on { Theme.inverse.frame(height: 2) } }
                 .contentShape(Rectangle())
                 .background(GeometryReader { geometry in
@@ -138,9 +124,7 @@ private struct TabStrip: View {
                 .tap { model.selectTab(index) }
                 .rightClickMenu { model.rightClickTab(index) } _: { model.tabMenu(tab.id) }
                 // Dragged along the strip, the tab follows the pointer and the others make room; let go, it moves.
-                .offset(x: dragIndex == index ? dragging?.offset ?? 0 : dragIndex.flatMap { from in
-                    target.map { TabDrag.shift(of: index, dragging: from, to: $0, widths: strip) }
-                } ?? 0)
+                .offset(x: shift(of: index, dragIndex: dragIndex, target: target, strip: strip))
                 .zIndex(dragIndex == index ? 1 : 0)
                 .animation(.easeOut(duration: 0.12), value: target)
                 .gesture(
@@ -159,44 +143,47 @@ private struct TabStrip: View {
                         }
                 )
             }
-            Text("+").font(Theme.mono(13)).foregroundStyle(Theme.fg3).padding(.horizontal, 14)
-                .frame(height: 36)
-                .contentShape(Rectangle())
-                .tap { model.perform(CommandInvocation(name: "tab.new")) }
-                .help("New tab (:tab.new)")
+            // `+` sits right after the last tab.
+            PaneToolButton(tool: PaneChrome.newTab)
+                .padding(.leading, 4)
             Spacer()
-            HStack(spacing: 10) {
-                // What the keys do here, as you have them bound: into the terminal in NORMAL, back out in INSERT.
-                if model.mode == .insert {
-                    HStack(spacing: 5) {
-                        KeyCap(text: "⇧ esc")
-                        let chord = KeyCapText.of(model.config.insertEscape)
-                        if chord != "⇧⎋" {
-                            Text("or").foregroundStyle(Theme.fg3)
-                            KeyCap(text: chord)
-                        }
-                        Text("normal").foregroundStyle(Theme.fg3)
-                    }
-                    .fixedSize()
-                } else {
-                    hint(model.keyLabel(for: "mode.insert"), "insert")
-                    hint(model.keyLabel(for: "pane.split.right"), "split right")
-                    hint(model.keyLabel(for: "pane.split.below"), "below")
-                    hint(model.keyLabel(for: "tab.next"), "tab")
-                }
-                if !model.inspectorVisible {
-                    CollapseButton(systemImage: "sidebar.right", key: model.keyText(for: "inspector.toggle")) {
-                        model.toggleInspector()
-                    }
-                }
-            }
-            .font(Theme.ui(11.5))
-            .padding(.horizontal, 14)
+            PaneToolCluster(
+                tools: PaneChrome.barTools(
+                    tabCount: tabs.count, paneCount: model.currentTab?.tree.panes.count ?? 1
+                )
+            )
+            .padding(.horizontal, 12)
         }
-        .frame(height: 36)
-        .background(Theme.bg2)
-        .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
+        .frame(height: 40)
+        .overlay(alignment: .bottom) { Theme.hairline.frame(height: 1) }
         .onPreferenceChange(TabWidths.self) { widths = $0 }
+    }
+}
+
+private extension TabStrip {
+    /// How far a tab is drawn from where it sits: the dragged one follows the pointer, the others make room.
+    func shift(of index: Int, dragIndex: Int?, target: Int?, strip: [Double]) -> Double {
+        guard let from = dragIndex else { return 0 }
+        if from == index { return dragging?.offset ?? 0 }
+        guard let target else { return 0 }
+        return TabDrag.shift(of: index, dragging: from, to: target, widths: strip)
+    }
+
+    /// A tab's own state: the session's for the first, a run's for a helper's, the last exit of a pinned task.
+    @ViewBuilder func tabGlyph(index: Int, tab: PaneTab) -> some View {
+        if index == 0, let session = model.currentSession {
+            StateGlyph(state: session.state.state, guessed: session.state.source == .guessed, size: 11)
+        } else if let helper = tab.tree.panes.first(where: { $0.role == .helper }) {
+            // A get it green / get it merged run: its own agent's state.
+            StateGlyph(state: model.runStates[helper.id] ?? .idle, size: 11)
+        } else if let task = tab.tree.panes.first(where: { $0.role == .task }), let code = model.taskResults[task.id] {
+            // A pinned task's last run: done when it passed, a red square when it failed.
+            if code == 0 {
+                StateGlyph(state: .done, size: 11)
+            } else {
+                RoundedRectangle(cornerRadius: 2).fill(Theme.err).frame(width: 9, height: 9)
+            }
+        }
     }
 }
 
@@ -204,19 +191,6 @@ private struct TabWidths: PreferenceKey {
     static let defaultValue: [String: Double] = [:]
     static func reduce(value: inout [String: Double], nextValue: () -> [String: Double]) {
         value.merge(nextValue()) { $1 }
-    }
-}
-
-extension TabStrip {
-    /// A key and what it does; nothing when the command has no key.
-    @ViewBuilder func hint(_ key: String?, _ label: String) -> some View {
-        if let key {
-            HStack(spacing: 5) {
-                KeyCap(text: key)
-                Text(label).foregroundStyle(Theme.fg3)
-            }
-            .fixedSize()
-        }
     }
 }
 
@@ -498,23 +472,7 @@ private struct PaneView: View {
             if pane.role == .agent, let id = model.currentSession?.id, let group = model.approval(forSession: id) {
                 ApprovalStrip(group: group)
             }
-            HStack(spacing: 8) {
-                Text("\(number)")
-                    .font(Theme.mono(10.5, weight: active ? .bold : .regular))
-                    .foregroundStyle(active ? Theme.ink : Theme.fg)
-                    .padding(.horizontal, 5)
-                    .background(RoundedRectangle(cornerRadius: 3).fill(active ? Theme.inverse : Theme.selected))
-                Text(pane.title)
-                Spacer()
-                if pane.role == .agent, let session = model.currentSession {
-                    Text(session.state.state.rawValue).foregroundStyle(stateColor(session.state.state))
-                }
-            }
-            .font(Theme.mono(11))
-            .foregroundStyle(active ? Theme.fg : Theme.fg3)
-            .padding(.horizontal, 10)
-            .frame(height: 26)
-            .background(Theme.paneHeader)
+            header(active: active)
 
             // The tutor's agents are scripted too: no shell, so nothing typed there reaches a real one.
             if ShotMode.active || model.tutor != nil {
@@ -544,6 +502,82 @@ private struct PaneView: View {
         .onTapGesture { model.clickedPane(pane.id) }
     }
 
+    /// The pane's header: its number (what a jump key says), the state glyph, what runs in it and where, and, on the
+    /// focused pane of a tab with no bar, the tab's controls, right-aligned.
+    private func header(active: Bool) -> some View {
+        let tabs = model.currentTabs.count
+        let panes = tab.tree.panes.count
+        let tools = active ? PaneChrome.headerTools(tabCount: tabs, paneCount: panes) : []
+        let carriesTools = active && !PaneChrome.showsTabBar(tabCount: tabs)
+        return HStack(spacing: 8) {
+            Text("\(number)")
+                .font(Theme.mono(10.5, weight: active ? .bold : .regular))
+                .foregroundStyle(active ? Theme.fg2 : Theme.fg3)
+            glyph
+            Text(pane.title).font(Theme.mono(12, weight: .medium)).foregroundStyle(active ? Theme.fg : Theme.fg2)
+            if let detail { Text("· \(detail)").foregroundStyle(Theme.fg3) }
+            if pane.role == .agent, let session = model.currentSession {
+                Text(session.state.state.rawValue).foregroundStyle(stateColor(session.state.state))
+            }
+            Spacer(minLength: 8)
+            if carriesTools {
+                PaneToolCluster(tools: tools)
+            }
+            // A pane that is not the agent can be closed from its header; the agent's is closed by closing its tab.
+            if panes > 1, pane.role != .agent {
+                Image(systemName: "xmark").font(.system(size: 8.5, weight: .semibold)).foregroundStyle(Theme.fg3)
+                    .frame(width: 20, height: 20)
+                    .tap {
+                        model.focusPane(pane.id)
+                        model.clickHint(CommandInvocation(name: "pane.close"))
+                    }
+                    .help(Clicks.help(CommandInvocation(name: "pane.close")))
+            }
+        }
+        .font(Theme.mono(11.5))
+        .lineLimit(1)
+        .padding(.horizontal, 14)
+        .frame(height: carriesTools ? 40 : 34)
+        .overlay(alignment: .bottom) { Theme.hairline.frame(height: 1) }
+        .shotRegion(carriesTools ? .paneHeader : nil)
+    }
+
+    /// The state of what runs here: the agent's, a run's, a task's last exit, or a shell's quiet circle.
+    @ViewBuilder private var glyph: some View {
+        switch pane.role {
+        case .agent:
+            if let session = model.currentSession {
+                StateGlyph(state: session.state.state, guessed: session.state.source == .guessed, size: 11)
+            }
+        case .helper:
+            StateGlyph(state: model.runStates[pane.id] ?? .idle, size: 11)
+        case .task:
+            if let code = model.taskResults[pane.id] {
+                if code == 0 {
+                    StateGlyph(state: .done, size: 11)
+                } else {
+                    RoundedRectangle(cornerRadius: 2).fill(Theme.err).frame(width: 9, height: 9)
+                }
+            } else {
+                StateGlyph(state: .idle, size: 11)
+            }
+        case .shell:
+            StateGlyph(state: .idle, size: 11)
+        }
+    }
+
+    /// Beside the title: the session's branch for its agent, the folder for anything else.
+    private var detail: String? {
+        if pane
+            .role ==
+            .agent
+        {
+            return model.currentSession.map { $0.branch.split(separator: "/").last.map(String.init) ?? $0.branch }
+        }
+        let folder = URL(fileURLWithPath: pane.directory).lastPathComponent
+        return folder.isEmpty || folder == "/" ? nil : folder
+    }
+
     private func stateColor(_ state: AgentState) -> Color {
         switch state {
         case .working: Theme.busy
@@ -551,6 +585,57 @@ private struct PaneView: View {
         case .asking: Theme.ask
         case .done: Theme.done
         case .idle, .exited: Theme.fg3
+        }
+    }
+}
+
+/// One of a tab's controls, as an icon: split right, split below, zoom, new tab. A click runs the command as its key
+/// does; the tooltip names the key as bound.
+private struct PaneToolButton: View {
+    @Environment(AppModel.self) private var model
+    let tool: PaneChrome.Tool
+    @State private var hovering = false
+
+    var body: some View {
+        Image(systemName: Self.symbol(tool.command))
+            .font(.system(size: 12.5))
+            .foregroundStyle(hovering && tool.enabled ? Theme.fg : Theme.fg3)
+            .frame(width: 28, height: 28)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(hovering && tool.enabled ? Theme.raised : .clear))
+            .contentShape(Rectangle())
+            .opacity(tool.enabled ? 1 : 0.4)
+            .onHover { hovering = $0 }
+            .pointerStyle(tool.enabled ? .link : nil)
+            .onTapGesture { if tool.enabled { model.clickHint(CommandInvocation(name: tool.command)) } }
+            .help("\(tool.title) (\(model.keyText(for: tool.command)))")
+            .accessibilityLabel(tool.title)
+            .accessibilityAddTraits(.isButton)
+    }
+
+    static func symbol(_ command: String) -> String {
+        switch command {
+        case "pane.split.right": "rectangle.split.2x1"
+        case "pane.split.below": "rectangle.split.1x2"
+        case "pane.zoom": "arrow.up.left.and.arrow.down.right"
+        default: "plus"
+        }
+    }
+}
+
+/// The controls of a tab, right-aligned: its tools, then the inspector's button while the inspector is hidden.
+private struct PaneToolCluster: View {
+    @Environment(AppModel.self) private var model
+    let tools: [PaneChrome.Tool]
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(tools, id: \.command) { PaneToolButton(tool: $0) }
+            if !model.inspectorVisible {
+                CollapseButton(systemImage: "sidebar.right", key: model.keyText(for: "inspector.toggle")) {
+                    model.toggleInspector()
+                }
+            }
         }
     }
 }

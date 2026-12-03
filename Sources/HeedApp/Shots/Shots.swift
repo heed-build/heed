@@ -280,6 +280,8 @@ enum Shots {
         Shot(id: "sessions/insert-after", keys: "i", crop: .panes),
         Shot(id: "sessions/split", keys: "<C-w>v", highlight: [.panes]),
         Shot(id: "sessions/tab-strip", crop: .tabStrip, cropPadding: 6),
+        // One tab: no bar, the focused pane's header carries the controls.
+        Shot(id: "sessions/pane-header", keys: "jjjjjj", crop: .paneHeader, cropPadding: 6),
         // Helpers on the session's PRs: one line at the foot of its panes (nothing typed in). One helper: the line is
         // that run, and gW watches it under the panes. Three: the line counts them, what needs you first, and gW
         // lists them over it.
@@ -338,7 +340,6 @@ enum Shots {
         // run_in = "background", the older way: only the page that documents it shows it.
         Shot(id: "sessions/run-tab", keys: "4j", crop: .center, prepare: { $0.loadBackgroundRunFixture() }),
         Shot(id: "sessions/run-reader", crop: .dialog, prepare: { $0.runReader = $0.runs.first { !$0.isRunning } }),
-        Shot(id: "sessions/tab-strip-insert", keys: "i", crop: .tabStrip, cropPadding: 6),
         Shot(id: "sessions/zoom", keys: "<C-w>z", highlight: [.panes]),
         // Tall enough for the anchors session's subagents, and its usage line and agent events under them.
         Shot(id: "sessions/inspector", size: CGSize(width: 1440, height: 1140), crop: .inspector, cropPadding: 0),
@@ -459,19 +460,6 @@ enum Shots {
 
     static let startWork: [Shot] = [
         Shot(id: "start-work/dialog", keys: "o" + prompt, crop: .dialog),
-        // A longer prompt sized as bigger than one session: the hint under the prompt.
-        Shot(id: "start-work/size-card", crop: .dialog, prepare: { model in
-            model.openStartWork(prompt: bigPrompt)
-            model.clickStartWork { form in
-                form.sizeCheck = true
-                let key = TaskSizer.key(bigPrompt)
-                _ = form.sized(TaskSizing(
-                    prompt: key, kind: .goal, goal: 0.8,
-                    facts: TaskSizeFacts(parts: 4, repos: 2, atOnce: 3, hours: 10, title: "Anchors survive page moves"),
-                    model: "claude-haiku-4-5", seconds: 1.8, cost: 0.0012
-                ), for: key)
-            }
-        }),
         // The kind row: h l pick what the work is, and the name's prefix follows.
         Shot(id: "start-work/kind", keys: "o" + prompt + "<Esc>jl", crop: .dialog),
         // A CI log pasted: kept beside the prompt as a file; a linked issue with its title.
@@ -1497,6 +1485,8 @@ enum Shots {
         Shot(id: "keyboard/hints-sessions", keys: "f"),
         Shot(id: "keyboard/hints-list", size: short, keys: ":prs<CR>f", crop: .list),
         Shot(id: "keyboard/command-line", keys: ":vie", crop: .commandLine),
+        Shot(id: "keyboard/help", keys: "?", crop: .help, cropPadding: 0),
+        Shot(id: "keyboard/help-search", keys: "?/split", crop: .help, cropPadding: 0),
         Shot(id: "keyboard/visual", size: short, keys: "vjj", worktrees: .all, crop: .worktreeTable),
     ]
 

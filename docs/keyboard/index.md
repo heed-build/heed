@@ -19,7 +19,7 @@ Press the first key and wait: a panel at the bottom lists every key that can fol
 
 ![After g: every key that can follow, and what it does](../images/shots/keyboard/leader.png)
 
-`⎋` drops a sequence you started. A number before a command repeats it (`3j`), as in vim.
+The status card says it waits for the next key. `⎋` drops a sequence you started. A number before a command repeats it (`3j`), as in vim.
 
 ## How the keys are laid out
 
@@ -57,3 +57,12 @@ has none. The status card at the bottom keeps the mode, what you are looking at,
 - [The menu bar and the mouse](mouse.md): every item is a command, with its key beside it.
 - [Customizing keys](customizing.md): change bindings in `config.toml`, per mode and per view.
 - [Every key](reference.md): every command and its default keys, generated from the code.
+
+## The keyboard help
+
+`?` (or `⌘/` anywhere) opens the keyboard help: a tab per mode, each in its colour, and a search field (`/`) that finds a
+command by what it does or by its key. The keys of the view you are in come first, then Move, Views, Panes and tabs and
+Modes, and what the glyphs mean, including the autopilot bolt and the pointer. It is drawn from your live keymap, so a
+key you rebound shows as you bound it. Click a row to run it; `t` starts the lesson for the view.
+
+![The keyboard help, on NORMAL](../images/shots/keyboard/help.png)

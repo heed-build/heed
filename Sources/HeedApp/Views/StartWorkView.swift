@@ -46,30 +46,31 @@ struct StartWorkView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text(form.promotion != nil ? "Promote chat" : form.chat == nil ? "Start work" : "New chat")
-                    .font(Theme.ui(15, weight: .semibold))
+                    .font(Theme.ui(20, weight: .semibold))
                 Spacer()
-                KeyCap(text: "⎋")
-                Text(form.editing ? "normal" : "cancel").foregroundStyle(Theme.fg2)
+                ModePill(
+                    text: StartWorkFoot.pill(editing: form.editing),
+                    color: form.editing ? Theme.done : Theme.inverse
+                )
+                .axID("start-work-mode")
             }
-            .font(Theme.ui(12))
-            .padding(20)
+            .padding(.horizontal, 24)
+            .padding(.top, 22)
+            .padding(.bottom, 14)
 
-            if let promotion = form.promotion { promotionNote(promotion, form).padding(.horizontal, 20) }
-            promptBox(form, cap: promptCap).padding(.horizontal, 20).padding(.bottom, 16)
+            if let promotion = form.promotion { promotionNote(promotion, form).padding(.horizontal, 24) }
+            promptBox(form, cap: promptCap).padding(.horizontal, 24).padding(.bottom, 18)
                 .shotRegion(.startWorkPrompt)
-            if form.showsSizeHint, let sizing = form.sizing {
-                // Bigger than one session: a quiet line offering a goal; the fields stay and ⌘↩ starts what they show.
-                SizeHint(sizing: sizing)
-            }
             VStack(spacing: 0) { fields(form) }.shotRegion(.startWorkChips)
             footer(form)
         }
-        .background(RoundedRectangle(cornerRadius: 12).fill(Theme.bg2))
+        .background(RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous).fill(Theme.section))
         // A click on the dialog where nothing answers it stays in the dialog: it never reaches the backdrop.
         .contentShape(Rectangle())
         .onTapGesture {}
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.line))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous)
+            .strokeBorder(Theme.hairline2))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous))
         .shadow(color: .black.opacity(0.5), radius: 30)
     }
 
@@ -89,7 +90,6 @@ struct StartWorkView: View {
         }
         section("Options", .options, form) { optionsField(form) }
         commandPreview(form)
-        actions(form)
     }
 
     private func promptBox(_ form: StartWorkForm, cap: CGFloat) -> some View {
@@ -107,19 +107,20 @@ struct StartWorkView: View {
                         )
                     }
                 }
-                .font(Theme.mono(13))
+                .font(Theme.ui(16))
                 .lineSpacing(4)
                 .frame(maxWidth: .infinity, minHeight: form.attachments.isEmpty ? 64 : 24, alignment: .topLeading)
                 if !form.links.isEmpty || !form.attachments.isEmpty { promptChips(form) }
             }
-            .padding(14)
+            .padding(16)
         }
         .defaultScrollAnchor(.bottom)
         .scrollBounceBehavior(.basedOnSize)
         .frame(minHeight: 92, maxHeight: cap)
         .fixedSize(horizontal: false, vertical: true)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.pane))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(active ? Theme.fg2 : Theme.line))
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.canvas.opacity(0.7)))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .strokeBorder(active ? Theme.fg4 : Theme.hairline, lineWidth: active ? 1.5 : 1))
         .contentShape(Rectangle())
         .onTapGesture { model.clickStartWork { $0.focus(field: .prompt, edit: true) } }
     }
@@ -128,35 +129,32 @@ struct StartWorkView: View {
     private func promptChips(_ form: StartWorkForm) -> some View {
         FlowLayout {
             ForEach(form.links, id: \.url) { link in
-                HStack(spacing: 6) {
-                    Text(link.ref.isPull ? "PR" : "ISSUE").font(Theme.mono(9, weight: .semibold))
-                        .foregroundStyle(Theme.fg2)
-                        .padding(.horizontal, 4).padding(.vertical, 1)
-                        .background(RoundedRectangle(cornerRadius: 3).fill(Theme.chip))
-                    Text(link.label).font(Theme.mono(11.5)).foregroundStyle(Theme.fg2)
-                    Text(form.linkTitles[link.url] ?? "…").font(Theme.ui(12)).foregroundStyle(Theme.fg).lineLimit(1)
+                HStack(spacing: 7) {
+                    Image(systemName: link.ref.isPull ? "arrow.triangle.pull" : "circle.dotted")
+                        .font(.system(size: 11)).foregroundStyle(Theme.busy)
+                    Text(link.label).font(Theme.ui(12)).foregroundStyle(Theme.busy)
+                    Text("·").foregroundStyle(Theme.busy.opacity(0.6))
+                    Text(form.linkTitles[link.url] ?? "…").font(Theme.ui(12)).foregroundStyle(Theme.busy).lineLimit(1)
                 }
-                .padding(.horizontal, 8).padding(.vertical, 4)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg3))
+                .padding(.horizontal, 10).padding(.vertical, 5)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.busy.opacity(0.12)))
                 .help(link.url)
             }
             ForEach(Array(form.attachments.enumerated()), id: \.element.id) { index, attachment in
                 let focused = form.field == .prompt && !form.editing && form.attachmentCursor == index
-                HStack(spacing: 6) {
-                    Text(attachment.kind == .json ? "JSON" : "TXT").font(Theme.mono(9, weight: .semibold))
-                        .foregroundStyle(Theme.fg2)
-                        .padding(.horizontal, 4).padding(.vertical, 1)
-                        .background(RoundedRectangle(cornerRadius: 3).fill(Theme.chip))
+                HStack(spacing: 7) {
+                    Image(systemName: "doc").font(.system(size: 11)).foregroundStyle(Theme.fg3)
                     Text("Pasted \(attachment.kind.title) · \(attachment.lines) lines").font(Theme.ui(12))
-                        .foregroundStyle(Theme.fg)
+                        .foregroundStyle(Theme.fg2)
                     Image(systemName: "xmark").font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.fg3)
                         .contentShape(Rectangle())
                         .tap { model.clickStartWork { $0.dropAttachment(at: index) } }
                         .help("Drop it (x)")
                 }
-                .padding(.horizontal, 8).padding(.vertical, 4)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg3))
-                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(focused ? Theme.fg : Theme.line))
+                .padding(.horizontal, 10).padding(.vertical, 5)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .strokeBorder(focused ? Theme.busy : .clear, lineWidth: 1.5))
                 .contentShape(Rectangle())
                 .tap { model.clickStartWork { $0.inlineAttachment(at: index) } }
                 .help("Sent as a file the agent reads. Click (or P) to put it back in the prompt; x drops it.")
@@ -170,16 +168,15 @@ struct StartWorkView: View {
     ) -> some View {
         let active = form.field == field || (also != nil && form.field == also)
         return HStack(alignment: .top, spacing: 0) {
-            SectionHeader(title: title, tint: active ? Theme.fg : Theme.fg3)
-                .frame(width: 96, alignment: .leading)
-                .padding(.top, 6)
+            Text(title).font(Theme.ui(13)).foregroundStyle(active ? Theme.fg : Theme.fg3)
+                .frame(width: 100, alignment: .leading)
+                .padding(.top, 7)
             VStack(alignment: .leading, spacing: 8) { content() }
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 24)
         .padding(.vertical, 14)
-        .background(active ? Theme.bg3.opacity(0.5) : .clear)
-        .overlay(alignment: .top) { Theme.line.frame(height: 1) }
+        .overlay(alignment: .top) { Theme.hairline.frame(height: 1) }
         // A click on the section, not on one of its chips: that field has focus.
         .contentShape(Rectangle())
         .onTapGesture { model.clickStartWork { $0.focus(field: field) } }
@@ -246,45 +243,54 @@ struct StartWorkView: View {
     private func repoSearch(_ search: Typeahead<RepoRecord>, note: FieldNote?, form: StartWorkForm) -> some View {
         let matches = search.matches
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass").font(.system(size: 11)).foregroundStyle(Theme.fg3)
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(Theme.fg3)
                 CaretText(input: search.input).font(Theme.mono(12.5))
                 Spacer()
                 Text("\(matches.count) of \(search.items.count)").font(Theme.mono(11)).foregroundStyle(Theme.fg3)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
+            .padding(.horizontal, 12)
+            .frame(height: 36)
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.busy, lineWidth: 1.5))
+            .padding(8)
+            if !matches.isEmpty {
+                Text("On this Mac").font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
+                    .padding(.horizontal, 14).padding(.top, 4).padding(.bottom, 4)
+            }
             ForEach(Array(matches.prefix(8).enumerated()), id: \.element.id) { index, record in
                 HStack(spacing: 8) {
                     OrgTile(org: record.repo.org, color: record.repo.color, size: 14)
-                    Text(record.repo.slug).font(Theme.mono(12)).lineLimit(1)
+                    Text(record.repo.slug).font(Theme.ui(13)).lineLimit(1)
                     Spacer()
                     if let worked = form.lastWorkedText(record) {
-                        Text(worked).font(Theme.ui(11)).foregroundStyle(Theme.fg3)
+                        Text(worked).font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
                     }
                 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(index == search.cursor ? Theme.bg3 : .clear)
+                .padding(.horizontal, 12)
+                .frame(height: 30)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(index == search.cursor ? Theme.raised2 : .clear))
+                .padding(.horizontal, 4)
                 .contentShape(Rectangle())
                 .tap { model.clickStartWork { $0.pickSearchMatch(at: index) } }
             }
             if matches.count > 8 {
-                Text("\(matches.count - 8) more: keep typing").font(Theme.ui(11)).foregroundStyle(Theme.fg3)
-                    .padding(.horizontal, 10).padding(.vertical, 5)
+                Text("\(matches.count - 8) more: keep typing").font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
+                    .padding(.horizontal, 14).padding(.vertical, 5)
             }
             // Nothing heed knows matches: what is typed is read as any repo (owner/name, a GitHub URL, a path).
             if note != nil {
-                FieldNoteView(note: note).padding(.horizontal, 10).padding(.vertical, 5)
+                FieldNoteView(note: note).padding(.horizontal, 14).padding(.vertical, 5)
             }
-            Text("⌃n ⌃p move · ↩ pick · any repo: owner/name, a GitHub URL or a path · ⎋ close").font(Theme.ui(11))
+            Text("⌃n ⌃p move · ↩ pick · any repo: owner/name, a GitHub URL or a path · ⎋ close").font(Theme.ui(11.5))
                 .foregroundStyle(Theme.fg3)
-                .padding(.horizontal, 10).padding(.vertical, 6)
+                .padding(.horizontal, 14).padding(.vertical, 8)
+                .overlay(alignment: .top) { Theme.hairline.frame(height: 1) }
         }
         .frame(maxWidth: 460, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 6).fill(Theme.pane))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.fg2))
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.raised.opacity(0.6)))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.hairline2))
         .axID("start-work-prompt")
     }
 
@@ -303,12 +309,14 @@ struct StartWorkView: View {
                     // The on-device model is thinking about a better name (and repo): the name may still change.
                     Text(form.thinking ? "thinking…" : "auto-named").font(Theme.mono(11)).foregroundStyle(Theme.fg3)
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .frame(width: 380)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Theme.pane))
-                .overlay(RoundedRectangle(cornerRadius: 6)
-                    .strokeBorder(form.field == .worktree ? Theme.fg2 : Theme.line))
+                .padding(.horizontal, 14)
+                .frame(width: 440, height: 36)
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.canvas.opacity(0.7)))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(
+                        form.field == .worktree ? Theme.busy : Theme.hairline,
+                        lineWidth: form.field == .worktree ? 1.5 : 1
+                    ))
                 .contentShape(Rectangle())
                 .onTapGesture { model.clickStartWork { $0.focus(field: .worktree, edit: true) } }
                 if let primary = form.selectedRecords.first {
@@ -357,11 +365,14 @@ struct StartWorkView: View {
                 Spacer(minLength: 12)
                 Text(picked ? "path" : "auto-named").font(Theme.mono(11)).foregroundStyle(Theme.fg3)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .frame(width: 380)
-            .background(RoundedRectangle(cornerRadius: 6).fill(Theme.pane))
-            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(form.field == .worktree ? Theme.fg2 : Theme.line))
+            .padding(.horizontal, 14)
+            .frame(width: 440, height: 36)
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.canvas.opacity(0.7)))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(
+                    form.field == .worktree ? Theme.busy : Theme.hairline,
+                    lineWidth: form.field == .worktree ? 1.5 : 1
+                ))
             .contentShape(Rectangle())
             .onTapGesture { model.clickStartWork { $0.focus(field: .worktree, edit: true) } }
             if let plan {
@@ -418,10 +429,11 @@ struct StartWorkView: View {
                         .font(Theme.mono(12.5))
                         .foregroundStyle(Theme.fg)
                         .frame(minWidth: 160, alignment: .leading)
-                        .padding(.horizontal, 10).padding(.vertical, 7)
-                        .background(RoundedRectangle(cornerRadius: 6).fill(Theme.pane))
-                        .overlay(RoundedRectangle(cornerRadius: 6)
-                            .strokeBorder(form.field == .model && form.editing ? Theme.fg2 : Theme.line))
+                        .padding(.horizontal, 12).padding(.vertical, 7)
+                        .background(RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .fill(Theme.canvas.opacity(0.7)))
+                        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .strokeBorder(form.field == .model && form.editing ? Theme.busy : Theme.hairline))
                         .overlay(alignment: .leading) {
                             if (form.model ?? "").isEmpty, !(form.field == .model && form.editing) {
                                 Text("model id").font(Theme.mono(12.5)).foregroundStyle(Theme.fg3).padding(
@@ -497,15 +509,16 @@ struct StartWorkView: View {
             Spacer(minLength: 0)
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.pane))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.canvas.opacity(0.7)))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.hairline))
         .padding(.bottom, 12)
     }
 
+    /// The exact command in a sunken well, over the options.
     private func commandPreview(_ form: StartWorkForm) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            SectionHeader(title: runsWhere(form))
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(runsWhere(form)).font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("$").foregroundStyle(Theme.done)
                 Text(form.plan.command?.posix ?? "(shell only)").lineLimit(4).truncationMode(.middle)
                     .fixedSize(horizontal: false, vertical: true)
@@ -514,15 +527,16 @@ struct StartWorkView: View {
                         .foregroundStyle(Theme.fg3).fixedSize()
                 }
             }
-            .font(Theme.mono(12))
+            .font(Theme.mono(12.5))
             if let error = form.error ?? model.startWorkError {
                 Text(error).font(Theme.ui(12)).foregroundStyle(Theme.err)
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) { Theme.line.frame(height: 1) }
+        .sunkenWell()
+        .padding(.horizontal, 24)
+        .padding(.vertical, 14)
+        .overlay(alignment: .top) { Theme.hairline.frame(height: 1) }
     }
 
     /// Where the first pane runs: here, or on a host in zmx (or plain ssh, which a dropped link ends).
@@ -538,58 +552,38 @@ struct StartWorkView: View {
     private func actions(_ form: StartWorkForm) -> some View {
         let label = form.promotion != nil ? "Promote" : form.chat == nil ? "Start" : "Start chat"
         return HStack(spacing: 10) {
-            Spacer()
-            HStack(spacing: 6) {
-                Text("Cancel")
-                if !form.editing { KeyCap(text: "⎋") }
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line))
-            .contentShape(Rectangle())
-            .onTapGesture { model.cancelStartWork() }
-            .opacity(model.startingWork ? 0.5 : 1)
-            .disabled(model.startingWork)
-            HStack(spacing: 6) {
-                Text(model.startingWork ? "Starting…" : label).fontWeight(.semibold)
-                KeyCap(text: "⌘↩")
-            }
-            .foregroundStyle(Theme.ink)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background(RoundedRectangle(cornerRadius: 6).fill(Theme.inverse))
-            .contentShape(Rectangle())
-            .tap { model.startWorkClicked() }
-            .axID("start-work-start")
-            .opacity(model.startingWork ? 0.5 : 1)
-            .disabled(model.startingWork)
+            Button("Cancel") { model.cancelStartWork() }
+                .buttonStyle(.calm(.secondary))
+                .opacity(model.startingWork ? 0.5 : 1)
+                .disabled(model.startingWork)
+            Button(model.startingWork ? "Starting…" : label) { model.startWorkClicked() }
+                .buttonStyle(.calm(.primary))
+                .axID("start-work-start")
+                .opacity(model.startingWork ? 0.5 : 1)
+                .disabled(model.startingWork)
         }
-        .font(Theme.ui(12.5))
-        .padding(.horizontal, 20)
-        .padding(.bottom, 14)
     }
 
+    /// Three hints at the foot, their keys always shown, and the buttons for the mouse.
     private func footer(_ form: StartWorkForm) -> some View {
-        HStack(spacing: 0) {
-            Text(form.editing ? "INSERT" : "NORMAL")
-                .font(Theme.mono(11.5, weight: .bold))
-                .tracking(0.7)
-                .foregroundStyle(Theme.ink)
-                .padding(.horizontal, 12)
-                .frame(maxHeight: .infinity)
-                .background(form.editing ? Theme.done : Theme.inverse)
-            Text(form.editing
-                ? "⇥ next field · ⌃n ⌃p cycle guess · ⌘V paste · ⎋ then j k h l"
-                : "j k field · h l choose · space toggle · i edit · ⌘↩ start · ⎋ cancel")
-                .foregroundStyle(Theme.fg3)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .padding(.horizontal, 12)
-            Spacer()
+        HStack(spacing: 18) {
+            ForEach(Array(StartWorkFoot.hints(editing: form.editing).enumerated()), id: \.offset) { _, hint in
+                HStack(spacing: 7) {
+                    HStack(spacing: 3) {
+                        ForEach(Array(hint.key.split(separator: " ").enumerated()), id: \.offset) { _, part in
+                            KeyCap(text: String(part), always: true)
+                        }
+                    }
+                    Text(hint.label).foregroundStyle(Theme.fg3)
+                }
+                .fixedSize()
+            }
+            Spacer(minLength: 12)
+            actions(form)
         }
-        .font(Theme.mono(11.5))
-        .frame(height: 28)
-        .background(Theme.bg3)
+        .font(Theme.ui(12.5))
+        .padding(.horizontal, 24)
+        .padding(.vertical, 16)
     }
 
     /// What the work is, one chip each; the pick sets the branch prefix.
@@ -599,20 +593,21 @@ struct StartWorkView: View {
                 ForEach(WorkKind.allCases, id: \.self) { kind in
                     let picked = form.kind == kind
                     Text(kind.rawValue)
-                        .font(Theme.mono(12, weight: .semibold))
-                        .foregroundStyle(picked ? Theme.ink : Theme.kind(kind))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(RoundedRectangle(cornerRadius: 5).fill(
-                            picked ? Theme.kind(kind) : Theme.kind(kind).opacity(0.12)
+                        .font(Theme.mono(12.5, weight: .medium))
+                        .foregroundStyle(Theme.kind(kind))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(
+                            Theme.kind(kind).opacity(picked ? 0.2 : 0.1)
                         ))
-                        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(
-                            form.field == .kind && picked ? Theme.fg : .clear, lineWidth: 1.5
+                        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(
+                            picked ? Theme.kind(kind) : .clear,
+                            lineWidth: 1.5
                         ))
                         .tap { model.clickStartWork { $0.pickKind(kind) } }
                 }
             }
-            Text("Sets the branch prefix: \(form.kind.prefix(in: form.branchPrefixes))/. h l to change it.")
+            Text("Sets the branch prefix \(form.kind.prefix(in: form.branchPrefixes))/")
                 .font(Theme.ui(12)).foregroundStyle(Theme.fg3)
         }
     }
@@ -621,18 +616,19 @@ struct StartWorkView: View {
         _ label: String, detail: String? = nil, selected: Bool, secondary: Bool = false, focused: Bool,
         org: Repo? = nil
     ) -> some View {
-        HStack(spacing: 6) {
+        let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
+        return HStack(spacing: 7) {
             if let org { OrgTile(org: org.org, color: org.color, size: 14) }
             Text(label).font(Theme.mono(12.5, weight: selected ? .semibold : .regular)).lineLimit(1).fixedSize()
-            if let detail { Text(detail).font(Theme.mono(10.5)).foregroundStyle(selected ? Theme.bg3 : Theme.fg3) }
+            if let detail { Text(detail).font(Theme.mono(10.5)).foregroundStyle(selected ? Theme.fg2 : Theme.fg3) }
         }
-        .foregroundStyle(selected ? Theme.ink : Theme.fg)
+        .foregroundStyle(Theme.fg)
         .padding(.horizontal, 12)
         .padding(.vertical, 7)
-        .background(RoundedRectangle(cornerRadius: 6).fill(selected ? Theme.inverse : .clear))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(
-            focused ? Theme.fg : Theme.line,
-            style: StrokeStyle(lineWidth: focused ? 1.5 : 1, dash: secondary ? [3, 2] : [])
+        .background(shape.fill(selected ? Theme.raised2 : Theme.raised.opacity(0.7)))
+        .overlay(shape.strokeBorder(
+            focused ? Theme.busy : selected ? Theme.fg3 : secondary ? Theme.fg4 : .clear,
+            style: StrokeStyle(lineWidth: focused ? 1.5 : 1, dash: secondary && !focused ? [3, 2] : [])
         ))
     }
 
@@ -642,15 +638,18 @@ struct StartWorkView: View {
         let focused = form.field == .options && form.options.firstIndex(of: option) == form.optionCursor
         return HStack(spacing: 8) {
             Capsule()
-                .fill(on ? Theme.done : Theme.selected)
-                .frame(width: 28, height: 16)
+                .fill(on ? Theme.busy : Theme.raised2)
+                .frame(width: 32, height: 18)
                 .overlay(alignment: on ? .trailing : .leading) {
-                    Circle().fill(Theme.fg).frame(width: 12, height: 12).padding(2)
+                    Circle().fill(Theme.fg).frame(width: 14, height: 14).padding(2)
                 }
             Text(label).font(Theme.ui(12.5)).foregroundStyle(focused ? Theme.fg : Theme.fg2).fixedSize()
         }
         .padding(4)
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(focused ? Theme.fg2 : .clear))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(
+            focused ? Theme.busy : .clear,
+            lineWidth: 1.5
+        ))
         .contentShape(Rectangle())
         .tap { model.clickStartWork { $0.toggleOption(option) } }
     }

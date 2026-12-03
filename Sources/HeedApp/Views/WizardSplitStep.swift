@@ -377,7 +377,7 @@ struct PartFoldCard: View {
         }
         .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg3))
         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.keyCapBorder))
-        .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
+        .shadow(color: Theme.shadow(0.45), radius: 18, y: 8)
         .shotRegion(.splitFold)
     }
 

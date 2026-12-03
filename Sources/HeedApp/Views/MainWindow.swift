@@ -663,7 +663,7 @@ struct CommandLineView: View {
         .frame(width: 700)
         .background(RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous).fill(Theme.section))
         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous).strokeBorder(Theme.hairline))
-        .shadow(color: .black.opacity(0.5), radius: 20).shotRegion(.commandLine)
+        .shadow(color: Theme.shadow(0.5), radius: 20).shotRegion(.commandLine)
     }
 }
 
@@ -806,7 +806,7 @@ struct ConfirmationView: View {
             .frame(width: 480)
             .background(RoundedRectangle(cornerRadius: 12).fill(Theme.bg2))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.line))
-            .shadow(color: .black.opacity(0.5), radius: 30).shotRegion(.confirm)
+            .shadow(color: Theme.shadow(0.5), radius: 30).shotRegion(.confirm)
         }
     }
 }
@@ -900,7 +900,7 @@ struct ImportPickerView: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(Theme.bg2))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.line))
             .clipShape(RoundedRectangle(cornerRadius: 12))
-            .shadow(color: .black.opacity(0.5), radius: 30).shotRegion(.picker)
+            .shadow(color: Theme.shadow(0.5), radius: 30).shotRegion(.picker)
         }
     }
 }
@@ -914,7 +914,7 @@ struct AgentImportView: View {
     var body: some View {
         let matches = picker.matches
         ZStack {
-            Color.black.opacity(0.5)
+            Theme.veil
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Import an agent session").font(Theme.ui(15, weight: .semibold))
@@ -986,7 +986,7 @@ struct AgentImportView: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(Theme.bg2))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.line))
             .clipShape(RoundedRectangle(cornerRadius: 12))
-            .shadow(color: .black.opacity(0.5), radius: 30).shotRegion(.picker)
+            .shadow(color: Theme.shadow(0.5), radius: 30).shotRegion(.picker)
         }
     }
 
@@ -1077,7 +1077,7 @@ struct TaskPickerView: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(Theme.bg2))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.line))
             .clipShape(RoundedRectangle(cornerRadius: 12))
-            .shadow(color: .black.opacity(0.5), radius: 30).shotRegion(.picker)
+            .shadow(color: Theme.shadow(0.5), radius: 30).shotRegion(.picker)
         }
     }
 }
@@ -1157,7 +1157,7 @@ struct PathImportView: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(Theme.bg2))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.line))
             .clipShape(RoundedRectangle(cornerRadius: 12))
-            .shadow(color: .black.opacity(0.5), radius: 30).shotRegion(.picker)
+            .shadow(color: Theme.shadow(0.5), radius: 30).shotRegion(.picker)
         }
     }
 }
@@ -1292,7 +1292,7 @@ struct HostsPickerView: View {
             .frame(width: 720)
             .background(RoundedRectangle(cornerRadius: 12).fill(Theme.bg2))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.line))
-            .shadow(color: .black.opacity(0.5), radius: 30)
+            .shadow(color: Theme.shadow(0.5), radius: 30)
             .shotRegion(.dialog)
         }
     }
@@ -1501,7 +1501,7 @@ struct HostRootsView: View {
             .frame(width: 560)
             .background(RoundedRectangle(cornerRadius: 12).fill(Theme.bg2))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.line))
-            .shadow(color: .black.opacity(0.5), radius: 30)
+            .shadow(color: Theme.shadow(0.5), radius: 30)
             .shotRegion(.dialog)
         }
     }
@@ -1630,7 +1630,7 @@ struct LinkPickerView: View {
             .frame(width: 560, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 10).fill(Theme.bg2))
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.line))
-            .shadow(color: .black.opacity(0.5), radius: 30)
+            .shadow(color: Theme.shadow(0.5), radius: 30)
             .shotRegion(.picker)
         }
     }

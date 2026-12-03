@@ -19,10 +19,13 @@ public struct ThreadPalette: Hashable, Sendable {
     public var removed: UInt32
     public var keyword: UInt32
     public var string: UInt32
+    /// A dark page (the default) or a light one: what the browser draws its own scrollbars and form controls in.
+    public var dark: Bool
 
     public init(
         background: UInt32, text: UInt32, muted: UInt32, faint: UInt32, line: UInt32, code: UInt32, chip: UInt32,
-        link: UInt32, mention: UInt32, added: UInt32, removed: UInt32, keyword: UInt32, string: UInt32
+        link: UInt32, mention: UInt32, added: UInt32, removed: UInt32, keyword: UInt32, string: UInt32,
+        dark: Bool = true
     ) {
         self.background = background
         self.text = text
@@ -37,6 +40,7 @@ public struct ThreadPalette: Hashable, Sendable {
         self.removed = removed
         self.keyword = keyword
         self.string = string
+        self.dark = dark
     }
 
     /// The same colours on another background (a narrow pane draws its cards on a darker one).
@@ -163,7 +167,7 @@ public enum ThreadHTML {
         let size = String(format: "%g", fontSize)
         let small = String(format: "%g", (fontSize * 0.9 * 10).rounded() / 10)
         return """
-        :root { color-scheme: dark; }
+        :root { color-scheme: \(palette.dark ? "dark" : "light"); }
         html, body { margin: 0; padding: 0; background: \(bg); overflow: hidden; }
         body { color: \(text); font: \(size)px/1.55 -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
           -webkit-font-smoothing: antialiased; word-wrap: break-word; overflow-wrap: anywhere; }

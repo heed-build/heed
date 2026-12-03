@@ -766,7 +766,7 @@ private struct InvitePicker: View {
         .frame(width: 280)
         .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg2))
         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.keyCapBorder))
-        .shadow(color: .black.opacity(0.4), radius: 12, y: 4)
+        .shadow(color: Theme.shadow(0.4), radius: 12, y: 4)
     }
 }
 

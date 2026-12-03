@@ -274,7 +274,7 @@ struct SessionPanelPopover: View {
         .frame(width: 640, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg2))
         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line))
-        .shadow(color: .black.opacity(0.45), radius: 18)
+        .shadow(color: Theme.shadow(0.45), radius: 18)
         .shotRegion(.panelPopover)
     }
 

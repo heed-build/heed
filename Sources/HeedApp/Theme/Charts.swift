@@ -7,18 +7,18 @@ import SwiftUI
 
 extension Theme {
     /// The one hue magnitude is drawn in: a line, a bar's length, the heat map's steps.
-    static let chart = Color.adaptive(0x67B0F9)
+    static let chart = Color(CalmPalette.chart)
     /// The earlier period's line, and the empty steps and tracks.
-    static let chartQuiet = Color(dark: 0x7C838C, light: 0x646B74)
-    static let track = Color(dark: 0x1E2227, light: 0xE2E5E9)
+    static let chartQuiet = Color(CalmPalette.chartQuiet)
+    static let track = Color(CalmPalette.track)
 
     /// The heat map's steps, faint to full: one hue, so the step is the magnitude.
     static func heat(_ level: Int) -> Color {
         switch level {
         case 0: track
-        case 1: chart.opacity(0.24)
-        case 2: chart.opacity(0.46)
-        case 3: chart.opacity(0.72)
+        case 1: chart.opacity(CalmPalette.heatOpacities[0])
+        case 2: chart.opacity(CalmPalette.heatOpacities[1])
+        case 3: chart.opacity(CalmPalette.heatOpacities[2])
         default: chart
         }
     }
@@ -75,7 +75,7 @@ struct ChartTip: View {
             .padding(.vertical, 5)
             .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Theme.raised2))
             .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Theme.hairline2))
-            .shadow(color: .black.opacity(0.35), radius: 6, y: 2)
+            .shadow(color: Theme.shadow(0.35), radius: 6, y: 2)
             .allowsHitTesting(false)
     }
 }

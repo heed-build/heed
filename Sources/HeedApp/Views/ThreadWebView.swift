@@ -35,15 +35,30 @@ struct ThreadWebView: View {
 /// What the readers' web views share: heed's palette, the configuration, and the documents and heights already made.
 @MainActor
 enum ThreadWeb {
-    static let card: UInt32 = 0x15171A
-    static let page: UInt32 = 0x111214
+    /// Whether pages are drawn light: in a shot as the shot says, otherwise as the app's appearance is when a page is
+    /// made.
+    static var light: Bool {
+        if ShotMode.active { return ShotMode.light }
+        return NSApp?.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .aqua
+    }
+
+    static var card: UInt32 { light ? 0xFFFFFF : 0x15171A }
+    static var page: UInt32 { light ? 0xF1F3F5 : 0x111214 }
 
     /// Theme's colours, for the page.
-    static let palette = ThreadPalette(
-        background: card, text: 0xE9EAEC, muted: 0xA6ABB2, faint: 0x848B93, line: 0x272B30, code: 0x0C0D0F,
-        chip: 0x23272C, link: 0x67B0F9, mention: 0xE9EAEC, added: 0x72D699, removed: 0xF97770, keyword: 0xF97770,
-        string: 0x82D7FF
-    )
+    static var palette: ThreadPalette {
+        light
+            ? ThreadPalette(
+                background: card, text: 0x15181B, muted: 0x40464E, faint: 0x6B727B, line: 0xDDE1E6, code: 0xF1F3F5,
+                chip: 0xE8EBEE, link: 0x1560BD, mention: 0x15181B, added: 0x1B7A43, removed: 0xC0302A,
+                keyword: 0xB3261E, string: 0x0B6A8F, dark: false
+            )
+            : ThreadPalette(
+                background: card, text: 0xE9EAEC, muted: 0xA6ABB2, faint: 0x848B93, line: 0x272B30, code: 0x0C0D0F,
+                chip: 0x23272C, link: 0x67B0F9, mention: 0xE9EAEC, added: 0x72D699, removed: 0xF97770,
+                keyword: 0xF97770, string: 0x82D7FF
+            )
+    }
 
     /// Measured heights, by document (the last width it was drawn at), so a card that is made again (scrolled back
     /// into a lazy stack, the reader reopened) starts at its height instead of growing into it.
@@ -51,7 +66,7 @@ enum ThreadWeb {
     private static var documents: [String: String] = [:]
 
     static func document(_ html: String, base: URL?, background: UInt32, fontSize: Double) -> String {
-        let key = "\(background):\(fontSize):\(base?.absoluteString ?? ""):\(html)"
+        let key = "\(light):\(background):\(fontSize):\(base?.absoluteString ?? ""):\(html)"
         if let made = documents[key] { return made }
         if documents.count > 400 { documents.removeAll() }
         let made = ThreadHTML.document(body: html, palette: palette.on(background), base: base, fontSize: fontSize)

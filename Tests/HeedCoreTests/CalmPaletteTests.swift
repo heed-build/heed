@@ -1,0 +1,94 @@
+import Foundation
+import Testing
+
+@testable import HeedCore
+
+@Suite("The calm palette holds its contrast in both appearances")
+struct CalmPaletteTests {
+    @Test("ratio knows the extremes and the order")
+    func extremes() {
+        #expect(abs(Contrast.ratio(0x000000, 0xFFFFFF) - 21) < 0.01)
+        #expect(abs(Contrast.ratio(0x777777, 0x777777) - 1) < 0.0001)
+        #expect(Contrast.ratio(0x123456, 0xFEDCBA) == Contrast.ratio(0xFEDCBA, 0x123456))
+        // A well-known pair: #767676 on white is the AA boundary, 4.54.
+        #expect(abs(Contrast.ratio(0x767676, 0xFFFFFF) - 4.54) < 0.01)
+    }
+
+    @Test("blend mixes per channel")
+    func blending() {
+        #expect(Contrast.blend(0xFFFFFF, over: 0x000000, alpha: 0.5) == 0x808080)
+        #expect(Contrast.blend(0x123456, over: 0xFFFFFF, alpha: 1) == 0x123456)
+        #expect(Contrast.blend(0x123456, over: 0xFFFFFF, alpha: 0) == 0xFFFFFF)
+    }
+
+    @Test("a darkened hue keeps its hue and never gets lighter")
+    func darkening() {
+        let dark = HexColor.darkened(0x67B0F9, to: 0.38)
+        #expect(abs(HexColor.hsl(dark).hue - HexColor.hsl(0x67B0F9).hue) < 0.01)
+        #expect(HexColor.hsl(dark).lightness <= 0.381)
+        #expect(HexColor.darkened(0x101114, to: 0.38) == 0x101114)
+    }
+
+    @Test("every checked pair meets its floor", arguments: PaletteAppearance.allCases)
+    func floors(appearance: PaletteAppearance) {
+        for check in CalmPalette.checks {
+            let ratio = check.ratio(appearance)
+            #expect(
+                ratio >= check.floor(appearance),
+                "\(check.name) in \(appearance.rawValue): \(String(format: "%.2f", ratio)) is under \(check.floor(appearance))"
+            )
+        }
+    }
+
+    @Test("the light floors are the WCAG ones: reading text 4.5, marks 3")
+    func lightFloorsAreWCAG() {
+        for check in CalmPalette.checks {
+            #expect(check.floor(.light) >= 3, "\(check.name)")
+            if check.name.hasPrefix("fg ") || check.name.hasPrefix("fg2 ") || check.name.hasPrefix("fg3 ") {
+                #expect(check.floor(.light) >= 4.5, "\(check.name)")
+            }
+        }
+    }
+
+    @Test("the heat map's steps climb away from the section and the full step is a legible mark")
+    func heat() {
+        for appearance in PaletteAppearance.allCases {
+            let section = CalmPalette.section.hex(appearance)
+            let steps = (0 ... 4).map { Contrast.ratio(CalmPalette.heat($0, appearance), section) }
+            #expect(
+                steps[1] < steps[2] && steps[2] < steps[3] && steps[3] < steps[4],
+                "\(appearance.rawValue) \(steps)"
+            )
+            #expect(steps[4] >= 3, "\(appearance.rawValue) full step \(steps[4])")
+            #expect(steps[1] >= 1.1, "\(appearance.rawValue) faintest step \(steps[1])")
+            // The empty track is told from the faintest step.
+            #expect(
+                Contrast.ratio(CalmPalette.heat(0, appearance), CalmPalette.heat(1, appearance)) >= 1.05,
+                "\(appearance.rawValue) track vs step 1"
+            )
+        }
+    }
+
+    @Test("the surfaces step apart in both appearances")
+    func surfacesStep() {
+        for appearance in PaletteAppearance.allCases {
+            let canvas = CalmPalette.canvas.hex(appearance), section = CalmPalette.section.hex(appearance)
+            #expect(canvas != section)
+            #expect(Contrast.ratio(canvas, section) >= 1.05, "canvas vs section \(appearance.rawValue)")
+            #expect(
+                Contrast.ratio(CalmPalette.section.hex(appearance), CalmPalette.raised2.hex(appearance)) >= 1.1,
+                "selected row vs section \(appearance.rawValue)"
+            )
+        }
+    }
+
+    @Test("dark values are the ones phase 1 shipped")
+    func darkUnchanged() {
+        #expect(CalmPalette.canvas.dark == 0x0A0B0D)
+        #expect(CalmPalette.section.dark == 0x131519)
+        #expect(CalmPalette.fg4.dark == 0x565C64)
+        #expect(CalmPalette.busy.dark == 0x67B0F9)
+        #expect(CalmPalette.onAccent.dark == 0x08150E)
+        #expect(CalmPalette.adaptive(0x8FB4FF).dark == 0x8FB4FF)
+    }
+}

@@ -20,7 +20,7 @@ struct BrowseOrgBuilderView: View {
             .browseCardWidth(700)
             .background(RoundedRectangle(cornerRadius: 10).fill(Theme.bg2))
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.line))
-            .shadow(color: .black.opacity(0.5), radius: 30)
+            .shadow(color: Theme.shadow(0.5), radius: 30)
             .padding(.horizontal, sheet ? 12 : 0).padding(.top, sheet ? 62 : 100)
             .shotRegion(.browseBuilder)
         }
@@ -94,7 +94,7 @@ struct BrowseOrgBuilderView: View {
                     Text("⌘↩").font(Theme.mono(10)).padding(.horizontal, 5)
                 }
                 .foregroundStyle(Theme.ink).padding(.horizontal, 16).padding(.vertical, 9)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Color.white))
+                .background(RoundedRectangle(cornerRadius: 6).fill(Theme.solid()))
                 .overlay(alignment: .trailing) { if builder.onCreate { Color.clear } }
                 .opacity(repos.isEmpty ? 0.45 : 1)
                 Text(note).font(Theme.ui(12)).foregroundStyle(Theme.fg3).fixedSize(horizontal: false, vertical: true)

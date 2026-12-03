@@ -69,6 +69,7 @@ private struct SectionSurface: ViewModifier {
             .background(Theme.section)
             .clipShape(shape)
             .overlay(shape.strokeBorder(focused ? ring : Theme.hairline, lineWidth: focused ? 1.5 : 1))
+            .shadow(color: Theme.sectionShadow, radius: 5, y: 1)
             .allowsHitTesting(true)
     }
 }
@@ -81,7 +82,7 @@ private struct SunkenWell: ViewModifier {
             .background(Theme.canvas.opacity(0.7))
             .clipShape(shape)
             .overlay(shape.strokeBorder(Theme.hairline, lineWidth: 1))
-            .overlay(shape.strokeBorder(Color.black.opacity(0.35), lineWidth: 3).blur(radius: 3).clipShape(shape))
+            .overlay(shape.strokeBorder(Theme.wellShade, lineWidth: 3).blur(radius: 3).clipShape(shape))
     }
 }
 
@@ -271,7 +272,7 @@ struct CalmButtonStyle: ButtonStyle {
         case .primary: Theme.ink
         case .secondary: Theme.fg
         case .quiet: Theme.fg2
-        case .blue, .green: Color(dark: 0x08150E, light: 0x08150E)
+        case .blue, .green: Theme.onAccent
         }
     }
 

@@ -292,7 +292,7 @@ private struct NudgeFrame<Content: View, Footer: View>: View {
         .padding(22)
         .background(RoundedRectangle(cornerRadius: 12).fill(Theme.bg2))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.line))
-        .shadow(color: .black.opacity(0.5), radius: 30)
+        .shadow(color: Theme.shadow(0.5), radius: 30)
     }
 }
 

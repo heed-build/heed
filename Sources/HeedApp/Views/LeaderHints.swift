@@ -54,7 +54,7 @@ struct LeaderHints: View {
             .background(RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous).fill(Theme.section))
             .overlay(RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous)
                 .strokeBorder(Theme.hairline))
-            .shadow(color: .black.opacity(0.4), radius: 18)
+            .shadow(color: Theme.shadow(0.4), radius: 18)
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }

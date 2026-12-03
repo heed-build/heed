@@ -20,7 +20,7 @@ struct BrowseBuilderView: View {
             }
             .background(RoundedRectangle(cornerRadius: 10).fill(Theme.bg2))
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.line))
-            .shadow(color: .black.opacity(0.5), radius: 30)
+            .shadow(color: Theme.shadow(0.5), radius: 30)
             .padding(.leading, sheet ? 12 : builder.stage == .fields ? 340 : 470).padding(.trailing, sheet ? 12 : 0)
             .padding(.top, sheet ? 62 : 122)
             .shotRegion(.browseBuilder)
@@ -242,7 +242,7 @@ private struct UnderstoodCard: View {
                     .foregroundStyle(Theme.fg)
             }
             .foregroundStyle(Theme.ink).padding(.horizontal, 16).padding(.vertical, 8)
-            .background(RoundedRectangle(cornerRadius: 6).fill(Color.white))
+            .background(RoundedRectangle(cornerRadius: 6).fill(Theme.solid()))
             if canEdit {
                 HStack(spacing: 8) {
                     Text("Edit tokens").font(Theme.ui(13.5))
@@ -410,7 +410,7 @@ private struct ValuesCard: View {
                         .background(RoundedRectangle(cornerRadius: 3).fill(Theme.bg)).foregroundStyle(Theme.fg)
                 }
                 .foregroundStyle(Theme.ink).padding(.horizontal, 16).padding(.vertical, 8)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Color.white))
+                .background(RoundedRectangle(cornerRadius: 6).fill(Theme.solid()))
                 HStack(spacing: 8) {
                     Text("Save as query").font(Theme.ui(14))
                     cap("⌘S")
@@ -491,7 +491,7 @@ private struct SaveCard: View {
             HStack(spacing: 10) {
                 Text("Save").font(Theme.ui(14, weight: .semibold)).foregroundStyle(Theme.ink)
                     .padding(.horizontal, 16).padding(.vertical, 8)
-                    .background(RoundedRectangle(cornerRadius: 6).fill(Color.white))
+                    .background(RoundedRectangle(cornerRadius: 6).fill(Theme.solid()))
                 Text("↩ save · ⇥ next glyph · ⌃t next tint").font(Theme.mono(11)).foregroundStyle(Theme.fg3)
             }
             Text(builder.raw).font(Theme.mono(11.5)).foregroundStyle(Theme.fg2)

@@ -135,6 +135,25 @@ bar shows **N settings worth a look**. Both only show at a safe moment, never wh
 never bring heed to the front. Settings › Notifications › Nudges sets how often, or turns them off. See
 [What's new and nudges](whats-new.md).
 
+## Appearance
+
+**General › Appearance** (`[ui] appearance` in `config.toml`) is `system`, `light` or `dark`. `system`, the default, follows macOS and
+changes with it, so heed turns light at sunrise if your Mac does. Heed remembers the last choice, so the next launch draws in it
+before it has read the file. Terminal panes follow the appearance too; **Always dark terminals** (`[ui] dark_terminal`) keeps
+them dark when heed is light, as most terminal programs expect.
+
+Light mode is the same layout, not a second design. Sections are white cards on a canvas a step darker, lifted by a soft shadow
+where dark mode uses an inset edge; the sunken well is a light inset; a row that waits for you tints amber or violet with a soft
+edge. The state colours keep their hues, darkened until they read as text on white, and each still sits beside its glyph, so
+colour is never the only signal.
+
+![The main window in light mode](../images/shots/light/home/sessions.png)
+
+The colours are held to contrast floors by tests, in both appearances. Body and secondary text are at least 4.5:1 on a
+section, a raised fill and a selected row. The state colours, as text beside a glyph, are at least 3:1 on those, and the text on a
+mode pill, a button or a key cap is at least 4.5:1. The faintest step, used for ages, counts and folded chevrons, is 3:1 in light: it is
+what you read when you look for it and never the only place a fact is. Dark mode is unchanged.
+
 ## Agents
 
 The list has **Every agent**, what the agents share (the default agent on General, model calls and their limits on

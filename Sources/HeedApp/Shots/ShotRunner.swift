@@ -78,6 +78,7 @@ enum ShotRunner {
         let directory = URL(fileURLWithPath: environment["HEED_SHOTS"] ?? "shots")
         let only = environment["HEED_SHOTS_ONLY"] ?? ""
         ShotMode.active = true
+        NSApp.appearance = ShotMode.appearance
         HeedContext.pinProcess {
             $0.pinnedNow = instant
             // The fake world lives in /Users/you: paths split at its roots, as they would on a real Mac.
@@ -144,13 +145,16 @@ enum ShotRunner {
         if case let .settings(section) = shot.subject {
             // Only a shot that crops or highlights needs the regions' frames; the others are drawn bare, as they were.
             guard shot.crop != nil || !shot.highlight.isEmpty else {
-                let bare = SettingsView(section: section).environment(model).environment(\.colorScheme, .dark)
+                let bare = SettingsView(section: section).environment(model).environment(
+                    \.colorScheme,
+                    ShotMode.colorScheme
+                )
                 try await write(hostedImage(bare, size: shot.size, settle: false), shot: shot, into: directory)
                 return
             }
             let frames = ShotFrames()
             let view = ShotFrame(highlight: shot.highlight, frames: frames) { SettingsView(section: section) }
-                .environment(model).environment(\.colorScheme, .dark)
+                .environment(model).environment(\.colorScheme, ShotMode.colorScheme)
             var image = try await hostedImage(view, size: shot.size, settle: true)
             if let crop = shot.crop { image = try cropped(image, to: crop, frames: frames, shot: shot) }
             try write(image, shot: shot, into: directory)
@@ -158,7 +162,7 @@ enum ShotRunner {
         }
         if case .nudge = shot.subject, let nudge = model.nudge {
             let card = NudgeCard(nudge: nudge, cap: 2000).frame(width: 640).padding(24).background(Theme.bg)
-                .environment(model).environment(\.colorScheme, .dark)
+                .environment(model).environment(\.colorScheme, ShotMode.colorScheme)
             try await write(fittedImage(card, width: 688), shot: shot, into: directory)
             return
         }
@@ -168,7 +172,7 @@ enum ShotRunner {
         }
         .frame(width: shot.size.width, height: shot.size.height)
         .environment(model)
-        .environment(\.colorScheme, .dark)
+        .environment(\.colorScheme, ShotMode.colorScheme)
 
         let renderer = ImageRenderer(content: view)
         renderer.proposedSize = ProposedViewSize(shot.size)
@@ -222,7 +226,7 @@ enum ShotRunner {
         let hosting = NSHostingView(rootView: view.frame(width: size.width, height: size.height))
         hosting.frame = NSRect(origin: .zero, size: size)
         let window = NSWindow(contentRect: hosting.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-        window.appearance = NSAppearance(named: .darkAqua)
+        window.appearance = ShotMode.appearance
         window.contentView = hosting
         // Laid out around a turn of the run loop: the regions' frames arrive after the first layout.
         hosting.layoutSubtreeIfNeeded()
@@ -246,7 +250,7 @@ enum ShotRunner {
         let hosting = NSHostingView(rootView: view.frame(width: width))
         hosting.frame = NSRect(x: 0, y: 0, width: width, height: 4000)
         let window = NSWindow(contentRect: hosting.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-        window.appearance = NSAppearance(named: .darkAqua)
+        window.appearance = ShotMode.appearance
         window.contentView = hosting
         for _ in 0 ..< 3 {
             hosting.layoutSubtreeIfNeeded()

@@ -769,7 +769,7 @@ struct RunReaderView: View {
             .frame(width: 640, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 10).fill(Theme.bg2))
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.line))
-            .shadow(color: .black.opacity(0.5), radius: 30)
+            .shadow(color: Theme.shadow(0.5), radius: 30)
             .shotRegion(.dialog)
         }
     }
@@ -1052,7 +1052,7 @@ private struct SplitPullButton: View {
             .contentShape(Rectangle())
             .clickRuns(run)
             .help(help)
-            Rectangle().fill(Color.black.opacity(0.18)).frame(width: 1, height: 14)
+            Rectangle().fill(Theme.onFill(0.18)).frame(width: 1, height: 14)
             Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
                 .frame(width: 26, height: 26)
                 .contentShape(Rectangle())
@@ -1060,7 +1060,7 @@ private struct SplitPullButton: View {
                 .help("Its settings for this repo")
         }
         .font(Theme.ui(12, weight: .semibold))
-        .foregroundStyle(Color(dark: 0x08150E, light: 0x08150E))
+        .foregroundStyle(Theme.onAccent)
         .background(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
             .fill(kind == .green ? Theme.done : Theme.busy))
         .fixedSize()

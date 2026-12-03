@@ -118,7 +118,7 @@ struct ResumeView: View {
         .background(RoundedRectangle(cornerRadius: 12).fill(Theme.bg2))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.line))
         .clipShape(RoundedRectangle(cornerRadius: 12))
-        .shadow(color: .black.opacity(0.5), radius: 30)
+        .shadow(color: Theme.shadow(0.5), radius: 30)
     }
 
     private func row(_ candidate: ResumeCandidate, selected: Bool, focused: Bool) -> some View {

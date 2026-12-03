@@ -101,7 +101,7 @@ struct WizardTLDRView: View {
         .frame(maxWidth: 1080)
         .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg2))
         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.keyCapBorder))
-        .shadow(color: .black.opacity(0.5), radius: 24, y: 8)
+        .shadow(color: Theme.shadow(0.5), radius: 24, y: 8)
         .shotRegion(.tldr)
     }
 

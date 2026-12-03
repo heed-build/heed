@@ -245,11 +245,11 @@ struct BrowseBulkPanel: View {
             Text(model.keyText(for: command, in: "browsebulk")).font(Theme.mono(11))
                 .padding(.horizontal, 6).padding(.vertical, 1)
                 .background(RoundedRectangle(cornerRadius: 4).fill(primary ? Theme.ink : Theme.keyCap))
-                .foregroundStyle(primary ? Color.white : Theme.fg2)
+                .foregroundStyle(primary ? Theme.solid() : Theme.fg2)
         }
         .foregroundStyle(primary ? Theme.ink : Theme.fg)
         .frame(maxWidth: .infinity, minHeight: 40)
-        .background(RoundedRectangle(cornerRadius: 8).fill(primary ? Color.white : .clear))
+        .background(RoundedRectangle(cornerRadius: 8).fill(primary ? Theme.solid() : .clear))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(primary ? .clear : Theme.keyCapBorder))
         .opacity(dimmed ? 0.5 : 1)
         .contentShape(Rectangle())

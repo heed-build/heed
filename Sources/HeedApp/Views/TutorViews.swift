@@ -184,7 +184,7 @@ struct TutorCard: View {
         .padding(20)
         .background(RoundedRectangle(cornerRadius: 14).fill(Theme.bg2))
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(border, lineWidth: 1.5))
-        .shadow(color: .black.opacity(0.5), radius: 26)
+        .shadow(color: Theme.shadow(0.5), radius: 26)
         .animation(.easeOut(duration: 0.2), value: tutor.step)
     }
 
@@ -268,7 +268,7 @@ struct TutorFinishCard: View {
         .padding(20)
         .background(RoundedRectangle(cornerRadius: 14).fill(Theme.bg2))
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.done, lineWidth: 1.5))
-        .shadow(color: .black.opacity(0.5), radius: 26)
+        .shadow(color: Theme.shadow(0.5), radius: 26)
     }
 
     private var summary: String {
@@ -336,7 +336,7 @@ struct TutorPickerView: View {
             .frame(width: 640)
             .background(RoundedRectangle(cornerRadius: 12).fill(Theme.bg2))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.line))
-            .shadow(color: .black.opacity(0.5), radius: 30)
+            .shadow(color: Theme.shadow(0.5), radius: 30)
             .shotRegion(.dialog)
         }
     }

@@ -59,6 +59,27 @@ private struct LitRow: ViewModifier {
     }
 }
 
+/// The shape of a pane inside a section: the section's corner radius at the corners that are the section's own, square
+/// where the pane meets a divider. The pane's clip and its focus ring both use it, so the ring follows the corner it
+/// rings and the terminal's square corners never show past it.
+struct PaneShape: InsettableShape {
+    var edges: PaneEdges = .all
+    var inset: CGFloat = 0
+
+    func path(in rect: CGRect) -> Path {
+        let radius = max(0, Theme.Radius.section - inset)
+        return UnevenRoundedRectangle(
+            topLeadingRadius: edges.roundsTopLeading ? radius : 0,
+            bottomLeadingRadius: edges.roundsBottomLeading ? radius : 0,
+            bottomTrailingRadius: edges.roundsBottomTrailing ? radius : 0,
+            topTrailingRadius: edges.roundsTopTrailing ? radius : 0,
+            style: .continuous
+        ).path(in: rect)
+    }
+
+    func inset(by amount: CGFloat) -> PaneShape { PaneShape(edges: edges, inset: inset + amount) }
+}
+
 private struct SectionSurface: ViewModifier {
     let focused: Bool
     let ring: Color

@@ -10,19 +10,50 @@ import SwiftUI
 /// appearance of the window it is drawn in, which `Appearance` (`[ui] appearance`) sets on the app. Mono type for data
 /// and keys, system font for chrome.
 enum Theme {
-    static let bg = Color(dark: 0x111214, light: 0xF6F7F8)
-    static let bg2 = Color(dark: 0x15171A, light: 0xEEF0F2)
-    static let bg3 = Color(dark: 0x1D2024, light: 0xE6E9EC)
-    static let line = Color(dark: 0x272B30, light: 0xD5D9DE)
-    static let fg = Color(dark: 0xE9EAEC, light: 0x17191C)
-    static let fg2 = Color(dark: 0xA6ABB2, light: 0x474D55)
-    static let fg3 = Color(dark: 0x848B93, light: 0x646B74)
+    /// The calm layout's measures: radii from the section down to a chip, and the gap between sections.
+    enum Radius {
+        static let section: CGFloat = 16
+        static let card: CGFloat = 12
+        static let control: CGFloat = 8
+        static let chip: CGFloat = 6
+    }
+
+    /// Sections sit this far from each other and from the window's edge; their contents sit `inset` from theirs.
+    static let gap: CGFloat = 10
+    static let inset: CGFloat = 16
+
+    // The calm surfaces (design/calm): a darker canvas the windows sit on, rounded sections on it, raised and selected
+    // fills inside a section. The older names below are the same ladder, so a view that has not moved yet still sits
+    // right on a section.
+    static let canvas = Color(dark: 0x0A0B0D, light: 0xE2E5E9)
+    static let section = Color(dark: 0x131519, light: 0xF6F7F8)
+    static let raised = Color(dark: 0x1A1D22, light: 0xECEEF1)
+    static let raised2 = Color(dark: 0x21252B, light: 0xDDE1E6)
+    /// A one-pixel edge that is felt more than seen.
+    static let hairline = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(white: 1, alpha: 0.055) : NSColor(white: 0, alpha: 0.08)
+    })
+    static let hairline2 = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(white: 1, alpha: 0.10) : NSColor(white: 0, alpha: 0.14)
+    })
+
+    static let bg = Color(dark: 0x0F1114, light: 0xF6F7F8)
+    static let bg2 = section
+    static let bg3 = raised
+    static let line = Color(dark: 0x23272C, light: 0xD5D9DE)
+    static let fg = Color(dark: 0xECEDEF, light: 0x17191C)
+    static let fg2 = Color(dark: 0xA9AEB6, light: 0x474D55)
+    static let fg3 = Color(dark: 0x7C838C, light: 0x646B74)
+    /// The faintest text: ages, counts and other things you only read when you look for them.
+    static let fg4 = Color(dark: 0x565C64, light: 0x8A9199)
     static let dim = Color(dark: 0x7B828A, light: 0x6A717A)
     static let pane = Color(dark: 0x0C0D0F, light: 0xFFFFFF)
     static let paneHeader = Color(dark: 0x121316, light: 0xF1F2F4)
     static let paneActive = Color(dark: 0xAAB0B8, light: 0x4F565E)
-    static let chip = Color(dark: 0x23272C, light: 0xE4E7EB)
-    static let selected = Color(dark: 0x2B2F35, light: 0xCDD4DC)
+    static let chip = Color(dark: 0x1F2328, light: 0xE4E7EB)
+    static let selected = Color(dark: 0x21252B, light: 0xDDE1E6)
     static let keyCap = Color(dark: 0x1A1D20, light: 0xFFFFFF)
     static let keyCapBorder = Color(dark: 0x373C43, light: 0xC2C8CF)
     static let inverse = Color(dark: 0xDFE3E8, light: 0x23272C)
@@ -56,9 +87,19 @@ enum Theme {
         case .insert: done
         case .visual: block
         case .command: ask
-        case .hint: Color.adaptive(0x73DFDF)
+        case .hint: hint
         }
     }
+
+    /// The status card's pill: the mode's colour, FILTER's blue while the `/` line is open.
+    static func modeColor(_ mode: Mode, filtering: Bool) -> Color {
+        filtering && mode == .normal ? filter : modeColor(mode)
+    }
+
+    /// HINT's teal: jump labels and the keys it reveals.
+    static let hint = Color.adaptive(0x73DFDF)
+    /// What the FILTER mode's field and pill draw in.
+    static let filter = busy
 
     static func mono(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
         if NSFont(name: "JetBrains Mono", size: size) != nil {

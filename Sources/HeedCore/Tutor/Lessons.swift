@@ -7,7 +7,7 @@ public extension Tutor {
     static let tour = TutorLesson(id: "tour", title: "Global tour", minutes: 6, world: .mondayMorning, steps: [
         TutorStep(
             "Two modes",
-            say: "Keys belong to heed until you press {mode.insert}: then they go to the agent's pane, outlined white. ⇧⎋ brings them back.",
+            say: "Keys belong to heed until you press {mode.insert}: then they go to the agent's pane, outlined green. ⇧⎋ brings them back.",
             keys: ["{mode.insert}", "⇧⎋"], target: "panes",
             doneLine: "In and out of INSERT: the only mode switch you need all day."
         ) { _, now, seen in seen.contains { $0.mode == .insert } && now.mode == .normal },
@@ -25,7 +25,7 @@ public extension Tutor {
         ) { _, now, _ in now.pinned == 2 },
         TutorStep(
             "Needs you",
-            say: "Codex has been waiting on a question. It sits under NEEDS YOU. From anywhere:",
+            say: "Codex has been waiting on a question. It sits under NEEDS YOU, and the amber pill at the top says so too. From anywhere:",
             keys: ["{session.attention}"], target: "needsYou",
             doneLine: "On the session that needs you. {session.attention} again goes to the next one."
         ) { _, now, _ in now.needsYou },
@@ -51,14 +51,14 @@ public extension Tutor {
             "Command line",
             say: "{session.filter} filters the view you are in; {mode.command} runs any command by name, ⇥ completes it. Open each once, ⎋ closes.",
             keys: ["{session.filter}", "{mode.command}"], target: "statusBar",
-            doneLine: "Both live in the status bar, so the view stays in sight while you type."
+            doneLine: "Both live in the status card, so the view stays in sight while you type."
         ) { _, now, seen in
             seen.contains(where: \.filtering) && seen.contains(where: \.commandLine) && !now.filtering
                 && !now.commandLine
         },
         TutorStep(
             "Keys and tutor",
-            say: "{overlay.help} shows every key in the mode you are in. On it, t starts the lesson for the view you are on.",
+            say: "Key caps stay out of the way: {mode.hint} shows the key of every action on screen and a label on every row. {overlay.help} shows every key in the mode you are in; on it, t starts the lesson for the view you are on.",
             keys: ["{overlay.help}", ":tutor"],
             doneLine: "That is the tour. Every view has a lesson of its own: :tutor picks one."
         ) { _, _, seen in seen.contains(where: \.helpOpen) },

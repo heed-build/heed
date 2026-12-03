@@ -6,7 +6,7 @@ description: The Sessions view, part by part.
 # Sessions
 
 Every agent you run is a session, and the Sessions view shows all of them at once. heed opens on this view. `gs`
-returns to it from anywhere. The view has four parts, and the title bar runs across the top.
+returns to it from anywhere. The view is rounded sections on a dark canvas: three parts, with the title bar above them and the status card below.
 
 ![The Sessions view with its sidebar, center and inspector highlighted](../images/shots/sessions/anatomy.png)
 
@@ -14,7 +14,7 @@ returns to it from anywhere. The view has four parts, and the title bar runs acr
 2. **The center**: the selected session's tabs and panes, real terminals running the agent and anything else.
    See [Panes and tabs](panes-and-tabs.md).
 3. **The inspector**: the session's worktrees, PRs and agent events. See [The inspector](inspector.md). `zi` hides it, and it also gives way on windows narrower than 1180 points.
-4. **The status bar**: the mode, the branch and pane, and the keys that matter right now.
+4. **The status card**: the mode, what you are looking at, and two hints. `F` shows the rest.
 
 The sidebar lists every open session. Pinned sessions come first, then the sessions that need you, the stalled ones and
 the ones heed is watching.
@@ -31,15 +31,17 @@ which worktrees it holds.
 
 ![The inspector: the session's summary, its goal, its three PRs with checks and review, its issues, loose ends, agent events and worktrees](../images/shots/sessions/anatomy-inspector.png)
 
-The status bar names the mode on the left, then the session's branch and pane. On the right, it shows the keys that work
-in the view you are on, and the cursor's position in the list.
+The status card is a rounded bar with the mode as a coloured pill on the left (NORMAL, INSERT, VISUAL, COMMAND, HINT,
+FILTER), then what you are looking at: the session's repo, branch and PR, or the item under the cursor. On the right it
+shows at most two hints (`F keys`, `? help` in NORMAL) and the cursor's position in the list. A state that owns its keys,
+such as a confirmation, a picker or a VISUAL selection, shows its own line there instead.
 
-![The status bar: the mode, the branch and pane, and the keys that matter now](../images/shots/sessions/anatomy-status-bar.png)
+![The status card: the mode, what you are looking at, and two hints](../images/shots/sessions/anatomy-status-bar.png)
 
-Across the top, the title bar names the views with their keys. In the middle, it shows the session or item you are
-looking at. On the right, it counts the sessions waiting on you.
+Across the top, the title bar names the five views as quiet tabs, with no key caps; `F` shows them. On the right, one
+amber pill says what is waiting on you (`1 blocked · 1 asking`), and a click goes to the next one.
 
-![The title bar: the views with their keys, the session in the middle, and the asks waiting on you on the right](../images/shots/sessions/anatomy-title-bar.png)
+![The title bar: the five views, and the one pill for what is waiting on you](../images/shots/sessions/anatomy-title-bar.png)
 
 ## In this section
 

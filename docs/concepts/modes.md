@@ -4,7 +4,7 @@ description: NORMAL, INSERT, VISUAL, COMMAND and HINT, and who gets your keys in
 
 # Modes
 
-Like vim, Heed has modes. The status bar always shows which one you are in.
+Like vim, Heed has modes. The status card at the bottom always shows which one you are in, as a coloured pill.
 
 | Mode | Your keys go to | Enter | Leave |
 |---|---|---|---|
@@ -12,7 +12,7 @@ Like vim, Heed has modes. The status bar always shows which one you are in.
 | **INSERT** | The focused terminal | `i`, or click a pane | `⇧⎋` or `⌃\` |
 | **VISUAL** | Selecting rows to act on | `v` | `⎋` |
 | **COMMAND** | The command line | `:` | `⎋`, or `↩` to run |
-| **HINT** | Jump labels | `f` (`F` jumps into INSERT) | type a label, or `⎋` |
+| **HINT** | Jump labels and every action's key | `F` (or `f`) | type a label or a key, or `⎋` |
 
 ![NORMAL in the status bar](../images/shots/concepts/mode-normal.png)
 

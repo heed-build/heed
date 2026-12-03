@@ -3009,13 +3009,29 @@ final class AppModel {
             }
         case .hint:
             guard !stroke.isNamed, stroke.modifiers.isEmpty else { return }
-            hintText += stroke.key
-            let matches = hintTargets.filter { $0.label.hasPrefix(hintText) }
-            if let only = matches.first, matches.count == 1, only.label == hintText {
-                jump(to: only.target)
-            } else if matches.isEmpty {
+            let targets = hintTargets
+            switch HintTyping.type(
+                stroke.key,
+                typed: hintText,
+                thenInsert: hintThenInsert,
+                labels: targets.map(\.label)
+            ) {
+            case let .wait(typed, thenInsert):
+                hintText = typed
+                hintThenInsert = thenInsert
+            case let .jump(label, thenInsert):
+                hintThenInsert = thenInsert
+                if let target = targets.first(where: { $0.label == label })?.target { jump(to: target) }
+            case .leave:
                 engine.enter(.normal)
                 hintText = ""
+                hintThenInsert = false
+            case .passThrough:
+                // Not a label: the key is a NORMAL key, and HINT was showing it. Leave, then run it.
+                engine.enter(.normal)
+                hintText = ""
+                hintThenInsert = false
+                _ = handleKey(stroke)
             }
         default:
             break
@@ -3451,6 +3467,7 @@ final class AppModel {
             if command.name == "mode.insert", view != .sessions || currentTab == nil { engine.enter(.normal) }
             hintThenInsert = false
         case "hint.insert":
+            // The old `F`: HINT, and the label picked jumps and types. In HINT an uppercase label does the same.
             engine.enter(.hint)
             hintThenInsert = true
         case "command.submit": submitCommandLine()

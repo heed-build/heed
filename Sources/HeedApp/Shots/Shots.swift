@@ -101,6 +101,12 @@ enum Shots {
         Shot(id: "concepts/mode-visual", keys: "gsv", crop: .statusBar, cropPadding: 0),
         Shot(id: "concepts/mode-command", keys: ":", crop: .statusBar, cropPadding: 0),
         Shot(id: "concepts/mode-hint", keys: "f", crop: .statusBar, cropPadding: 0),
+        Shot(id: "concepts/mode-filter", keys: "/anchors", crop: .statusBar, cropPadding: 0),
+        Shot(
+            id: "concepts/mode-ask", keys: typed(":asks.focus cached timings") + "<CR>", crop: .statusBar,
+            cropPadding: 0, prepare: { $0.loadSteeringFixture() }
+        ),
+        Shot(id: "concepts/mode-zoom", keys: "<C-w>z", crop: .statusBar, cropPadding: 0),
     ]
 
     /// The landing page (docs/heed-landing.html), which draws its own window frames: no chrome here.
@@ -137,18 +143,11 @@ enum Shots {
         // The goal wizard's Panel step and the Split board, lead on top.
         // Memory: the mindmap, a standup, the insights dashboard and OpenTelemetry.
         // Feature tiles: each shot is the element its tile names, not the window around it.
-        Shot(id: "landing/t-sizing", chrome: false, crop: .dialog, cropPadding: 10, prepare: { model in
-            model.openStartWork(prompt: bigPrompt)
-            model.clickStartWork { form in
-                form.sizeCheck = true
-                let key = TaskSizer.key(bigPrompt)
-                _ = form.sized(TaskSizing(
-                    prompt: key, kind: .goal, goal: 0.8,
-                    facts: TaskSizeFacts(parts: 4, repos: 2, atOnce: 3, hours: 10, title: "Anchors survive page moves"),
-                    model: "claude-haiku-4-5", seconds: 1.8, cost: 0.0012
-                ), for: key)
-            }
-        }),
+        // The caret's quick settings under Make it green: the level, where it applies, the rounds.
+        Shot(
+            id: "landing/t-quick", chrome: false, size: CGSize(width: 1440, height: 1400),
+            keys: typed(":pilot.green.settings") + "<CR>", crop: .inspectorPR, cropPadding: 8
+        ),
         Shot(
             id: "landing/t-states",
             chrome: false,
@@ -368,9 +367,6 @@ enum Shots {
     }.joined(separator: "\n")
 
     /// The fake world's chats, added to `main`: in the sidebar's Chats group (one asking, in Needs you) and History.
-    static let bigPrompt = "Make anchors survive page moves everywhere: redirects resolve to the right heading, the "
-        + "build fails on a broken anchor, the docs site keeps old links working, and the sample site proves it."
-
     /// The anchors session (claude, docs-toolkit, three PRs, one merged, a second repo through them) taken off its
     /// goal, its agent naming the work it found and did not start: so it is growing into one.
     static func growingSession(_ model: AppModel) {

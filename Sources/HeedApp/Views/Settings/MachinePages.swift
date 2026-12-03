@@ -96,7 +96,11 @@ struct KeysPage: View {
 
     var body: some View {
         SettingsCard(title: "Modes") {
-            InfoRow(label: "Each mode has its own keymap", detail: "INSERT has only the escape chord.", stacked: true) {
+            InfoRow(
+                label: "Each mode has its own keymap",
+                detail: "INSERT has only the escape chord. FILTER, ASK and ZOOM are NORMAL's keys, named for what is on.",
+                stacked: true
+            ) {
                 ModePills()
             }
             SettingRow("keys.insert_escape") {
@@ -151,10 +155,9 @@ struct KeysPage: View {
 private struct ModePills: View {
     var body: some View {
         HStack(spacing: 8) {
-            ForEach(Mode.allCases, id: \.self) { mode in
-                ModePill(text: mode.label, color: Theme.modeColor(mode))
+            ForEach(ModeName.allCases, id: \.self) { name in
+                ModePill(text: name.pill, color: Theme.modeColor(name))
             }
-            ModePill(text: "FILTER", color: Theme.filter)
         }
     }
 }

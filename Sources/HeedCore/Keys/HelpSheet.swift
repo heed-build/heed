@@ -2,26 +2,22 @@
 /// view you are in first, then Move, Views, Panes and tabs and Modes, and the legend of the glyphs. Rows name
 /// commands, not keys: the app asks the live keymap which key runs each, so a rebound key shows as bound.
 public enum HelpSheet {
-    /// A mode's tab. FILTER is NORMAL underneath (the `/` line) but reads as a mode of its own, as its pill does.
+    /// A mode's tab. FILTER, ASK and ZOOM are NORMAL underneath but read as modes of their own, as their pills do
+    /// (`ModeName`).
     public enum Tab: String, CaseIterable, Sendable {
-        case normal, insert, visual, command, hint, filter
+        case normal, insert, visual, command, hint, filter, ask, zoom
 
         public var title: String { rawValue.capitalized }
         public var pill: String { rawValue.uppercased() }
 
         /// The tab for what is on now: the mode, or FILTER while the `/` line is open.
         public init(mode: Mode, filtering: Bool) {
-            if filtering, mode == .normal {
-                self = .filter
-                return
-            }
-            switch mode {
-            case .normal: self = .normal
-            case .insert: self = .insert
-            case .visual: self = .visual
-            case .command: self = .command
-            case .hint: self = .hint
-            }
+            self.init(name: ModeName(mode: mode, filtering: filtering))
+        }
+
+        /// The tab for a name: each name has its own.
+        public init(name: ModeName) {
+            self = Tab(rawValue: name.rawValue) ?? .normal
         }
 
         /// One line under the tabs: what the mode is.
@@ -33,6 +29,8 @@ public enum HelpSheet {
             case .command: "Type a command by name; it completes as you type."
             case .hint: "Letters over everything you can reach, and every action's key beside it."
             case .filter: "Typing narrows the list in this view."
+            case .ask: "Answer what an agent or a swarm asks, in place, without going to its session."
+            case .zoom: "One pane or one thread fills the window; the rest of heed waits behind it."
             }
         }
     }
@@ -135,6 +133,21 @@ public enum HelpSheet {
                 Row("Start", [.command("session.filter")]),
                 Row("Keep", [.literal("↩")]),
                 Row("Clear", [.literal("⎋")]),
+            ])]
+        case .ask:
+            return [Section(title: "In ASK", chip: nil, column: 0, rows: [
+                Row("Pick an option", [.literal("1…9")]),
+                Row("Type an answer", [.command("swarm.answer")]),
+                Row("Ask the controller", [.command("swarm.controller")]),
+                Row("Yes · no", [.command("goal.ask.yes"), .command("goal.ask.no")]),
+                Row("Read its plan or goal", [.command("open.reader")]),
+                Row("Back to the sessions", [.command("asks.leave")]),
+            ])]
+        case .zoom:
+            return [Section(title: "In ZOOM", chip: nil, column: 0, rows: [
+                Row("Zoom or unzoom the pane", [.command("pane.zoom")]),
+                Row("Leave a thread", [.literal("⎋")]),
+                Row("Show every key", [.command("mode.hint")]),
             ])]
         }
     }

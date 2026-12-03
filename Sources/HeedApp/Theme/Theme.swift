@@ -91,10 +91,22 @@ enum Theme {
         }
     }
 
-    /// The status card's pill: the mode's colour, FILTER's blue while the `/` line is open.
-    static func modeColor(_ mode: Mode, filtering: Bool) -> Color {
-        filtering && mode == .normal ? filter : modeColor(mode)
+    /// The status card's pill: the name's colour (`ModeName`): the mode's, or FILTER's blue, ASK's pink, ZOOM's
+    /// periwinkle.
+    static func modeColor(_ name: ModeName) -> Color {
+        switch name {
+        case .filter: filter
+        case .ask: askMode
+        case .zoom: zoom
+        default: modeColor(name.mode)
+        }
     }
+
+    /// ASK's pink: the pill and the ring of the ask being answered. Not `ask`, the violet of a question mark and
+    /// COMMAND.
+    static let askMode = Color.adaptive(0xF59BC4)
+    /// ZOOM's periwinkle: the pill of a pane or a thread filling the window.
+    static let zoom = Color.adaptive(0x9AA4FF)
 
     /// HINT's teal: jump labels and the keys it reveals.
     static let hint = Color.adaptive(0x73DFDF)

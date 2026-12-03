@@ -339,8 +339,8 @@ struct StatusBar: View {
     var body: some View {
         HStack(spacing: 12) {
             ModePill(
-                text: StatusCard.pill(mode: model.mode, filtering: model.filtering),
-                color: Theme.modeColor(model.mode, filtering: model.filtering)
+                text: model.modeName.pill,
+                color: Theme.modeColor(model.modeName)
             )
             .axID("status-mode")
             if let tutor = model.tutor { TutorPill(tutor: tutor) }
@@ -448,7 +448,7 @@ struct StatusBar: View {
         } else {
             HStack(spacing: 16) {
                 ForEach(
-                    Array(StatusCard.hints(mode: model.mode, filtering: model.filtering, keys: cardKeys).enumerated()),
+                    Array(StatusCard.hints(name: model.modeName, keys: cardKeys).enumerated()),
                     id: \.offset
                 ) { _, hint in
                     Text(StatusCard.text(hint)).lineLimit(1).fixedSize()
@@ -462,7 +462,7 @@ struct StatusBar: View {
     private var cardKeys: StatusCard.Keys {
         StatusCard.Keys(
             reveal: model.keyText(for: "mode.hint"), help: model.keyText(for: "overlay.help"),
-            insertEscape: "⇧⎋ or \(KeyCapText.of(model.config.insertEscape))"
+            insertEscape: "⇧⎋ or \(KeyCapText.of(model.config.insertEscape))", zoom: model.keyText(for: "pane.zoom")
         )
     }
 
@@ -533,6 +533,27 @@ struct StatusBar: View {
         return other.map { "\(first) \(model.keyText(for: $0, in: scope))" } ?? first
     }
 
+    /// ASK's line: the keys that answer the ask in place, as bound in the scope it is in.
+    private var askLine: String {
+        let scope = model.askQuestion == nil ? "asks" : "swarmask"
+        var keys = AskLine.Keys()
+        keys.yes = key("goal.ask.yes", in: scope)
+        keys.no = key("goal.ask.no", in: scope)
+        keys.answer = key("swarm.answer", in: scope)
+        keys.controller = key("swarm.controller", in: scope)
+        keys.open = key("open.reader", in: scope)
+        keys.move = key("row.next", "row.prev", in: scope)
+        keys.leave = key("asks.leave", in: scope)
+        guard let (board, question) = model.askQuestion else { return AskLine.text(.decision, keys: keys) }
+        return AskLine.text(
+            .question(
+                options: question.row.options.count,
+                suggestion: SwarmSteering.suggestion(question, rows: board.steering) != nil
+            ),
+            keys: keys
+        )
+    }
+
     /// The line a state that owns its keys shows instead of the card's two hints; nil is the ordinary case.
     private var specialStrip: String? {
         switch model.mode {
@@ -554,10 +575,7 @@ struct StatusBar: View {
                 + "\(key("approvals.always", in: "approvals")) always here · "
                 + "\(key("approvals.deny.reason", in: "approvals")) deny with a reason · "
                 + "\(key("approvals.next", "approvals.prev", in: "approvals")) move · ⎋ close"
-        case .normal where model.askSelected != nil:
-            "\(key("goal.ask.yes", in: "asks")) \(key("goal.ask.no", in: "asks")) answer · "
-                + "\(key("open.reader", in: "asks")) its goal · \(key("row.next", "row.prev", in: "asks")) move · "
-                + "\(key("asks.leave", in: "asks")) back"
+        case .normal where model.askSelected != nil: askLine
         case .normal where model.view == .sessions && model.promotionHandoff?.isOpen == true:
             "\(key("goal.promote.skip", in: "sessionspromote")) start without it · "
                 + "\(key("goal.promote", in: "sessionspromote")) cancel"

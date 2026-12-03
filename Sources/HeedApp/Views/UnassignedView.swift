@@ -147,6 +147,7 @@ private struct Step: View {
 private struct Card<Content: View>: View {
     let isCursor: Bool
     var tint: Color?
+    var accent = true
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -156,7 +157,7 @@ private struct Card<Content: View>: View {
             .background(RoundedRectangle(cornerRadius: 8).fill(isCursor ? Theme.bg3 : Theme.bg2))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(tint ?? Theme.line))
             .overlay(alignment: .leading) {
-                if isCursor { Theme.block.frame(width: 2).padding(.vertical, 6) }
+                if isCursor, accent { Theme.block.frame(width: 2).padding(.vertical, 6) }
             }
             .contentShape(Rectangle())
     }
@@ -289,10 +290,12 @@ struct AskCard: View {
     let decision: AttachDecision
     let isCursor: Bool
     var scope = "unassigned"
+    /// ASK's ring, when the card is answered in Needs you rather than in Unassigned.
+    var ring: Color?
 
     var body: some View {
         let goal = decision.verdict.goal.flatMap { model.goals.snapshot.goal($0)?.title } ?? "a goal"
-        Card(isCursor: isCursor, tint: Theme.block.opacity(isCursor ? 0.8 : 0.4)) {
+        Card(isCursor: isCursor, tint: ring ?? Theme.block.opacity(isCursor ? 0.8 : 0.4), accent: ring == nil) {
             (Text("Put \(decision.subject.kind == .chat ? "chat" : "session") ")
                 + Text("“\(decision.subject.title)”").fontWeight(.semibold) + Text(" on ")
                 + Text(goal).fontWeight(.semibold) + Text("?"))

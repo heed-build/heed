@@ -146,7 +146,7 @@ struct SettingsStatusBar: View {
         switch card.pill {
         case "FILTER": Theme.filter
         case "HINT": Theme.hint
-        default: Theme.modeColor(.normal)
+        default: Theme.modeColor(ModeName.normal)
         }
     }
 }

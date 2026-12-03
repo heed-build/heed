@@ -31,7 +31,7 @@ final class ObservedMemo<Value> {
                 // value: if one did, drop that result once the change has landed.
                 let seen = self.computations
                 Task { @MainActor [weak self] in
-                    if let self, self.computations != seen { self.invalidate() }
+                    if let self, computations != seen { invalidate() }
                 }
             }
         }

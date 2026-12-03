@@ -4,7 +4,7 @@ import Observation
 
 /// The app's views, switched with `g` keys (`gs`, `gb`, `gh`).
 enum AppView: String, CaseIterable, Identifiable {
-    case sessions, goals, watch, browse, prs, history, log
+    case sessions, browse, goals, watch, prs, history, log
     /// Browse's Worktrees tab (`browse.tab`): the old Repos view, drawn inside Browse under its tab, so no tab of its
     /// own.
     case repos
@@ -452,6 +452,7 @@ final class AppModel {
     let historyBrowser: HistoryBrowser
     /// Where you are in Autopilot (`gw`).
     let autopilotBrowser = AutopilotBrowser()
+    let autopilotMemos = AutopilotMemos()
     /// Insights' ledger: its entries and cursor.
     let ledger: LedgerBrowser
     /// Insights' dashboard: the range's numbers.

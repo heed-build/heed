@@ -9,19 +9,25 @@ extension AppModel {
 
     /// Every repo heed knows, once each (a repo on several machines is one), by name.
     var autopilotRepos: [Repo] {
-        var seen: Set<String> = []
-        return repos.map(\.repo).filter { seen.insert($0.slug).inserted }.sorted { $0.name < $1.name }
+        autopilotMemos.repos.read {
+            var seen: Set<String> = []
+            return repos.map(\.repo).filter { seen.insert($0.slug).inserted }.sorted { $0.name < $1.name }
+        }
     }
 
-    /// What heed has seen of each repo on GitHub: whether it allows auto-merge, whether Copilot can work there.
+    /// What heed has seen of each repo on GitHub: whether it allows auto-merge, whether Copilot can work there. Built
+    /// in
+    /// one pass and kept until the repos, the PR details or Copilot's answers change.
     var autopilotFacts: [String: AutopilotRepoFacts] {
-        var facts: [String: AutopilotRepoFacts] = [:]
-        for repo in autopilotRepos {
-            let allows = pullDetails.values.first { $0.ref.repo == repo && $0.repoAllowsAutoMerge != nil }?
-                .repoAllowsAutoMerge
-            facts[repo.slug] = AutopilotRepoFacts(allowsAutoMerge: allows, copilotAvailable: copilotAvailable(repo))
+        autopilotMemos.facts.read {
+            let perf = Perf.begin("autopilot.facts")
+            defer { perf.end() }
+            return AutopilotRepoFacts.build(
+                repos: autopilotRepos,
+                autoMerge: pullDetails.values.lazy.map { (repo: $0.ref.repo, allows: $0.repoAllowsAutoMerge) },
+                copilot: { copilotAvailable($0) }
+            )
         }
-        return facts
     }
 
     func autopilotCell(_ capability: Capability, repo: Repo) -> AutopilotCell {
@@ -52,7 +58,13 @@ extension AppModel {
     }
 
     /// Everything heed did, newest first.
-    var autopilotEntries: [AutopilotEntry] { AutopilotDone.entries(autopilotRecord) }
+    var autopilotEntries: [AutopilotEntry] {
+        autopilotMemos.entries.read {
+            let perf = Perf.begin("autopilot.done")
+            defer { perf.end() }
+            return AutopilotDone.entries(autopilotRecord)
+        }
+    }
 
     /// The last seven days of it.
     var autopilotWeek: [AutopilotEntry] { AutopilotDone.thisWeek(autopilotEntries, now: Clock.now) }
@@ -94,7 +106,13 @@ extension AppModel {
     }
 
     var autopilotNudges: [AutopilotNudge] {
-        AutopilotNudges.all(repos: autopilotRepos, config: config, facts: autopilotFacts, signals: autopilotSignals)
+        autopilotMemos.nudges.read {
+            let perf = Perf.begin("autopilot.nudges")
+            defer { perf.end() }
+            return AutopilotNudges.all(
+                repos: autopilotRepos, config: config, facts: autopilotFacts, signals: autopilotSignals
+            )
+        }
     }
 
     var autopilotTabCounts: AutopilotTabs.Counts {

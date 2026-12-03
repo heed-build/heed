@@ -307,14 +307,18 @@ private struct WindowChrome<Content: View>: View {
     var body: some View {
         content
             .overlay(alignment: .topLeading) {
-                HStack(spacing: 8) {
+                // Where `TitleBarButtons` puts the real ones: on the top bar's centre line, 20 points in.
+                HStack(spacing: TitleBarGeometry.buttonPitch - TitleBarGeometry.buttonDiameter) {
                     Circle().fill(Color(hex: 0xFF5F57))
                     Circle().fill(Color(hex: 0xFEBC2E))
                     Circle().fill(Color(hex: 0x28C840))
                 }
-                .frame(width: 52, height: 12)
-                .padding(.leading, 14)
-                .padding(.top, 16)
+                .frame(
+                    width: TitleBarGeometry.buttonPitch * 2 + TitleBarGeometry.buttonDiameter,
+                    height: TitleBarGeometry.buttonDiameter
+                )
+                .padding(.leading, TitleBarGeometry.buttonLeading)
+                .padding(.top, (TitleBarGeometry.barHeight - TitleBarGeometry.buttonDiameter) / 2)
             }
             .clipShape(RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.white.opacity(0.1)))

@@ -71,6 +71,12 @@ struct HelpSheetTests {
         #expect(sections.dropFirst().allSatisfy { $0.chip == nil })
     }
 
+    @Test("the Views card lists the views in the top bar's order")
+    func viewsCardOrder() throws {
+        let views = try #require(HelpSheet.sections(query()).first { $0.title == "Views" })
+        #expect(views.rows.map(\.label) == ["Sessions", "Browse", "Goals", "Autopilot", "Insights"])
+    }
+
     @Test("a view with no curated keys lists what its keymap binds, once, without repeating the generic sections")
     func derived() {
         let sections = HelpSheet.sections(

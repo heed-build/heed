@@ -430,6 +430,7 @@ public enum MenuBar {
             return Menu("View", [
                 view("Sessions", "view.sessions", "sessions"),
                 view("Browse", "view.browse", "browse"),
+                view("Goals", "view.goals", "goals"),
                 view("Pull requests", "view.prs", "prs"),
                 view("Autopilot", "view.autopilot", "autopilot"),
                 view("Where", "autopilot.where", "where"),
@@ -443,7 +444,6 @@ public enum MenuBar {
                 view("Standup", "view.standup", "standup"),
                 view("OpenTelemetry", "history.telemetry", "telemetry"),
                 view("Audit", "history.audit", "audit"),
-                view("Goals", "view.goals", "goals"),
                 view("Calls (the call log)", "view.log", "log"),
                 item("Hosts", "host.open"),
                 .separator,

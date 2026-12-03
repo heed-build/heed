@@ -43,7 +43,7 @@ public extension Tutor {
         ) { start, now, _ in now.panes > start.panes },
         TutorStep(
             "Views",
-            say: "Each view is g and a letter: {view.browse} Browse, {view.autopilot} Autopilot, {view.goals} Goals. Visit two, then {view.sessions} comes home.",
+            say: "Each view is g and a letter: {view.browse} Browse, {view.goals} Goals, {view.autopilot} Autopilot. Visit two, then {view.sessions} comes home.",
             keys: ["{view.autopilot}", "{view.browse}", "{view.sessions}"], target: "viewTabs",
             doneLine: "Views stay where you left them: switching back finds the same row."
         ) { _, now, seen in Set(seen.map(\.view)).count >= 3 && now.view == "sessions" },

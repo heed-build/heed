@@ -34,6 +34,25 @@ public struct AutopilotRepoFacts: Hashable, Sendable {
     }
 }
 
+public extension AutopilotRepoFacts {
+    /// The facts of every repo, in one pass: `autoMerge` is what each PR's detail says of its repo (nil: not seen), and
+    /// the first answer seen for a repo wins; `copilot` is asked once per repo. Linear in repos plus PRs.
+    static func build(
+        repos: [Repo], autoMerge: some Sequence<(repo: Repo, allows: Bool?)>, copilot: (Repo) -> Bool?
+    ) -> [String: AutopilotRepoFacts] {
+        var allows: [String: Bool] = [:]
+        for (repo, value) in autoMerge {
+            if let value, allows[repo.slug] == nil { allows[repo.slug] = value }
+        }
+        var facts: [String: AutopilotRepoFacts] = [:]
+        facts.reserveCapacity(repos.count)
+        for repo in repos {
+            facts[repo.slug] = AutopilotRepoFacts(allowsAutoMerge: allows[repo.slug], copilotAvailable: copilot(repo))
+        }
+        return facts
+    }
+}
+
 /// Where each capability is on: per repo from the `[pilot]` levels, once for everything from its own section.
 public enum AutopilotCoverage {
     /// A per-repo capability in `repo`, as `rules` resolve it; a global one reads `config`.

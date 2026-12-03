@@ -183,6 +183,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.backgroundColor = NSColor(Theme.bg)
         window.titlebarAppearsTransparent = true
         window.isMovableByWindowBackground = false
+        TitleBarButtons.shared.attach(window)
         Snapshot.runIfRequested(window: window, host: host)
     }
 

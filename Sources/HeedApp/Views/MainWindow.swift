@@ -215,8 +215,10 @@ struct TitleBar: View {
             // Narrow windows keep only the active view's name and drop the words of the pill.
             let compact = geometry.size.width < 1180
             HStack(spacing: 0) {
-                // Room for the window's own traffic lights.
-                Color.clear.frame(width: 60, height: 1)
+                // Room for the window's own traffic lights, which sit on this row's centre line.
+                Color.clear.frame(
+                    width: TitleBarGeometry.tabsLeading(fullScreen: TitleBarButtons.shared.fullScreen) - 6, height: 1
+                )
                 if geometry.size.width < BrowseLayout.halfMinimum { narrowTabs } else { views }
                 Spacer(minLength: 12)
                 HStack(spacing: compact ? 10 : 14) { status(compact: compact) }
@@ -227,7 +229,7 @@ struct TitleBar: View {
         .font(Theme.ui(12))
         .foregroundStyle(Theme.fg2)
         .padding(.horizontal, 6)
-        .frame(height: 40)
+        .frame(height: TitleBarGeometry.barHeight)
     }
 
     @ViewBuilder private func status(compact: Bool) -> some View {

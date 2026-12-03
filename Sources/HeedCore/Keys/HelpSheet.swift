@@ -170,9 +170,9 @@ public enum HelpSheet {
         ]),
         Section(title: "Views", chip: nil, column: 1, rows: [
             Row("Sessions", [.command("view.sessions")]),
+            Row("Browse", [.command("view.browse")]),
             Row("Goals", [.command("view.goals")]),
             Row("Autopilot", [.command("view.autopilot")]),
-            Row("Browse", [.command("view.browse")]),
             Row("Insights", [.command("view.insights")]),
         ]),
         Section(title: "Panes and tabs", chip: nil, column: 2, rows: [

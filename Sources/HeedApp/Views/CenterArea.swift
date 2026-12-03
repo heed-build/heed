@@ -6,6 +6,20 @@ import SwiftUI
 struct CenterArea: View {
     @Environment(AppModel.self) private var model
 
+    /// The sides of the section the panes reach: a tab bar, a strip, a helper split or a foot line between a pane and
+    /// the section's edge leaves that corner to what is there, so the pane's ring is square against it.
+    private var paneEdges: PaneEdges {
+        var edges = PaneEdges.all
+        let session = model.currentSession
+        if PaneChrome.showsTabBar(tabCount: model.currentTabs.count) || session?.unheard != nil
+            || session.flatMap({ model.resumeBanner(for: $0) }) != nil { edges.remove(.top) }
+        let foot = session.map { model.helperLine(for: $0) != nil
+            || (model.view == .sessions && model.panelLine(for: $0) != nil)
+        } ?? false
+        if foot || model.visibleHelper != nil { edges.remove(.bottom) }
+        return edges
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             // One tab has no bar: the focused pane's header carries the controls (`PaneChrome`).
@@ -22,9 +36,14 @@ struct CenterArea: View {
                     if let tab = model.currentTab {
                         Group {
                             if tab.zoomed, let pane = tab.tree.panes.first(where: { $0.id == tab.focused }) {
-                                PaneView(pane: pane, number: (tab.tree.panes.firstIndex(of: pane) ?? 0) + 1, tab: tab)
+                                PaneView(
+                                    pane: pane,
+                                    number: (tab.tree.panes.firstIndex(of: pane) ?? 0) + 1,
+                                    tab: tab,
+                                    edges: paneEdges
+                                )
                             } else {
-                                PaneTreeView(tree: tab.tree, tab: tab)
+                                PaneTreeView(tree: tab.tree, tab: tab, edges: paneEdges)
                             }
                         }
                         .shotRegion(.panes)
@@ -212,13 +231,15 @@ private struct PaneTreeView: View {
     let tab: PaneTab
     /// Where this subtree sits in the tab's tree, for naming the split a divider belongs to.
     var path: PaneTree.SplitPath = []
+    /// The sides of the section this subtree touches.
+    var edges: PaneEdges = .all
 
     var body: some View {
         switch tree {
         case let .leaf(pane):
-            PaneView(pane: pane, number: (tab.tree.panes.firstIndex(of: pane) ?? 0) + 1, tab: tab)
+            PaneView(pane: pane, number: (tab.tree.panes.firstIndex(of: pane) ?? 0) + 1, tab: tab, edges: edges)
         case .split:
-            SplitView(tree: tree, tab: tab, path: path)
+            SplitView(tree: tree, tab: tab, path: path, edges: edges)
         }
     }
 }
@@ -230,6 +251,7 @@ private struct SplitView: View {
     let tree: PaneTree
     let tab: PaneTab
     let path: PaneTree.SplitPath
+    let edges: PaneEdges
     /// The ratio shown while the divider is dragged; nil when the tree's own is.
     @State private var live: Double?
     /// The first side's extent when the drag began.
@@ -246,18 +268,21 @@ private struct SplitView: View {
         if case let .split(axis, first, second, _) = tree {
             GeometryReader { geometry in
                 let horizontal = axis == .horizontal
+                let sides = edges.split(axis)
                 let total = horizontal ? geometry.size.width : geometry.size.height
                 let extent = sizing.firstExtent(of: live.map { tree.settingRatio($0, at: []) } ?? tree, total: total)
                 Group {
                     if horizontal {
                         HStack(spacing: sizing.divider) {
-                            PaneTreeView(tree: first, tab: tab, path: path + [.first]).frame(width: extent)
-                            PaneTreeView(tree: second, tab: tab, path: path + [.second])
+                            PaneTreeView(tree: first, tab: tab, path: path + [.first], edges: sides.first)
+                                .frame(width: extent)
+                            PaneTreeView(tree: second, tab: tab, path: path + [.second], edges: sides.second)
                         }
                     } else {
                         VStack(spacing: sizing.divider) {
-                            PaneTreeView(tree: first, tab: tab, path: path + [.first]).frame(height: extent)
-                            PaneTreeView(tree: second, tab: tab, path: path + [.second])
+                            PaneTreeView(tree: first, tab: tab, path: path + [.first], edges: sides.first)
+                                .frame(height: extent)
+                            PaneTreeView(tree: second, tab: tab, path: path + [.second], edges: sides.second)
                         }
                     }
                 }
@@ -457,9 +482,12 @@ private struct PaneView: View {
     let pane: PaneSpec
     let number: Int
     let tab: PaneTab
+    /// The sides of the section this pane touches: only the corners on two of them are round.
+    let edges: PaneEdges
 
     var body: some View {
         let active = pane.id == tab.focused
+        let shape = PaneShape(edges: edges)
         VStack(spacing: 0) {
             // A pane on a host: a slim tinted strip saying where, how the link is, and how fast. Local panes have none.
             if let host = pane.location.hostName { RemotePaneStrip(host: host, path: pane.directory) }
@@ -478,12 +506,15 @@ private struct PaneView: View {
             }
         }
         .background(Theme.pane)
+        // The terminal is an AppKit view with square corners: clipping to the section's shape keeps it, and the ring
+        // below, inside the same shape.
+        .clipShape(shape)
         // Green only on the pane your keys go to (INSERT); in NORMAL no pane takes input, so the focused one is quiet.
         .overlay {
             if active, model.mode == .insert {
-                Rectangle().strokeBorder(Theme.done, lineWidth: 1.5)
+                shape.strokeBorder(Theme.done, lineWidth: 1.5)
             } else if active {
-                Rectangle().strokeBorder(Theme.fg4.opacity(0.5), lineWidth: 1)
+                shape.strokeBorder(Theme.fg4.opacity(0.5), lineWidth: 1)
             }
         }
         .overlay(alignment: .topLeading) {

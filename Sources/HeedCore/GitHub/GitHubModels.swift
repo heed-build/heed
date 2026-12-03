@@ -238,6 +238,33 @@ public struct PullRequest: Identifiable, Hashable, Sendable, Codable {
     }
 }
 
+public extension PullDetail {
+    /// The summary a detail implies: what a card draws when the sync's own search never brought the PR (another
+    /// author's, a repo that is not checked out). A detail cached before it knew its state counts as open.
+    var summary: PullRequest {
+        PullRequest(
+            ref: ref, title: title.display, url: ref.url,
+            state: state.flatMap(PullRequest.State.init(rawValue:)) ?? .open, isDraft: isDraft ?? false,
+            headBranch: headBranch, review: reviewDecision.flatMap(ReviewDecision.init(rawValue:)), checks: checks,
+            unresolvedThreads: threads.count { !$0.isResolved }, updatedAt: fetchedAt
+        )
+    }
+}
+
+public extension GitHubState {
+    /// The detail's summary in place of what `pulls` holds for its ref, or added: the card shows checks and review as
+    /// the detail read them. An entry the sync made keeps its `updatedAt` (GitHub's own).
+    mutating func adopt(_ detail: PullDetail) {
+        var summary = detail.summary
+        if let index = pulls.firstIndex(where: { $0.ref == summary.ref }) {
+            summary.updatedAt = pulls[index].updatedAt
+            if pulls[index] != summary { pulls[index] = summary }
+        } else {
+            pulls.append(summary)
+        }
+    }
+}
+
 /// Builds the one prompt Start work gets when it starts from several inbox items or issues. `instructions` (the
 /// repo's `start_instructions`) go after the issue text, before the `Closes` lines.
 public enum WorkPrompt {
@@ -267,6 +294,17 @@ public enum WorkPrompt {
 /// Links PRs to sessions: a PR whose head branch is one of a session's branches, in one of its repos, is tracked by
 /// it.
 public enum PullTracking {
+    /// The sessions' tracked PRs heed knows nothing of (no summary from the sync, no detail), unwatched or not: each is
+    /// fetched so its card never stays a bare header. Merged and closed ones have a summary or detail saying so.
+    public static func needingFirstDetail(
+        sessions: [Session], github: GitHubState, details: [String: PullDetail]
+    ) -> [PullRef] {
+        var seen = Set<PullRef>()
+        return sessions.flatMap(\.trackedPRs).filter { ref in
+            github.pull(ref) == nil && details[ref.description] == nil && seen.insert(ref).inserted
+        }
+    }
+
     public static func changes(sessions: [Session], pulls: [PullRequest], now: Date = Date()) -> [DomainChange] {
         sessions.compactMap { session -> DomainChange? in
             var updated = session

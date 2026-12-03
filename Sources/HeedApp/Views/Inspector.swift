@@ -27,7 +27,8 @@ struct Inspector: View {
                         let links = model.links(of: session)
                         let pulls = links.filter { if case .pull = $0 { true } else { false } }
                         let issues = links.filter { if case .issue = $0 { true } else { false } }
-                        section {
+                        // Less side padding than the other sections: the cards use the width the well leaves.
+                        section(inset: 8) {
                             HStack(spacing: 8) {
                                 Text("Pull requests").font(Theme.ui(13, weight: .semibold)).foregroundStyle(Theme.fg)
                                 if !pulls.isEmpty {
@@ -36,14 +37,15 @@ struct Inspector: View {
                                 Spacer()
                                 KeyCap(text: "gB")
                             }
+                            .padding(.horizontal, 8)
                             if pulls.isEmpty {
-                                emptyLinks(session)
+                                emptyLinks(session).padding(.horizontal, 8)
                             } else {
                                 // The cards sit in a well sunk into the section.
-                                VStack(spacing: 8) {
+                                VStack(spacing: 6) {
                                     ForEach(pulls, id: \.self) { link in linkRow(link, session: session) }
                                 }
-                                .sunkenWell()
+                                .sunkenWell(inset: 6)
                             }
                         }
                         .shotRegion(.inspectorPR)
@@ -395,9 +397,9 @@ struct Inspector: View {
         }
     }
 
-    private func section(@ViewBuilder _ content: () -> some View) -> some View {
+    private func section(inset: CGFloat = 16, @ViewBuilder _ content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 10) { content() }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, inset)
             .padding(.vertical, 14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
@@ -510,8 +512,8 @@ private struct LinkCard: View {
             let finished = model.github.pull(ref).map { $0.state != .open } ?? false
             VStack(alignment: .leading, spacing: 8) { pull(ref) }
                 .axID("pr-card-\(ref.number)")
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 10)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.raised))
                 .opacity(finished ? 0.65 : 1)
@@ -551,6 +553,7 @@ private struct LinkCard: View {
             if let swarm = model.swarmPulls[ref.description] { SwarmPullLine(pull: swarm) }
             PilotMergeLine(ref: ref)
         }
+        if pull == nil { missingDetails(ref) }
         if let run = model.workingRun(for: ref) {
             RunCardBox(
                 run: run,
@@ -562,6 +565,22 @@ private struct LinkCard: View {
             // Its tab, not the PR overlay the rest of the card opens.
             .tap { model.open(run: run) }
             .help("Go to the run's tab")
+        }
+    }
+
+    /// A PR heed has no facts of yet: it says so, and a retry, instead of a bare header.
+    @ViewBuilder private func missingDetails(_ ref: PullRef) -> some View {
+        HStack(spacing: 6) {
+            if model.loadingDetails.contains(ref.description) {
+                ProgressView().controlSize(.mini)
+                Text("Reading its checks and review…").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+            } else {
+                Image(systemName: "exclamationmark.circle").font(.system(size: 11)).foregroundStyle(Theme.fg3)
+                Text("No details yet").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                Text("· retry").font(Theme.ui(12)).foregroundStyle(Theme.busy)
+                    .tap { model.fetchDetail(ref) }
+                    .help("Ask GitHub for this PR's checks and review again")
+            }
         }
     }
 

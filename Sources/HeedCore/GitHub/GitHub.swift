@@ -52,8 +52,17 @@ public enum GitHub {
         }
         return GitHubState(
             viewer: login, issues: fetchedIssues?.value ?? previous.issues,
-            pulls: fetchedPulls?.value ?? previous.pulls, syncedAt: now, status: status
+            pulls: fetchedPulls.map { keeping(tracked, from: previous.pulls, in: $0.value) } ?? previous.pulls,
+            syncedAt: now, status: status
         )
+    }
+
+    /// `pulls` with the summaries `previous` holds of the `tracked` PRs the fetch did not bring: a stale card beats a
+    /// bare one, and a detail fetch refreshes it.
+    static func keeping(_ tracked: [PullRef], from previous: [PullRequest], in pulls: [PullRequest]) -> [PullRequest] {
+        let have = Set(pulls.map(\.ref))
+        let wanted = Set(tracked)
+        return pulls + previous.filter { wanted.contains($0.ref) && !have.contains($0.ref) }
     }
 
     private static func fetch<T: Sendable>(_ wanted: Bool, _ body: () async throws -> T) async throws -> T? {
@@ -89,15 +98,15 @@ public enum GitHub {
         var (pulls, hidden) = parsePullSearch(mine)
         let missing = tracked.filter { ref in !pulls.contains { $0.ref == ref } }
         if !missing.isEmpty {
-            let data = try await graphql(
-                trackedPullsQuery(missing),
-                operation: "trackedPulls",
-                variables: [:],
-                caller: caller
-            )
-            let (extra, extraHidden) = parseTrackedPulls(data, refs: missing)
-            pulls += extra
-            hidden += extraHidden
+            // A tracked PR GitHub will not answer for (a timeout, a repo gh cannot see) must not cost the sync its
+            // own PRs: those PRs keep what heed knew, and their detail fetch is the other way to a card.
+            if let data = try? await graphql(
+                trackedPullsQuery(missing), operation: "trackedPulls", variables: [:], caller: caller
+            ) {
+                let (extra, extraHidden) = parseTrackedPulls(data, refs: missing)
+                pulls += extra
+                hidden += extraHidden
+            }
         }
         return Fetched(value: pulls.sorted { $0.updatedAt > $1.updatedAt }, hidden: hidden)
     }

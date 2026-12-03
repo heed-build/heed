@@ -24,7 +24,7 @@ session id, the story and the agent's last message; the transcript belongs to th
 
 ![A piece of work in full: its prompt, what happened, the ledger's summary and the resume command](../images/shots/history/detail.png)
 
-## Filters and sorting
+## Filters
 
 The filter bar at the top is the [filter every list shares](../sessions/filtering.md): words, `field:value` tokens
 (`outcome`, `kind`, `repo`, `host`, `day`), a **+ Filter** menu with counts, and `6 of 21 · last 30 days`. The narrowing

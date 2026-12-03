@@ -118,16 +118,31 @@ struct HistoryPaneBar: View {
                 audit: model.audit.weekCount()
             )
         )
-        PaneBar(
-            crumb: [],
-            // Every view has its key; a view's key again comes back to the dashboard, where Insights opens.
-            tabs: tabs.map { tab in
-                PaneBarTab(id: tab.pane, title: tab.title, command: tab.command, count: tab.count, showsKey: true)
-            },
-            // Each History view has its own key scope; every one binds the others' capitals the same way.
-            active: pane, scope: pane, tabsRegion: .historyPaneTabs,
-            select: { tab in model.showHistoryPane(tab.id, command: tab.command) },
-            trailing: { if model.view == .telemetry { TelemetryReceiverPill() } }
-        )
+        HStack(spacing: 12) {
+            // Every view has its key (shown in HINT); a view's key again comes back to the dashboard.
+            CalmTabs(
+                tabs: tabs.map { tab in
+                    CalmTabs.Tab(
+                        id: tab.pane, title: tab.title, count: tab.count, key: model.keyText(
+                            for: tab.command,
+                            in: pane
+                        ),
+                        help: Commands.spec(tab.command)?.summary
+                    )
+                },
+                active: pane,
+                select: { id in
+                    if let tab = tabs.first(where: { $0.pane == id }) { model.showHistoryPane(
+                        tab.pane,
+                        command: tab.command
+                    ) }
+                }
+            )
+            .shotRegion(.historyPaneTabs)
+            Spacer(minLength: 8)
+            if model.view == .telemetry { TelemetryReceiverPill() }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
     }
 }

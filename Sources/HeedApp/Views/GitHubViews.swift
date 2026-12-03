@@ -484,7 +484,10 @@ struct ListBody<Row: View>: View {
                         ForEach(Array(ids.prefix(count).enumerated()), id: \.element) { index, id in
                             VStack(spacing: 0) {
                                 if let group = groups[index] {
-                                    CalmGroupHeader(title: group.title, count: "\(group.count)", note: sortedBy)
+                                    CalmGroupHeader(
+                                        title: group.title, count: "\(group.count)", folded: nil, lead: { EmptyView() },
+                                        note: sortedBy.map { "↑↓ \($0)" }, trail: { EmptyView() }
+                                    )
                                         .padding(.horizontal, 10)
                                 }
                                 row(index)

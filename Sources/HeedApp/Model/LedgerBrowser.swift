@@ -26,6 +26,13 @@ final class LedgerBrowser {
     /// The versions written in the last 30 days: what Autopilot's Done and Summaries read.
     private(set) var recent: [LedgerVersion] = []
     @ObservationIgnored private var loading: Set<String> = []
+    /// Told when the entries change, so History and the Mindmap can narrow by `component:`.
+    @ObservationIgnored var onChange: (() -> Void)?
+
+    /// What each entry's work affects, by session id.
+    var components: [String: [String]] {
+        entries.compactMapValues { $0.affects?.isEmpty == false ? $0.affects : nil }
+    }
 
     init(fixture: Bool) {
         if fixture {
@@ -70,6 +77,26 @@ final class LedgerBrowser {
         }
     }
 
+    /// Which version the inspector's Summary shows, by session id; none: the latest.
+    private(set) var inspectorShown: [String: Int] = [:]
+
+    /// The inspector's Summary is looking at `id`: its versions are read (once).
+    func ensureVersions(_ id: String) async {
+        await loadVersions(id)
+    }
+
+    /// The versions of `id`, oldest first, as far as they are read.
+    func versionList(of id: String) -> [LedgerVersion] { versions[id] ?? [] }
+
+    /// `‹` and `›` in the inspector's Summary: one version older (-1) or newer (1), stopping at the ends.
+    func stepInspector(_ id: String, by delta: Int) {
+        let list = versionList(of: id)
+        guard list.count > 1 else { return }
+        let current = min(inspectorShown[id] ?? list.count - 1, list.count - 1)
+        let next = min(max(current + delta, 0), list.count - 1)
+        inspectorShown[id] = next == list.count - 1 ? nil : next
+    }
+
     /// The entry under the cursor has its versions read.
     private func noteSelection() {
         guard let id = selected?.id, versions[id] == nil, log != nil else { return }
@@ -103,12 +130,14 @@ final class LedgerBrowser {
     private func replace(_ list: [LedgerEntry]) {
         entries = Dictionary(list.map { ($0.id, $0) }) { first, _ in first }
         refilter()
+        onChange?()
     }
 
     /// A written (or rewritten) entry: kept here and in the log.
     func upsert(_ entry: LedgerEntry, persist: Bool = true) {
         entries[entry.id] = entry
         refilter()
+        onChange?()
         if persist, let log {
             Task { [weak self] in
                 await log.write([.ledger(entry)])
@@ -144,6 +173,7 @@ final class LedgerBrowser {
         let fresh = entries.values.filter { entry in
             query.matches(
                 fields: [entry.title, entry.place, entry.branch, entry.outcome, entry.agent, entry.summary ?? ""]
+                    + [entry.what, entry.why, entry.how].compactMap(\.self) + (entry.affects ?? [])
                     + entry.decisions + entry.followUps + entry.repos,
                 row: entry.facetRow(versions: counts[entry.id] ?? 1)
             )

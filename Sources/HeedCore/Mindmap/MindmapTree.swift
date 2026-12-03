@@ -47,6 +47,13 @@ public struct MindmapTree: Hashable, Sendable {
         ([nodes[id]].compactMap(\.self) + descendants(of: id)).compactMap(\.entry)
     }
 
+    /// The components the work under `id` affects, from each ledger entry's own (`affects`, by session id), without
+    /// repeats, in the order first met.
+    public func components(under id: String, affects: [String: [String]]) -> [String] {
+        var seen: Set<String> = []
+        return entries(under: id).flatMap { affects[$0] ?? [] }.filter { seen.insert($0.lowercased()).inserted }
+    }
+
     /// The work node of a ledger entry.
     public func work(for entry: String) -> MindNode? { nodes["work:\(entry)"] }
 

@@ -47,16 +47,19 @@ extension AppModel {
     /// Every row of `view`'s list before the filter narrows it, as facets: what the Filter menu counts.
     func filterFacetRows(for view: AppView) -> [FacetRow] {
         let now = Clock.now
+        let components = ledger.components
         switch view {
         case .sessions:
             let all = FilterScope.sessions.query("goal:x")
             return sessions.map { sessionFacets($0, query: all) }
         case .history:
             return historyBrowser.everyEvent
-                ? historyBrowser.items.map { $0.facetRow(outcome: nil, now: now) }
-                : historyBrowser.entries.map { $0.facetRow(now: now) }
+                ? historyBrowser.items.map {
+                    $0.facetRow(outcome: nil, components: $0.session.flatMap { components[$0] } ?? [], now: now)
+                }
+                : historyBrowser.entries.map { $0.facetRow(now: now, components: components[$0.id] ?? []) }
         case .ledger: return ledger.facetRows
-        case .mindmap: return mindmap.allSiblings.map { $0.facetRow() }
+        case .mindmap: return mindmap.allSiblings.map { $0.facetRow(components: mindmap.components(of: $0)) }
         case .browse: return browse.facetRows(now: now)
         case .repos:
             return worktrees.filter { !$0.isMain && !($0.branch.map(Runs.isRunBranch) ?? false) }

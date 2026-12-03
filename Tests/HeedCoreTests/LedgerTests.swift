@@ -36,60 +36,126 @@ struct LedgerTests {
         return session
     }
 
-    @Test func parsesTheSections() {
-        let parsed = LedgerText.parse("""
-        **Summary:** Redirect targets are validated against real headings.
-        A failing test names the redirect.
+    private static let reply = """
+    {"what": "Redirect targets are checked against real headings.", "why": "Broken anchors shipped twice.",
+     "how": "A build-time map of headings; a failing test names the redirect.",
+     "affects": ["docs nav", "Docs Nav", "redirect checker"], "decisions": ["Build-time map"],
+     "follow_ups": ["Moved pages"]}
+    """
 
-        Decisions:
-        - Generate the map at build time
-        - Validate anchors in a separate pass
-        ## Follow-ups:
-        - none
-        """)
-        #expect(parsed
-            .summary == "Redirect targets are validated against real headings. A failing test names the redirect.")
-        #expect(parsed.decisions == ["Generate the map at build time", "Validate anchors in a separate pass"])
-        #expect(parsed.followUps.isEmpty)
-        // No headings at all: it is all summary.
-        #expect(LedgerText.parse("Just prose.").summary == "Just prose.")
+    @Test func readsTheStructuredAnswer() throws {
+        let answer = try #require(SummaryAnswer.parse(text: "Here you go:\n```json\n\(Self.reply)\n```"))
+        #expect(answer.what == "Redirect targets are checked against real headings.")
+        #expect(answer.why == "Broken anchors shipped twice." && answer.affects.count == 3)
+        #expect(answer.decisions == ["Build-time map"] && answer.followUps == ["Moved pages"])
+        // A missing list is empty; nothing in what, why or how is no answer.
+        #expect(SummaryAnswer.parse(Data(#"{"what": "x"}"#.utf8))?.followUps == [])
+        #expect(SummaryAnswer.parse(Data(#"{"affects": ["a"]}"#.utf8)) == nil)
+        #expect(SummaryAnswer.parse(text: "Just prose.") == nil)
     }
 
-    @Test func writesWhatTheModelSaidAndAsksForWhatIsIncluded() async throws {
-        let model = StubModel("Summary: Added anchor checks.\nDecisions:\n- Build-time map\nFollow-ups:\n- Moved pages")
+    @Test func writesTheFourFieldsFromOneCallAndAsksForWhatIsIncluded() async throws {
+        let model = StubModel(Self.reply)
         let entry = LedgerEntry(id: "s", title: "t", startedAt: now)
         var include = Set(LedgerPart.allCases)
         include.remove(.followUps)
+        var asked = session()
+        asked.prompt = "Make redirects check their anchors"
+        let context = Ledger.Context(
+            reason: Ledger.reason(session: asked, goal: "Links never break"),
+            candidates: [ComponentCandidate(name: "docs", files: 2, tests: 0)], vocabulary: ["Docs nav"],
+            prompts: [.why: "Name the ticket."]
+        )
         let written = await Ledger.write(
             entry, inputs: Ledger.inputs(session: session(), git: "abc fix anchors", pulls: []), include: include,
-            trigger: .prOpened, summarizer: model.summarizer, instructions: "Mention the ticket.", now: now
+            trigger: .prOpened, summarizer: model.summarizer, instructions: "Mention the ticket.", context: context,
+            now: now
         )
-        #expect(written.summary == "Added anchor checks.")
+        #expect(written.what == "Redirect targets are checked against real headings.")
+        #expect(written.why == "Broken anchors shipped twice.")
+        #expect(written.how?.hasPrefix("A build-time map") == true)
+        // Names are tidied: repeats dropped, the known spelling reused.
+        #expect(written.affects == ["Docs nav", "redirect checker"])
+        #expect(written.summary == "Redirect targets are checked against real headings. "
+            + "A build-time map of headings; a failing test names the redirect.")
         #expect(written.decisions == ["Build-time map"])
         #expect(written.followUps.isEmpty)
         #expect(written.source == .model && written.trigger == "PR opened" && written.summarizedAt == now)
         let request = try #require(model.requests.withLock { $0.first })
+        #expect(model.requests.withLock { $0.count } == 1)
         #expect(request.caller == "ledger.pr_opened")
+        #expect(request.call.schema != nil)
         #expect(request.call.system.contains("Mention the ticket."))
-        #expect(request.call.system.contains("Leave these sections out: Follow-ups."))
+        #expect(request.call.system.contains("Also: Name the ticket."))
+        #expect(request.call.system.contains("Leave these out (empty lists): Follow-ups."))
         #expect(request.call.prompt.contains("Tests pass."))
         #expect(request.call.prompt.contains("abc fix anchors"))
+        #expect(request.call.prompt.contains("Prompt: Make redirects check their anchors"))
+        #expect(request.call.prompt.contains("Goal: Links never break"))
+        #expect(request.call.prompt.contains("docs: 2 files") && request.call.prompt.contains("Docs nav"))
         // Each part left out is left out of the entry, whatever the model still wrote.
         let none = await Ledger.write(
             entry, inputs: SummaryInputs(title: "t"), include: [.summary], trigger: .onDemand,
             summarizer: model.summarizer, instructions: "", now: now
         )
-        #expect(none.decisions.isEmpty && none.followUps.isEmpty && none.summary == "Added anchor checks.")
+        #expect(none.decisions.isEmpty && none.followUps.isEmpty && none.what != nil)
+        let noSummary = await Ledger.write(
+            entry, inputs: SummaryInputs(title: "t"), include: [.decisions], trigger: .onDemand,
+            summarizer: model.summarizer, instructions: "", now: now
+        )
+        #expect(noSummary.what == nil && noSummary.decisions == ["Build-time map"])
+    }
+
+    @Test func anOldEntryDecodesAndKeepsItsSummary() throws {
+        let old = #"""
+        {"id": "s", "title": "t", "repos": [], "branch": "b", "chat": false, "agent": "claude",
+         "startedAt": 0, "outcome": "merged", "pulls": [], "files": [], "agentTimeEstimated": false,
+         "summary": "Old words.", "decisions": ["d"], "followUps": []}
+        """#
+        let decoder = JSONDecoder.heed
+        let entry = try decoder.decode(LedgerEntry.self, from: Data(old.utf8))
+        #expect(entry.summary == "Old words." && entry.what == nil && entry.affects == nil && !entry.isStructured)
+        #expect(entry.gist == "Old words.")
+        // And a new one round-trips with its fields.
+        var fresh = entry
+        fresh.what = "W"
+        fresh.why = "Y"
+        fresh.how = "H"
+        fresh.affects = ["a", "b"]
+        let back = try decoder.decode(LedgerEntry.self, from: JSONEncoder.heed.encode(fresh))
+        #expect(back == fresh && back.gist == "W Y")
+    }
+
+    @Test func groupsChangedFilesIntoComponents() {
+        let found = Components.candidates(files: [
+            "Sources/HeedCore/Ledger.swift", "Sources/HeedCore/Gate.swift", "Tests/HeedCoreTests/GateTests.swift",
+            "docs/insights/ledger.md", "Sources/HeedApp/View.swift", ".github/workflows/ci.yml", "README.md",
+            "packages/api/src/route.ts", "packages/api/test/route.test.ts",
+        ])
+        #expect(found.map(\.line) == [
+            "HeedCore: 3 files, 1 test", "api: 2 files, 1 test", ".github: 1 file", "HeedApp: 1 file", "docs: 1 file",
+            "root: 1 file",
+        ])
+        #expect(Components.vocabulary(entries: [], repo: nil).isEmpty)
+        var one = LedgerEntry(id: "1", title: "t", repos: ["acme/api"], startedAt: now)
+        one.affects = ["Docs nav", "Parser"]
+        var two = LedgerEntry(id: "2", title: "t", repos: ["acme/api"], startedAt: now)
+        two.affects = ["docs nav"]
+        var other = LedgerEntry(id: "3", title: "t", repos: ["acme/web"], startedAt: now)
+        other.affects = ["Elsewhere"]
+        #expect(Components.vocabulary(entries: [one, two, other], repo: "acme/api") == ["Docs nav", "Parser"])
+        #expect(Components.normalize(["a", " ", "A", "b", "c", "d", "e", "f", "g"], known: []).count == 6)
     }
 
     @Test func aFailedWriteKeepsTheOldSummaryAndSaysWhy() async {
         var entry = LedgerEntry(id: "s", title: "t", startedAt: now)
         entry.summary = "Earlier summary."
+        entry.what = "Earlier what."
         let written = await Ledger.write(
             entry, inputs: SummaryInputs(title: "t"), include: Set(LedgerPart.allCases), trigger: .onDemand,
             summarizer: StubModel("", fails: true).summarizer, instructions: "", now: now
         )
-        #expect(written.summary == "Earlier summary.")
+        #expect(written.summary == "Earlier summary." && written.what == "Earlier what.")
         #expect(written.failure?.contains("daily cap") == true)
     }
 

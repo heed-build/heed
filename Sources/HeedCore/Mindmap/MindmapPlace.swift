@@ -70,7 +70,7 @@ public enum MindmapPlace {
     /// What the Decider reads: the work, then each candidate by its short id.
     public static func state(for entry: LedgerEntry, candidates: [MindNode]) -> String {
         var lines = ["New work: \(entry.title)"]
-        if let summary = entry.summary { lines.append("What it did: \(summary)") }
+        if let summary = entry.gist { lines.append("What it did: \(summary)") }
         if !entry.files.isEmpty { lines.append("Files: \(entry.files.prefix(5).joined(separator: ", "))") }
         lines.append("Campaigns:")
         for (index, campaign) in candidates.enumerated() {
@@ -131,7 +131,7 @@ public enum MindmapPlace {
         var node = tree.work(for: entry.id) ?? MindNode.work(entry, parent: nil, now: now)
         let fresh = MindNode.work(entry, parent: nil, now: now)
         node.title = entry.title
-        if node.madeBy != .you { node.synopsis = entry.summary }
+        if node.madeBy != .you { node.synopsis = entry.gist }
         // Keep what was marked on decisions and follow-ups that are still there.
         node.decisions = fresh.decisions.map { decision in
             node.decisions.first { $0.text == decision.text } ?? decision
@@ -202,7 +202,7 @@ public enum MindmapPlace {
     public static func confirm(_ checks: [Check], entry: LedgerEntry, decider: (any Decider)?) async -> [Check] {
         guard let decider, !checks.isEmpty else { return [] }
         let state = HunchTrainingSet.trimmed([
-            "New work: \(entry.title)", entry.summary.map { "What it did: \($0)" },
+            "New work: \(entry.title)", entry.gist.map { "What it did: \($0)" },
             entry.decisions.isEmpty ? nil : "Its decisions: " + entry.decisions.joined(separator: "; "),
         ].compactMap(\.self).joined(separator: "\n"), keepEnd: false)
         var questions: [String: Question] = [:]
@@ -249,7 +249,7 @@ public enum MindmapPlace {
         guard let node = tree[campaign] else { return "" }
         let work = tree.entries(under: campaign).compactMap { ledger[$0] }.sorted { $0.updatedAt > $1.updatedAt }
         let lines = ["Campaign: \(node.title)"] + work.prefix(6).map { entry in
-            "- \(entry.title) (\(entry.outcome))\(entry.summary.map { ": \($0)" } ?? "")"
+            "- \(entry.title) (\(entry.outcome))\(entry.gist.map { ": \($0)" } ?? "")"
         }
         return HunchTrainingSet.trimmed(lines.joined(separator: "\n"), keepEnd: false)
     }

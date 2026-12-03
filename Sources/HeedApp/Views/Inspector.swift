@@ -92,16 +92,10 @@ struct Inspector: View {
         HStack {
             SectionHeader(title: "Summary")
             Spacer()
+            SummaryStepper(session: session)
             CollapseButton(systemImage: "sidebar.right", key: "zi") { model.toggleInspector() }
         }
-        if let text = model.summary(of: session) {
-            Text(text).font(Theme.ui(12.5)).foregroundStyle(Theme.fg).lineSpacing(2)
-                .fixedSize(horizontal: false, vertical: true)
-                .textSelection(.enabled)
-        } else {
-            Text("Nothing to say yet: a summary shows once its agent has finished a turn.")
-                .font(Theme.ui(11.5)).foregroundStyle(Theme.fg3).fixedSize(horizontal: false, vertical: true)
-        }
+        SummaryPanelView(session: session)
         if let campaign = model.placement(of: session).flatMap({ SessionCampaign.of(entry: session.id, in: $0.tree) }) {
             HStack(spacing: 6) {
                 Text(campaign.title).font(Theme.ui(11.5)).foregroundStyle(Theme.fg2).lineLimit(1)

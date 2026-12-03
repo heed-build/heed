@@ -27,7 +27,20 @@ public struct LedgerEntry: Identifiable, Codable, Hashable, Sendable {
     /// The model, tokens and cost the agent reported for the session.
     public var usage: AgentUsage?
 
+    /// The old free-form summary. New entries keep `what` and `how` joined here too, so what reads `summary` keeps
+    /// working; an entry written before the structured summary has only this, shown until its next rewrite.
     public var summary: String?
+    /// The result in one sentence: what the work achieved (or is achieving). The title is a short form of it.
+    public var what: String?
+    /// The reason in one sentence: from the prompt, the linked issue, the goal and the review discussion.
+    public var why: String?
+    /// The approach, a short paragraph: from the diff, the commits and the decisions.
+    public var how: String?
+    /// The components the work touched, named the way the repo names things (at most `Ledger.affectsLimit`).
+    public var affects: [String]?
+    /// What the world looked like when this was written (commits, PR states, asks answered): the gate compares it
+    /// with now to see whether anything happened since.
+    public var basis: SummaryBasis?
     public var decisions: [String]
     public var followUps: [String]
     public var source: Source?
@@ -40,6 +53,17 @@ public struct LedgerEntry: Identifiable, Codable, Hashable, Sendable {
     public var kind: String?
 
     public var workKind: WorkKind? { kind.flatMap(WorkKind.init(rawValue:)) }
+
+    /// Whether the structured summary (what, why, how, affects) was written for it.
+    public var isStructured: Bool { what != nil || why != nil || how != nil || affects != nil }
+
+    /// What the work was and why, in the words the Mindmap, the campaigns and a new session's brief use: `what`
+    /// then `why`; an old entry's summary until it is rewritten.
+    public var gist: String? {
+        let parts = [what, why].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        return parts.isEmpty ? summary : parts.joined(separator: " ")
+    }
 
     public enum Source: String, Codable, Hashable, Sendable {
         /// Written by heed's cheap model.
@@ -54,7 +78,8 @@ public struct LedgerEntry: Identifiable, Codable, Hashable, Sendable {
         id: String, title: String, repos: [String] = [], host: String? = nil, branch: String = "", chat: Bool = false,
         agent: String = "", startedAt: Date, endedAt: Date? = nil, outcome: String = "active", pulls: [PullRef] = [],
         diff: DiffStat? = nil, files: [String] = [], agentTime: TimeInterval? = nil, agentTimeEstimated: Bool = false,
-        usage: AgentUsage? = nil, summary: String? = nil, decisions: [String] = [], followUps: [String] = [],
+        usage: AgentUsage? = nil, summary: String? = nil, what: String? = nil, why: String? = nil, how: String? = nil,
+        affects: [String]? = nil, decisions: [String] = [], followUps: [String] = [],
         source: Source? = nil, trigger: String? = nil, summarizedAt: Date? = nil, failure: String? = nil
     ) {
         self.id = id
@@ -74,6 +99,10 @@ public struct LedgerEntry: Identifiable, Codable, Hashable, Sendable {
         self.agentTimeEstimated = agentTimeEstimated
         self.usage = usage
         self.summary = summary
+        self.what = what
+        self.why = why
+        self.how = how
+        self.affects = affects
         self.decisions = decisions
         self.followUps = followUps
         self.source = source
@@ -166,51 +195,20 @@ public struct LedgerSettings: Equatable, Sendable {
     public var when: Set<LedgerTrigger> = [.prOpened, .prMerged, .worktreeRemoved, .idle]
     public var idleHours = 24
     public var include: Set<LedgerPart> = Set(LedgerPart.allCases)
+    /// `[summary.prompts]`: a short instruction per field, added to heed's own for it.
+    public var prompts: [SummaryField: String] = [:]
 
     public init() {}
 
     public func writes(on trigger: LedgerTrigger) -> Bool { trigger == .onDemand || when.contains(trigger) }
 }
 
-/// The ledger answer's sections (`SummaryKind.ledger`).
-public enum LedgerText {
-    /// Splits the model's answer into summary, decisions and follow-ups. Lenient: headings in any case, with or
-    /// without bold; text before any heading is the summary; a section that says none is empty.
-    public static func parse(_ text: String) -> (summary: String, decisions: [String], followUps: [String]) {
-        var summary: [String] = []
-        var decisions: [String] = []
-        var followUps: [String] = []
-        var section = 0
-        for raw in text.split(separator: "\n", omittingEmptySubsequences: false) {
-            var line = raw.trimmingCharacters(in: .whitespaces)
-            let bare = line.replacingOccurrences(of: "*", with: "").replacingOccurrences(of: "#", with: "")
-                .trimmingCharacters(in: .whitespaces).lowercased()
-            for (index, heading) in ["summary:", "decisions:", "follow-ups:"].enumerated()
-                where bare.hasPrefix(heading) || bare.hasPrefix(heading.replacingOccurrences(of: "-", with: ""))
-            {
-                section = index
-                let rest = bare.hasPrefix(heading) ? heading.count : heading.count - 1
-                line = String(line.replacingOccurrences(of: "*", with: "").replacingOccurrences(of: "#", with: "")
-                    .trimmingCharacters(in: .whitespaces).dropFirst(rest)).trimmingCharacters(in: .whitespaces)
-            }
-            guard !line.isEmpty else { continue }
-            switch section {
-            case 0: summary.append(line)
-            default:
-                let item = line.hasPrefix("- ") || line.hasPrefix("• ") || line.hasPrefix("* ")
-                    ? String(line.dropFirst(2)) : line
-                guard !["none", "none.", "n/a"].contains(item.lowercased()) else { continue }
-                if section == 1 { decisions.append(item) } else { followUps.append(item) }
-            }
-        }
-        return (summary.joined(separator: " "), decisions, followUps)
-    }
-}
-
 public enum Ledger {
     /// How long a removal waits for its summary before going ahead.
     public static let removalWait: Duration = .seconds(30)
     public static let fileLimit = 12
+    /// A summary names this many components at most.
+    public static let affectsLimit = 6
 
     /// The facts heed knows of a session without a model: where, when, how it ended, its PRs and what its agent used.
     /// `previous` keeps what was written before (summary, decisions, diff, files, agent time).
@@ -243,6 +241,18 @@ public enum Ledger {
         return session.parked ? "parked" : "active"
     }
 
+    /// Why the work was started, as the structured call reads it: the session's own prompt (yours), the issues it
+    /// links, and its goal with the criteria (`goal`: the goal's title and its done-when lines, yours).
+    public static func reason(session: Session, goal: String?) -> Prompt? {
+        var lines: [Prompt] = []
+        let prompt = session.prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !prompt.isEmpty { lines.append("Prompt: \(owner: String(prompt.prefix(1500)))") }
+        let issues = session.issues.map { "\(name: $0.description)" as Prompt }
+        if !issues.isEmpty { lines.append("Linked issues: \(issues.joined(separator: ", "))") }
+        if let goal, !goal.isEmpty { lines.append("Goal: \(owner: String(goal.prefix(1500)))") }
+        return lines.isEmpty ? nil : lines.joined(separator: "\n")
+    }
+
     /// What the model reads for `session`.
     public static func inputs(session: Session, git: String?, pulls: [PullDetail]) -> SummaryInputs {
         let pull = pulls.map { detail -> Prompt in
@@ -267,52 +277,102 @@ public enum Ledger {
         )
     }
 
-    /// The model's part, written into `entry`: the summary and what `include` asks for. A failure keeps what was
-    /// there and says why. `signedOff`: the agent's own `heed-summary:` line (`SignOff`); it is the summary, and the
-    /// model is asked only for the rest, when anything else is included.
+    /// What the structured call is given beyond the facts.
+    public struct Context: Sendable {
+        /// Why it was started: the session's prompt, the linked issues, the goal and its criteria.
+        public var reason: Prompt?
+        /// The changed files grouped into components, and the names the repo already uses for them.
+        public var candidates: [ComponentCandidate]
+        public var vocabulary: [String]
+        /// The world as it is now, kept on the entry so the gate can tell what happened after.
+        public var basis: SummaryBasis?
+        /// `[summary.prompts]`.
+        public var prompts: [SummaryField: String]
+
+        public init(
+            reason: Prompt? = nil, candidates: [ComponentCandidate] = [], vocabulary: [String] = [],
+            basis: SummaryBasis? = nil, prompts: [SummaryField: String] = [:]
+        ) {
+            self.reason = reason
+            self.candidates = candidates
+            self.vocabulary = vocabulary
+            self.basis = basis
+            self.prompts = prompts
+        }
+    }
+
+    /// The model's part, written into `entry`: what, why, how, affects (the `summary` part), the decisions and the
+    /// follow-ups, from one call, as far as `include` asks. A failure keeps what was there and says why.
+    /// `signedOff`: the agent's own `heed-summary:` line (`SignOff`); it is the `what`, and the model fills in the
+    /// rest. The old `summary` is kept as `what` and `how` joined.
     public static func write(
         _ entry: LedgerEntry, inputs: SummaryInputs, include: Set<LedgerPart>, trigger: LedgerTrigger,
-        summarizer: Summarizer, instructions: String, signedOff: String? = nil, now: Date
+        summarizer: Summarizer, instructions: String, context: Context = Context(), signedOff: String? = nil,
+        now: Date
     ) async -> LedgerEntry {
         var entry = entry
-        if let signedOff {
-            entry.summary = signedOff
-            entry.source = .signOff
+        func stamp() {
             entry.trigger = trigger.title
             entry.summarizedAt = now
             entry.failure = nil
-            guard !include.isDisjoint(with: [.decisions, .followUps]) else {
+            entry.basis = context.basis ?? entry.basis
+        }
+        if let signedOff {
+            entry.what = signedOff
+            entry.summary = joined(signedOff, entry.how)
+            entry.source = .signOff
+            stamp()
+            guard !include.isDisjoint(with: [.summary, .decisions, .followUps]) else {
                 entry.decisions = []
                 entry.followUps = []
                 return entry
             }
         }
+        var inputs = inputs
+        inputs.sections += StructuredSummary.sections(
+            reason: context.reason, candidates: context.candidates, vocabulary: context.vocabulary,
+            last: entry
+        )
         var extra = instructions
         if let signedOff {
             extra += (extra.isEmpty ? "" : "\n") + "The agent summarized the work itself: \"\(signedOff)\". "
-                + "Repeat that under Summary; write the other sections from the input."
+                + "Use that as what; write the other fields from the input."
         }
         let left = [LedgerPart.decisions, .followUps].filter { !include.contains($0) }
         if !left.isEmpty {
-            extra += (extra.isEmpty ? "" : "\n") + "Leave these sections out: "
+            extra += (extra.isEmpty ? "" : "\n") + "Leave these out (empty lists): "
                 + left.map { $0.title }.joined(separator: ", ") + "."
         }
         do {
-            let text = try await summarizer.summarize(
-                kind: .ledger, inputs: inputs, instructions: extra, caller: "ledger.\(trigger.rawValue)"
-            )
-            let parsed = LedgerText.parse(text)
-            entry.summary = signedOff ?? (parsed.summary.isEmpty ? text : parsed.summary)
-            entry.decisions = include.contains(.decisions) ? parsed.decisions : []
-            entry.followUps = include.contains(.followUps) ? parsed.followUps : []
+            let written = try await summarizer.structured(
+                inputs: inputs, instructions: extra, prompts: context.prompts, caller: "ledger.\(trigger.rawValue)"
+            ).answer
+            if include.contains(.summary) || signedOff != nil {
+                entry.what = signedOff ?? nonEmpty(written.what) ?? entry.what
+                entry.why = nonEmpty(written.why)
+                entry.how = nonEmpty(written.how)
+                entry.affects = Components.normalize(written.affects, known: context.vocabulary)
+                entry.summary = joined(entry.what, entry.how)
+            }
+            entry.decisions = include.contains(.decisions) ? written.decisions : []
+            entry.followUps = include.contains(.followUps) ? written.followUps : []
             entry.source = signedOff == nil ? .model : .signOff
-            entry.trigger = trigger.title
-            entry.summarizedAt = now
-            entry.failure = nil
+            stamp()
         } catch {
             entry.failure = "\(error)"
         }
         return entry
+    }
+
+    private static func nonEmpty(_ text: String?) -> String? {
+        guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+        return text
+    }
+
+    /// `what` and `how` as the one paragraph `summary` has always been.
+    static func joined(_ what: String?, _ how: String?) -> String? {
+        let parts = [what, how].compactMap { nonEmpty($0) }
+        return parts.isEmpty ? nil : parts.joined(separator: " ")
     }
 
     /// Sessions a domain change asks a summary of: a PR newly tracked (opened), a tracked PR newly merged, a chat
@@ -408,6 +468,8 @@ public struct LedgerGit: Equatable, Sendable {
     public var diff: DiffStat?
     /// Most changed first.
     public var files: [String]
+    /// All the changed files grouped into components (`Components.candidates`), not only the `files` kept.
+    public var candidates: [ComponentCandidate] = []
 
     /// The text the model reads.
     public var text: String {
@@ -438,8 +500,16 @@ public struct LedgerGit: Equatable, Sendable {
         let numstat = await git(["diff", "--numstat", range]) ?? ""
         return LedgerGit(
             log: log.trimmingCharacters(in: .whitespacesAndNewlines), diff: DiffStat.parse(short),
-            files: files(numstat)
+            files: files(numstat), candidates: Components.candidates(files: allFiles(numstat))
         )
+    }
+
+    /// Every path of a `git diff --numstat`.
+    static func allFiles(_ numstat: String) -> [String] {
+        numstat.split(separator: "\n").compactMap { line -> String? in
+            let fields = line.split(separator: "\t", maxSplits: 2).map(String.init)
+            return fields.count == 3 ? fields[2] : nil
+        }
     }
 
     /// `git diff --numstat` lines, most changed first (binary files last), at most `Ledger.fileLimit`.

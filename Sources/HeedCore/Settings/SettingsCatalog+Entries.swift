@@ -494,6 +494,26 @@ extension SettingsCatalog {
             "Files come from git; the rest is what the model writes.", since: "0.12.0"
         ) { config in .list(LedgerPart.allCases.filter(config.ledger.include.contains).map(\.rawValue)) },
         global(
+            "summary.prompts.what", .history, "Ledger", "What: instruction",
+            "Added to heed's instruction for the summary's what, the result in one sentence.",
+            level: .advanced, since: "0.55.0", example: "what = \"Lead with the user-visible change.\""
+        ) { .text($0.ledger.prompts[.what] ?? "") },
+        global(
+            "summary.prompts.why", .history, "Ledger", "Why: instruction",
+            "Added to heed's instruction for the summary's why, the reason in one sentence.",
+            level: .advanced, since: "0.55.0", example: "why = \"Name the issue or goal when there is one.\""
+        ) { .text($0.ledger.prompts[.why] ?? "") },
+        global(
+            "summary.prompts.how", .history, "Ledger", "How: instruction",
+            "Added to heed's instruction for the summary's how, the approach in a short paragraph.",
+            level: .advanced, since: "0.55.0", example: "how = \"Mention the tests added.\""
+        ) { .text($0.ledger.prompts[.how] ?? "") },
+        global(
+            "summary.prompts.affects", .history, "Ledger", "Affects: instruction",
+            "Added to heed's instruction for the summary's affects, the components the work touched.",
+            level: .advanced, since: "0.55.0", example: "affects = \"Use the package names, not folder names.\""
+        ) { .text($0.ledger.prompts[.affects] ?? "") },
+        global(
             "summary.away_hours", .history, "While you were away", "Open after away",
             "What still waits on you, what merged and how runs ended opens on its own when you come back after this "
                 + "many hours away (0: never on its own); gZ opens it any time.",
@@ -680,12 +700,12 @@ extension SettingsCatalog {
             "Coming back to Browse (switching to it, the app coming forward, the window regaining focus) asks GitHub "
                 + "for the view you are on again. Changes to rows you can see land at once; new, gone and reordered "
                 + "rows wait behind a banner while an item is selected.",
-            since: "0.49.0"
+            since: "0.55.0"
         ) { .bool($0.browse.autoRefresh) },
         global(
             "browse.refresh_after", .github, "Browse", "Browse: refresh after",
             "How many seconds since the last answer before coming back to Browse asks GitHub again.",
-            level: .advanced, since: "0.49.0"
+            level: .advanced, since: "0.55.0"
         ) { .integer($0.browse.refreshAfter) },
         global(
             "browse.agent", .github, "Browse", "Browse: agent",

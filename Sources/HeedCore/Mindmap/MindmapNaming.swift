@@ -21,7 +21,7 @@ public enum MindmapNaming {
         SummaryInputs(
             title: "Group this work into campaigns",
             known: entries.prefix(batch).map { entry in
-                "\(entry.id): \(entry.title)" + (entry.summary.map { ". \($0)" } ?? "")
+                "\(entry.id): \(entry.title)" + (entry.gist.map { ". \($0)" } ?? "")
             }
         )
     }

@@ -156,6 +156,73 @@ public enum SessionNaming {
         return true
     }
 
+    // MARK: Titles that follow the summary
+
+    /// A title is at most this many words when it is made from the summary's `what`.
+    public static let whatWords = 8
+
+    /// The short form of a summary's `what`: its first sentence, cut to `whatWords` words (not ending on a small
+    /// word), cleaned as `clean` does. Nil when nothing is left.
+    public static func title(fromWhat what: String) -> String? {
+        let flat = what.split(whereSeparator: \.isNewline).joined(separator: " ")
+        var sentence = flat
+        if let end = flat.range(of: #"[.!?](\s|$)"#, options: .regularExpression) {
+            sentence = String(flat[..<end.lowerBound])
+        }
+        var words = sentence.split(whereSeparator: \.isWhitespace).map(String.init)
+        if words.count > whatWords {
+            words = Array(words.prefix(whatWords))
+            let small: Set<String> = [
+                "a",
+                "an",
+                "the",
+                "and",
+                "or",
+                "to",
+                "of",
+                "for",
+                "in",
+                "on",
+                "with",
+                "so",
+                "that",
+            ]
+            while let last = words.last, small.contains(last.lowercased()), words.count > 1 {
+                words.removeLast()
+            }
+        }
+        return clean(words.joined(separator: " "))
+    }
+
+    /// A title that is just a link or a bare host (a session started by pasting a URL keeps it as its title).
+    public static func isStuck(_ title: String) -> Bool {
+        let text = title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !text.isEmpty, !text.contains(" ") else { return false }
+        if text.hasPrefix("http://") || text.hasPrefix("https://") || text.hasPrefix("www.") { return true }
+        return text.range(of: #"^[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?(/\S*)?$"#, options: .regularExpression) != nil
+    }
+
+    /// The title a new version's `what` gives the session, or nil to leave it: never one you gave it; none when
+    /// the `what` did not change (`previousWhat`), unless the title is stuck (a URL or a bare host), which any
+    /// `what` replaces.
+    public static func title(
+        forWhat what: String?, previousWhat: String?, session: Session
+    ) -> String? {
+        guard session.titleBy != .you, let what, !what.isEmpty, let title = title(fromWhat: what) else { return nil }
+        guard what != previousWhat || isStuck(session.title) else { return nil }
+        return title == session.title ? nil : title
+    }
+
+    /// Puts `title` (from `title(forWhat:previousWhat:session:)`) on the session as heed's: recorded in its timeline,
+    /// shown as new. It rides the summary call, so it does not count toward `perSession`.
+    public static func apply(title: String, to session: inout Session, now: Date = Clock.now) {
+        guard session.titleBy != .you, title != session.title else { return }
+        session.record("renamed: \(session.title) → \(title)", at: now)
+        session.title = title
+        session.titleBy = .heed
+        session.titleSeen = false
+    }
+
     /// `session.rename <title>`: your title, which heed then leaves alone; an empty one gives the title back to heed.
     public static func rename(_ session: inout Session, to title: String, now: Date = Clock.now) {
         guard let title = clean(title) else {

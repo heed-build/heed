@@ -123,9 +123,9 @@ private struct LedgerRow: View {
             }
             .font(Theme.ui(12.5)).foregroundStyle(Theme.fg3).lineLimit(1)
             .padding(.leading, 26)
-            Text(entry.summary ?? "No summary yet.")
+            Text(entry.what ?? entry.summary ?? "No summary yet.")
                 .font(Theme.ui(13))
-                .foregroundStyle(entry.summary == nil ? Theme.fg4 : Theme.fg3)
+                .foregroundStyle(entry.what ?? entry.summary == nil ? Theme.fg4 : Theme.fg3)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.leading, 26)
@@ -173,7 +173,9 @@ private struct LedgerDetail: View {
     private var version: LedgerVersion? { shownIndex.map { versions[$0] } }
     private var isLatest: Bool { shownIndex.map { $0 == versions.count - 1 } ?? true }
     private var title: String { version?.entry.title ?? entry.title }
-    private var summary: String? { version?.entry.summary ?? entry.summary }
+    /// The entry as shown: the version stepped to, else the entry as it is now.
+    private var shown: LedgerEntry { version?.entry ?? entry }
+    private var summary: String? { shown.what ?? shown.summary }
     private var decisions: [String] { version?.entry.decisions ?? entry.decisions }
     private var followUps: [String] { version?.entry.followUps ?? entry.followUps }
 
@@ -188,10 +190,11 @@ private struct LedgerDetail: View {
                 card {
                     summaryHeader
                     Text(summary ?? (writing ? "Writing…" : "No summary yet."))
-                        .font(Theme.ui(14))
+                        .font(Theme.ui(shown.isStructured ? 15 : 14, weight: shown.isStructured ? .medium : .regular))
                         .foregroundStyle(summary == nil ? Theme.fg3 : Theme.fg)
                         .lineSpacing(3)
                         .fixedSize(horizontal: false, vertical: true)
+                    if shown.isStructured { fields }
                     if isLatest, let failure = entry.failure {
                         Text("The last attempt failed: \(failure)")
                             .font(Theme.ui(12))
@@ -263,6 +266,28 @@ private struct LedgerDetail: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /// Why, the components it affects and how, under the what: the structured summary's other three fields.
+    @ViewBuilder private var fields: some View {
+        if let why = shown.why, !why.isEmpty { field("Why") { Text(why).foregroundStyle(Theme.fg) } }
+        if let affects = shown.affects, !affects.isEmpty {
+            field("Affects") {
+                FlowLayout(spacing: 6, lineSpacing: 6) {
+                    ForEach(affects, id: \.self) { CalmChip(text: $0) }
+                }
+            }
+        }
+        if let how = shown.how, !how.isEmpty { field("How") { Text(how).foregroundStyle(Theme.fg2) } }
+    }
+
+    private func field(_ label: String, @ViewBuilder _ content: () -> some View) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Text(label).font(Theme.ui(12, weight: .medium)).foregroundStyle(Theme.fg3)
+                .frame(width: 50, alignment: .leading).padding(.top, 1)
+            content().font(Theme.ui(13.5)).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
     /// `docs-toolkit · claude · PR #2841 merged · 2 h 8 m · agent time 1 h 41 m · $0.12`.

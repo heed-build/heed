@@ -4,54 +4,7 @@ import SwiftUI
 /// A goal's tint where Sessions points into Goals: the sizing card and the growing session's line.
 private let goalTint = Color.adaptive(0xC9E27A)
 
-// MARK: A session growing into a goal
-
-/// The quiet line at the foot of a growing session's panes (design g10-promote): why it looks like a goal, Make it a
-/// goal (`gP`), and ✕ for not now (the line goes for this session). Below the helper line when both show.
-struct GrowthLine: View {
-    @Environment(AppModel.self) private var model
-    let growth: GoalGrowth
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "square.stack.3d.up").font(.system(size: 11, weight: .medium)).foregroundStyle(goalTint)
-            Text("Growing into a goal").font(Theme.ui(12, weight: .semibold)).foregroundStyle(Theme.fg)
-                .fixedSize()
-            HStack(spacing: 12) {
-                if growth.pulls >= 2 { sign("arrow.triangle.branch", "\(growth.pulls) PRs") }
-                if growth.repos >= 2 { sign("folder", growth.repos == 2 ? "2nd repo" : "\(growth.repos) repos") }
-                if !growth.found.isEmpty { sign("questionmark", "found work it didn't start") }
-            }
-            .lineLimit(1)
-            Spacer(minLength: 8)
-            HStack(spacing: 6) {
-                Text("Make it a goal").foregroundStyle(Theme.fg)
-                KeyCap(text: model.keyText(for: "goal.promote", asIn: "sessions"))
-            }
-            .font(Theme.ui(11.5))
-            .clickRuns(CommandInvocation(name: "goal.promote"))
-            Image(systemName: "xmark").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.fg3)
-                .frame(width: 18, height: 18)
-                .clickRuns(CommandInvocation(name: "goal.promote.dismiss"))
-                .help("Not now: the line goes for this session")
-        }
-        .padding(.horizontal, 12)
-        .frame(height: 28)
-        .background(goalTint.opacity(0.06))
-        .overlay(alignment: .top) { goalTint.opacity(0.35).frame(height: 1) }
-        .shotRegion(.growthLine)
-    }
-
-    private func sign(_ symbol: String, _ text: String) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: symbol).font(.system(size: 9.5))
-            Text(text)
-        }
-        .font(Theme.mono(11)).foregroundStyle(Theme.fg2).fixedSize()
-    }
-}
-
-/// Make it a goal's popover over the line: the goal statement, the merged PRs as done parts, what was found, and that
+/// Make it a goal's popover (`gP`, the context menu, Autopilot's Goals): the goal statement, the merged PRs as done parts, what was found, and that
 /// the session stays as part 1. ↩ or ⌘↩ asks the agent for a handoff and opens the plan step (s, while it waits, starts
 /// without the handoff), x is not now, ⎋ closes.
 struct PromotionPopover: View {

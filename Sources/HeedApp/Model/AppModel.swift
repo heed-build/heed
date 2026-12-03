@@ -621,6 +621,27 @@ final class AppModel {
         }
     }
 
+    /// The sidebar's groups you folded; kept per Mac. Parked starts folded.
+    private(set) var sessionFolds = AppModel.savedSessionFolds() {
+        didSet {
+            guard sessionFolds != oldValue else { return }
+            if !isFixture, let data = try? JSONEncoder().encode(sessionFolds) {
+                UserDefaults.standard.set(data, forKey: "sessionFolds")
+            }
+            rebuildList()
+        }
+    }
+
+    private static func savedSessionFolds() -> SessionFolds {
+        guard let data = UserDefaults.standard.data(forKey: "sessionFolds"),
+              let folds = try? JSONDecoder().decode(SessionFolds.self, from: data)
+        else { return .standard }
+        return folds
+    }
+
+    /// The PR card's quick settings popover (the caret on Make it green or Get it merged); nil while closed.
+    var pilotQuick: PilotQuick?
+
     private static func savedSessionsView() -> SessionsView {
         guard let data = UserDefaults.standard.data(forKey: "sessionsView"),
               let view = try? JSONDecoder().decode(SessionsView.self, from: data)
@@ -741,6 +762,7 @@ final class AppModel {
         // Fixtures, snapshots and docs shots draw the sidebar as it comes, whatever this Mac chose.
         if isFixture {
             sessionsView = .standard
+            sessionFolds = .standard
             sidebarShowsTitles = true
         }
         if !isFixture { PaneTokens.preload() }
@@ -1818,15 +1840,26 @@ final class AppModel {
             }
         }
         let filter = sessionFilter
-        list = SessionList(filter.isEmpty ? sessions : sessions.filter { session in
-            FilterQuery.matches(
-                filter,
-                [session.title, session.worktreeName, session.branch, session.agent, session.location.label]
-                    + session.repos.map(\.name) + session.trackedPRs.map { "#\($0.number)" }
-            )
-        }, pilot: sessionPilot, hold: hold, view: sessionsView, campaign: campaign(of:), size: { [unowned self] in
-            pendingChanges(of: $0).lines ?? 0
-        }, closable: { [unowned self] in closeReadiness(of: $0) != nil })
+        // A filter shows what matches: nothing it finds is folded away.
+        list = SessionList(
+            filter.isEmpty ? sessions : sessions.filter { session in
+                FilterQuery.matches(
+                    filter,
+                    [session.title, session.worktreeName, session.branch, session.agent, session.location.label]
+                        + session.repos.map(\.name) + session.trackedPRs.map { "#\($0.number)" }
+                )
+            },
+            pilot: sessionPilot,
+            hold: hold,
+            view: sessionsView,
+            campaign: campaign(of:),
+            size: { [unowned self] in
+                pendingChanges(of: $0).lines ?? 0
+            },
+            closable: { [unowned self] in
+                closeReadiness(of: $0) != nil
+            }, folded: filter.isEmpty ? sessionFolds.folded : []
+        )
         if let selected, let index = list.index(of: selected) {
             cursor = index
         } else {
@@ -3497,6 +3530,10 @@ final class AppModel {
         case "sidebar.titles": sidebarShowsTitles.toggle()
         case "inspector.tackle", "inspector.resolve", "inspector.copy": performInspector(command)
         case "sessions.group", "sessions.sort", "sessions.rows": changeSessionsView(command)
+        case "sessions.fold": foldCurrentGroup()
+        case "pilot.green.now": makeGreenNow()
+        case "pilot.green.settings": toggleQuickSettings(.green)
+        case "pilot.merge.settings": toggleQuickSettings(.merge)
         case "mode.normal", "mode.insert", "mode.visual", "mode.command", "mode.hint":
             // A key has switched already (ModeEngine does); from `:` the switch happens here.
             if let target = Mode(rawValue: String(command.name.dropFirst(5))), engine.mode != target {
@@ -3544,10 +3581,12 @@ final class AppModel {
         case "pilot.pause": pausePilot(command.arguments.first)
         case "pilot.retry": retryPilot()
         case "pilot.run": showRun()
-        case "pilot.run.stop": stopRun()
+        case "pilot.run.stop":
+            if let ref = commandTarget?.pulls?.first, stopHelperWork(for: ref) { break }
+            stopRun()
         case "pilot.why": showPilotWhy()
         case "pilot.merge": togglePilotMerge()
-        case "pilot.merge.now": mergeNow()
+        case "pilot.merge.now": mergeNow(confirmed: command.arguments.first == PullActions.mergeConfirmed)
         case "pilot.merge.setup": setUpMerging()
         case "pilot.copilot":
             let refs = pilotTargets
@@ -3655,7 +3694,9 @@ final class AppModel {
 
     /// `<Esc>` in NORMAL: the reader, an overlay, then back from a view to Sessions.
     func closeTopmost() {
-        if issueReader != nil {
+        if pilotQuick != nil {
+            pilotQuick = nil
+        } else if issueReader != nil {
             issueReader = nil
         } else if reader != nil {
             reader = nil
@@ -3803,7 +3844,18 @@ final class AppModel {
     private func moveGroup(forward: Bool) {
         let (keys, from) = rowGroups
         let target = forward ? RowGroups.next(keys, from: from) : RowGroups.previous(keys, from: from)
-        if let target { setRow(target) }
+        if let target { return setRow(target) }
+        // Past the last group shown, `}` goes on into a folded one at the end (Parked): it opens and the cursor lands
+        // in it.
+        if view == .sessions, forward, let current = currentSession,
+           let at = list.sections.firstIndex(where: { $0.sessions.contains { $0.id == current.id } }),
+           let folded = list.sections[(at + 1)...].first(where: \.collapsed), let first = folded.sessions.first
+        {
+            var folds = sessionFolds
+            folds.open(folded.id)
+            sessionFolds = folds
+            select(sessionID: first.id)
+        }
     }
 
     private func setRow(_ index: Int) {
@@ -3965,7 +4017,43 @@ final class AppModel {
     }
 
     func select(sessionID: String) {
+        // A session in a folded group opens it: what was asked for is shown.
+        if list.index(of: sessionID) == nil,
+           let section = list.sections.first(where: { $0.collapsed && $0.sessions.contains { $0.id == sessionID } })
+        {
+            var folds = sessionFolds
+            folds.open(section.id)
+            sessionFolds = folds
+        }
         if let index = list.index(of: sessionID) { setCursor(index) }
+    }
+
+    /// Folds or opens a sidebar group (`sessions.fold`, a click on its header). The session under the cursor keeps its
+    /// group open, so folding the cursor's own group first moves the cursor to the nearest row outside it.
+    func toggleFold(_ sectionID: String) {
+        guard let section = list.sections.first(where: { $0.id == sectionID }), section.foldable else { return }
+        var folds = sessionFolds
+        folds.toggle(sectionID)
+        if folds.isFolded(sectionID), let current = currentSession,
+           section.sessions.contains(where: { $0.id == current.id })
+        {
+            let inside = Set(section.sessions.map(\.id))
+            let ordered = list.ordered
+            let after = ordered.indices.first { $0 > cursor && !inside.contains(ordered[$0].id) }
+            let before = ordered.indices.last { $0 < cursor && !inside.contains(ordered[$0].id) }
+            guard let target = after ?? before else { return flash = "nothing else to move to" }
+            setCursor(target)
+        }
+        sessionFolds = folds
+    }
+
+    /// `za`: fold or open the group the cursor's session is in.
+    private func foldCurrentGroup() {
+        guard view == .sessions, let current = currentSession,
+              let section = list.sections.first(where: { $0.sessions.contains { $0.id == current.id } })
+        else { return }
+        guard section.foldable else { return flash = "Pinned and Needs you stay open" }
+        toggleFold(section.id)
     }
 
     /// The summary's keys: j/k over what waits on you, ↩ goes to that session, ⎋ closes.
@@ -6243,7 +6331,7 @@ final class AppModel {
             : "no PR here"
     }
 
-    private func editPilot(_ refs: [PullRef], _ edit: (inout PullFeedback) -> Void) {
+    func editPilot(_ refs: [PullRef], _ edit: (inout PullFeedback) -> Void) {
         let changes = refs.map { ref -> DomainChange in
             var pipeline = feedback[ref.description] ?? PullFeedback(ref: ref)
             pipeline.settle(pilotSettings(for: ref))

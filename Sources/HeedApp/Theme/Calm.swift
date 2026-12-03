@@ -17,6 +17,46 @@ extension View {
 
     /// A list row: selected rows take the selected fill, rows under the pointer a lighter one, all rounded 10.
     func calmRow(selected: Bool = false) -> some View { modifier(CalmRow(selected: selected)) }
+
+    /// A session's row, lit when its agent waits on you: a blocked one tints amber, one that asks violet, each with a
+    /// soft edge. Nothing moves; the tint is the whole signal.
+    func litRow(_ light: SessionRowText.Light, selected: Bool) -> some View {
+        modifier(LitRow(light: light, selected: selected))
+    }
+}
+
+private struct LitRow: ViewModifier {
+    let light: SessionRowText.Light
+    let selected: Bool
+    @State private var hovering = false
+
+    private var tint: Color? {
+        switch light {
+        case .none: nil
+        case .blocked: Theme.block
+        case .asking: Theme.ask
+        }
+    }
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        content
+            .background {
+                if let tint {
+                    shape.fill(LinearGradient(
+                        colors: [tint.opacity(0.13), tint.opacity(0.04)], startPoint: .leading, endPoint: .trailing
+                    ))
+                } else {
+                    shape.fill(selected ? Theme.selected : hovering ? Theme.raised : .clear)
+                }
+            }
+            .overlay {
+                if let tint { shape.strokeBorder(tint.opacity(selected ? 0.45 : 0.25), lineWidth: selected ? 1.5 : 1) }
+            }
+            .contentShape(Rectangle())
+            .onHover { hovering = $0 }
+            .pointerStyle(.link)
+    }
 }
 
 private struct SectionSurface: ViewModifier {
@@ -83,22 +123,36 @@ struct SectionTitle: View {
 }
 
 /// A group's header inside a list: the name and a count, tinted when the group is about you (amber) or broken (red).
-struct CalmGroupHeader: View {
+struct CalmGroupHeader<Lead: View, Trail: View>: View {
     enum Tone { case plain, warn, bad }
 
     let title: String
-    var count: Int?
+    var count: String?
     var tone = Tone.plain
+    /// Foldable: a chevron before the title, pointing down while open. Nil: no chevron.
+    var folded: Bool?
+    @ViewBuilder var lead: () -> Lead
+    /// The quiet note on the right, then anything after it.
+    var note: String?
+    @ViewBuilder var trail: () -> Trail
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(title).font(Theme.ui(12, weight: .medium)).foregroundStyle(color)
-            if let count { Text("\(count)").font(Theme.ui(12)).foregroundStyle(Theme.fg4) }
-            Spacer(minLength: 0)
+            if let folded {
+                Image(systemName: folded ? "chevron.right" : "chevron.down")
+                    .font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.fg4).frame(width: 10)
+            }
+            lead()
+            Text(title).font(Theme.ui(12, weight: .medium)).foregroundStyle(color).lineLimit(1)
+            if let count { Text(count).font(Theme.ui(12)).foregroundStyle(Theme.fg4).lineLimit(1) }
+            Spacer(minLength: 4)
+            if let note { Text(note).font(Theme.ui(11.5)).foregroundStyle(Theme.fg4).lineLimit(1) }
+            trail()
         }
         .padding(.horizontal, 10)
         .padding(.top, 12)
         .padding(.bottom, 4)
+        .contentShape(Rectangle())
     }
 
     private var color: Color {
@@ -107,6 +161,15 @@ struct CalmGroupHeader: View {
         case .warn: Theme.block
         case .bad: Theme.err
         }
+    }
+}
+
+extension CalmGroupHeader where Lead == EmptyView, Trail == EmptyView {
+    init(title: String, count: Int? = nil, tone: Tone = .plain) {
+        self.init(
+            title: title, count: count.map(String.init), tone: tone, folded: nil, lead: { EmptyView() }, note: nil,
+            trail: { EmptyView() }
+        )
     }
 }
 
@@ -223,6 +286,23 @@ struct CalmButtonStyle: ButtonStyle {
     }
 }
 
+extension View {
+    /// A label drawn as one of the button set's buttons, for the places a click is wired by `tap` or `clickRuns` rather
+    /// than a `Button` (the inspector's cards sit inside a clickable card).
+    func calmButtonLabel(_ kind: CalmButtonStyle.Kind = .secondary, small: Bool = false) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
+        return font(Theme.ui(small ? 12 : 12.5, weight: .medium))
+            .foregroundStyle(kind == .primary ? Theme.ink : Theme.fg)
+            .padding(.horizontal, small ? 11 : 13)
+            .frame(height: small ? 26 : 30)
+            .background(shape.fill(kind == .primary ? Theme.inverse : Theme.raised2))
+            .overlay(shape.strokeBorder(Theme.hairline2, lineWidth: 1))
+            .contentShape(Rectangle())
+            .fixedSize()
+            .pointerStyle(.link)
+    }
+}
+
 extension ButtonStyle where Self == CalmButtonStyle {
     static func calm(_ kind: CalmButtonStyle.Kind = .secondary, small: Bool = false) -> CalmButtonStyle {
         CalmButtonStyle(kind: kind, small: small)
@@ -318,6 +398,39 @@ struct CalmTabs: View {
         }
         .padding(3)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))
+||||||| parent of 1bac3fbe (Calm sessions: group and sort controls, folding headers, lit rows, PR well with split buttons)
+        .fixedSize()
+    }
+}
+
+/// shots, which draw no AppKit views, the pill alone.
+struct CalmMenuPill<Items: View>: View {
+    let label: String
+    let value: String
+    @ViewBuilder let items: () -> Items
+
+    var body: some View {
+        if ShotMode.active {
+            pill
+        } else {
+            Menu { items() } label: { pill }
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+        }
+    }
+
+    private var pill: some View {
+        HStack(spacing: 5) {
+            Text(label).foregroundStyle(Theme.fg3)
+            Text(value).foregroundStyle(Theme.fg).fontWeight(.semibold)
+            Image(systemName: "chevron.down").font(.system(size: 8, weight: .semibold)).foregroundStyle(Theme.fg3)
+        }
+        .font(Theme.ui(12.5))
+        .lineLimit(1)
+        .padding(.horizontal, 10)
+        .frame(height: 28)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 1))
+        .contentShape(Rectangle())
         .fixedSize()
     }
 }

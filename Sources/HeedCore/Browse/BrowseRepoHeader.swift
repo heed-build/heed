@@ -38,7 +38,7 @@ public extension RepoFilter {
     }
 }
 
-/// Which repos of the rail have a session that needs you: an amber ◆ beside them. Display only.
+/// Which repos of the rail have a session that needs you: an amber raised hand beside them. Display only.
 public enum BrowseRailNeeds {
     /// The lowercase slugs of the repos with a session whose agent is blocked or asking, wherever it runs.
     public static func repos(sessions: [Session]) -> Set<String> {

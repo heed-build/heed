@@ -109,7 +109,12 @@ extension Shots {
             model.loadSessionPanelFixture(.offer)
             model.loadHelperFixture(line: true)
         }),
-        Shot(id: "sessions/inspector-prs", crop: .inspectorPR, cropPadding: 8),
+        Shot(id: "sessions/inspector-prs", size: CGSize(width: 1440, height: 1400), crop: .inspectorPR, cropPadding: 8),
+        // The caret's quick settings, open under Make it green.
+        Shot(
+            id: "sessions/quick-settings", size: CGSize(width: 1440, height: 1400),
+            keys: typed(":pilot.green.settings") + "<CR>", crop: .inspectorPR, cropPadding: 8
+        ),
         Shot(id: "sessions/inspector-issues", crop: .inspectorIssues, cropPadding: 8),
         Shot(id: "github/pr-row", keys: ":prs<CR>", crop: .prRow, cropPadding: 0, item: "2841"),
         Shot(

@@ -460,9 +460,9 @@ struct BrowseRail: View {
                     .font(Theme.ui(indent ? 13 : 13.5)).foregroundStyle(indent ? Theme.fg2 : Theme.fg)
                     .lineLimit(1)
                     .minimumScaleFactor(0.78)
-                // A session in this repo needs you: a quiet amber diamond, as the title bar's.
+                // A session in this repo needs you: a quiet amber raised hand, as the title bar's.
                 if case let .repo(repo) = scope, model.repoNeedsYou(repo) {
-                    Image(systemName: "diamond.fill").font(.system(size: 7)).foregroundStyle(Theme.block)
+                    Image(systemName: "hand.raised.fill").font(.system(size: 9)).foregroundStyle(Theme.block)
                         .help("A session here needs you")
                 }
                 Spacer(minLength: 4)

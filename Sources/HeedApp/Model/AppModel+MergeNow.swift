@@ -40,7 +40,9 @@ extension AppModel {
     }
 
     /// `zM`: merge the PR now. Asks first when `merge_now` (or, past what GitHub enforces, `force_merge`) says so.
-    func mergeNow() {
+    /// `confirmed`: the click on Get it merged was the asking, so `merge_now` does not ask again (a forced merge past
+    /// what GitHub enforces still asks).
+    func mergeNow(confirmed: Bool = false) {
         guard let ref = pilotTargets.first else { return flash = noOpenPR }
         // A swarm PR merges after what it waits for: dependencies first, never a child before its parent.
         if let hold = swarmHold(ref) { return flash = hold }
@@ -53,7 +55,8 @@ extension AppModel {
             MergeCandidate.of(detail, settings: settings, now: Clock.now), detail: detail, settings: settings
         )
         if case let .unavailable(why) = offer { return flash = "#\(ref.number) cannot merge now: \(why)" }
-        guard MergeNow.asks(offer, settings: settings), let prompt = MergeNow.prompt(offer, detail: detail) else {
+        let asks = confirmed && !offer.isForce ? false : MergeNow.asks(offer, settings: settings)
+        guard asks, let prompt = MergeNow.prompt(offer, detail: detail) else {
             return mergeNow(ref, offer, detail)
         }
         ask(Confirmation(

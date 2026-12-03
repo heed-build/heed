@@ -129,6 +129,7 @@ public enum AutopilotSwitch {
     static func set(_ overrides: PilotOverrides, _ key: String) -> Bool {
         switch key {
         case "green": overrides.green != nil
+        case "max_rounds": overrides.maxRounds != nil
         case "watch": overrides.watch != nil
         case "merge": overrides.merge != nil
         case "copilot_conflicts": overrides.copilotConflicts != nil
@@ -176,6 +177,7 @@ public enum AutopilotSwitch {
     private static func assign(_ key: String, _ value: TOMLValue?, overrides: inout PilotOverrides) {
         switch key {
         case "green": overrides.green = value?.string.flatMap(AutoFeed.named)
+        case "max_rounds": overrides.maxRounds = value?.integer
         case "watch": overrides.watch = value?.bool
         case "merge": overrides.merge = value?.string.flatMap(MergeMode.named)
         case "copilot_conflicts": overrides.copilotConflicts = value?.bool
@@ -189,6 +191,7 @@ public enum AutopilotSwitch {
     private static func assign(_ key: String, _ value: TOMLValue?, defaults: inout PilotSettings) {
         switch key {
         case "green": defaults.green = value?.string.flatMap(AutoFeed.named) ?? .ask
+        case "max_rounds": defaults.maxRounds = value?.integer ?? PullFeedback.defaultMaxRounds
         case "watch": defaults.watch = value?.bool ?? true
         case "merge": defaults.merge = value?.string.flatMap(MergeMode.named) ?? .off
         case "copilot_conflicts": defaults.copilotConflicts = value?.bool ?? false

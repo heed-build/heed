@@ -8,7 +8,9 @@ The sidebar lists every open session, grouped so that whatever needs you is near
 
 ![The sidebar: pinned sessions, then those needing you, stalled, working, watching and parked](../images/shots/sessions/sidebar.png)
 
-Under the header, **new session** and **new chat** run what `o` and `gc` do; each shows its key as you have it bound.
+Under the title, **Group** and **Sort** are two menus ([below](#grouping-and-sorting)); **+** in the header runs what `o` does, and
+a right-click on it offers **new chat** (`gc`). Each group has a header you click, or fold with `za`, with its count and, on the
+right, a quiet note.
 
 | Group | Holds |
 |---|---|
@@ -20,10 +22,19 @@ Under the header, **new session** and **new chat** run what `o` and `gc` do; eac
 | **Chats** | [Chats](chats.md): sessions with no repo or worktree. One that asks or is blocked is in Needs you instead. |
 | **Parked** | Sessions you set aside with `zz`, and finished ones. |
 
-Each row shows the session's state glyph and its title (`zt` shows worktree names instead; hover for the other) on
-a line of its own, so it has the row's whole width. Under it, its first repo, `+2` for the others it touches (one chip
-per worktree, then one per repo it opened a PR in, all of them on the cursor's row), what kind of work it is and how
-big it got, how long since you last touched it, and its pin key (`'1`).
+Each row is two lines: the session's state glyph and its title (`zt` shows worktree names instead; hover for the other),
+with a pin and how long it has been since you touched it at the end; then its first repo's tile and name, `+2` for the
+others it touches, and one phrase for what it is doing or wants (`getting it green`, `writing tests`, `stalled after 3
+rounds`, `wants to run dotnet publish`). The cursor's row says the rest under it, quietly: every repo (one chip per worktree,
+then one per repo it opened a PR in), what kind of work it is and how big it got, its goal, its agent's line and what it
+holds. Grouped by repo, a row leaves out the repo its header names. Pin keys (`'1`) and the numbers that count rows from the
+cursor show while keys do (`F`).
+
+**A session that waits on you lights up.** A blocked session (its agent asks for a permission) shows a raised hand in amber,
+its row tints amber with a soft edge, its phrase says what it wants and its age says how long it has waited
+(`waiting 2 h`). A session that asks you something shows the violet question mark and tints violet. Nothing moves or
+pulses. The pane header of its agent carries the same hand and the same words. Heed does not repeat the agent's prompt: you
+answer it where it is, in the agent's own prompt in the terminal, and `gy` still lists every ask in one place.
 
 ![One session row: its number, state glyph and title, the repo chips, the fix kind and size bars, the goal chip, the agent and context line, the commits and PR chips, and what heed is doing about its PR](../images/shots/sessions/row.png)
 
@@ -119,8 +130,8 @@ off it. What you do yourself (pin, park) and what needs you show at once.
 
 ## Grouping and sorting
 
-The dropdown at the end of the **new session** row says how the list is grouped and sorted, and changes it. Each choice
-is a command too, with a key in the sidebar:
+The **Group** and **Sort** menus under the title say how the list is grouped and sorted, and change it; both open the same
+menu, which also holds **Rows**. Each choice is a command too, with a key in the sidebar:
 
 | | Key | Choices |
 |---|---|---|
@@ -128,13 +139,21 @@ is a command too, with a key in the sidebar:
 | Sort | `T` (`:sessions.sort idle`) | **attention** (as they came, Parked last touched first), **you, recent first**, **idle longest**, **started** (newest first), **size** (most lines changed first) |
 | Rows | `zR` (`:sessions.rows one`) | **two lines**, or **one line** each: the state, the repo's mark and the title alone; the cursor's row in full |
 
-Whatever groups the rest, **Pinned** and **Needs you** stay on top. Grouped by campaign or repo, a parked session stays
+Whatever groups the rest, **Pinned** and **Needs you** stay on top, and never fold. Grouped by campaign or repo, a parked session stays
 in its group, after the live ones, on one quiet line; a group sits where its first live session comes in the sort.
 Grouped by repo, a row leaves out the repo its header names. The choice is kept on this Mac.
 
 ![Sessions grouped by repo: Pinned and Needs you on top, then each repo](../images/shots/sessions/by-repo.png)
 
 ![One line a row, idle longest first](../images/shots/sessions/one-line.png)
+
+## Folding
+
+Click a group's header, or press `za` (`:sessions.fold`) on a session in it, to fold the group: its header stays with its
+count, its rows go, and `j` and `k` skip them. **Parked** starts folded. Folding the group the cursor is in first moves the cursor
+to the nearest row outside it, so what you look at never disappears; selecting a session in a folded group (from History, a
+goal or `ga`) opens it. Pinned and Needs you do not fold, so `'1` and `ga` always find their rows. Which groups you folded is kept on
+this Mac. The status card counts what is shown: `1 of 7`.
 
 ## Can close
 

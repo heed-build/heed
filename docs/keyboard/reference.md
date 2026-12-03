@@ -157,6 +157,7 @@ This page is generated from the code (`mise run shots`).
 | `sessions.group` `[status|campaign|repo|none]` | `zG` (sessions), `zG` (sessionshelper), `zG` (sessionshelpers), `zG` (sessionsoffer), `zG` (sessionspanel), `zG` (sessionspanelchat), `zG` (sessionspanelpr), `zG` (sessionspromote) | group the sessions by status, campaign, repo or not at all (no argument: the next) |
 | `sessions.sort` `[attention|touched|idle|started|size]` | `T` (sessions), `T` (sessionshelper), `T` (sessionshelpers), `T` (sessionsoffer), `T` (sessionspanel), `T` (sessionspanelchat), `T` (sessionspanelpr), `T` (sessionspromote) | sort the sessions: attention, you recent first, idle longest, started, size (no argument: next) |
 | `sessions.rows` `[one|two]` | `zR` (sessions), `zR` (sessionshelper), `zR` (sessionshelpers), `zR` (sessionsoffer), `zR` (sessionspanel), `zR` (sessionspanelchat), `zR` (sessionspanelpr), `zR` (sessionspromote) | one line or two per session in the sidebar |
+| `sessions.fold` | `za` (sessions), `za` (sessionshelper), `za` (sessionshelpers), `za` (sessionsoffer), `za` (sessionspanel), `za` (sessionspanelchat), `za` (sessionspanelpr), `za` (sessionspromote) | fold or open the sidebar's group under the cursor (not Pinned or Needs you) |
 | `sessions.close.ready` | `X` (sessions), `X` (sessionshelpers), `X` (sessionsoffer), `X` (sessionspanel), `X` (sessionspanelchat), `X` (sessionspanelpr), `X` (sessionspromote) | close every session in Can close (its PRs merged or closed, nothing left open), after asking |
 | `config.edit` |  | open config.toml in $EDITOR |
 | `tutor` `[lesson]` | `<D-T>`, `<D-T>` (INSERT) | the tutor: pick a lesson, or start one by name (tour, sessions, prs…) |
@@ -275,7 +276,7 @@ This page is generated from the code (`mise run shots`).
 | `goal.promote` | `gP`, `<Esc>` (sessionspromote) | make the session a goal: what it becomes, its merged PRs done, then its plan step (again or ⎋: close) |
 | `goal.promote.go` | `<CR>` (sessionspromote), `<D-CR>` (sessionspromote) | Make it a goal: the goal made with the session on it as part 1, its plan step opens |
 | `goal.promote.skip` | `s` (sessionspromote) | Make it a goal: stop waiting for the agent's handoff and make the goal from the session's prompt |
-| `goal.promote.dismiss` | `x` (sessionspromote) | not now: the session's "growing into a goal" line goes away |
+| `goal.promote.dismiss` | `x` (sessionspromote) | not now: close Make it a goal's popover and set this session aside as a goal |
 | `goal.detach` | `x` (goaldoc), `x` (goalpage), `x` (goals) | take the session or chat off its goal |
 | `goal.archive` | `a` (goaldoc), `a` (goalpage), `a` (goals) | archive the goal (again: bring it back) |
 | `goal.open` | `<CR>` (goaldoc), `<CR>` (goalevals), `<CR>` (goalpersonas), `<CR>` (goalplan), `<CR>` (goalreviewers), `<CR>` (goals), `<CR>` (unassigned) | Goals: what belongs to the goal; on a session or chat, go to it |
@@ -486,6 +487,9 @@ This page is generated from the code (`mise run shots`).
 | `pilot.why` | `z?` | what heed will do for the PR, and what holds it back |
 | `pilot.watch` | `zw` | watch or stop watching the PR (or the picked PRs) |
 | `pilot.green` `[off|ask|auto]` | `zg` | cycle get it green for the PR: off, ask, auto (or set the one named) |
+| `pilot.green.now` | `zf` | make the PR green now: queue what is new on it (failed checks, review threads) and send it, whatever get it green is set to |
+| `pilot.green.settings` |  | the quick settings for get it green on the PR's repo (level, rounds) |
+| `pilot.merge.settings` |  | the quick settings for get it merged on the PR's repo (level) |
 | `pilot.run` | `gv` | show the session's running get it green / get it merged run |
 | `pilot.run.stop` | `zx` | stop the session's running get it green / get it merged run |
 | `pilot.retry` | `zr` | one more round of get it green for a stalled PR (or the picked PRs) |
@@ -494,7 +498,7 @@ This page is generated from the code (`mise run shots`).
 | `pilot.reviewers.trust` `[login]` | `zT` (watch), `zT` (watchhelper) | trust a bot that reviews the PR's repo: add it to the repo's trusted_reviewers (no name: the first heed suggests) |
 | `pilot.reviewers.dismiss` `[login]` | `zD` (watch), `zD` (watchhelper) | stop suggesting a bot that reviews the PR's repo for trusted_reviewers (no name: the first heed suggests) |
 | `pilot.merge` | `zm` | get it merged for the PR (or the picked PRs): off or auto |
-| `pilot.merge.now` | `zM` | merge the PR now; past unmet required reviews or checks with --admin when you are an admin (merge_now, force_merge) |
+| `pilot.merge.now` `[confirmed]` | `zM` | merge the PR now; past unmet required reviews or checks with --admin when you are an admin (merge_now, force_merge) |
 | `pilot.merge.setup` |  | set up get it merged for the PR's repo |
 | `merge.run` `[repo|all]` | `R` (watch), `R` (watchhelper) | run a repo's merge queue now (no name: the PR's repo; all: every queue) |
 | `merge.queue` `[repo]` | `gM` | show a repo's merge queue and its runs (no name: the PR's repo) |

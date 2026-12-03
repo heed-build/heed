@@ -8,16 +8,19 @@ struct Sidebar: View {
     var body: some View {
         let list = model.list
         VStack(spacing: 0) {
-            HStack {
-                SectionHeader(title: "Sessions")
+            HStack(spacing: 8) {
+                Text("Sessions").font(Theme.ui(14, weight: .semibold)).foregroundStyle(Theme.fg)
+                Text("\(model.sessions.count)").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
                 Spacer()
+                FilterPill(view: .sessions)
                 CollapseButton(systemImage: "sidebar.left", key: model.keyText(for: "sidebar.toggle")) {
                     model.toggleSidebar()
                 }
-                FilterPill(view: .sessions)
+                newMenu
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 14)
+            .padding(.top, 14)
+            .padding(.bottom, 10)
 
             if model.sessions.isEmpty {
                 // Centred where the sessions would be, rather than under an empty list.
@@ -30,12 +33,11 @@ struct Sidebar: View {
                     pointerText: "New to heed?"
                 )
             } else {
-                // The empty state offers both already, larger; with sessions, a quiet row under the header.
-                starts
+                controls
                 sessionList(list)
             }
             HStack {
-                Text("\(model.repos.count) repos · \(model.worktreeCount) worktrees").foregroundStyle(Theme.fg2)
+                Text("\(model.repos.count) repos · \(model.worktreeCount) worktrees").foregroundStyle(Theme.fg3)
                 Spacer()
                 KeyCap(text: model.keyText(for: "view.browse"))
             }
@@ -46,59 +48,62 @@ struct Sidebar: View {
         .frame(width: width)
     }
 
-    /// `o new session  gc new chat`: key hints, so a click runs what the key runs and the caps follow your keymap.
-    /// Narrower than both labels, the short ones (`session`, `chat`), then the keys alone.
-    private var starts: some View {
-        // The View menu at the row's end (the header has no room for it beside the filter); the starts fit in what
-        // is left.
-        HStack(spacing: 8) {
-            ViewThatFits(in: .horizontal) {
-                startRow { $0.label }
-                startRow { $0.short }
-                startRow { _ in "" }
-            }
-            Spacer(minLength: 0)
-            viewMenu
+    /// New session and new chat, from the header: a menu of what `o` and `gc` do, each with its key as bound.
+    @ViewBuilder private var newMenu: some View {
+        let plus = Image(systemName: "plus")
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(Theme.fg2)
+            .frame(width: 24, height: 22)
+            .contentShape(Rectangle())
+        if ShotMode.active {
+            plus
+        } else {
+            Menu {
+                ForEach(SidebarStarts.all, id: \.command) { start in
+                    Button("\(start.label)  \(model.keyText(for: start.command))") {
+                        model.perform(CommandInvocation(name: start.command))
+                    }
+                }
+            } label: { plus }
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                .help("New session or chat")
+                .axID("sessions-new")
         }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 10)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func startRow(_ label: @escaping (SidebarStarts.Start) -> String) -> some View {
-        HStack(spacing: 16) {
-            ForEach(SidebarStarts.all, id: \.command) { start in
-                KeyHint(start.command, label: label(start))
-            }
-            Spacer(minLength: 0)
-        }
-        .fixedSize(horizontal: true, vertical: false)
-    }
-
-    /// The header's dropdown: what groups the sessions, their order, one or two lines a row. Each is a command too
-    /// (`zG`, `T`, `zR`), so the keys and the menu do the same thing.
-    private var viewMenu: some View {
+    /// Group and Sort, visible under the title: each opens the menu of the view's choices, which are the commands
+    /// `sessions.group` (`zG`), `sessions.sort` (`T`) and `sessions.rows` (`zR`) too.
+    private var controls: some View {
         let view = model.sessionsView
-        return DropdownMenu(view.label, size: .small) {
-            Section("Group") {
-                ForEach(SessionsView.Grouping.allCases, id: \.self) { grouping in
-                    Button { run("sessions.group", grouping.rawValue) } label: {
-                        Label(grouping.title, systemImage: view.grouping == grouping ? "checkmark" : "")
-                    }
+        return HStack(spacing: 8) {
+            CalmMenuPill(label: "Group", value: view.grouping.title) { viewMenu }
+            CalmMenuPill(label: "Sort", value: view.sort.short) { viewMenu }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12)
+        .padding(.bottom, 4)
+    }
+
+    @ViewBuilder private var viewMenu: some View {
+        let view = model.sessionsView
+        Section("Group by (\(model.keyText(for: "sessions.group", asIn: "sessions")))") {
+            ForEach(SessionsView.Grouping.allCases, id: \.self) { grouping in
+                Button { run("sessions.group", grouping.rawValue) } label: {
+                    Label(grouping.title, systemImage: view.grouping == grouping ? "checkmark" : "")
                 }
             }
-            Section("Sort") {
-                ForEach(SessionsView.Sort.allCases, id: \.self) { sort in
-                    Button { run("sessions.sort", sort.rawValue) } label: {
-                        Label(sort.title, systemImage: view.sort == sort ? "checkmark" : "")
-                    }
+        }
+        Section("Sort by (\(model.keyText(for: "sessions.sort", asIn: "sessions")))") {
+            ForEach(SessionsView.Sort.allCases, id: \.self) { sort in
+                Button { run("sessions.sort", sort.rawValue) } label: {
+                    Label(sort.title, systemImage: view.sort == sort ? "checkmark" : "")
                 }
             }
-            Section("Rows") {
-                ForEach(SessionsView.Rows.allCases, id: \.self) { rows in
-                    Button { run("sessions.rows", rows.rawValue) } label: {
-                        Label(rows.title, systemImage: view.rows == rows ? "checkmark" : "")
-                    }
+        }
+        Section("Rows") {
+            ForEach(SessionsView.Rows.allCases, id: \.self) { rows in
+                Button { run("sessions.rows", rows.rawValue) } label: {
+                    Label(rows.title, systemImage: view.rows == rows ? "checkmark" : "")
                 }
             }
         }
@@ -119,60 +124,9 @@ struct Sidebar: View {
                         ForEach(list.sections, id: \.id) { section in
                             VStack(alignment: .leading, spacing: 0) {
                                 groupHeader(section, pins: list.pins.count)
-                                ForEach(section.sessions) { session in
-                                    let index = list.index(of: session.id) ?? 0
-                                    let group = list.groups[session.id] ?? .working
-                                    SessionRow(
-                                        session: session,
-                                        number: list.lineNumber(of: index, cursor: model.cursor),
-                                        isCursor: index == model.cursor,
-                                        pinNumber: list.pinIndex(of: session.id).map { $0 + 1 },
-                                        hint: model.hintLabel(for: .session(session.id)),
-                                        pilot: model.pilotStatus(of: session),
-                                        readyToMerge: session.trackedPRs.contains(where: model.readyToMerge),
-                                        group: group,
-                                        label: section.header == .canClose
-                                            ? model.closeReadiness(of: session)?.reason
-                                            : Self.showsLabel(group, model.sessionPilot(session))
-                                            ? model.watchLabel(of: session) : nil,
-                                        labelTint: section.header == .canClose ? Theme.done : nil,
-                                        hostColor: session.host.flatMap { model.config.hosts[$0]?.color },
-                                        hostLink: session.host.map { model.hostStatus($0) },
-                                        subagents: model.liveSubagents(of: session).count,
-                                        agentless: model.resumeOffer(for: session) != nil,
-                                        pending: model.pendingChanges(of: session),
-                                        goal: model.goals.bySession[session.id]?.title,
-                                        showsTitle: model.sidebarShowsTitles,
-                                        rows: list.view.rows,
-                                        // Grouped by something else, a parked session stays in its group, quietly.
-                                        quiet: group == .parked && section.group != .parked,
-                                        hidesAgent: session.agent == model.settings.defaultAgent,
-                                        // Under its repo's header, a one-repo session need not say it again.
-                                        hidesRepo: list.view.grouping == .repo && session.involvedRepos.count == 1,
-                                        kind: model.kind(of: session)
-                                    )
-                                    .axID("session-row-\(index + 1)")
-                                    .contentShape(Rectangle())
-                                    .onTapGesture { model.clickSession(session.id) }
-                                    .simultaneousGesture(TapGesture(count: 2).onEnded {
-                                        model.clickSession(session.id, insert: true)
-                                    })
-                                    .rightClickMenu { model.rightClickSession(session.id) } _: {
-                                        model.sessionMenu(session.id)
-                                    }
-                                    .id(session.id)
-                                    // A get it green / get it merged run working for it, under it in any group.
-                                    if let run = model.workingRun(for: session) {
-                                        RunChildRow(run: run, lastLine: model.lastLine(of: run))
-                                            .contentShape(Rectangle())
-                                            .tap { model.open(run: run) }
-                                            .help("Go to the run's tab")
-                                    } else if let helper = model.sessionHelper(for: session) {
-                                        // A helper on its PR: no tab of its own; a click watches it under the panes.
-                                        HelperChildRow(helper: helper)
-                                            .clickRuns(CommandInvocation(
-                                                name: "helper.watch", target: .session(session.id)
-                                            ))
+                                if !section.collapsed {
+                                    ForEach(section.sessions) { session in
+                                        sessionRows(session, in: section, list: list)
                                     }
                                 }
                             }
@@ -190,6 +144,63 @@ struct Sidebar: View {
             }
 
             Spacer(minLength: 0)
+        }
+    }
+
+    @ViewBuilder
+    private func sessionRows(_ session: Session, in section: SessionList.Section, list: SessionList) -> some View {
+        let index = list.index(of: session.id) ?? 0
+        let group = list.groups[session.id] ?? .working
+        SessionRow(
+            session: session,
+            number: list.lineNumber(of: index, cursor: model.cursor),
+            isCursor: index == model.cursor,
+            pinNumber: list.pinIndex(of: session.id).map { $0 + 1 },
+            hint: model.hintLabel(for: .session(session.id)),
+            pilot: model.pilotStatus(of: session),
+            readyToMerge: session.trackedPRs.contains(where: model.readyToMerge),
+            group: group,
+            label: section.header != .canClose && Self.showsLabel(group, model.sessionPilot(session))
+                ? model.watchLabel(of: session) : nil,
+            closeReason: section.header == .canClose ? model.closeReadiness(of: session)?.reason : nil,
+            hostColor: session.host.flatMap { model.config.hosts[$0]?.color },
+            hostLink: session.host.map { model.hostStatus($0) },
+            subagents: model.liveSubagents(of: session).count,
+            agentless: model.resumeOffer(for: session) != nil,
+            pending: model.pendingChanges(of: session),
+            goal: model.goals.bySession[session.id]?.title,
+            showsTitle: model.sidebarShowsTitles,
+            rows: list.view.rows,
+            // Grouped by something else, a parked session stays in its group, quietly.
+            quiet: group == .parked && section.group != .parked && section.header != .canClose,
+            hidesAgent: session.agent == model.settings.defaultAgent,
+            // Under its repo's header, a one-repo session need not say it again.
+            hidesRepo: list.view.grouping == .repo && session.involvedRepos.count == 1,
+            kind: model.kind(of: session),
+            helperOnIt: model.sessionHelper(for: session) != nil
+        )
+        .axID("session-row-\(index + 1)")
+        .contentShape(Rectangle())
+        .onTapGesture { model.clickSession(session.id) }
+        .simultaneousGesture(TapGesture(count: 2).onEnded {
+            model.clickSession(session.id, insert: true)
+        })
+        .rightClickMenu { model.rightClickSession(session.id) } _: {
+            model.sessionMenu(session.id)
+        }
+        .id(session.id)
+        // A get it green / get it merged run working for it, under it in any group.
+        if let run = model.workingRun(for: session) {
+            RunChildRow(run: run, lastLine: model.lastLine(of: run))
+                .contentShape(Rectangle())
+                .tap { model.open(run: run) }
+                .help("Go to the run's tab")
+        } else if let helper = model.sessionHelper(for: session) {
+            // A helper on its PR: no tab of its own; a click watches it under the panes.
+            HelperChildRow(helper: helper)
+                .clickRuns(CommandInvocation(
+                    name: "helper.watch", target: .session(session.id)
+                ))
         }
     }
 
@@ -215,60 +226,57 @@ struct Sidebar: View {
         }
     }
 
+    /// A group's header: a chevron that folds it, its name, a quiet count and a quiet note on the right.
     @ViewBuilder
     private func groupHeader(_ section: SessionList.Section, pins: Int) -> some View {
+        let folded: Bool? = section.foldable ? section.collapsed : nil
+        let count = "\(section.sessions.count)"
         Group {
             switch section.header {
             case let .status(group):
-                HStack(spacing: 6) {
-                    if group == .pinned {
-                        Image(systemName: "pin.fill").font(.system(size: 9)).foregroundStyle(Theme.fg3)
-                    }
-                    let count = group == .pinned ? "\(pins)/\(SessionGroup.maxPins)" : "\(section.sessions.count)"
-                    SectionHeader(title: "\(group.rawValue) · \(count)", tint: Self.tint(group))
-                    if group == .chats {
-                        Text("no repo, no worktree").font(Theme.ui(11)).foregroundStyle(Theme.fg3).lineLimit(1)
-                    }
-                    Spacer()
-                    if group == .pinned { KeyCap(text: "'") }
-                }
+                CalmGroupHeader(
+                    title: group.rawValue,
+                    count: group == .pinned ? "\(pins) of \(SessionGroup.maxPins)" : count,
+                    tone: group == .needsYou ? .warn : group == .stalled ? .bad : .plain, folded: folded,
+                    lead: { EmptyView() },
+                    note: group == .chats ? "no repo, no worktree" : nil,
+                    trail: { if group == .pinned { KeyCap(text: "'") } }
+                )
             case let .repo(repo):
-                HStack(spacing: 6) {
-                    OrgTile(org: repo.org, color: repo.color, size: 12)
-                    Text(repo.name).font(Theme.mono(11.5, weight: .semibold)).foregroundStyle(repo.color.foreground)
-                        .lineLimit(1)
-                    Text("· \(section.sessions.count)").font(Theme.mono(11)).foregroundStyle(Theme.fg3)
-                    Spacer()
-                }
+                CalmGroupHeader(
+                    title: repo.name, count: count, folded: folded,
+                    lead: { OrgTile(org: repo.org, color: repo.color, size: 14) },
+                    note: idleNote(section), trail: { EmptyView() }
+                )
             case let .campaign(campaign):
-                HStack(spacing: 6) {
-                    Text(campaign.title).font(Theme.ui(12, weight: .semibold)).foregroundStyle(Theme.fg2)
-                        .lineLimit(1).truncationMode(.middle)
-                    Spacer(minLength: 4)
-                    if let stage = campaign.stage {
-                        Text(stage.rawValue).font(Theme.mono(10.5)).foregroundStyle(Self.tint(stage))
-                    }
-                    Text("· \(section.sessions.count)").font(Theme.mono(11)).foregroundStyle(Theme.fg3)
-                }
+                CalmGroupHeader(
+                    title: campaign.title, count: count, folded: folded, lead: { EmptyView() },
+                    note: campaign.stage?.rawValue, trail: { EmptyView() }
+                )
             case .unplaced:
-                HStack {
-                    SectionHeader(title: "Unplaced · \(section.sessions.count)")
-                    Spacer()
-                }
+                CalmGroupHeader(title: "Unplaced", count: section.sessions.count)
             case .all:
                 EmptyView()
             case .canClose:
-                HStack(spacing: 6) {
-                    SectionHeader(title: "Can close · \(section.sessions.count)", tint: Theme.done)
-                    Text("nothing left open").font(Theme.ui(11)).foregroundStyle(Theme.fg3).lineLimit(1)
-                    Spacer()
-                    KeyHint("sessions.close.ready", label: "close all")
-                }
+                CalmGroupHeader(
+                    title: "Can close", count: count, folded: folded, lead: { EmptyView() }, note: "nothing left open",
+                    trail: { KeyHint("sessions.close.ready", label: "close all") }
+                )
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 14)
-        .padding(.bottom, 6)
+        .padding(.horizontal, 6)
+        .padding(.top, 2)
+        .tap { if section.foldable { model.toggleFold(section.id) } }
+        .help(section.foldable ? (section.collapsed ? "Open the group" : "Fold the group") : "")
+    }
+
+    /// Sorted by idle, a repo's header says how long its quietest session has been left alone.
+    private func idleNote(_ section: SessionList.Section) -> String? {
+        guard model.sessionsView.sort == .idle,
+              let oldest = section.sessions.map(\.touched).min(),
+              let text = SessionsView.idleText(since: oldest, now: Clock.now)
+        else { return nil }
+        return "idle \(text)"
     }
 
     /// A campaign's stage: building in heed's blue, landing amber, done green, stalled red, exploring quiet.
@@ -285,6 +293,7 @@ struct Sidebar: View {
 
 struct SessionRow: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.keyVisibility) private var keyVisibility
     let session: Session
     let number: Int
     let isCursor: Bool
@@ -294,18 +303,18 @@ struct SessionRow: View {
     var pilot: PilotStatus?
     /// One of its PRs meets every merge requirement while get it merged is off for it.
     var readyToMerge = false
-    /// The group it is shown in: in Watching the row is one line plus heed's label, unless the cursor is on it.
+    /// The group it is shown in: in Watching the row is two lines at most, and the cursor shows the rest.
     var group: SessionGroup = .working
-    /// What heed is doing about its PRs ("getting it merged · waiting for checks"), shown instead of the agent's line.
+    /// What heed is doing about its PRs ("getting it merged · waiting for checks"), the phrase's first words.
     var label: String?
-    /// The label's colour when it is not heed's (Can close says why in green).
-    var labelTint: Color?
+    /// Why it can close (the Can close band), in green.
+    var closeReason: String?
     /// For a session on a host: its colour (`[hosts.x] color`) and how the link stands.
     var hostColor: String?
     var hostLink: HostStatus?
     /// Subagents its agent has running, appended to the agent's line.
     var subagents = 0
-    /// Its agent is not running but can be resumed (`ResumeBanner`): the agent's line says so.
+    /// Its agent is not running but can be resumed (`ResumeBanner`): the phrase says so.
     var agentless = false
     /// Commits ahead and files changed over its worktrees: the `↑N` and `~N` chips.
     var pending = PendingChanges()
@@ -321,119 +330,45 @@ struct SessionRow: View {
     var hidesAgent = false
     /// Its group's header names its only repo already.
     var hidesRepo = false
-    /// What the work is, and how big it got (from `pending`), after its repo.
+    /// What the work is, and how big it got (from `pending`), on the cursor's detail line.
     var kind: WorkKind?
+    /// A helper works on one of its PRs.
+    var helperOnIt = false
+
+    private var light: SessionRowText.Light {
+        SessionRowText.light(state: session.state.state, unheard: session.unheard != nil)
+    }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
-            // The selected row's number is a filled cap, like a key: the one mark that survives a glance.
-            Text("\(number)")
-                .font(Theme.mono(11, weight: isCursor ? .bold : .regular))
-                .foregroundStyle(isCursor ? Theme.ink : Theme.fg3)
-                .padding(.horizontal, 4)
-                .background(RoundedRectangle(cornerRadius: 4).fill(isCursor ? Theme.inverse : .clear))
-                .frame(width: 22, alignment: .trailing)
-                .padding(.top, 1)
+        HStack(alignment: .top, spacing: 10) {
+            // The relative number is a key's: it shows while keys do (HINT), as `3j` counts by it.
+            if keyVisibility != .hidden {
+                Text("\(number)")
+                    .font(Theme.mono(11, weight: isCursor ? .bold : .regular))
+                    .foregroundStyle(isCursor ? Theme.ink : Theme.fg3)
+                    .padding(.horizontal, 4)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(isCursor ? Theme.inverse : .clear))
+                    .frame(width: 22, alignment: .trailing)
+                    .padding(.top, 1)
+            }
             // Unheard: the state is the last one heed heard, so it draws as a guess.
             StateGlyph(
                 state: session.state.state, guessed: session.state.source == .guessed || session.unheard != nil
             )
-            .padding(.top, 2)
+            .shadow(color: glow, radius: 4)
+            .frame(width: 14)
+            .padding(.top, 3)
             VStack(alignment: .leading, spacing: 4) {
-                // The title has its line to itself, so it reads; what the session holds goes on the line under it.
-                HStack(spacing: 6) {
-                    if session.isChat { ChatGlyph() }
-                    // One line a row keeps the repo as its org's mark.
-                    if folded, !hidesRepo, let repo = session.involvedRepos.first {
-                        OrgTile(org: repo.org, color: repo.color, size: 12).help(repo.slug)
-                    }
-                    // A title reads from its start; a worktree name keeps both ends (`fix-…-redirects`).
-                    // A name heed just gave it shows in heed's blue until the cursor has been on it.
-                    Text(showsTitle ? session.title : session.worktreeName)
-                        .font(Theme.ui(13, weight: .medium))
-                        .foregroundStyle(showsTitle && !session.titleSeen ? Theme.busy : Theme.fg)
-                        .lineLimit(1)
-                        .truncationMode(showsTitle ? .tail : .middle)
-                        .layoutPriority(1)
-                        .help(showsTitle ?
-                            (session.titleSeen ? session.worktreeName : "heed named it from what it is doing")
-                            : session.title)
-                    Spacer(minLength: 0)
-                }
-                if !folded {
-                    // Where it works, its host and how long you have been away; the repo's name gets the room first.
-                    HStack(spacing: 6) {
-                        place.layoutPriority(1)
-                        if let kind { WorkKindBadge(kind: kind) }
-                        if let size = WorkSize.of(lines: pending.lines, files: pending.files) { SizeBars(size: size) }
-                        // The personas who may look at its work, faint: nothing else while the agent works.
-                        let panel = model.panelAvatars(for: session)
-                        if !panel.isEmpty { PersonaStack(personas: panel, size: 14, faint: true) }
-                        Spacer(minLength: 4)
-                        if let host = session.host { HostChip(location: .host(host), color: hostColor) }
-                        idleAge
-                        if let pinNumber { KeyCap(text: model.keyText(for: "pin.jump \(pinNumber)")) }
-                    }
-                    // On the cursor's row, every repo it touches.
-                    if isCursor, session.chat == nil, session.involvedRepos.count > 1 {
-                        VStack(alignment: .leading, spacing: 4) {
-                            ForEach(session.involvedRepos.dropFirst(), id: \.self) { RepoChip(repo: $0) }
-                        }
-                    }
-                    if let goal, !compact {
-                        if isCursor {
-                            GoalChip(session: session.id, title: goal).shotRegion(.sessionGoal)
-                        } else {
-                            GoalChip(session: session.id, title: goal)
-                        }
-                    }
-                }
-                // A pinned session keeps its agent's line, with heed's under it.
-                if !folded, !compact, label == nil || group == .pinned {
-                    // Working: the spinner says it, so just the agent, its model and how full its context is; the
-                    // command it runs changes with every hook and would make the list jump. Always one line,
-                    // whatever the state says. How long you have been away sits at its end.
-                    // The agent's line gives way to the marks at its end.
-                    HStack(spacing: 6) {
-                        (session.unheard != nil ? unheardLine
-                            : agentless ? Text("agent not running · resume") : agentLine)
-                            .font(Theme.ui(11.5))
-                            .foregroundStyle(Theme.fg3)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                        Spacer(minLength: 4)
-                        marks
-                    }
-                }
-                if let label, !folded {
-                    HStack(spacing: 6) {
-                        Text(label)
-                            .font(Theme.ui(11.5))
-                            .foregroundStyle(labelTint ?? (isStalled ? Theme.err : Theme.busy))
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                        // Under a pinned session's agent line, the marks are there already.
-                        if group != .pinned {
-                            Spacer(minLength: 4)
-                            marks
-                        }
-                    }
-                    if isStalled, !compact {
-                        HStack(spacing: 6) {
-                            KeyCap(text: model.keyText(for: "pilot.retry"))
-                            Text("another round").foregroundStyle(Theme.fg3)
-                        }
-                        .font(Theme.ui(11.5))
-                    }
-                }
+                titleLine
+                if !folded { phraseLine }
+                if isCursor { detail }
             }
         }
-        .padding(.leading, 6)
-        .padding(.trailing, 12)
-        .padding(.vertical, compact ? 6 : 9)
-        // Watching asks to be left be: a little quieter than what is yours; a parked one among live work more so.
-        .opacity(quiet && !isCursor ? 0.6 : compact ? 0.8 : 1)
-        .rowHover(selected: isCursor)
+        .padding(.leading, 10)
+        .padding(.trailing, 10)
+        .padding(.vertical, folded ? 6 : 9)
+        .opacity(quiet && !isCursor ? 0.6 : 1)
+        .litRow(light, selected: isCursor)
         // A session on a host gets a rail in the host's colour: dashed while the link is down, dimmed when offline.
         .overlay(alignment: .leading) {
             if let host = session.host {
@@ -453,7 +388,160 @@ struct SessionRow: View {
         .overlay(alignment: .topLeading) {
             if let hint { HintBadge(label: hint).padding(.leading, 8).padding(.top, 8) }
         }
+        .padding(.horizontal, 6)
         .shotRegion(.sessionRow, item: session.id)
+    }
+
+    /// The soft glow behind a lit row's glyph.
+    private var glow: Color {
+        switch light {
+        case .none: .clear
+        case .blocked: Theme.block.opacity(0.55)
+        case .asking: Theme.ask.opacity(0.55)
+        }
+    }
+
+    /// Its title, then on the right whether it is pinned and how long: you last touched it, or it has waited on you.
+    private var titleLine: some View {
+        HStack(spacing: 6) {
+            if session.isChat { ChatGlyph() }
+            // One line a row keeps the repo as its org's mark.
+            if folded, !hidesRepo, let repo = session.involvedRepos.first {
+                OrgTile(org: repo.org, color: repo.color, size: 12).help(repo.slug)
+            }
+            // A title reads from its start; a worktree name keeps both ends (`fix-…-redirects`).
+            // A name heed just gave it shows in heed's blue until the cursor has been on it.
+            Text(showsTitle ? session.title : session.worktreeName)
+                .font(Theme.ui(13.5, weight: .regular))
+                .foregroundStyle(showsTitle && !session.titleSeen ? Theme.busy : Theme.fg)
+                .lineLimit(light == .none ? 1 : 2)
+                .truncationMode(showsTitle ? .tail : .middle)
+                .layoutPriority(1)
+                .help(showsTitle ?
+                    (session.titleSeen ? session.worktreeName : "heed named it from what it is doing")
+                    : session.title)
+            Spacer(minLength: 4)
+            if session.pinned {
+                Image(systemName: "pin").font(.system(size: 10)).foregroundStyle(Theme.fg3)
+                    .help("Pinned")
+            }
+            if let pinNumber { KeyCap(text: model.keyText(for: "pin.jump \(pinNumber)")) }
+            if let host = session.host { HostChip(location: .host(host), color: hostColor) }
+            age
+        }
+    }
+
+    /// `waiting 2 h` while it waits on you, else how long since you touched it (nothing under 15 minutes).
+    @ViewBuilder private var age: some View {
+        // Redrawn every minute; the clock is heed's, so screenshots pin it.
+        TimelineView(.periodic(from: .now, by: 60)) { _ in
+            if let waited = SessionRowText.waited(
+                state: session.state.state,
+                since: session.lastActivity,
+                now: Clock.now
+            ) {
+                Text(waited).font(Theme.ui(12)).foregroundStyle(Theme.fg3).fixedSize()
+                    .help("Waiting on you since its agent last did anything")
+            } else if let text = SessionsView.idleText(since: session.touched, now: Clock.now) {
+                let warmth = SessionsView.idleWarmth(since: session.touched, now: Clock.now)
+                Text(text)
+                    .font(Theme.ui(12))
+                    .foregroundStyle(warmth == 0 ? Theme.fg3 : warmth == 1 ? Theme.block.opacity(0.7) : Theme.err
+                        .opacity(0.7))
+                    .fixedSize()
+                    .help("You last touched it \(text) ago")
+            }
+        }
+    }
+
+    /// Its repo's tile and name, a dot, and the one phrase: what it wants, what heed does, what it is doing.
+    @ViewBuilder private var phraseLine: some View {
+        let phrase = SessionRowText.phrase(.init(
+            state: session.state.state, unheard: session.unheard != nil, agentless: agentless,
+            activity: session.activity, reason: session.state.reason, stalledRounds: stalledRounds, heedLabel: label,
+            closeReason: closeReason, readyToMerge: readyToMerge, helperOnIt: helperOnIt
+        ))
+        if hasPlace || phrase != nil {
+            HStack(spacing: 6) {
+                place
+                if hasPlace, phrase != nil { Text("·").foregroundStyle(Theme.fg4) }
+                if let phrase {
+                    Text(phrase.text).foregroundStyle(Self.color(phrase.tone)).lineLimit(1).truncationMode(.tail)
+                }
+            }
+            .font(Theme.ui(12))
+            .foregroundStyle(Theme.fg3)
+        }
+    }
+
+    private static func color(_ tone: SessionRowText.Tone) -> Color {
+        switch tone {
+        case .busy: Theme.busy
+        case .blocked: Theme.block
+        case .asking: Theme.ask
+        case .bad: Theme.err
+        case .done: Theme.done
+        case .quiet: Theme.fg3
+        }
+    }
+
+    private var stalledRounds: Int? { if case let .stalled(rounds) = pilot { rounds } else { nil } }
+
+    /// Where it works: its first repo's tile and name, a chat's folder; the repo is left out under its own header.
+    private var hasPlace: Bool { session.chat != nil || (session.involvedRepos.first != nil && !hidesRepo) }
+
+    @ViewBuilder private var place: some View {
+        if let chat = session.chat {
+            ChatFolderChip(chat: chat)
+        } else if let repo = session.involvedRepos.first, !hidesRepo {
+            HStack(spacing: 5) {
+                OrgTile(org: repo.org, color: repo.color, size: 14)
+                Text(repo.name).lineLimit(1).truncationMode(.middle)
+                if session.involvedRepos.count > 1, !isCursor {
+                    Text("+\(session.involvedRepos.count - 1)").font(Theme.mono(10.5)).foregroundStyle(Theme.fg4)
+                        .fixedSize()
+                        .help(session.involvedRepos.dropFirst().map(\.name).joined(separator: ", "))
+                }
+            }
+            .layoutPriority(1)
+        }
+    }
+
+    /// The cursor's row says the rest, quietly: every repo, the kind and size of the work, the personas who may look at
+    /// it, its goal, then the agent's line with what the session holds (commits not pushed, PRs, heed's mark).
+    @ViewBuilder private var detail: some View {
+        if session.chat == nil, session.involvedRepos.count > 1 {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(session.involvedRepos.dropFirst(), id: \.self) { RepoChip(repo: $0) }
+            }
+        }
+        HStack(spacing: 6) {
+            if let kind { WorkKindBadge(kind: kind) }
+            if let size = WorkSize.of(lines: pending.lines, files: pending.files) { SizeBars(size: size) }
+            // The personas who may look at its work, faint: nothing else while the agent works.
+            let panel = model.panelAvatars(for: session)
+            if !panel.isEmpty { PersonaStack(personas: panel, size: 14, faint: true) }
+            Spacer(minLength: 0)
+        }
+        if let goal {
+            GoalChip(session: session.id, title: goal).shotRegion(.sessionGoal)
+        }
+        HStack(spacing: 6) {
+            (session.unheard != nil ? unheardLine : agentLine)
+                .font(Theme.ui(11.5))
+                .foregroundStyle(Theme.fg3)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: 4)
+            marks
+        }
+        if isStalled {
+            HStack(spacing: 6) {
+                KeyCap(text: model.keyText(for: "pilot.retry"))
+                Text("another round").foregroundStyle(Theme.fg3)
+            }
+            .font(Theme.ui(11.5))
+        }
     }
 
     /// `claude · model-a · ctx 38% · 2 subagents`, the percentage amber once the context is 80% full. The default
@@ -484,44 +572,11 @@ struct SessionRow: View {
         Text("can't hear it · \(model.keyText(for: "session.reconnect", asIn: "sessions"))")
     }
 
-    /// How long since you touched it: nothing under 15 minutes, then quiet grey, amber past an hour, rust past a day.
-    private var idleAge: some View {
-        // Redrawn every minute; the clock is heed's, so screenshots pin it.
-        TimelineView(.periodic(from: .now, by: 60)) { _ in
-            if let text = SessionsView.idleText(since: session.touched, now: Clock.now) {
-                let warmth = SessionsView.idleWarmth(since: session.touched, now: Clock.now)
-                Text(text)
-                    .font(Theme.mono(10.5))
-                    .foregroundStyle(warmth == 0 ? Theme.fg3 : warmth == 1 ? Theme.block.opacity(0.7) : Theme.err
-                        .opacity(0.7))
-                    .fixedSize()
-                    .help("You last touched it \(text) ago")
-            }
-        }
-    }
-
-    /// Where it works: its first repo (with `+N` for the others, unless the cursor is on it), or a chat's folder.
-    @ViewBuilder private var place: some View {
-        if let chat = session.chat {
-            ChatFolderChip(chat: chat)
-        } else if let repo = session.involvedRepos.first, !hidesRepo {
-            HStack(spacing: 5) {
-                RepoChip(repo: repo)
-                if session.involvedRepos.count > 1, !isCursor {
-                    Text("+\(session.involvedRepos.count - 1)").font(Theme.mono(10.5))
-                        .foregroundStyle(Theme.fg3).fixedSize()
-                        .help(session.involvedRepos.dropFirst().map(\.name).joined(separator: ", "))
-                }
-            }
-        }
-    }
-
-    /// One line: the title line alone, unless the cursor is on it.
+    /// One line a row: the title line alone, unless the cursor is on it.
     private var folded: Bool { (rows == .one || quiet) && !isCursor }
 
-    /// What the session holds, at the end of its agent's (or heed's) line: commits and files not yet in, a PR ready
-    /// to merge or heed's mark, its PRs. Never beside the title: the title has its line to itself. A folded row shows
-    /// none of them until the cursor is on it.
+    /// What the session holds, at the end of its agent's line: commits and files not yet in, a PR ready to merge or
+    /// heed's mark, its PRs.
     private var marks: some View {
         HStack(spacing: 6) {
             PendingChips(pending: pending, hasPR: !session.trackedPRs.isEmpty)
@@ -548,8 +603,6 @@ struct SessionRow: View {
 
     private var isOffline: Bool { if case .offline = hostLink { true } else { false } }
     private var isStalled: Bool { if case .stalled = pilot { true } else { false } }
-    /// One line plus heed's label: Watching, unless the cursor is on it.
-    private var compact: Bool { group == .watching && !isCursor }
 }
 
 /// The goal a session is on, as a chip on its row; a click goes to the goal, as `'g` does.

@@ -91,6 +91,9 @@ public enum MergeNow {
         case force(method: String, bypassing: [GreenVerdict.Rule], skipping: [GreenVerdict.Rule])
         /// Why not.
         case unavailable(String)
+
+        /// Merging goes past what GitHub enforces (`--admin`).
+        public var isForce: Bool { if case .force = self { true } else { false } }
     }
 
     public static func offer(_ candidate: MergeCandidate, detail: PullDetail, settings: PilotSettings) -> Offer {

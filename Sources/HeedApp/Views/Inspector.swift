@@ -28,13 +28,23 @@ struct Inspector: View {
                         let pulls = links.filter { if case .pull = $0 { true } else { false } }
                         let issues = links.filter { if case .issue = $0 { true } else { false } }
                         section {
-                            HStack {
-                                SectionHeader(title: "Pull requests")
+                            HStack(spacing: 8) {
+                                Text("Pull requests").font(Theme.ui(13, weight: .semibold)).foregroundStyle(Theme.fg)
+                                if !pulls.isEmpty {
+                                    Text("\(pulls.count) tracked").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                                }
                                 Spacer()
                                 KeyCap(text: "gB")
                             }
-                            if pulls.isEmpty { emptyLinks(session) }
-                            ForEach(pulls, id: \.self) { link in linkRow(link, session: session) }
+                            if pulls.isEmpty {
+                                emptyLinks(session)
+                            } else {
+                                // The cards sit in a well sunk into the section.
+                                VStack(spacing: 8) {
+                                    ForEach(pulls, id: \.self) { link in linkRow(link, session: session) }
+                                }
+                                .sunkenWell()
+                            }
                         }
                         .shotRegion(.inspectorPR)
                         if !issues.isEmpty {
@@ -496,12 +506,15 @@ private struct LinkCard: View {
     var body: some View {
         switch link {
         case let .pull(ref):
-            VStack(alignment: .leading, spacing: 5) { pull(ref) }
+            // Merged or closed: dimmed, no button.
+            let finished = model.github.pull(ref).map { $0.state != .open } ?? false
+            VStack(alignment: .leading, spacing: 8) { pull(ref) }
                 .axID("pr-card-\(ref.number)")
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg3))
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.raised))
+                .opacity(finished ? 0.65 : 1)
         case let .issue(ref):
             issue(ref).frame(maxWidth: .infinity, alignment: .leading)
         case let .repo(repo):
@@ -855,8 +868,9 @@ private struct AgentEventsLine: View {
     }
 }
 
-/// An open PR's rows: checks, review, the session's agent and heed, each a small picture with a few words; then the
-/// one thing that waits for you, when anything does.
+/// An open PR's rows: how its checks stand (a word and a bar, one segment per check), its review (state, open threads,
+/// comments and who reviewed), what the session's agent and heed are doing about it, then the buttons that make sense
+/// now: Make it green, Get it merged, Request review, or progress and Stop while heed works on it.
 private struct PullCardRows: View {
     @Environment(AppModel.self) private var model
     let pull: PullRequest
@@ -864,93 +878,277 @@ private struct PullCardRows: View {
     let agent: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            row(icon: "checkmark", tint: Theme.fg3) {
-                VStack(alignment: .leading, spacing: 3) {
-                    CheckBar(checks: pull.checks)
-                    CheckText.text(pull.checks).font(Theme.mono(10.5)).lineLimit(1)
+        VStack(alignment: .leading, spacing: 9) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.fg3)
+                    CheckText.text(pull.checks).font(Theme.ui(12)).lineLimit(1)
                 }
+                CheckBar(checks: pull.checks)
             }
-            row(icon: "eye", tint: Theme.fg3) {
-                HStack(spacing: 7) {
-                    if !card.reviewers.isEmpty { ReviewerFaces(reviewers: card.reviewers) }
-                    Text(card.review).font(Theme.ui(12)).foregroundStyle(Theme.fg2).lineLimit(1)
-                }
-            }
+            reviewRow
             if let line = card.agent {
-                row(letter: String(agent.prefix(1)).uppercased(), tint: Theme.ask) {
-                    HStack(spacing: 6) {
-                        if card.agentWorking { StateGlyph(state: .working, size: 10) }
-                        Text(line).font(Theme.ui(12)).foregroundStyle(Theme.fg).lineLimit(1)
-                        Spacer(minLength: 4)
-                        if let rounds = card.rounds { RoundDots(rounds: rounds) }
-                    }
+                HStack(spacing: 6) {
+                    if card.agentWorking { StateGlyph(state: .working, size: 10) }
+                    Text(line).font(Theme.ui(12)).foregroundStyle(Theme.fg2).lineLimit(1)
+                    Spacer(minLength: 4)
+                    if let rounds = card.rounds { RoundDots(rounds: rounds) }
                 }
             }
-            if !card.runs.isEmpty || card.holding != nil || card.green != .off || card.merge != .off {
-                row(letter: "h", tint: Theme.busy) {
-                    HStack(spacing: 6) {
-                        if !card.runs.isEmpty { RunBlocks(runs: card.runs) }
-                        if let holding = card.holding {
-                            Text(holding).font(Theme.ui(11.5)).foregroundStyle(Theme.fg3).lineLimit(1)
-                        }
-                        Spacer(minLength: 4)
-                        ModePills(green: card.green, merge: card.merge)
+            if !card.runs.isEmpty || card.holding != nil {
+                HStack(spacing: 6) {
+                    if !card.runs.isEmpty { RunBlocks(runs: card.runs) }
+                    if let holding = card.holding {
+                        Text(holding).font(Theme.ui(11.5)).foregroundStyle(Theme.fg3).lineLimit(1)
                     }
+                    Spacer(minLength: 0)
                 }
                 .help(model.pilotLine(for: pull.ref, mentionsRun: false))
             }
-            if let call = card.call { callLine(call) }
+            PullButtons(pull: pull, card: card, agent: agent)
         }
         .padding(.top, 2)
     }
 
-    private func row(icon: String? = nil, letter: String? = nil, tint: Color, @ViewBuilder _ content: () -> some View)
-        -> some View
-    {
-        HStack(alignment: .center, spacing: 8) {
-            Group {
-                if let icon {
-                    Image(systemName: icon).font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.fg2)
-                } else {
-                    Text(letter ?? "").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.ink)
+    /// `changes requested · 2 threads 💬 4` and who reviewed.
+    private var reviewRow: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "eye").font(.system(size: 11)).foregroundStyle(Theme.fg3)
+            (Text(reviewWord).foregroundStyle(reviewTint) + Text(threadsText).foregroundStyle(Theme.fg2))
+                .font(Theme.ui(12)).lineLimit(1).layoutPriority(2)
+            if card.comments > 0 {
+                HStack(spacing: 3) {
+                    Image(systemName: "bubble.left").font(.system(size: 10))
+                    Text("\(card.comments)")
                 }
+                .font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                .help("\(card.comments) comments on its threads")
             }
-            .frame(width: 18, height: 18)
-            .background(RoundedRectangle(cornerRadius: 5).fill(icon == nil ? tint : Theme.chip))
-            content().frame(maxWidth: .infinity, alignment: .leading)
+            Spacer(minLength: 4)
+            if !card.reviewers.isEmpty { ReviewerFaces(reviewers: card.reviewers) }
         }
     }
 
-    @ViewBuilder private func callLine(_ call: PullCard.Call) -> some View {
-        let good = call == .merge
-        let tint = good ? Theme.done : Theme.block
-        HStack {
-            switch call {
-            case let .send(count):
-                Text("\(count) item\(count == 1 ? "" : "s") for \(agent)").lineLimit(1)
-            case .merge:
-                Text("Ready to merge")
-            }
-            Spacer(minLength: 4)
-            Text(good ? "zM merge" : "go review").font(Theme.mono(10)).foregroundStyle(tint)
-                .padding(.horizontal, 4)
-                .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(tint.opacity(0.5)))
+    private var reviewWord: String {
+        switch pull.review {
+        case .approved?: "approved"
+        case .changesRequested?: "changes requested"
+        default: card.review
         }
-        .font(Theme.ui(12)).foregroundStyle(tint)
-        .padding(.horizontal, 8).padding(.vertical, 5)
-        .background(RoundedRectangle(cornerRadius: 6).fill(tint.opacity(0.08)))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(tint.opacity(0.3)))
-        .contentShape(Rectangle())
-        // Its own action rather than the card's (which opens GitHub): the PR view, or merging.
-        .tap {
-            if good {
-                model.perform(CommandInvocation(name: "pilot.merge.now", target: .pull(pull.ref)))
-            } else {
-                model.open(.pull(pull.ref))
+    }
+
+    /// Open threads after an approval or a request for changes; the plain review text already names them.
+    private var threadsText: String {
+        switch pull.review {
+        case .approved?, .changesRequested?:
+            card.openThreads > 0 ? " · \(card.openThreads) thread\(card.openThreads == 1 ? "" : "s")" : " · no threads"
+        default: ""
+        }
+    }
+
+    private var reviewTint: Color {
+        switch pull.review {
+        case .approved?: Theme.done
+        case .changesRequested?: Theme.block
+        default: Theme.fg2
+        }
+    }
+}
+
+/// The buttons under a PR card: Make it green or Get it merged as a split button (the main part does it now; the caret
+/// opens the quick settings), Open threads, Request review, or what heed does about it and Stop while it works.
+/// `PullActions` decides which shows; a merged or closed PR has none.
+private struct PullButtons: View {
+    @Environment(AppModel.self) private var model
+    let pull: PullRequest
+    let card: PullCard
+    let agent: String
+
+    var body: some View {
+        let button = model.pullButton(pull)
+        let effective = model.pilot(for: pull.ref)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                switch button {
+                case .none:
+                    EmptyView()
+                case .working:
+                    HStack(spacing: 6) {
+                        StateGlyph(state: .working, size: 11)
+                        Text(model.workText(for: pull.ref) ?? "heed is on it").font(Theme.ui(12))
+                            .foregroundStyle(Theme.busy).lineLimit(1)
+                    }
+                    Spacer(minLength: 4)
+                    Text("Stop").calmButtonLabel(.secondary, small: true)
+                        .clickRuns(PullActions.command(for: button, ref: pull.ref))
+                        .help("Stop what heed is doing on this PR")
+                case .requestReview:
+                    Text("Request review").calmButtonLabel(.secondary, small: true)
+                        .clickRuns(PullActions.command(for: button, ref: pull.ref))
+                        .help(PullActions.tooltip(
+                            button,
+                            repo: pull.ref.repo.name,
+                            green: effective.green,
+                            merge: effective.merge
+                        ) ?? "")
+                case let .green(glyph):
+                    SplitPullButton(
+                        title: "Make it green", glyph: glyph, kind: .blue,
+                        help: PullActions.tooltip(
+                            button,
+                            repo: pull.ref.repo.name,
+                            green: effective.green,
+                            merge: effective.merge
+                        ) ?? "",
+                        run: PullActions.command(for: button, ref: pull.ref),
+                        settings: CommandInvocation(name: "pilot.green.settings", target: .pull(pull.ref))
+                    )
+                case let .merge(glyph):
+                    SplitPullButton(
+                        title: "Get it merged", glyph: glyph, kind: .green,
+                        help: PullActions.tooltip(
+                            button,
+                            repo: pull.ref.repo.name,
+                            green: effective.green,
+                            merge: effective.merge
+                        ) ?? "",
+                        run: PullActions.command(for: button, ref: pull.ref),
+                        settings: CommandInvocation(name: "pilot.merge.settings", target: .pull(pull.ref))
+                    )
+                }
+                if case .green = button, card.openThreads > 0 || card.call != nil {
+                    Text("Open threads").calmButtonLabel(.secondary, small: true)
+                        .tap { model.open(.pull(pull.ref)) }
+                        .help("Open the PR view: pick which items go to \(agent), and send them")
+                }
+                Spacer(minLength: 0)
+            }
+            if let quick = model.pilotQuick, quick.ref == pull.ref {
+                QuickSettings(quick: quick, button: button)
             }
         }
-        .help(good ? "Merge it now" : "Open the PR view: pick which items go to \(agent), and send them")
+    }
+}
+
+/// A split button: the main part runs now and shows whether heed would do it on its own (a bolt) or waits for you (a
+/// pointer); the caret beside it opens the quick settings.
+private struct SplitPullButton: View {
+    @Environment(AppModel.self) private var model
+    let title: String
+    let glyph: PullActions.Glyph
+    let kind: CalmButtonStyle.Kind
+    let help: String
+    let run: CommandInvocation?
+    let settings: CommandInvocation
+
+    var body: some View {
+        HStack(spacing: 0) {
+            HStack(spacing: 6) {
+                Image(systemName: glyph.symbol).font(.system(size: 10, weight: .bold))
+                Text(title)
+            }
+            .padding(.leading, 11).padding(.trailing, 9)
+            .frame(height: 26)
+            .contentShape(Rectangle())
+            .clickRuns(run)
+            .help(help)
+            Rectangle().fill(Color.black.opacity(0.18)).frame(width: 1, height: 14)
+            Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+                .frame(width: 26, height: 26)
+                .contentShape(Rectangle())
+                .clickRuns(settings)
+                .help("Its settings for this repo")
+        }
+        .font(Theme.ui(12, weight: .semibold))
+        .foregroundStyle(Color(dark: 0x08150E, light: 0x08150E))
+        .background(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
+            .fill(kind == .green ? Theme.done : Theme.busy))
+        .fixedSize()
+        .pointerStyle(.link)
+    }
+}
+
+/// The caret's quick settings, drawn under the buttons: the level with its glyphs, whether it applies to this repo or
+/// every repo, max rounds (get it green only), and the way to the full Settings.
+private struct QuickSettings: View {
+    @Environment(AppModel.self) private var model
+    let quick: PilotQuick
+    let button: PullActions.Button
+
+    var body: some View {
+        let setting = quick.setting
+        let effective = model.pilot(for: quick.ref)
+        let current = PullActions.level(setting, green: effective.green, merge: effective.merge)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Image(systemName: PullActions.levels(setting).first { $0.choice == current }?.glyph
+                    .symbol ?? "cursorarrow")
+                    .font(.system(size: 11, weight: .bold)).foregroundStyle(setting == .green ? Theme.busy : Theme.done)
+                Text(setting == .green ? "Make it green" : "Get it merged").font(Theme.ui(13, weight: .semibold))
+                Text(verbatim: "\(quick.ref.repo.name) #\(quick.ref.number)").font(Theme.mono(11))
+                    .foregroundStyle(Theme.fg3).lineLimit(1)
+            }
+            Text(explanation(current)).font(Theme.ui(12)).foregroundStyle(Theme.fg2)
+                .fixedSize(horizontal: false, vertical: true)
+            field("Level") {
+                SegmentedControl(
+                    options: PullActions.levels(setting).map { (value: $0.choice, title: $0.title) },
+                    selection: current
+                ) { model.setQuickLevel($0) }
+            }
+            field("Applies to") {
+                SegmentedControl(
+                    options: [(value: false, title: "this repo"), (value: true, title: "all repos")],
+                    selection: quick.everywhere
+                ) { model.setQuickEverywhere($0) }
+            }
+            if setting == .green {
+                field("Max rounds, then it shows stalled") {
+                    HStack(spacing: 12) {
+                        Text("−").tap { model.setQuickRounds(by: -1) }
+                        Text(verbatim: "\(effective.maxRounds)").font(Theme.mono(12, weight: .semibold))
+                        Text("+").tap { model.setQuickRounds(by: 1) }
+                    }
+                    .font(Theme.ui(13))
+                    .padding(.horizontal, 12).frame(height: 28)
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised))
+                }
+            }
+            HStack {
+                Spacer()
+                Text("More in Settings ›").font(Theme.ui(12)).foregroundStyle(Theme.busy)
+                    .tap {
+                        model.pilotQuick = nil
+                        model.perform(CommandInvocation(
+                            name: "settings.open", arguments: ["pilot", setting == .green ? "green" : "merged"]
+                        ))
+                    }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.section))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.hairline2, lineWidth: 1))
+        .shotRegion(.quickSettings)
+    }
+
+    private func field(_ label: String, @ViewBuilder _ control: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(label).font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
+            control()
+        }
+    }
+
+    /// What the setting means for this repo, in a sentence; the button always works.
+    private func explanation(_ current: AutopilotSwitch.Choice) -> String {
+        let repo = quick.ref.repo.name
+        switch (quick.setting, current) {
+        case (.green, .on): return "Heed starts this on its own for \(repo): green = auto. The button does it now."
+        case (.green, .ask): return "Heed will not start this on its own here: green = ask. The button always works."
+        case (.green, .off): return "Heed does not watch for this here: green = off. The button always works."
+        case (.merge, .off): return "Heed will not merge on its own here: merge = off. The button always works."
+        case (.merge, _): return "Heed merges on its own once every requirement is met: merge = auto. The button merges now."
+        }
     }
 }
 
@@ -1029,27 +1227,5 @@ private struct RunBlocks: View {
         case .noChanges?, .stopped?, .interrupted?: Theme.fg3.opacity(0.6)
         case .timedOut?, .failed?: Theme.err.opacity(0.75)
         }
-    }
-}
-
-/// heed's two switches for a PR, as they are: green (off, ask, auto) and merge (off, auto, heed).
-private struct ModePills: View {
-    let green: AutoFeed
-    let merge: MergeMode
-
-    var body: some View {
-        HStack(spacing: 0) {
-            pill("green \(green.configName)", on: green != .off)
-            Theme.line.frame(width: 1, height: 12)
-            pill("merge \(merge.rawValue)", on: merge != .off)
-        }
-        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.line))
-        .fixedSize()
-    }
-
-    private func pill(_ text: String, on: Bool) -> some View {
-        Text(text).font(Theme.mono(10)).foregroundStyle(on ? Theme.fg : Theme.fg3)
-            .padding(.horizontal, 5).padding(.vertical, 1)
-            .background(on ? Theme.selected : .clear)
     }
 }

@@ -32,7 +32,7 @@ personas for a look?".
 
 heed offers each milestone once. **Yes** (`gL`) asks the personas; **Not now** (`x` while the line shows) lets the offer go,
 and milestones count again from there, so the next milestone offers again. **Never here** (`N`) ends offers in this
-session, and you can still ask by hand. The line stacks with the [helpers' line](../sessions/sidebar.md) and the growing-into-a-goal line,
+session, and you can still ask by hand. The line stacks with the [helpers' line](../sessions/sidebar.md),
 most urgent first: a held PR or a verdict with a concern goes above a working helper; an offer waits under it.
 
 **The look** is one model call for every persona at once, as a goal panel's look is. The personas read the

@@ -21,6 +21,9 @@ public struct PullCard: Hashable, Sendable {
     }
 
     public var reviewers: [Reviewer]
+    /// Review threads still open, and every comment on the PR's threads (each thread's first and its replies).
+    public var openThreads = 0
+    public var comments = 0
     /// `approved`, `changes requested · 2 threads`, `3 new comments`, `no review`.
     public var review: String
     /// What the session's agent is doing about the PR, when anything was sent to it and is not settled yet.
@@ -98,7 +101,9 @@ public struct PullCard: Hashable, Sendable {
             nil
         }
         return PullCard(
-            reviewers: reviewers, review: review, agent: agent, agentWorking: working && sent > 0,
+            reviewers: reviewers, openThreads: pull.unresolvedThreads,
+            comments: (detail?.threads ?? []).reduce(0) { $0 + 1 + $1.replies }, review: review, agent: agent,
+            agentWorking: working && sent > 0,
             rounds: settings.green == .off && used == 0 ? nil : Rounds(used: used, of: settings.maxRounds),
             runs: Array(mine), green: settings.green, merge: settings.merge, holding: holding, call: call
         )

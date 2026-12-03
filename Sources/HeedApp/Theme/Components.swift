@@ -27,8 +27,8 @@ struct StateGlyph: View {
         case .idle:
             Circle().strokeBorder(Theme.fg3, lineWidth: 1.5)
         case .blocked:
-            RoundedRectangle(cornerRadius: 2).fill(Theme.block)
-                .rotationEffect(.degrees(45)).scaleEffect(0.78)
+            // A raised hand: it waits for you (a permission is open in its prompt). The same hand everywhere.
+            Image(systemName: "hand.raised.fill").font(.system(size: size * 1.05)).foregroundStyle(Theme.block)
         case .asking:
             Circle().fill(Theme.ask)
                 .overlay(Text("?").font(.system(size: size * 0.7, weight: .bold)).foregroundStyle(Theme.ink))

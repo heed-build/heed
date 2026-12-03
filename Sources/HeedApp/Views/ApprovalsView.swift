@@ -250,49 +250,6 @@ struct ApprovalPill: View {
     }
 }
 
-/// The slim amber strip on top of a waiting agent's pane: what it asks, Allow and Deny, and the key for all of them.
-struct ApprovalStrip: View {
-    @Environment(AppModel.self) private var model
-    let group: ApprovalGroup
-
-    var body: some View {
-        let ask = group.first
-        HStack(spacing: 10) {
-            Text("\(ask.agent) wants to \(ask.title.prefix(1).lowercased() + ask.title.dropFirst())")
-                .font(Theme.ui(12.5, weight: .semibold)).foregroundStyle(Theme.block).lineLimit(1)
-                .layoutPriority(1)
-            Text(ask.subject).font(Theme.mono(11.5)).foregroundStyle(Theme.fg2).lineLimit(1)
-                .truncationMode(.middle)
-            Spacer(minLength: 8)
-            if group.answerable {
-                stripButton("Allow") { model.answer(group, PermissionAnswer(.allow)) }
-                stripButton("Deny") { model.answer(group, PermissionAnswer(.deny)) }
-            } else {
-                Text("answer in the pane below" + (ask.fellBack.map { " · \($0.text)" } ?? ""))
-                    .font(Theme.ui(11.5)).foregroundStyle(Theme.fg3).lineLimit(1)
-            }
-            KeyHint("approvals.open") {
-                Text(model.approvalGroups.count > 1 ? "all \(model.approvalGroups.count)" : "approvals")
-                    .foregroundStyle(Theme.fg3).fixedSize()
-            }
-            .font(Theme.ui(11.5))
-            .fixedSize()
-        }
-        .padding(.horizontal, 12)
-        .frame(height: 30)
-        .background(Theme.block.opacity(0.10))
-        .overlay(alignment: .bottom) { Theme.block.opacity(0.4).frame(height: 1) }
-    }
-
-    private func stripButton(_ label: String, action: @escaping () -> Void) -> some View {
-        Text(label).font(Theme.ui(11.5, weight: .semibold)).foregroundStyle(Theme.fg).fixedSize()
-            .padding(.horizontal, 8).padding(.vertical, 2)
-            .background(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.line))
-            .contentShape(Rectangle())
-            .tap(action)
-    }
-}
-
 /// The words the approvals views show, from the domain.
 @MainActor
 enum ApprovalText {

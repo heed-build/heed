@@ -292,8 +292,6 @@ enum Shots {
         Shot(id: "sessions/helper-row", size: CGSize(width: 1440, height: 640), crop: .sidebar, prepare: {
             $0.loadHelperFixture()
         }),
-        // A session growing into a goal: three PRs, a second repo and work it found, so a line at its foot offers
-        // Make it a goal; gP shows what the goal would be.
         // Launched with "Start empty", or the agent exited and the shell lives on: the banner over the panes offers to
         // pick its conversation up again, and the row says so.
         Shot(id: "sessions/resume-later", prepare: resumeLater),
@@ -302,7 +300,6 @@ enum Shots {
         // instead of by its stale state, and the row and the strip over its panes say gk restarts it.
         Shot(id: "sessions/unheard", prepare: unheardPane),
         Shot(id: "sessions/unheard-banner", crop: .unheardBanner, cropPadding: 0, prepare: unheardPane),
-        Shot(id: "sessions/growing", crop: .growthLine, cropPadding: 0, prepare: growingSession),
         Shot(id: "sessions/make-it-a-goal", keys: "gP", crop: .promotion, cropPadding: 0, prepare: growingSession),
         // ↩ on it asks the agent for a handoff first and waits, with the agent's live state; s starts without it.
         Shot(id: "sessions/make-it-a-goal-waiting", crop: .promotion, cropPadding: 0, prepare: handoffWaiting),
@@ -539,10 +536,8 @@ enum Shots {
             ),
             Shot(id: "agents/approvals-next", keys: "gyy", crop: .dialog, prepare: asks, fixture: "approvals"),
             Shot(id: "agents/approvals-pill", crop: .titleBar, cropPadding: 0, prepare: asks, fixture: "approvals"),
-            Shot(id: "agents/approvals-strip", crop: .panes, prepare: { model in
-                asks(model)
-                model.select(sessionID: "s3")
-            }, fixture: "approvals"),
+            // The blocked and asking sessions' rows light up in the sidebar: no banner over their panes.
+            Shot(id: "agents/approvals-lit", crop: .sidebar, prepare: asks, fixture: "approvals"),
             // A helper's ACP permission among the hooks' asks, selected: answered here or in its split, once.
             Shot(id: "agents/approvals-helper", keys: "gy4j", prepare: { model in
                 asks(model)

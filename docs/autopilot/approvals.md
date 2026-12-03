@@ -82,13 +82,15 @@ the helper in its split.
 The helper's split shows the same request. You answer it once, in either place, and it leaves both. The ask leaves the list when the
 helper's turn ends, when you cancel the turn (you pause, steer or stop the helper), or when the helper's agent goes away.
 
-## On the waiting agent's pane
+## On the waiting agent's row
 
-The waiting agent's pane gets a slim amber strip on top. The strip shows what the agent asks, Allow and Deny for this request, and the key for all
-requests. Needs you keeps listing the session, and the notification's **Allow** answers the same
-request.
+A session whose agent waits for a permission is lit in the sidebar: a raised hand in amber, an amber tint with a soft edge, a phrase that
+says what it wants (`wants to run dotnet publish`) and how long it has waited. The hand and the words are in the header of its agent's pane
+too. There is no banner over the pane and no Allow or Deny there: the agent's own prompt is in the terminal below, and you answer it
+there as you would without heed. Needs you keeps listing the session, `gy` answers every ask in one place, and the notification's
+**Allow** answers the same request.
 
-![The strip on top of the waiting agent's pane](../images/shots/agents/approvals-strip.png)
+![The blocked and asking sessions' rows lit in the sidebar](../images/shots/agents/approvals-lit.png)
 
 ## How the answer reaches the agent
 

@@ -548,10 +548,10 @@ struct SessionFootTests {
     )])
 
     @Test func mostUrgentFirst() {
-        #expect(SessionFoot.order(helpers: Self.working, panel: .waits, growth: true) == [.helpers, .panel, .growth])
-        #expect(SessionFoot.order(helpers: Self.working, panel: .needsYou, growth: true) == [.panel, .helpers, .growth])
-        #expect(SessionFoot.order(helpers: Self.waiting, panel: .needsYou, growth: false) == [.helpers, .panel])
-        #expect(SessionFoot.order(helpers: nil, panel: nil, growth: true) == [.growth])
+        #expect(SessionFoot.order(helpers: Self.working, panel: .waits) == [.helpers, .panel])
+        #expect(SessionFoot.order(helpers: Self.working, panel: .needsYou) == [.panel, .helpers])
+        #expect(SessionFoot.order(helpers: Self.waiting, panel: .needsYou) == [.helpers, .panel])
+        #expect(SessionFoot.order(helpers: nil, panel: nil).isEmpty)
     }
 
     @Test func theLineShowsAHeldPRFirstThenALookThenTheOfferThenTheVerdict() async throws {

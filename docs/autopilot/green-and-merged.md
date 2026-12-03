@@ -277,6 +277,7 @@ from, amber when it is not the default. Below the rows, **what holds it back** l
 | `↩` | Read the PR ([PR overlay](../github/review-feedback.md)) |
 | `zw` | Watch or stop watching |
 | `zg` | Cycle green: off, ask, auto |
+| `zf` | Make it green now: send everything new on the PR to the agent, whatever green is set to |
 | `zm` | Cycle merging: off, auto, heed |
 | `zM` | Merge now (force merge with `--admin` where you are an admin and GitHub's requirements are unmet) |
 | `A` | Ask Copilot to resolve the PR's merge conflicts and address its review comments (`C` in the PR overlay) |

@@ -132,15 +132,16 @@ struct SidebarStartsTests {
         #expect(cap("chat.new", (rebound.keymaps, rebound.scoped)) == "gy")
     }
 
-    /// The app target cannot be linked here, so this reads the sidebar's source: it draws every start as a key hint,
-    /// which runs the command through `AppModel.clickHint` as the key would.
-    @Test func theSidebarDrawsThemAsKeyHints() throws {
+    /// The app target cannot be linked here, so this reads the sidebar's source: the header's + menu lists every start
+    /// with its key as bound, and runs the command as the key would.
+    @Test func theSidebarOffersThemInItsNewMenu() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent()
         let source = try String(
             contentsOf: root.appendingPathComponent("Sources/HeedApp/Views/Sidebar.swift"), encoding: .utf8
         )
         #expect(source.contains("ForEach(SidebarStarts.all, id: \\.command) { start in"))
-        #expect(source.contains("KeyHint(start.command, label: label(start))"))
+        #expect(source.contains("model.perform(CommandInvocation(name: start.command))"))
+        #expect(source.contains("model.keyText(for: start.command)"))
     }
 }

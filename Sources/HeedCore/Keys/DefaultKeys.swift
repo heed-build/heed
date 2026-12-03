@@ -53,7 +53,10 @@ public enum DefaultKeys {
         ("zi", "inspector.toggle"), ("zs", "sidebar.toggle"), ("zt", "sidebar.titles"),
         // The pilot, the same keys everywhere: the PR under the cursor, the open PR, or the session's PRs.
         ("z?", "pilot.why"), ("zv", "pilot.reviewers"), ("gv", "pilot.run"), ("zx", "pilot.run.stop"),
-        ("zw", "pilot.watch"), ("zg", "pilot.green"), ("zm", "pilot.merge"), ("zM", "pilot.merge.now"), (
+        ("zw", "pilot.watch"), ("zg", "pilot.green"), ("zf", "pilot.green.now"), ("zm", "pilot.merge"), (
+            "zM",
+            "pilot.merge.now"
+        ), (
             "zp",
             "pilot.pause"
         ), (
@@ -99,7 +102,7 @@ public enum DefaultKeys {
         // gW with more than one helper on the session's PRs: their list over the helper line. j k move, ↩ watches
         // the row, gO takes it over, x takes a finished one off the line, ⎋ (or gW) closes it.
         "sessionshelpers": laid(menu + [("x", "helper.dismiss")], over: sessions),
-        // gP on a session growing into a goal: Make it a goal's popover over the line. ↩ or ⌘↩ makes it, x: not now
+        // gP on a session growing into a goal: Make it a goal's popover. ↩ or ⌘↩ makes it, x: not now
         // (the line goes for this session), ⎋ closes. While it waits for the agent's handoff, s starts without it.
         "sessionspromote": laid(
             [
@@ -381,7 +384,7 @@ public enum DefaultKeys {
         // The banner over a session whose agent is not running: pick its conversation up, start over, or leave it.
         ("gu", "agent.resume"), ("gf", "agent.fresh"), ("gq", "agent.resume.dismiss"), ("gY", "agent.resume.copy"),
         // A session heed cannot hear: restart its agent in a pane with this run's token.
-        ("gk", "session.reconnect"), ("zG", "sessions.group"), (
+        ("gk", "session.reconnect"), ("zG", "sessions.group"), ("za", "sessions.fold"), (
             "zR",
             "sessions.rows"
         ),

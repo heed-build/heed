@@ -122,11 +122,12 @@ public struct PRHold: Hashable, Sendable {
     }
 }
 
-/// The lines at the foot of a session's panes, most urgent first: helpers (#243), the panel, and growing into a goal
-/// (#246). They stack; none replaces another.
+/// The lines at the foot of a session's panes, most urgent first: helpers (#243) and the panel. They stack; none
+/// replaces another. (A session growing into a goal has no line: Make it a goal is `gP`, its context menu and
+/// Autopilot's Goals.)
 public enum SessionFoot {
     public enum Line: Hashable, Sendable {
-        case helpers, panel, growth
+        case helpers, panel
     }
 
     /// How urgent the panel's line is: a held PR or a worried verdict needs you; an offer or a happy verdict can wait.
@@ -136,13 +137,12 @@ public enum SessionFoot {
         public static func < (lhs: PanelUrgency, rhs: PanelUrgency) -> Bool { lhs.rawValue < rhs.rawValue }
     }
 
-    /// The order to stack them in: what needs you first (a helper or the panel), then what works, then offers, then
-    /// growing into a goal last. Ties keep helpers before the panel.
-    public static func order(helpers: SessionHelperLine?, panel: PanelUrgency?, growth: Bool) -> [Line] {
+    /// The order to stack them in: what needs you first (a helper or the panel), then what works, then offers. Ties
+    /// keep helpers before the panel.
+    public static func order(helpers: SessionHelperLine?, panel: PanelUrgency?) -> [Line] {
         var ranked: [(Line, Int)] = []
         if let helpers { ranked.append((.helpers, helpers.needsYou ? 0 : 1)) }
         if let panel { ranked.append((.panel, panel.rawValue)) }
-        if growth { ranked.append((.growth, 3)) }
         return ranked.enumerated().sorted { lhs, rhs in
             lhs.element.1 == rhs.element.1 ? lhs.offset < rhs.offset : lhs.element.1 < rhs.element.1
         }.map(\.element.0)

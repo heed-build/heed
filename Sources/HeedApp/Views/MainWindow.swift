@@ -506,7 +506,7 @@ struct StatusBar: View {
         case .autopilotDone:
             let lines = model.autopilotDoneLines
             return "\(lines.isEmpty ? 0 : model.autopilotBrowser.doneCursor + 1)/\(lines.count)"
-        case .sessions: return "\(model.list.ordered.isEmpty ? 0 : model.cursor + 1)/\(model.list.ordered.count)"
+        case .sessions: return "\(model.list.ordered.isEmpty ? 0 : model.cursor + 1) of \(model.list.ordered.count)"
         }
     }
 

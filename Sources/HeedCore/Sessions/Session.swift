@@ -401,6 +401,24 @@ public struct SessionList: Sendable {
 
         public let header: Header
         public let sessions: [Session]
+        /// Folded by you (`sessions.fold`): its header shows, its rows do not, and `ordered` leaves them out.
+        public let collapsed: Bool
+
+        public init(header: Header, sessions: [Session], collapsed: Bool = false) {
+            self.header = header
+            self.sessions = sessions
+            self.collapsed = collapsed
+        }
+
+        /// Whether the header can fold. Pinned and Needs you never do: `'1` and `ga` must always find their rows.
+        /// A list with no grouping has no header at all.
+        public var foldable: Bool {
+            switch header {
+            case let .status(group): group != .pinned && group != .needsYou
+            case .repo, .campaign, .unplaced, .canClose: true
+            case .all: false
+            }
+        }
 
         /// The status group of a status section; nil for a repo, campaign or the whole list.
         public var group: SessionGroup? { if case let .status(group) = header { group } else { nil } }
@@ -419,7 +437,7 @@ public struct SessionList: Sendable {
     }
 
     public let sections: [Section]
-    /// Every session in display order.
+    /// Every session in display order; the rows of a folded section are left out.
     public let ordered: [Session]
     /// Each session's status group, whichever section it is shown in: its row draws by it (Watching compact, heed's
     /// label in Watching and Stalled, Parked quiet when grouped by something else).
@@ -433,7 +451,8 @@ public struct SessionList: Sendable {
     public init(
         _ sessions: [Session], pilot: (Session) -> SessionPilot = { _ in SessionPilot() }, hold: SessionHold? = nil,
         view: SessionsView = .standard, campaign: (Session) -> SessionCampaign? = { _ in nil },
-        size: (Session) -> Int = { _ in 0 }, closable: (Session) -> Bool = { _ in false }
+        size: (Session) -> Int = { _ in 0 }, closable: (Session) -> Bool = { _ in false },
+        folded: Set<String> = []
     ) {
         var groups: [String: SessionGroup] = [:]
         for session in sessions {
@@ -503,8 +522,14 @@ public struct SessionList: Sendable {
             }
         }
         if !done.isEmpty { sections.append(Section(header: .canClose, sessions: done)) }
-        self.sections = sections
-        ordered = sections.flatMap(\.sessions)
+        // A folded section hides its rows, unless the cursor's session is in it: what you look at never disappears.
+        self.sections = sections.map { section in
+            guard section.foldable, folded.contains(section.id), hold.map({ held in
+                !section.sessions.contains { $0.id == held.id }
+            }) ?? true else { return section }
+            return Section(header: section.header, sessions: section.sessions, collapsed: true)
+        }
+        ordered = self.sections.filter { !$0.collapsed }.flatMap(\.sessions)
         self.groups = groups
         self.view = view
         (positions, pinPositions) = Self.positions(ordered)

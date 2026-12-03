@@ -317,6 +317,7 @@ public enum Commands {
             .views, arguments: "[attention|touched|idle|started|size]"
         ),
         .init("sessions.rows", "one line or two per session in the sidebar", .views, arguments: "[one|two]"),
+        .init("sessions.fold", "fold or open the sidebar's group under the cursor (not Pinned or Needs you)", .views),
         .init(
             "sessions.close.ready",
             "close every session in Can close (its PRs merged or closed, nothing left open), after asking", .views
@@ -576,7 +577,11 @@ public enum Commands {
             "Make it a goal: stop waiting for the agent's handoff and make the goal from the session's prompt",
             .selection
         ),
-        .init("goal.promote.dismiss", "not now: the session's \"growing into a goal\" line goes away", .selection),
+        .init(
+            "goal.promote.dismiss",
+            "not now: close Make it a goal's popover and set this session aside as a goal",
+            .selection
+        ),
         .init("goal.detach", "take the session or chat off its goal", .selection),
         .init("goal.archive", "archive the goal (again: bring it back)", .selection),
         .init("goal.open", "Goals: what belongs to the goal; on a session or chat, go to it", .selection),
@@ -1149,6 +1154,17 @@ public enum Commands {
             "pilot.green", "cycle get it green for the PR: off, ask, auto (or set the one named)", .selection,
             arguments: "[off|ask|auto]"
         ),
+        .init(
+            "pilot.green.now",
+            "make the PR green now: queue what is new on it (failed checks, review threads) and send it, whatever get it green is set to",
+            .selection
+        ),
+        .init(
+            "pilot.green.settings",
+            "the quick settings for get it green on the PR's repo (level, rounds)",
+            .selection
+        ),
+        .init("pilot.merge.settings", "the quick settings for get it merged on the PR's repo (level)", .selection),
         .init("pilot.run", "show the session's running get it green / get it merged run", .selection),
         .init("pilot.run.stop", "stop the session's running get it green / get it merged run", .selection),
         .init("pilot.retry", "one more round of get it green for a stalled PR (or the picked PRs)", .selection),
@@ -1173,7 +1189,8 @@ public enum Commands {
         .init(
             "pilot.merge.now",
             "merge the PR now; past unmet required reviews or checks with --admin when you are an admin (merge_now, force_merge)",
-            .selection
+            .selection,
+            arguments: "[confirmed]"
         ),
         .init("pilot.merge.setup", "set up get it merged for the PR's repo", .selection),
         .init(

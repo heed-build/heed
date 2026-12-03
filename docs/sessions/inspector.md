@@ -18,18 +18,36 @@ At the top, scrolling:
 - **Pull requests**, open first, then merged, then closed, each newest first. A merged or closed one shrinks to its
   number and title. An open one has a row for each part of its way through:
   - **checks**: the bar, one segment a check, and the one that failed;
-  - **review**: the reviewers' GitHub avatars, each ringed by their latest verdict (green approved, amber changes asked),
-    and the state in words;
+  - **review**: the state in words (approved in green, changes requested in amber), its open threads (`2 threads`, or
+    `no threads`), how many comments they hold, and the reviewers' avatars (initials until they load), each ringed by
+    their latest verdict;
   - **the agent**: only while something heed sent it is open: what it is doing about it, and heed's rounds for this PR
     as dots, lit as each is used;
   - **heed**: its background runs on the PR as small blocks, oldest first (green pushed, grey no change, red timed out
-    or failed, blue running; click one to open it), and its two switches, green and merge, as they are.
+    or failed, blue running; click one to open it).
 
-![The inspector's Pull requests section: three PR cards, the open one with its check bar, its review state and its get it green and merge switches, the merged one shrunk to its title](../images/shots/sessions/inspector-prs.png)
+  The cards sit in a well sunk into the section. Under each open card shows the button that makes sense now, and only
+  that one:
 
-  A line at the bottom shows only when you are the next step: **items for the agent** (review comments, failing checks
-  and your notes, waiting because green is on ask: click it for the [PR overlay](../github/review-feedback.md), where
-  you pick which ones go), or **ready to merge** (click it, or `zM`, to merge).
+  | Button | Shows when | Click |
+  |---|---|---|
+  | **Make it green** | a check failed, review threads are open, or changes were requested, and heed is not on it | sends everything new on the PR to the agent now |
+  | **Get it merged** | every check passed, it is approved or needs no review, no thread is open and it can merge | merges it now (`gh pr merge`) |
+  | **Request review** | it is a draft, or nobody was asked to review it and there is nothing else to do | asks the repo's reviewers |
+  | progress and **Stop** | heed (a helper or a run) works on it | stops that work |
+
+  A merged PR dims to its title and has no button. **Make it green** and **Get it merged** are split buttons: the main part
+  always does it now and never asks a second time. Its glyph says whether heed would do it by itself for the repo: a bolt when
+  `green = auto` (or `merge = auto` or `heed`), a pointer when it waits for you (`ask` or `off`); hover says which setting. The
+  caret opens the **quick settings** under the card: the level with the same glyphs, whether it applies to this repo or all of
+  them, the max rounds, and **More in Settings**. `⎋` closes it.
+
+![The inspector's Pull requests section: three PR cards in a well, the open one with its check bar, its review row and Make it green, the merged one dimmed to its title](../images/shots/sessions/inspector-prs.png)
+
+![The quick settings under Make it green: level, applies to, max rounds](../images/shots/sessions/quick-settings.png)
+
+  **Open threads** beside Make it green opens the [PR overlay](../github/review-feedback.md), where you pick which items
+  go to the agent.
 - **Issues**, open first.
 
 At the bottom, anchored:

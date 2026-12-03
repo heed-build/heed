@@ -44,15 +44,12 @@ struct CenterArea: View {
             }
             // The lines at the foot of the session's panes, most urgent first (`SessionFoot`): helpers on its PRs
             // (never typed in; gW watches the one, or lists them over the line), the panel's (an offer, a verdict, a
-            // held PR; gL), and growing into a goal (gP makes it a goal, ✕ not now).
+            // held PR; gL). A growing session offers no line: Make it a goal is `gP`, the context menu and Autopilot.
             if let session = model.currentSession {
                 let helpers = model.helperLine(for: session)
                 let panel = model.view == .sessions ? model.panelLine(for: session) : nil
-                let growth = model.view == .sessions ? model.goalGrowth(for: session) : nil
                 VStack(spacing: 0) {
-                    ForEach(
-                        SessionFoot.order(helpers: helpers, panel: panel?.urgency, growth: growth != nil), id: \.self
-                    ) { line in
+                    ForEach(SessionFoot.order(helpers: helpers, panel: panel?.urgency), id: \.self) { line in
                         switch line {
                         case .helpers:
                             if let helpers {
@@ -61,8 +58,6 @@ struct CenterArea: View {
                             }
                         case .panel:
                             if let panel { SessionPanelLineView(session: session, line: panel).id(session.id) }
-                        case .growth:
-                            if let growth { GrowthLine(growth: growth).id(session.id) }
                         }
                     }
                 }
@@ -468,10 +463,6 @@ private struct PaneView: View {
         VStack(spacing: 0) {
             // A pane on a host: a slim tinted strip saying where, how the link is, and how fast. Local panes have none.
             if let host = pane.location.hostName { RemotePaneStrip(host: host, path: pane.directory) }
-            // The agent waits on a permission: what it asks, answered here or with the rest (gy).
-            if pane.role == .agent, let id = model.currentSession?.id, let group = model.approval(forSession: id) {
-                ApprovalStrip(group: group)
-            }
             header(active: active)
 
             // The tutor's agents are scripted too: no shell, so nothing typed there reaches a real one.
@@ -517,7 +508,13 @@ private struct PaneView: View {
             Text(pane.title).font(Theme.mono(12, weight: .medium)).foregroundStyle(active ? Theme.fg : Theme.fg2)
             if let detail { Text("· \(detail)").foregroundStyle(Theme.fg3) }
             if pane.role == .agent, let session = model.currentSession {
-                Text(session.state.state.rawValue).foregroundStyle(stateColor(session.state.state))
+                // Waiting on you: the hand (or the question mark) is the glyph above, and the words say what it wants.
+                // The prompt itself is in the terminal below; heed answers nothing for you.
+                if SessionRowText.light(state: session.state.state, unheard: session.unheard != nil) != .none {
+                    Text("· \(wants(session))").foregroundStyle(stateColor(session.state.state))
+                } else {
+                    Text(session.state.state.rawValue).foregroundStyle(stateColor(session.state.state))
+                }
             }
             Spacer(minLength: 8)
             if carriesTools {
@@ -576,6 +573,16 @@ private struct PaneView: View {
         }
         let folder = URL(fileURLWithPath: pane.directory).lastPathComponent
         return folder.isEmpty || folder == "/" ? nil : folder
+    }
+
+    /// What it wants, in the words the sidebar row uses.
+    private func wants(_ session: Session) -> String {
+        SessionRowText.phrase(.init(
+            state: session.state.state,
+            activity: session.activity,
+            reason: session.state.reason
+        ))?
+            .text ?? session.state.state.rawValue
     }
 
     private func stateColor(_ state: AgentState) -> Color {

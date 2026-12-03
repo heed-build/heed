@@ -488,7 +488,7 @@ struct ListBody<Row: View>: View {
                                         title: group.title, count: "\(group.count)", folded: nil, lead: { EmptyView() },
                                         note: sortedBy.map { "↑↓ \($0)" }, trail: { EmptyView() }
                                     )
-                                        .padding(.horizontal, 10)
+                                    .padding(.horizontal, 10)
                                 }
                                 row(index)
                                     .hint(hintView.flatMap { model.hintLabel(for: .row($0, index)) })

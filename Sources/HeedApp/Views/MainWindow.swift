@@ -6,99 +6,116 @@ struct MainWindow: View {
     @Environment(\.openSettings) private var openSettings
     @Environment(\.openWindow) private var openWindow
 
+    /// Every view but Sessions: one section holding the view as it was.
+    @ViewBuilder private var otherView: some View {
+        switch model.view {
+        case .sessions: EmptyView()
+        case .repos:
+            BrowseView()
+        case .history:
+            VStack(spacing: 0) {
+                HistoryPaneBar().shotRegion(.historyPaneBar)
+                HistoryView()
+            }
+        case .browse:
+            BrowseView()
+        case .prs:
+            PullRequestsView()
+        case .watch:
+            WatchView()
+        case .autopilot:
+            VStack(spacing: 0) {
+                AutopilotPaneBar()
+                AutopilotCanDoView()
+            }
+        case .autopilotWhere:
+            VStack(spacing: 0) {
+                AutopilotPaneBar()
+                AutopilotWhereView()
+            }
+        case .autopilotDone:
+            VStack(spacing: 0) {
+                AutopilotPaneBar()
+                AutopilotDoneView()
+            }
+        case .log:
+            VStack(spacing: 0) {
+                HistoryPaneBar().shotRegion(.historyPaneBar)
+                CallLogView()
+            }
+        case .ledger:
+            VStack(spacing: 0) {
+                HistoryPaneBar().shotRegion(.historyPaneBar)
+                LedgerView()
+            }
+        case .dashboard:
+            VStack(spacing: 0) {
+                HistoryPaneBar().shotRegion(.historyPaneBar)
+                DashboardView()
+            }
+        case .mindmap:
+            VStack(spacing: 0) {
+                HistoryPaneBar().shotRegion(.historyPaneBar)
+                MindmapView()
+            }
+        case .standup:
+            VStack(spacing: 0) {
+                HistoryPaneBar().shotRegion(.historyPaneBar)
+                StandupView()
+            }
+        case .telemetry:
+            VStack(spacing: 0) {
+                HistoryPaneBar().shotRegion(.historyPaneBar)
+                TelemetryView()
+            }
+        case .audit:
+            VStack(spacing: 0) {
+                HistoryPaneBar().shotRegion(.historyPaneBar)
+                AuditView()
+            }
+        case .trace:
+            TraceView()
+        case .goals:
+            GoalsView()
+        }
+    }
+
     var body: some View {
-        VStack(spacing: 0) {
+        // Rounded sections on a darker canvas, ten points apart, with no divider between them.
+        VStack(spacing: Theme.gap) {
             TitleBar().shotRegion(.titleBar)
             if model.tutor != nil { TutorBanner().shotRegion(.tutorBanner) }
             GeometryReader { geometry in
-                HStack(spacing: 0) {
+                HStack(spacing: Theme.gap) {
                     switch model.view {
                     case .sessions:
                         if model.sidebarCollapsed {
-                            SessionRail().shotRegion(.rail)
+                            SessionRail().section().shotRegion(.rail)
                         } else {
-                            Sidebar(width: geometry.size.width < 1000 ? 260 : 330).shotRegion(.sidebar)
+                            Sidebar(width: geometry.size.width < 1000 ? 260 : 330).section().shotRegion(.sidebar)
                         }
-                        if let ask = model.askSelected {
-                            AskDetail(ask: ask).frame(maxWidth: .infinity).shotRegion(.center)
-                        } else {
-                            CenterArea().shotRegion(.center)
+                        Group {
+                            if let ask = model.askSelected {
+                                AskDetail(ask: ask).frame(maxWidth: .infinity).shotRegion(.center)
+                            } else {
+                                CenterArea().shotRegion(.center)
+                            }
                         }
+                        .section()
                         // The inspector gives way first on narrow windows; `zi` hides it outright.
-                        if model.inspectorVisible, geometry.size.width >= 1180 { Inspector().shotRegion(.inspector) }
-                    case .repos:
-                        BrowseView()
-                    case .history:
-                        VStack(spacing: 0) {
-                            HistoryPaneBar().shotRegion(.historyPaneBar)
-                            HistoryView()
+                        if model.inspectorVisible, geometry.size.width >= 1180 {
+                            Inspector().section().shotRegion(.inspector)
                         }
-                    case .browse:
-                        BrowseView()
-                    case .prs:
-                        PullRequestsView()
-                    case .watch:
-                        WatchView()
-                    case .autopilot:
-                        VStack(spacing: 0) {
-                            AutopilotPaneBar()
-                            AutopilotCanDoView()
-                        }
-                    case .autopilotWhere:
-                        VStack(spacing: 0) {
-                            AutopilotPaneBar()
-                            AutopilotWhereView()
-                        }
-                    case .autopilotDone:
-                        VStack(spacing: 0) {
-                            AutopilotPaneBar()
-                            AutopilotDoneView()
-                        }
-                    case .log:
-                        VStack(spacing: 0) {
-                            HistoryPaneBar().shotRegion(.historyPaneBar)
-                            CallLogView()
-                        }
-                    case .ledger:
-                        VStack(spacing: 0) {
-                            HistoryPaneBar().shotRegion(.historyPaneBar)
-                            LedgerView()
-                        }
-                    case .dashboard:
-                        VStack(spacing: 0) {
-                            HistoryPaneBar().shotRegion(.historyPaneBar)
-                            DashboardView()
-                        }
-                    case .mindmap:
-                        VStack(spacing: 0) {
-                            HistoryPaneBar().shotRegion(.historyPaneBar)
-                            MindmapView()
-                        }
-                    case .standup:
-                        VStack(spacing: 0) {
-                            HistoryPaneBar().shotRegion(.historyPaneBar)
-                            StandupView()
-                        }
-                    case .telemetry:
-                        VStack(spacing: 0) {
-                            HistoryPaneBar().shotRegion(.historyPaneBar)
-                            TelemetryView()
-                        }
-                    case .audit:
-                        VStack(spacing: 0) {
-                            HistoryPaneBar().shotRegion(.historyPaneBar)
-                            AuditView()
-                        }
-                    case .trace:
-                        TraceView()
-                    case .goals:
-                        GoalsView()
+                    default:
+                        otherView.section()
                     }
                 }
             }
             StatusBar().shotRegion(.statusBar)
         }
-        .background(Theme.bg)
+        .padding(.horizontal, Theme.gap)
+        .padding(.bottom, Theme.gap)
+        .background(Theme.canvas)
         .overlay {
             if model.overlay == .pr { PullOverlayView().shotRegion(.pipeline).padding(.top, 44).padding(.bottom, 28) }
         }
@@ -111,6 +128,9 @@ struct MainWindow: View {
         .overlay {
             if model.issueReader != nil { IssueReaderView().shotRegion(.reader).padding(.top, 44).padding(.bottom, 28) }
         }
+        // Key caps draw only while HINT is on; everything over the window below shows its keys always, as a dialog
+        // or the keymap is about its keys.
+        .environment(\.keyVisibility, KeyVisibility.chrome(in: model.mode))
         .overlay {
             if model.startWork != nil, !model.startWorkStandalone { StartWorkView() }
         }
@@ -181,80 +201,53 @@ struct MainWindow: View {
     }
 }
 
+/// The top bar: the five views as quiet tabs (no key caps; HINT shows them), and on the right the one thing that
+/// needs you. What you are looking at lives on the status card below, not here.
 struct TitleBar: View {
     @Environment(AppModel.self) private var model
-    @State private var leftWidth: CGFloat = 0
-    @State private var rightWidth: CGFloat = 0
 
     var body: some View {
         GeometryReader { geometry in
-            // Narrow windows keep only the active view's name and drop the hint text.
+            // Narrow windows keep only the active view's name and drop the words of the pill.
             let compact = geometry.size.width < 1180
-            let width = geometry.size.width
-            // What you are looking at sits in the middle of the window when the middle is free, else in the gap
-            // between the views and the status.
-            let gap: CGFloat = 24
-            let centred = width - 2 * max(leftWidth, rightWidth) - 2 * gap
-            let between = width - leftWidth - rightWidth - 2 * gap
-            ZStack {
-                HStack(spacing: 0) {
-                    HStack(spacing: 0) {
-                        // Room for the window's own traffic lights.
-                        Color.clear.frame(width: 60, height: 1)
-                        if width < BrowseLayout.halfMinimum { narrowTabs } else { views(compact: compact) }
-                    }
+            HStack(spacing: 0) {
+                // Room for the window's own traffic lights.
+                Color.clear.frame(width: 60, height: 1)
+                if geometry.size.width < BrowseLayout.halfMinimum { narrowTabs } else { views }
+                Spacer(minLength: 12)
+                HStack(spacing: compact ? 10 : 14) { status(compact: compact) }
                     .fixedSize()
-                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { leftWidth = $0 }
-                    Spacer(minLength: 0)
-                    HStack(spacing: compact ? 10 : 16) { status(compact: compact) }
-                        .fixedSize()
-                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rightWidth = $0 }
-                }
-                if centred >= 160 {
-                    crumb(width: centred).frame(maxWidth: centred)
-                } else if between >= 80 {
-                    crumb(width: between).frame(maxWidth: between)
-                        .offset(x: (leftWidth - rightWidth) / 2)
-                }
             }
             .frame(maxHeight: .infinity)
         }
         .font(Theme.ui(12))
         .foregroundStyle(Theme.fg2)
-        .padding(.horizontal, 16)
-        .frame(height: 44)
-        .background(Theme.bg2)
-        .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
+        .padding(.horizontal, 6)
+        .frame(height: 40)
     }
 
     @ViewBuilder private func status(compact: Bool) -> some View {
         syncStatus
-        // Permission asks are one pill that opens them all (gy); a blocked count only for what is not among them.
         let summary = model.approvalSummary
-        if summary.asks > 0 { ApprovalPill(summary: summary, compact: compact) }
-        let blocked = model.blockedCount - (summary.asks > 0 ? model.blockedAsking : 0)
-        if blocked > 0 {
-            Label { Text(compact ? "\(blocked)" : "\(blocked) blocked").fixedSize() }
-                icon: { StateGlyph(state: .blocked) }
-        }
-        if model.askingCount > 0 {
-            Label { Text(compact ? "\(model.askingCount)" : "\(model.askingCount) asking").fixedSize() }
-                icon: { StateGlyph(state: .asking) }
-        }
-        KeyHint("session.attention") {
-            if !compact { Text("next attention").foregroundStyle(Theme.fg3).fixedSize() }
+        let pill = NeedsYouPill(
+            blocked: model.blockedCount, asking: model.askingCount, approvals: summary.asks,
+            approvalSessions: model.blockedAsking
+        )
+        if !pill.isEmpty {
+            HStack(spacing: 8) {
+                KeyCap(text: model.keyText(for: pill.command))
+                NeedsYouPillView(pill: pill, compact: compact) {
+                    model.perform(CommandInvocation(name: pill.command))
+                }
+                .axID(summary.asks > 0 ? "approvals-pill" : "needs-you-pill")
+                .help(summary.asks > 0
+                    ? "Agents waiting for your OK: \(model.keyText(for: "approvals.open")) answers them in one place"
+                    : "\(model.keyText(for: "session.attention")) goes to the next one that needs you")
+            }
         }
         if let reminder = model.tutorReminder { TutorReminderView(reminder: reminder, compact: compact) }
         if let text = model.inferenceReminder { InferenceReminderView(text: text, compact: compact) }
         if let count = model.nudgePill { NudgePillView(count: count, compact: compact) }
-    }
-
-    /// PRs that need you.
-    private func badge(_ view: AppView) -> Int {
-        switch view {
-        case .prs: model.github.pullsNeedingAttention
-        default: 0
-        }
     }
 
     @ViewBuilder private var syncStatus: some View {
@@ -278,12 +271,134 @@ struct TitleBar: View {
         }
     }
 
+    /// Under 640 points the tabs cannot all fit: the view you are on is a menu of the others.
+    private var narrowTabs: some View {
+        HStack(spacing: 14) {
+            ShotSafeMenu {
+                ForEach(AppView.tabs, id: \.self) { view in
+                    Button(view.tabTitle) { model.perform(CommandInvocation(name: view.tabCommand)) }
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Text(model.view.tab.tabTitle).font(Theme.ui(14, weight: .semibold)).foregroundStyle(Theme.fg)
+                    Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.fg3)
+                }
+                .padding(.horizontal, 10).padding(.vertical, 5)
+                .background(Capsule().fill(Theme.raised2))
+            }
+            .axID("view-tab-menu")
+        }
+        .shotRegion(.viewTabs)
+    }
+
+    /// The views as names. The key beside each is HINT's to show.
+    private var views: some View {
+        HStack(spacing: 4) {
+            ForEach(AppView.tabs, id: \.self) { view in
+                ViewTab(view: view, active: model.view.tab == view, key: model.keyCap(for: view.tabCommand))
+                    .axID("view-tab-\(view.rawValue)")
+                    .tap { model.perform(CommandInvocation(name: view.tabCommand)) }
+            }
+        }
+        .shotRegion(.viewTabs)
+    }
+}
+
+/// One of the five views in the top bar: a capsule, lit and bold when it is the one shown.
+private struct ViewTab: View {
+    let view: AppView
+    let active: Bool
+    let key: String?
+
+    var body: some View {
+        HStack(spacing: 7) {
+            Text(view.tabTitle).foregroundStyle(active ? Theme.fg : Theme.fg3)
+            if let key { KeyCap(text: key) }
+        }
+        .font(Theme.ui(13, weight: active ? .semibold : .regular))
+        .lineLimit(1)
+        .fixedSize()
+        .padding(.horizontal, 12)
+        .padding(.vertical, 5)
+        .background(Capsule().fill(active ? Theme.raised2 : .clear))
+        .contentShape(Capsule())
+    }
+}
+
+/// The status card: the mode as a coloured pill, what you are looking at, and at most two hints. A state that owns
+/// its keys (a confirmation, a picker, VISUAL's selection) keeps its own line (`specialStrip`); everything else is
+/// one `F` away.
+struct StatusBar: View {
+    @Environment(AppModel.self) private var model
+    @State private var contextWidth: CGFloat = 400
+
+    var body: some View {
+        HStack(spacing: 12) {
+            ModePill(
+                text: StatusCard.pill(mode: model.mode, filtering: model.filtering),
+                color: Theme.modeColor(model.mode, filtering: model.filtering)
+            )
+            .axID("status-mode")
+            if let tutor = model.tutor { TutorPill(tutor: tutor) }
+            if model.filtering {
+                filterLine
+            } else {
+                context
+            }
+            Text(model.pendingKeys).foregroundStyle(Theme.fg)
+            hintsLine
+            Text(position).foregroundStyle(Theme.fg2)
+        }
+        .font(Theme.ui(12.5))
+        .foregroundStyle(Theme.fg3)
+        .padding(.leading, 7)
+        .padding(.trailing, 16)
+        .frame(height: 38)
+        .background(Theme.section)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.hairline))
+    }
+
+    /// What you are looking at, then a flash or the first thing wrong with the config.
+    @ViewBuilder private var context: some View {
+        HStack(spacing: 12) {
+            if let host = model.currentSession?.host {
+                // Where the session runs, and how the link is: after the mode pill, before anything else.
+                let palette = HostPalette.color(for: host, configured: model.config.hosts[host]?.color)
+                HStack(spacing: 6) {
+                    Text("@\(host)")
+                    if case let .connected(info) = model.hostStatus(host) {
+                        Text("⇄ \(info.latencyMilliseconds)ms")
+                    } else {
+                        Text("· link down").foregroundStyle(Theme.fg3)
+                    }
+                }
+                .foregroundStyle(palette.foreground)
+                .padding(.horizontal, 10)
+                .frame(height: 24)
+                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(palette.swatch.opacity(0.14)))
+            }
+            crumb(width: contextWidth)
+            if let flash = model.flash {
+                Text(flash).foregroundStyle(Theme.block).lineLimit(1).truncationMode(.middle)
+            } else if let problem = model.configProblems.first {
+                Text("config.toml: \(problem.description)").foregroundStyle(Theme.err).lineLimit(1)
+            } else if let problem = model.keyProblems.first {
+                Text("config: \(problem.description)").foregroundStyle(Theme.err)
+            } else if let problem = model.tools?.problems.first {
+                Text(problem).foregroundStyle(Theme.err).lineLimit(1).truncationMode(.middle)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contextWidth = $0 }
+    }
+
     /// What you are looking at: the session's branch and PR, or the PR, issue, worktree or history entry under the
     /// cursor (or open in a reader). Fitted to `width` in columns of the mono font: the repo and a PR number or host
     /// stay whole (or go whole), the branch is cut in the middle, the title at the end.
     @ViewBuilder private func crumb(width: CGFloat) -> some View {
         if let context = model.titleContext {
-            let fitted = context.fitted(columns: Int(width / Self.crumbColumn))
+            let fitted = context.fitted(columns: max(Int(width * 0.55 / Self.crumbColumn), 12))
             HStack(spacing: 6) {
                 if let lead = fitted.lead {
                     Text(lead).foregroundStyle(Theme.fg2)
@@ -306,147 +421,36 @@ struct TitleBar: View {
         return max(advance, 6)
     }()
 
-    /// Under 640 points the tabs cannot all fit: the view you are on is a menu of the others.
-    private var narrowTabs: some View {
-        HStack(spacing: 14) {
-            ShotSafeMenu {
-                ForEach(AppView.tabs, id: \.self) { view in
-                    Button(view.tabTitle) { model.perform(CommandInvocation(name: view.tabCommand)) }
-                }
-            } label: {
-                HStack(spacing: 6) {
-                    Text(model.view.tab.tabTitle).font(Theme.ui(14, weight: .semibold)).foregroundStyle(Theme.fg)
-                    Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.fg3)
-                }
-                .padding(.horizontal, 10).padding(.vertical, 5)
-                .background(RoundedRectangle(cornerRadius: 7).fill(Theme.bg3))
-            }
-            .axID("view-tab-menu")
-        }
-        .shotRegion(.viewTabs)
-    }
-
-    /// The views as names with their key (`Browse gb`); narrow windows drop the keys, never the names.
-    private func views(compact: Bool) -> some View {
-        viewTabs(compact: compact).shotRegion(.viewTabs)
-    }
-
-    private func viewTabs(compact: Bool) -> some View {
-        HStack(spacing: 4) {
-            ForEach(Array(AppView.tabs.enumerated()), id: \.element) { index, view in
-                // A hairline between views: separate without boxing them in.
-                if index > 0 { Theme.line.frame(width: 1, height: 14) }
-                ViewTab(
-                    view: view,
-                    active: model.view.tab == view,
-                    count: badge(view),
-                    key: compact ? nil : model.keyCap(for: view.tabCommand)
-                )
-                .axID("view-tab-\(view.rawValue)")
-                .tap { model.perform(CommandInvocation(name: view.tabCommand)) }
-            }
-        }
-    }
-}
-
-private struct ViewTab: View {
-    let view: AppView
-    let active: Bool
-    let count: Int
-    let key: String?
-
-    var body: some View {
-        TabLabel(title: view.tabTitle, active: active, count: count > 0 ? "\(count)" : nil, key: key)
-    }
-}
-
-struct StatusBar: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        HStack(spacing: 0) {
-            Text(model.mode.label)
-                .font(Theme.mono(11.5, weight: .bold))
-                .tracking(0.7)
-                .foregroundStyle(Theme.ink)
-                .padding(.horizontal, 12)
-                .frame(maxHeight: .infinity)
-                .background(Theme.modeColor(model.mode))
-                .axID("status-mode")
-            if let tutor = model.tutor { TutorPill(tutor: tutor) }
-            if model.filtering {
-                filterLine
-            } else {
-                if let host = model.currentSession?.host {
-                    // Where the session runs, and how the link is: after the mode pill, before anything else.
-                    let palette = HostPalette.color(for: host, configured: model.config.hosts[host]?.color)
-                    HStack(spacing: 6) {
-                        Text("@\(host)")
-                        if case let .connected(info) = model.hostStatus(host) {
-                            Text("⇄ \(info.latencyMilliseconds)ms")
-                        } else {
-                            Text("· link down").foregroundStyle(Theme.fg3)
-                        }
-                    }
-                    .foregroundStyle(palette.foreground)
-                    .padding(.horizontal, 12)
-                    .frame(maxHeight: .infinity)
-                    .background(palette.swatch.opacity(0.14))
-                }
-                if let session = model.currentSession {
-                    HStack(spacing: 6) {
-                        // A chat has no branch: its speech bubble and title instead.
-                        Image(systemName: session.isChat ? "bubble.left" : "arrow.triangle.branch")
-                            .font(.system(size: 10))
-                        Text(session.isChat ? session.title : session.branch).lineLimit(1)
-                    }
-                    .padding(.horizontal, 12)
-                }
-                if let tab = model.currentTab, let index = tab.tree.panes.firstIndex(where: { $0.id == tab.focused }) {
-                    Text("pane \(index + 1) · \(tab.tree.panes[index].title)")
-                        .foregroundStyle(Theme.fg3)
-                        .padding(.horizontal, 12)
-                }
-                if let flash = model.flash {
-                    Text(flash).foregroundStyle(Theme.block).lineLimit(1).truncationMode(.middle).padding(
-                        .horizontal,
-                        12
-                    )
-                } else if let problem = model.configProblems.first {
-                    Text("config.toml: \(problem.description)").foregroundStyle(Theme.err).lineLimit(1).padding(
-                        .horizontal,
-                        12
-                    )
-                } else if let problem = model.keyProblems.first {
-                    Text("config: \(problem.description)").foregroundStyle(Theme.err).padding(.horizontal, 12)
-                } else if let problem = model.tools?.problems.first {
-                    Text(problem).foregroundStyle(Theme.err).lineLimit(1).truncationMode(.middle).padding(
-                        .horizontal,
-                        12
-                    )
-                }
-            }
-            Spacer()
-            Text(model.pendingKeys).foregroundStyle(Theme.fg).padding(.horizontal, 12)
-            // A quiet nudge until you have done this view's lesson.
-            if model.tutor == nil, !model.tutorRecord.done.contains(Tutor.lessonID(forView: model.view.tab.rawValue)) {
-                Text("? t tutor").foregroundStyle(Theme.fg3).padding(.leading, 12)
-            }
+    /// The state's own line when it owns its keys, else the two quiet hints of the mode.
+    @ViewBuilder private var hintsLine: some View {
+        if let strip = specialStrip {
             // The longest run of hints that fits, whole hints dropped from the end: the first ones matter most.
             ViewThatFits(in: .horizontal) {
-                ForEach(HintLine.shortenings(hints), id: \.self) { line in
+                ForEach(HintLine.shortenings(strip), id: \.self) { line in
                     Text(line).lineLimit(1).fixedSize()
                 }
-                Text(hints).lineLimit(1).truncationMode(.tail)
+                Text(strip).lineLimit(1).truncationMode(.tail)
             }
-            .foregroundStyle(Theme.fg3)
-            .padding(.horizontal, 12)
-            Text(position).foregroundStyle(Theme.fg2).padding(.horizontal, 12)
+            .font(Theme.mono(11.5))
+        } else {
+            HStack(spacing: 16) {
+                ForEach(
+                    Array(StatusCard.hints(mode: model.mode, filtering: model.filtering, keys: cardKeys).enumerated()),
+                    id: \.offset
+                ) { _, hint in
+                    Text(StatusCard.text(hint)).lineLimit(1).fixedSize()
+                        .clickRuns(hint.command.map { CommandInvocation(name: $0) })
+                }
+            }
         }
-        .font(Theme.mono(11.5))
-        .frame(height: 28)
-        .background(Theme.bg3)
-        .overlay(alignment: .top) { Theme.line.frame(height: 1) }
+    }
+
+    /// The keys the card names, as the live keymap has them.
+    private var cardKeys: StatusCard.Keys {
+        StatusCard.Keys(
+            reveal: model.keyText(for: "mode.hint"), help: model.keyText(for: "overlay.help"),
+            insertEscape: "⇧⎋ or \(KeyCapText.of(model.config.insertEscape))"
+        )
     }
 
     private var position: String {
@@ -507,40 +511,17 @@ struct StatusBar: View {
             .foregroundStyle(Theme.fg3)
         }
         .lineLimit(1)
-        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// The pilot's keys as bound: `zw watch · zg green · zm merge · zp pause` by default.
     /// A command's key as bound in `scope`, or two commands' keys on one cap (`j k`).
     private func key(_ command: String, _ other: String? = nil, in scope: String) -> String {
         let first = model.keyText(for: command, in: scope)
         return other.map { "\(first) \(model.keyText(for: $0, in: scope))" } ?? first
     }
 
-    private var pilotHints: String {
-        [("pilot.watch", "watch"), ("pilot.green", "green"), ("pilot.merge", "merge"), ("pilot.pause", "pause")]
-            .map { "\(model.keyText(for: $0.0)) \($0.1)" }.joined(separator: " · ")
-    }
-
-    /// Goals' hints, from the open pane's own bindings (`GoalHints`): a key shows only where it does what it says.
-    private var goalHints: String {
-        let goals = model.goals
-        let board = goals.board
-        let context = GoalHints.Context(
-            focus: goals.focus.rawValue, proposals: !goals.proposals.isEmpty,
-            running: board.map { $0.swarm.approved != nil && $0.swarm.status != .planning } ?? false,
-            pendingChange: board?.pending != nil,
-            done: goals.pane == .agents && board.flatMap(model.summaryShown) != nil,
-            sourceProposal: goals.sources.proposal != nil
-        )
-        let scope = goals.scope == "goals" && goals.focus == .goals && model.pageShows ? "goalpage" : goals.scope
-        let (hints, tail) = GoalHints.hints(scope: scope, context)
-        let line = hints.map { "\($0.key ?? model.keyText(for: $0.command, in: scope)) \($0.label)" }
-            .joined(separator: " · ")
-        return tail.isEmpty ? line : line + " · " + tail
-    }
-
-    private var hints: String {
+    /// The line a state that owns its keys shows instead of the card's two hints; nil is the ordinary case.
+    private var specialStrip: String? {
         switch model.mode {
         case let .normal where model.confirmation.map { !$0.alternatives.isEmpty } == true:
             "y or ↩ \(model.confirmation?.accept.lowercased() ?? "confirm") · "
@@ -609,12 +590,6 @@ struct StatusBar: View {
             model.addRepoDialog?.currentTab == .folder
                 ? "⇥ complete · ⌃n ⌃p choose · ⌃w up a folder · ⇧⇥ the lists · ⌘↩ add · ⎋ cancel"
                 : "type to search · ⌃n ⌃p move · space pick · ⇥ next tab · ⌃r root · ⌃t then · ⌘↩ go · ⎋ cancel"
-        case .normal where model.view == .repos:
-            "\(key("row.next", "row.prev", in: "repos")) move · \(key("browse.tab", in: "repos")) issues & PRs · "
-                + "\(key("repo.add", in: "repos")) add or clone · "
-                + "\(key("worktree.new", in: "repos")) start work here · \(key("select.open", in: "repos")) open / import · "
-                + "\(key("mode.visual", in: "repos")) select · \(key("select.remove", in: "repos")) remove · "
-                + "\(key("session.filter", in: "repos")) filter"
         case .normal where model.browse.builder != nil:
             switch model.browse.builder?.stage {
             case .values: "↑↓ move · space toggle · ⇥ any / all / none · ↩ done · ⌘S save as query · ⌘C copy · ⎋ back"
@@ -626,56 +601,6 @@ struct StatusBar: View {
             "↑↓ move · ↩ choose · space toggle · ⌘↩ create the view · ⎋ close"
         case .normal where model.browse.palette != nil:
             "type to find · ⌃n ⌃p move · ↩ go · ⌘↩ search GitHub for it · ⌃b browse a big org whole · ⎋ close"
-        case .normal where model.view == .browse:
-            "\(key("row.next", "row.prev", in: "browse")) move · space pick · ↩ open · "
-                + "\(key("browse.scope", in: "browse")) scope · \(key("browse.query.next", in: "browse")) query · "
-                + "\(key("browse.older", in: "browse")) older · \(key("browse.filter.add", in: "browse")) add filter · "
-                + "\(key("session.filter", in: "browse")) filter"
-        case .normal where model.view == .history:
-            "\(key("row.next", "row.prev", in: "history")) move · "
-                + [
-                    ("history.events", model.historyBrowser.everyEvent ? "fold" : "every event"),
-                    ("history.outcome", "outcome"), ("timeline.repo", "repo"), ("timeline.where", "where"),
-                ]
-                .map { "\(model.keyText(for: $0.0, in: "history")) \($0.1)" }.joined(separator: " · ")
-                + " · \(key("group.prev", "group.next", in: "history")) day · "
-                + "\(key("history.reopen", in: "history")) reopen · \(key("history.again", in: "history")) new · "
-                + "\(key("session.filter", in: "history")) filter"
-        case .normal where model.view == .standup:
-            [
-                ("standup.copy", "copy answer"), ("standup.copy.all", "copy report"), ("standup.question", "question"),
-                ("standup.org.next", "org"), ("standup.run", "write now"), ("history.list", "History"),
-            ]
-            .map { "\(model.keyText(for: $0.0, in: "standup")) \($0.1)" }.joined(separator: " · ")
-        case .normal where model.view == .telemetry:
-            "\(key("history.telemetry", in: "telemetry")) telemetry · \(key("session.filter", in: "telemetry")) filter spans · "
-                + "\(key("row.next", "row.prev", in: "telemetry")) span · "
-                + [
-                    ("telemetry.open", "its session's trace"), ("telemetry.range", "range"), (
-                        "telemetry.agent",
-                        "agent"
-                    ),
-                    ("telemetry.repo", "repo"), ("telemetry.kind", "kind"), ("telemetry.live", "live"),
-                ]
-                .map { "\(model.keyText(for: $0.0, in: "telemetry")) \($0.1)" }.joined(separator: " · ")
-        case .normal where model.view == .trace:
-            "\(key("trace.turn.next", "trace.turn.prev", in: "trace")) turn · "
-                + "\(key("trace.span.prev", "trace.span.next", in: "trace")) span · "
-                + "\(key("session.trace", in: "trace")) back"
-        case .normal where model.view == .mindmap:
-            [
-                ("mindmap.out", "out"), ("mindmap.in", "in"), ("mindmap.accept", "keep"), ("mindmap.move", "move"),
-                ("mindmap.nest", "group"), ("mindmap.done", "done"), ("mindmap.less", "less"),
-                ("mindmap.more", "more"), ("mindmap.org.next", "org"), ("history.list", "History"),
-            ]
-            .map { "\(model.keyText(for: $0.0, in: "mindmap")) \($0.1)" }.joined(separator: " · ")
-        case .normal where model.view == .dashboard:
-            "\(key("row.next", "row.prev", in: "dashboard")) shipped · "
-                + [
-                    ("open.reader", "read the PR"), ("dashboard.range", "range"), ("history.reopen", "reopen"),
-                    ("history.list", "History"),
-                ]
-                .map { "\(model.keyText(for: $0.0, in: "dashboard")) \($0.1)" }.joined(separator: " · ")
         case .normal where model.goals.form != nil: "type the title and the goal · ⌘↩ create · ⎋ cancel"
         case .normal where model.goals.swarmForm != nil:
             "the goal, where (↩ adds a typed repo), the team, your say and limits · ⌘↩ ask the lead for a plan · "
@@ -684,74 +609,6 @@ struct StatusBar: View {
         case .normal where model.goals.draft != nil: "edit GOAL.md · ⎋ or ⌘S save as a new version"
         case .normal where model.goals.spawnTyping: "type the reviewer's instructions · ⌘↩ spawn · ⎋ cancel"
         case .normal where model.goals.personas.draft != nil: "edit the persona's file · ⎋ or ⌘S save"
-        case .normal where model.view == .goals: goalHints
-        case .normal where model.view == .audit:
-            [
-                ("audit.grants", model.audit.section == .actions ? "grants" : "actions"),
-                model.audit.section == .grants ? ("audit.revoke", "revoke") : ("open.browser", "on GitHub"),
-                ("audit.session", "its session"),
-                ("audit.export", "export"),
-            ]
-            .map { "\(model.keyText(for: $0.0, in: "audit")) \($0.1)" }.joined(separator: " · ")
-            + " · \(key("session.filter", in: "audit")) search"
-        case .normal where model.view == .ledger:
-            [
-                ("ledger.summarize", "write again"),
-                ("ledger.edit", "edit"),
-                ("history.reopen", "reopen"),
-                ("history.list", "History"),
-            ]
-            .map { "\(model.keyText(for: $0.0, in: "ledger")) \($0.1)" }.joined(separator: " · ")
-            + " · \(key("session.filter", in: "ledger")) search"
-        case .normal where model.view == .log:
-            [
-                ("log.kind", "kind"),
-                ("log.failed", "failed"),
-                ("log.slow", "slow"),
-                ("log.writes", "writes"),
-                ("log.caller", "caller"),
-                ("log.callers", "callers"),
-                ("log.agent", "agent"),
-                ("log.copy", "copy"),
-            ]
-            .map { "\(model.keyText(for: $0.0, in: "log")) \($0.1)" }.joined(separator: " · ")
-            + " · \(key("session.filter", in: "log")) search"
-        case .normal where model.view == .prs:
-            "\(key("open.reader", in: "prs")) open · \(pilotHints) · \(key("mode.visual", in: "prs")) select · "
-                + "\(key("pr.session", in: "prs")) session · \(key("github.sync", in: "prs")) sync"
-        case .normal where model.view == .watch:
-            "\(key("row.next", "row.prev", in: "watch")) item · \(key("autopilot.open", in: "watch")) read · "
-                + "\(key("pilot.retry", in: "watch")) round · \(pilotHints) · "
-                + "\(key("pilot.copilot", in: "watch")) Copilot · \(key("merge.queue", in: "watch")) queue · "
-                + "\(key("autopilot.cando", in: "watch")) what it does"
-        case .normal where model.view == .autopilot:
-            "h j k l move · "
-                + [
-                    ("autopilot.on", "turn on here"), ("autopilot.everywhere", "everywhere"),
-                    ("autopilot.open", "what it did"), ("autopilot.settings", "settings"),
-                    ("autopilot.where", "where"), ("autopilot.now", "now"), ("autopilot.done", "done"),
-                ]
-                .map { "\(model.keyText(for: $0.0, in: "autopilot")) \($0.1)" }.joined(separator: " · ")
-        case .normal where model.view == .autopilotWhere:
-            "h j k l cell · "
-                + [
-                    ("autopilot.on", "on"), ("autopilot.ask", "ask first"), ("autopilot.off", "off"),
-                    ("autopilot.open", "that repo's worktrees"), ("repo.setup", "set up merging"),
-                    ("autopilot.cando", "what it does"),
-                ]
-                .map { "\(model.keyText(for: $0.0, in: "where")) \($0.1)" }.joined(separator: " · ")
-        case .normal where model.view == .autopilotDone:
-            "\(key("row.next", "row.prev", in: "done")) move · "
-                + [("autopilot.open", "open"), ("autopilot.what", "what"), ("autopilot.repo", "repo")]
-                .map { "\(model.keyText(for: $0.0, in: "done")) \($0.1)" }.joined(separator: " · ")
-                + " · \(key("group.prev", "group.next", in: "done")) day · "
-                + "\(key("autopilot.cando", in: "done")) what it does"
-        case .normal:
-            "\(key("session.agent", in: "sessions")) agent · \(key("mode.insert", in: "sessions")) insert · "
-                + "\(key("work.start", in: "sessions")) start work · \(key("session.pin", in: "sessions")) pin · "
-                + "\(key("group.prev", "group.next", in: "sessions")) group · \(key("session.import", in: "sessions")) import · "
-                + "\(key("mode.command", in: "sessions")) command · \(key("overlay.help", in: "sessions")) keys"
-        case .insert: "⇧⎋ or \(KeyCapText.of(model.config.insertEscape)) normal · ⌘/ keys"
         case .visual where model.view == .watch || model.view == .prs:
             "\(model.pickedIDs(model.view).count) selected · \(model.keyText(for: "pilot.pause")) pause or resume · space toggle · ⎋ cancel"
         case .visual where model.overlay == .diff:
@@ -764,8 +621,7 @@ struct StatusBar: View {
         case .visual:
             "\(model.selectedRows.count) selected · space toggle · \(model.keyText(for: "select.copy")) copy path · "
                 + "\(model.keyText(for: "select.open")) open session · ⎋ cancel"
-        case .command: "⇥ complete · ↑↓ choose · ↩ run · ⎋ cancel"
-        case .hint: "type a label · ⎋ cancel"
+        default: nil
         }
     }
 }

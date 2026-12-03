@@ -63,18 +63,57 @@ private struct Spinner: View {
     }
 }
 
-/// A key cap: `gp`, `⌃w v`, `?`.
+/// Whether key caps draw. Hidden in the ordinary chrome, revealed while HINT is on (every action's key beside it, in
+/// HINT's teal), and always drawn where the keys are the point: dialogs, menus, the `?` overlay, the tutor. This one
+/// value is the whole switch: `KeyCap` and `KeyHint` read it, so no view decides for itself. Outside the main window
+/// (Settings and the like) it stays `.always`.
+enum KeyVisibility: Equatable {
+    case hidden, revealed, always
+
+    /// What the main window's chrome shows in `mode`: keys only while HINT is on.
+    static func chrome(in mode: Mode) -> KeyVisibility { mode == .hint ? .revealed : .hidden }
+}
+
+private struct KeyVisibilityKey: EnvironmentKey {
+    static let defaultValue = KeyVisibility.always
+}
+
+extension EnvironmentValues {
+    var keyVisibility: KeyVisibility {
+        get { self[KeyVisibilityKey.self] }
+        set { self[KeyVisibilityKey.self] = newValue }
+    }
+}
+
+/// A key cap: `gp`, `⌃w v`, `?`. Draws nothing while keys are hidden (`KeyVisibility`); `always` is for the few
+/// places that must show it whatever the window is doing (a tooltip-like legend, the keymap itself).
 struct KeyCap: View {
     let text: String
+    var always = false
+    @Environment(\.keyVisibility) private var visibility
 
     var body: some View {
-        Text(text)
-            .font(Theme.mono(10.5))
-            .foregroundStyle(Theme.fg2)
-            .padding(.horizontal, 5)
-            .background(RoundedRectangle(cornerRadius: 4).fill(Theme.keyCap))
-            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.keyCapBorder))
-            .fixedSize()
+        let shown = always ? KeyVisibility.always : visibility
+        switch shown {
+        case .hidden:
+            EmptyView()
+        case .revealed:
+            Text(text)
+                .font(Theme.mono(11))
+                .foregroundStyle(Theme.hint)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 1)
+                .background(RoundedRectangle(cornerRadius: Theme.Radius.chip - 1).fill(Theme.hint.opacity(0.09)))
+                .fixedSize()
+        case .always:
+            Text(text)
+                .font(Theme.mono(10.5))
+                .foregroundStyle(Theme.fg2)
+                .padding(.horizontal, 5)
+                .background(RoundedRectangle(cornerRadius: 4).fill(Theme.keyCap))
+                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.keyCapBorder))
+                .fixedSize()
+        }
     }
 }
 
@@ -95,6 +134,7 @@ struct KeyHint<Label: View>: View {
     private let alignment: VerticalAlignment
     private let capWidth: CGFloat?
     private let label: Label
+    @Environment(\.keyVisibility) private var visibility
 
     /// `command` with `arguments`, acting on `target` (else on what the cursor is on, as the key does). The cap shows
     /// `key`, else the command's key as bound, in `scope`'s bindings first (`pr`, `ledger`).
@@ -126,7 +166,7 @@ struct KeyHint<Label: View>: View {
 
     var body: some View {
         HStack(alignment: alignment, spacing: spacing) {
-            KeyCap(text: cap).frame(minWidth: capWidth)
+            if visibility != .hidden { KeyCap(text: cap).frame(minWidth: capWidth) }
             label
         }
         .clickable()
@@ -321,7 +361,7 @@ struct ConfirmHint: View {
     var body: some View {
         let strokes = (try? KeyNotation.parse(keys)) ?? []
         HStack(spacing: 6) {
-            KeyCap(text: KeyCapText.of(strokes))
+            KeyCap(text: KeyCapText.of(strokes), always: true)
             HintText(text: label, color: blocking == nil ? Theme.fg : Theme.fg3)
         }
         .opacity(blocking == nil ? 1 : 0.5)

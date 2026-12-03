@@ -34,7 +34,6 @@ struct Sidebar: View {
                 starts
                 sessionList(list)
             }
-            Theme.line.frame(height: 1)
             HStack {
                 Text("\(model.repos.count) repos · \(model.worktreeCount) worktrees").foregroundStyle(Theme.fg2)
                 Spacer()
@@ -45,8 +44,6 @@ struct Sidebar: View {
             .frame(height: 40)
         }
         .frame(width: width)
-        .background(Theme.bg2)
-        .overlay(alignment: .trailing) { Theme.line.frame(width: 1) }
     }
 
     /// `o new session  gc new chat`: key hints, so a click runs what the key runs and the caps follow your keymap.
@@ -689,9 +686,9 @@ struct HintBadge: View {
             .font(Theme.mono(11, weight: .bold))
             .foregroundStyle(Theme.ink)
             .padding(.horizontal, 5)
-            .padding(.vertical, 1)
-            .background(RoundedRectangle(cornerRadius: 4).fill(Theme.modeColor(.hint)))
-            .shadow(color: .black.opacity(0.4), radius: 3)
+            .frame(minWidth: 20, minHeight: 20)
+            .background(RoundedRectangle(cornerRadius: 5).fill(Theme.hint))
+            .shadow(color: .black.opacity(0.4), radius: 3, y: 2)
     }
 }
 
@@ -740,8 +737,6 @@ struct SessionRail: View {
             Spacer(minLength: 0)
         }
         .frame(width: 48)
-        .background(Theme.bg2)
-        .overlay(alignment: .trailing) { Theme.line.frame(width: 1) }
     }
 }
 

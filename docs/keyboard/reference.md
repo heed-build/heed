@@ -212,8 +212,8 @@ This page is generated from the code (`mise run shots`).
 | `mode.insert` | `i` | INSERT into the focused pane |
 | `mode.visual` | `v`, `V` | VISUAL: select, then act |
 | `mode.command` | `:` | COMMAND line |
-| `mode.hint` | `f` | HINT: jump to anything |
-| `hint.insert` | `F` | jump and enter INSERT |
+| `mode.hint` | `F`, `f` | HINT: labels and keys on screen, jump to anything |
+| `hint.insert` |  | jump and enter INSERT (in HINT, an uppercase label does it) |
 | `command.submit` | `<CR>` (COMMAND) | run the command line |
 | `command.complete` | `<Tab>` (COMMAND), `<Down>` (COMMAND) | complete, or the next match |
 | `command.complete.prev` | `<S-Tab>` (COMMAND), `<Up>` (COMMAND) | the previous match |

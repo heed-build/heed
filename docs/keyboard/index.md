@@ -7,7 +7,7 @@ description: "How keys work in Heed: modes, sequences, counts and the hint panel
 
 Every action in heed is a key or two, and the mouse works everywhere too.
 
-![Keys: the hints at the bottom of the window follow the view you are in](../images/shots/landing/keys.png)
+![Keys: F shows the key of every action on screen](../images/shots/landing/keys.png)
 
 Everything in Heed is a key or two away, in [modes](../concepts/modes.md) like vim's. In NORMAL every key is a command;
 in INSERT your keys go to the focused terminal.
@@ -27,7 +27,7 @@ Single keys are kept for what you do many times an hour; anything rarer is two k
 
 | Keys | |
 |---|---|
-| `j` `k` `h` `l` `G` `/` `f` | Move, filter, jump |
+| `j` `k` `h` `l` `G` `/` `F` | Move, filter, show keys and jump |
 | `⌃d` `⌃u`, `{` `}` | Half a page; the previous or next group (a sidebar group, a repo, a day) |
 | `↩` `o` `i` `v` `x` `m` | Open, start work, type into the agent, select, done with it, pin |
 | `r` | Refresh the view you are in |
@@ -43,13 +43,14 @@ A key means the same thing in every view where it means anything: `x` closes a s
 ## Views have their own keys
 
 Some keys only mean something in one view: `s` starts a session in Browse, `dd` removes a worktree on the Worktrees tab. Those
-come first there; elsewhere the same key is free or means something else. The status bar always lists the keys that
-matter in the view you are in, and `?` shows every command: its key where you are, or its `:name` when it has none.
+come first there; elsewhere the same key is free or means something else. Key caps are not drawn beside every button:
+`F` shows the keys of everything on screen, and `?` shows every command, its key where you are or its `:name` when it
+has none. The status card at the bottom keeps the mode, what you are looking at, and two hints.
 
 ## In this section
 
 - [Views](views.md): switching between heed's views.
-- [Hints](hints.md): jump to anything on screen by label with `f`.
+- [Hints](hints.md): `F` shows every key on screen and a label on every row to jump to.
 - [The command line](command-line.md): run any command by name.
 - [Selecting rows](visual.md): select several rows, then act on all of them.
 - [Mac shortcuts](mac-shortcuts.md): the standard Mac shortcuts, and why they always work.

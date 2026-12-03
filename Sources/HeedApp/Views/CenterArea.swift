@@ -529,12 +529,12 @@ private struct PaneView: View {
             }
         }
         .background(Theme.pane)
-        // White only on the pane your keys go to (INSERT); in NORMAL no pane takes input, so the focused one is quiet.
+        // Green only on the pane your keys go to (INSERT); in NORMAL no pane takes input, so the focused one is quiet.
         .overlay {
             if active, model.mode == .insert {
-                Rectangle().strokeBorder(Theme.fg, lineWidth: 1.5)
+                Rectangle().strokeBorder(Theme.done, lineWidth: 1.5)
             } else if active {
-                Rectangle().strokeBorder(Theme.paneActive.opacity(0.3), lineWidth: 1)
+                Rectangle().strokeBorder(Theme.fg4.opacity(0.5), lineWidth: 1)
             }
         }
         .overlay(alignment: .topLeading) {

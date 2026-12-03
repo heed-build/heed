@@ -10,8 +10,6 @@ struct Inspector: View {
             content(height: proxy.size.height)
         }
         .frame(width: 320)
-        .background(Theme.bg2)
-        .overlay(alignment: .leading) { Theme.line.frame(width: 1) }
     }
 
     /// A session: what it is, its PRs, issues and runs scroll; the anchored parts under them keep small caps of their

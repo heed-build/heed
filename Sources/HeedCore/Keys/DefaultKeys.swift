@@ -64,7 +64,7 @@ public enum DefaultKeys {
             "open.reader"
         ),
         ("i", "mode.insert"), ("v", "mode.visual"), ("V", "mode.visual"), (":", "mode.command"),
-        ("f", "mode.hint"), ("F", "hint.insert"),
+        ("F", "mode.hint"), ("f", "mode.hint"),
         ("?", "overlay.help"), ("<D-/>", "overlay.help"), ("<Esc>", "overlay.close"),
         ("<D-,>", "settings.open"), ("<D-T>", "tutor"), ("<D-.>", "tutor.exit"),
     ]

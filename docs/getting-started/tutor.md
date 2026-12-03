@@ -27,7 +27,7 @@ underneath (the Dock and the menu bar stay live). They come back exactly as they
 | `⌘⇧T` | The picker, from anywhere in the window, even a terminal pane (never typed into the shell) |
 | Help ▸ Heed Tutor | The picker, for the mouse |
 
-Until you have done a view's lesson, the status bar shows a quiet `? t tutor` on it.
+`?` then `t` starts the lesson for the view you are on.
 
 heed remembers which lessons you finished and where you left one. Until you have, the right end of the title bar
 reminds you, in yellow: first to finish a lesson you left halfway, then to take the tour, then the lesson for the view

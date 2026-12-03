@@ -18,22 +18,26 @@ final class ObservedMemo<Value> {
         generation &+= 1
     }
 
+    /// An input is about to change. A read between this willSet and the end of the change (a didSet) would have
+    /// computed
+    /// from the old value: if one did, its result is dropped once the change has landed.
+    private func changed() {
+        invalidate()
+        let seen = computations
+        Task { @MainActor [weak self] in self?.invalidate(ifComputedSince: seen) }
+    }
+
+    private func invalidate(ifComputedSince seen: Int) {
+        if computations != seen { invalidate() }
+    }
+
     func read(_ compute: () -> Value) -> Value {
         _ = generation
         if let value { return value }
         computations += 1
         let fresh = withObservationTracking(compute) { [weak self] in
             // Called as the input is about to change, on whichever actor changes it.
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                self.invalidate()
-                // A read between this willSet and the end of the change (a didSet) would have computed from the old
-                // value: if one did, drop that result once the change has landed.
-                let seen = self.computations
-                Task { @MainActor [weak self] in
-                    if let self, computations != seen { invalidate() }
-                }
-            }
+            MainActor.assumeIsolated { self?.changed() }
         }
         value = fresh
         return fresh

@@ -78,13 +78,70 @@ public enum Git {
         }
     }
 
+    /// The worktrees as `worktrees(of:)` lists them, and each one's full HEAD commit by path (`worktree list
+    /// --porcelain`
+    /// gives both in one call), for `commitDates`.
+    public static func worktreesAndHeads(of record: RepoRecord) async throws
+        -> (worktrees: [Worktree], heads: [String: String])
+    {
+        let output = try await ProcessRunner.output(
+            on: record.location, "git", ["-C", record.path, "worktree", "list", "--porcelain"], caller: "git.worktrees"
+        )
+        let worktrees = parseWorktrees(output, repo: record.repo).map { worktree in
+            var worktree = worktree
+            worktree.location = record.location
+            return worktree
+        }
+        return (worktrees, parseWorktreeHeads(output))
+    }
+
+    /// `worktree <path>` and `HEAD <sha>` of each block of `worktree list --porcelain`, by path. An unborn HEAD (all
+    /// zeros) has no commit and is left out.
+    public static func parseWorktreeHeads(_ porcelain: String) -> [String: String] {
+        var heads: [String: String] = [:]
+        for block in porcelain.components(separatedBy: "\n\n") {
+            var path: String?
+            var head: String?
+            for line in block.split(separator: "\n") {
+                if line.hasPrefix("worktree ") { path = String(line.dropFirst(9)) }
+                if line.hasPrefix("HEAD ") { head = String(line.dropFirst(5)) }
+            }
+            if let path, let head, !head.allSatisfy({ $0 == "0" }) { heads[path] = head }
+        }
+        return heads
+    }
+
+    /// The committer date of each of `commits` (full hashes) in one call: what `git log -1 --format=%ct` says in a
+    /// worktree whose HEAD it is. Nil when git could not be asked (a commit it does not have fails the whole call).
+    public static func commitDates(of commits: [String], in record: RepoRecord) async -> [String: Date]? {
+        let wanted = Array(Set(commits)).sorted()
+        guard !wanted.isEmpty else { return [:] }
+        guard let text = try? await ProcessRunner.output(
+            on: record.location, "git", ["-C", record.path, "log", "--no-walk", "--format=%H %ct"] + wanted,
+            timeout: .seconds(15), caller: "git.commitDates"
+        ) else { return nil }
+        return parseCommitDates(text)
+    }
+
+    /// `<hash> <unix seconds>` lines.
+    public static func parseCommitDates(_ text: String) -> [String: Date] {
+        var dates: [String: Date] = [:]
+        for line in text.split(separator: "\n") {
+            let fields = line.split(separator: " ")
+            guard fields.count == 2, let seconds = TimeInterval(fields[1]) else { continue }
+            dates[String(fields[0])] = Date(timeIntervalSince1970: seconds)
+        }
+        return dates
+    }
+
     /// `withSize`: also how much it changed against its base (one more git call, so only for open sessions'
     /// worktrees).
     public static func status(
         at path: String, on location: Location = .local, withSize: Bool = false
     ) async throws -> WorktreeStatus {
         let output = try await ProcessRunner.output(
-            on: location, "git", ["-C", path, "status", "--porcelain=v2", "--branch"], timeout: .seconds(10),
+            on: location, "git", ["--no-optional-locks", "-C", path, "status", "--porcelain=v2", "--branch"],
+            timeout: .seconds(10),
             caller: "git.status"
         )
         var status = parseStatus(output)

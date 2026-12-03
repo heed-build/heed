@@ -1920,55 +1920,70 @@ final class AppModel {
         )
     }
 
-    /// Scans the repo roots and lists every repo's worktrees with their status, concurrently and off the main actor.
+    /// The rescan going now: a newer one cancels it, so pressing `r` twice does not leave two walking the disk.
+    @ObservationIgnored private var rescanTask: Task<Void, Never>?
+    /// When each worktree's status was last read (not kept across launches): the stalest are read first.
+    @ObservationIgnored private var statusReadAt: [String: Date] = [:]
+    /// The hosts' refresh, one at a time, started beside the local rescan rather than after it.
+    @ObservationIgnored private var hostsRefresh: Task<Void, Never>?
+
+    /// Scans the repo roots and lists every repo's worktrees with their status, off the main actor: the cached
+    /// worktrees stay on screen and only what changed is committed, the open sessions' and the visible repo's statuses
+    /// are read first, and at most about one git process per core runs at a time. The hosts are asked beside it, so a
+    /// slow host delays nothing local. A rescan started while one runs cancels it.
     func refreshRepos() async {
         guard !isFixture else { return }
-        var found = await RepoScanner.scan(roots: settings.repoRoots)
-        for path in settings.repoPaths {
-            if let record = await Git.record(at: Paths.expand(path)), !found.contains(record) { found.append(record) }
+        rescanTask?.cancel()
+        let task = Task { [weak self] in
+            guard let self else { return }
+            await rescanRepos()
         }
-        commit(found.map { .repoUpserted($0) })
+        rescanTask = task
+        await task.value
+    }
+
+    private func rescanRepos() async {
+        var found = await RepoScanner.scan(roots: settings.repoRoots)
+        let extra = Perf.begin("repos.records")
+        let named = await Bounded.map(settings.repoPaths) { await Git.record(at: Paths.expand($0)) }
+        extra.end()
+        for case let record? in named where !found.contains(record) {
+            found.append(record)
+        }
+        guard !Task.isCancelled else { return }
+        // Only what is new or changed: a rescan of a repo that did not move commits nothing.
+        let changed = found.filter { !repos.contains($0) }
+        if !changed.isEmpty { commit(changed.map { .repoUpserted($0) }) }
         Task { await detectSetup(found) }
+        startHostsRefresh()
         // Every clone, not one per repo: two checkouts of the same GitHub repo (in ~/Projects and ~/code, say) share
         // one record, and each has worktrees of its own. A repo's list is committed once all its clones answered.
-        let known = repos.filter { $0.location.isLocal && !found.map(\.path).contains($0.path) }
+        let paths = Set(found.map(\.path))
+        let known = repos.filter { $0.location.isLocal && !paths.contains($0.path) }
         let clones = Dictionary(grouping: found + known) { $0.repo }
-        let measured = sessionWorktreePaths
-        await withTaskGroup(of: [DomainChange].self) { group in
-            for (repo, records) in clones {
-                group.addTask {
-                    var listed: [Worktree] = []
-                    for record in records {
-                        for worktree in await (try? Git.worktrees(of: record)) ?? []
-                            where !listed.contains(where: { $0.path == worktree.path })
-                        {
-                            listed.append(worktree)
-                        }
-                    }
-                    guard !listed.isEmpty else { return [] }
-                    for index in listed.indices {
-                        listed[index].status = try? await Git.status(
-                            at: listed[index].path, withSize: measured.contains(listed[index].path)
-                        )
-                    }
-                    return [.worktreesListed(repo: repo, listed)]
-                }
-            }
-            for await changes in group {
-                commit(changes)
-            }
+            .sorted { $0.key.slug < $1.key.slug }.map { (repo: $0.key, records: $0.value) }
+        var visible = Set(currentSession?.repos ?? [])
+        if view == .repos, let pickedRepo { visible.insert(pickedRepo) }
+        let plan = RepoRescan.Plan(
+            clones: clones, known: Dictionary(grouping: worktrees) { $0.repo }, sessionPaths: sessionWorktreePaths,
+            visibleRepos: visible, statusReadAt: statusReadAt, domainWorktrees: worktrees,
+            archiveRecords: repos.filter { $0.location.isLocal }
+        )
+        guard let outcome = await RepoRescan.run(plan, emit: { [weak self] changes in await self?.commit(changes) })
+        else { return }
+        lastCommits = outcome.lastCommits
+        statusReadAt.merge(outcome.statusReadAt) { _, new in new }
+    }
+
+    /// Asks the hosts now unless that is already going; what they answer lands when it does.
+    private func startHostsRefresh() {
+        guard hostsRefresh == nil else { return }
+        hostsRefresh = Task { [weak self] in
+            let interval = Perf.begin("repos.hosts")
+            await self?.refreshHosts()
+            interval.end()
+            self?.hostsRefresh = nil
         }
-        var commits: [String: Date] = [:]
-        for worktree in worktrees where !worktree.isMain && worktree.location.isLocal {
-            if let date = await Git.lastCommitDate(at: worktree.path) { commits[worktree.path] = date }
-        }
-        lastCommits = commits
-        for record in repos where record.location.isLocal {
-            if let archives = await Archive.list(record) {
-                commit(.archivesListed(repo: record.repo, location: .local, archives))
-            }
-        }
-        await refreshHosts()
     }
 
     // MARK: Hosts
@@ -3958,15 +3973,11 @@ final class AppModel {
     /// Looks at each repo's main checkout for what to propose, for repos whose setup is not configured.
     private func detectSetup(_ records: [RepoRecord]) async {
         let unset = records.filter { settings.setup.commands(for: $0.repo) == nil }
-        let found = await withTaskGroup(of: (String, SetupProposal).self) { group in
-            for record in unset {
-                group.addTask { await (record.id, SetupDetection.detect(at: record.path, on: record.location)) }
-            }
-            var result: [String: SetupProposal] = [:]
-            for await (id, proposal) in group where !proposal.isEmpty {
-                result[id] = proposal
-            }
-            return result
+        var found: [String: SetupProposal] = [:]
+        await Bounded.forEach(unset) { record in
+            await (record.id, SetupDetection.detect(at: record.path, on: record.location))
+        } each: { _, answer in
+            if !answer.1.isEmpty { found[answer.0] = answer.1 }
         }
         for record in unset {
             setupProposals[record.id] = found[record.id]

@@ -64,14 +64,16 @@ struct StartWorkView: View {
             VStack(spacing: 0) { fields(form) }.shotRegion(.startWorkChips)
             footer(form)
         }
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous).fill(Theme.section))
+        .background(
+            RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous).fill(Theme.section)
+                .shadow(color: Theme.shadow(0.5), radius: 30)
+        )
         // A click on the dialog where nothing answers it stays in the dialog: it never reaches the backdrop.
         .contentShape(Rectangle())
         .onTapGesture {}
         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous)
             .strokeBorder(Theme.hairline2))
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous))
-        .shadow(color: .black.opacity(0.5), radius: 30)
     }
 
     @ViewBuilder private func fields(_ form: StartWorkForm) -> some View {

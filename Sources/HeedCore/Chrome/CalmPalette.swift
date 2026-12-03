@@ -1,0 +1,271 @@
+import Foundation
+
+/// A colour that is `dark` in a dark appearance and `light` in a light one, as sRGB hex.
+public struct HexPair: Equatable, Sendable {
+    public var dark: UInt32
+    public var light: UInt32
+
+    public init(dark: UInt32, light: UInt32) {
+        self.dark = dark
+        self.light = light
+    }
+
+    public func hex(_ appearance: PaletteAppearance) -> UInt32 { appearance == .dark ? dark : light }
+}
+
+public enum PaletteAppearance: String, CaseIterable, Sendable {
+    case dark, light
+}
+
+/// WCAG 2 contrast on sRGB hex colours, and the blends the chrome draws (a tint over a fill).
+public enum Contrast {
+    private static func channel(_ value: UInt32, _ shift: UInt32) -> Double {
+        let unit = Double((value >> shift) & 0xFF) / 255
+        return unit <= 0.03928 ? unit / 12.92 : pow((unit + 0.055) / 1.055, 2.4)
+    }
+
+    public static func luminance(_ hex: UInt32) -> Double {
+        0.2126 * channel(hex, 16) + 0.7152 * channel(hex, 8) + 0.0722 * channel(hex, 0)
+    }
+
+    /// 1 to 21: how far apart two colours are in lightness, as WCAG 2 measures it.
+    public static func ratio(_ first: UInt32, _ second: UInt32) -> Double {
+        let (high, low) = (max(luminance(first), luminance(second)), min(luminance(first), luminance(second)))
+        return (high + 0.05) / (low + 0.05)
+    }
+
+    /// `foreground` at `alpha` laid over the opaque `background`.
+    public static func blend(_ foreground: UInt32, over background: UInt32, alpha: Double) -> UInt32 {
+        func mix(_ shift: UInt32) -> UInt32 {
+            let top = Double((foreground >> shift) & 0xFF), under = Double((background >> shift) & 0xFF)
+            return UInt32((top * alpha + under * (1 - alpha)).rounded()) & 0xFF
+        }
+        return mix(16) << 16 | mix(8) << 8 | mix(0)
+    }
+}
+
+/// Hue, saturation and lightness of a hex colour, for darkening a hue designed for dark panels.
+public enum HexColor {
+    public static func hsl(_ hex: UInt32) -> (hue: Double, saturation: Double, lightness: Double) {
+        let red = Double((hex >> 16) & 0xFF) / 255, green = Double((hex >> 8) & 0xFF) / 255
+        let blue = Double(hex & 0xFF) / 255
+        let high = max(red, green, blue), low = min(red, green, blue)
+        let light = (high + low) / 2
+        guard high != low else { return (0, 0, light) }
+        let delta = high - low
+        let saturation = light > 0.5 ? delta / (2 - high - low) : delta / (high + low)
+        var hue: Double = switch high {
+        case red: (green - blue) / delta + (green < blue ? 6 : 0)
+        case green: (blue - red) / delta + 2
+        default: (red - green) / delta + 4
+        }
+        hue /= 6
+        return (hue, saturation, light)
+    }
+
+    public static func hex(hue: Double, saturation: Double, lightness: Double) -> UInt32 {
+        let chroma = (1 - abs(2 * lightness - 1)) * saturation
+        let x = chroma * (1 - abs((hue * 6).truncatingRemainder(dividingBy: 2) - 1))
+        let match = lightness - chroma / 2
+        let (red, green, blue): (Double, Double, Double) = switch Int(hue * 6) % 6 {
+        case 0: (chroma, x, 0)
+        case 1: (x, chroma, 0)
+        case 2: (0, chroma, x)
+        case 3: (0, x, chroma)
+        case 4: (x, 0, chroma)
+        default: (chroma, 0, x)
+        }
+        func byte(_ value: Double) -> UInt32 { UInt32(((value + match) * 255).rounded()) & 0xFF }
+        return byte(red) << 16 | byte(green) << 8 | byte(blue)
+    }
+
+    /// The same hue and saturation, no lighter than `lightness`.
+    public static func darkened(_ hex: UInt32, to lightness: Double) -> UInt32 {
+        let (hue, saturation, light) = hsl(hex)
+        return Self.hex(hue: hue, saturation: saturation, lightness: min(light, lightness))
+    }
+}
+
+/// The calm chrome's colours in both appearances: the one place a hex lives. `Theme` draws from these, and the tests
+/// hold
+/// every pair that carries text to its contrast floor (`CalmPalette.checks`).
+public enum CalmPalette {
+    // Surfaces. Dark is a darker canvas with raised sections on it; light is the reverse, white sections on a canvas a
+    // step darker, lifted by a soft shadow rather than an inset edge.
+    public static let canvas = HexPair(dark: 0x0A0B0D, light: 0xE4E7EB)
+    public static let section = HexPair(dark: 0x131519, light: 0xFFFFFF)
+    public static let raised = HexPair(dark: 0x1A1D22, light: 0xF1F3F5)
+    public static let raised2 = HexPair(dark: 0x21252B, light: 0xE3E6EA)
+    /// A selected row: the second raised step in both appearances.
+    public static let selected = raised2
+
+    // Text, four steps. fg and fg2 carry reading; fg3 is for what you read once (a path, a subtitle); fg4 is the
+    // faintest (ages, counts, a folded chevron): a glance, never the only carrier of a fact.
+    public static let fg = HexPair(dark: 0xECEDEF, light: 0x15181B)
+    public static let fg2 = HexPair(dark: 0xA9AEB6, light: 0x40464E)
+    public static let fg3 = HexPair(dark: 0x7C838C, light: 0x5A616A)
+    public static let fg4 = HexPair(dark: 0x565C64, light: 0x767D86)
+
+    /// State hues. In light they are the same hues darkened until they read as text on white.
+    public static let busy = HexPair(dark: 0x67B0F9, light: 0x1560BD)
+    public static let block = HexPair(dark: 0xF9BB51, light: 0x8F5A00)
+    public static let ask = HexPair(dark: 0xC79EF7, light: 0x7440C2)
+    public static let done = HexPair(dark: 0x72D699, light: 0x1B7A43)
+    public static let err = HexPair(dark: 0xF97770, light: 0xC0302A)
+    /// HINT's teal: jump labels and the keys it reveals.
+    public static let hint = HexPair(dark: 0x73DFDF, light: 0x0B7A7A)
+
+    /// Text on a filled button or pill: dark on the bright dark-mode hues, white on the darkened light ones.
+    public static let ink = HexPair(dark: 0x101114, light: 0xFFFFFF)
+    /// What the blue and green buttons write in.
+    public static let onAccent = HexPair(dark: 0x08150E, light: 0xFFFFFF)
+    /// The NORMAL pill and the primary button.
+    public static let inverse = HexPair(dark: 0xDFE3E8, light: 0x23272C)
+
+    public static let keyCap = HexPair(dark: 0x1A1D20, light: 0xFFFFFF)
+    public static let keyCapBorder = HexPair(dark: 0x373C43, light: 0xC2C8CF)
+
+    // The dashboard's graphs: one hue for magnitude, a quiet one for the earlier period, and the track that is empty.
+    public static let chart = HexPair(dark: 0x67B0F9, light: 0x2468C8)
+    public static let chartQuiet = HexPair(dark: 0x7C838C, light: 0x8A919A)
+    public static let track = HexPair(dark: 0x1E2227, light: 0xE8EBEE)
+    /// The heat map's steps as the chart hue's opacity over the section, faint to full; step 0 is the track.
+    public static let heatOpacities: [Double] = [0.24, 0.46, 0.72, 1]
+
+    /// A hue designed for dark panels, kept as it is there and darkened to `lightness` in light.
+    public static func adaptive(_ hex: UInt32, lightness: Double = 0.38) -> HexPair {
+        HexPair(dark: hex, light: HexColor.darkened(hex, to: lightness))
+    }
+
+    /// How light a chip's text may be in light mode: dark enough to read 4.5:1 on its own tint, for every hue below.
+    public static let chipTextLightness = 0.26
+
+    /// A kind of work's hue (feat, fix, refactor, docs, chore, plan), as text on its own tint.
+    public static let kinds: [(name: String, hue: HexPair)] = [
+        ("feat", adaptive(0x8FB4FF, lightness: chipTextLightness)), (
+            "fix",
+            adaptive(0xFF8F8F, lightness: chipTextLightness)
+        ), ("refactor", adaptive(0xC9A0FF, lightness: chipTextLightness)),
+        ("docs", adaptive(0x7FD1C7, lightness: chipTextLightness)), (
+            "chore",
+            adaptive(0x9AA0AD, lightness: chipTextLightness)
+        ), ("plan", adaptive(0xE8C36A, lightness: chipTextLightness)),
+    ]
+
+    /// An org's text colour (teal, pink, lime, orange, periwinkle, sky).
+    public static let orgs: [(name: String, hue: HexPair)] = [
+        ("teal", adaptive(0x73DFDF, lightness: chipTextLightness)), (
+            "pink",
+            adaptive(0xFDB0D4, lightness: chipTextLightness)
+        ), ("lime", adaptive(0xC2D58A, lightness: chipTextLightness)),
+        ("orange", adaptive(0xFFB88F, lightness: chipTextLightness)), (
+            "periwinkle",
+            adaptive(0xC3C2FF, lightness: chipTextLightness)
+        ), ("sky", adaptive(0x82D7FF, lightness: chipTextLightness)),
+    ]
+
+    /// One pair that must hold: `foreground` on `background`, at least `floor`.
+    public struct Check: Sendable {
+        public var name: String
+        public var foreground: HexPair
+        public var background: HexPair
+        /// A tint laid over the background first (a chip's fill): the colour and its opacity.
+        public var tint: (HexPair, Double)?
+        public var limits: PaletteFloor
+
+        public func ratio(_ appearance: PaletteAppearance) -> Double {
+            var under = background.hex(appearance)
+            if let tint { under = Contrast.blend(tint.0.hex(appearance), over: under, alpha: tint.1) }
+            return Contrast.ratio(foreground.hex(appearance), under)
+        }
+
+        public func floor(_ appearance: PaletteAppearance) -> Double {
+            appearance == .dark ? limits.dark : limits.light
+        }
+    }
+
+    /// The floors, per appearance. Light meets the WCAG numbers. Dark is what phase 1 shipped and does not change in
+    /// this
+    /// pass, so its floors sit at what it measures (fg3 on the selected fill 4.0, fg4 2.3 to 2.9), and the tests keep
+    /// it there.
+    public struct PaletteFloor: Sendable {
+        public var dark: Double
+        public var light: Double
+
+        /// Reading text: body and secondary.
+        public static let text = PaletteFloor(dark: 4.5, light: 4.5)
+        /// A quieter step, in dark held at what it measures there.
+        public static func quiet(dark: Double, light: Double) -> PaletteFloor { .init(dark: dark, light: light) }
+        /// Colour that says a state beside a glyph, and graph marks: 3:1.
+        public static let mark = PaletteFloor(dark: 3, light: 3)
+    }
+
+    private static let surfaces: [(String, HexPair)] = [("section", section), ("raised", raised), ("selected", raised2)]
+
+    /// Every pair the chrome draws text or marks in, with its floor. Tertiary text (`fg4`) is held to 3:1 in light: it
+    /// is ages, counts and chevrons, read when looked for and never the only place a fact is. Dark keeps what it had.
+    public static var checks: [Check] {
+        var all: [Check] = []
+        func add(_ name: String, _ fg: HexPair, _ bg: HexPair, tint: (HexPair, Double)? = nil, _ floor: PaletteFloor) {
+            all.append(Check(name: name, foreground: fg, background: bg, tint: tint, limits: floor))
+        }
+        for (surface, fill) in surfaces {
+            add("fg on \(surface)", fg, fill, .text)
+            add("fg2 on \(surface)", fg2, fill, .text)
+            add("fg3 on \(surface)", fg3, fill, .quiet(dark: surface == "selected" ? 4.0 : 4.4, light: 4.5))
+            add("fg4 on \(surface)", fg4, fill, .quiet(dark: 2.2, light: 3.0))
+            for (name, hue) in [
+                ("busy", busy),
+                ("block", block),
+                ("ask", ask),
+                ("done", done),
+                ("err", err),
+                ("hint", hint),
+            ] {
+                add("\(name) text on \(surface)", hue, fill, .mark)
+            }
+        }
+        add("fg on canvas", fg, canvas, .text)
+        add("fg2 on canvas", fg2, canvas, .text)
+        add("fg3 on canvas", fg3, canvas, .quiet(dark: 5.0, light: 4.5))
+        // Pills and buttons: ink on a state hue, the NORMAL pill, the primary button.
+        for (name, hue) in [
+            ("busy", busy),
+            ("block", block),
+            ("ask", ask),
+            ("done", done),
+            ("err", err),
+            ("hint", hint),
+        ] {
+            add("pill ink on \(name)", ink, hue, .text)
+        }
+        add("pill ink on normal", ink, inverse, .text)
+        add("button text on busy", onAccent, busy, .text)
+        add("button text on done", onAccent, done, .text)
+        // Chips and the needs-you pill: a hue as text on its own tint, over a section.
+        for (name, hue) in [("busy", busy), ("block", block), ("ask", ask), ("done", done), ("err", err)] {
+            add("\(name) chip on tint", hue, section, tint: (hue, 0.14), .mark)
+        }
+        add("needs-you pill on tint", block, section, tint: (block, 0.09), .text)
+        for (name, hue) in kinds {
+            add("kind \(name) on tint", hue, section, tint: (hue, 0.14), .text)
+        }
+        for (name, hue) in orgs {
+            add("org \(name) on tint", hue, section, tint: (hue, 0.16), .text)
+        }
+        // Key caps: the plain one and the one HINT reveals.
+        add("key cap text", fg2, keyCap, .text)
+        add("revealed key on tint", hint, section, tint: (hint, 0.09), .text)
+        // Graph marks: the line, the earlier period's line and the full heat step against the section.
+        add("chart line on section", chart, section, .mark)
+        add("chart earlier on section", chartQuiet, section, .mark)
+        return all
+    }
+
+    /// The heat map's step `level` (0 is the track) as a colour over the section.
+    public static func heat(_ level: Int, _ appearance: PaletteAppearance) -> UInt32 {
+        guard level > 0 else { return track.hex(appearance) }
+        let opacity = heatOpacities[min(level, heatOpacities.count) - 1]
+        return Contrast.blend(chart.hex(appearance), over: section.hex(appearance), alpha: opacity)
+    }
+}

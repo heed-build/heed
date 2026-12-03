@@ -139,7 +139,7 @@ struct RepoSwatch: View {
 
 /// Diagonal lines over a shape: waiting.
 struct Hatching: View {
-    var color: Color = .white.opacity(0.06)
+    var color: Color = Theme.hatch
 
     var body: some View {
         Canvas { context, size in

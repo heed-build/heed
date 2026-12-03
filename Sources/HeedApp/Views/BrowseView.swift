@@ -1195,7 +1195,7 @@ struct BrowsePaletteView: View {
             .frame(width: 700)
             .background(RoundedRectangle(cornerRadius: 10).fill(Theme.bg2))
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.line))
-            .shadow(color: .black.opacity(0.5), radius: 30)
+            .shadow(color: Theme.shadow(0.5), radius: 30)
             .padding(.top, 100)
             .shotRegion(.browsePalette)
         }
@@ -1397,7 +1397,7 @@ struct BrowsePaletteView: View {
                         .background(RoundedRectangle(cornerRadius: 3).fill(Theme.bg)).foregroundStyle(Theme.fg)
                 }
                 .foregroundStyle(Theme.ink).padding(.horizontal, 14).padding(.vertical, 8)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Color.white))
+                .background(RoundedRectangle(cornerRadius: 6).fill(Theme.solid()))
             }
         }
         .padding(14)

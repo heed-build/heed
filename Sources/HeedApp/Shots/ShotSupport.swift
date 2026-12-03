@@ -9,6 +9,11 @@ enum ShotMode {
     /// Which one of a repeated element the shot is about (a settings section's title, a setting's key, a session's
     /// title): views that repeat mark only the one whose key matches, with `shotRegion(_:item:)`.
     static var item: String?
+    /// `HEED_SHOTS_APPEARANCE=light` draws every shot in light mode (to a scratch folder or docs/images/shots/light);
+    /// anything else is dark, which is what the docs show.
+    static var light = ProcessInfo.processInfo.environment["HEED_SHOTS_APPEARANCE"] == "light"
+    static var colorScheme: ColorScheme { light ? .light : .dark }
+    static var appearance: NSAppearance? { NSAppearance(named: light ? .aqua : .darkAqua) }
 }
 
 /// The parts of the UI a shot can crop to or highlight. Views mark them with `.shotRegion(_:)`.

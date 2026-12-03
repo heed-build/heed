@@ -743,7 +743,7 @@ struct HintBadge: View {
             .padding(.horizontal, 5)
             .frame(minWidth: 20, minHeight: 20)
             .background(RoundedRectangle(cornerRadius: 5).fill(Theme.hint))
-            .shadow(color: .black.opacity(0.4), radius: 3, y: 2)
+            .shadow(color: Theme.shadow(0.4), radius: 3, y: 2)
     }
 }
 

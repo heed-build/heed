@@ -204,7 +204,7 @@ struct BrowseJumpSheet: View {
             .frame(maxWidth: 680, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 12).fill(Theme.bg2))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.line))
-            .shadow(color: .black.opacity(0.5), radius: 24)
+            .shadow(color: Theme.shadow(0.5), radius: 24)
             .padding(.leading, 20).padding(.trailing, 20).padding(.top, 62)
         }
     }

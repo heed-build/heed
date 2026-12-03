@@ -42,7 +42,7 @@ struct ApprovalsView: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(Theme.bg))
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.line))
-            .shadow(color: .black.opacity(0.5), radius: 30)
+            .shadow(color: Theme.shadow(0.5), radius: 30)
             .shotRegion(.dialog)
             .axID("approvals")
         }

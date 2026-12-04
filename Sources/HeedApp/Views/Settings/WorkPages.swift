@@ -22,6 +22,9 @@ struct WorktreesPage: View {
             SettingRow("worktrees.offer_trust") {
                 ConfigSwitch(path: ["worktrees", "offer_trust"], isOn: work.offerTrust)
             }
+            SettingRow("worktrees.install_per_worktree") {
+                ConfigSwitch(path: ["worktrees", "install_per_worktree"], isOn: work.installPerWorktree)
+            }
             SettingRow("worktrees.after_add") {
                 SegmentedChoice(
                     path: ["worktrees", "after_add"], value: work.afterAdd,

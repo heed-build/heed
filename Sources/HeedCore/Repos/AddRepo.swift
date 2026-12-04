@@ -193,6 +193,9 @@ public struct AddRepoForm: Sendable {
     public var roots: [String]
     public var root: String
     public var then: AfterAdd
+    /// "Get it ready": trust the repo for Claude Code, trust its mise config, install its tools once. All on; ⌃1 ⌃2
+    /// ⌃3 turn each off.
+    public var toolchain = ToolchainSwitches()
     /// The repos heed knows, wherever they are: what says where a listed repo already is.
     public var records: [RepoRecord]
     /// `gh repo view` answers for typed slugs, by `RepoEntry.Parsed.key`.
@@ -526,7 +529,7 @@ public struct AddRepoForm: Sendable {
     /// One keystroke. Typing goes to the field; ⌃n ⌃p and ↓ ↑ move; space picks (it types on the folder tab, where
     /// paths may have spaces); ⇥ ⇧⇥ change tabs (⇥ completes a folder on the folder tab); ⌃o lists the orgs with no
     /// chip; ⌃r and ⌃t change the root
-    /// and the "then"; ↩ and ⌘↩ go; ⎋ cancels.
+    /// and the "then"; ⌃1 ⌃2 ⌃3 the three "get it ready" switches; ↩ and ⌘↩ go; ⎋ cancels.
     public mutating func handle(_ stroke: KeyStroke) -> Action {
         if let action = handleMenu(stroke) { return action }
         switch stroke {
@@ -548,6 +551,9 @@ public struct AddRepoForm: Sendable {
             return currentTab == .folder ? .changed : .none
         case KeyStroke("r", .control): cycleRoot()
         case KeyStroke("t", .control): cycleThen()
+        case KeyStroke("1", .control): toolchain.claude.toggle()
+        case KeyStroke("2", .control): toolchain.mise.toggle()
+        case KeyStroke("3", .control): toolchain.tools.toggle()
         case KeyStroke("w", .control) where currentTab == .folder && input.cursor == query.count:
             input.set(PathCompletion.droppingLastComponent(query))
             fieldChanged()

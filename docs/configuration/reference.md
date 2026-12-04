@@ -24,9 +24,14 @@ repo_paths = []
 # Branches get a prefix picked by the prompt's first word ("Fix broken anchors" → fix/broken-anchors), else this.
 # "" means no prefix. The worktree folder uses - for /.
 default_prefix = "feature"
-# When heed first starts an agent in a repo, offer (once per repo) to trust it ahead of time: for Claude Code, so it
-# does not ask in every new worktree, and for mise when the repo's config sets [env]. Local repos only.
+# Trust a repo for its agents (once per repo, in its main checkout): for Claude Code, so it does not ask in every new
+# worktree, and for mise when the repo's config sets [env] or hooks. Add repo asks first; a repo that arrives another
+# way asks in the getting-ready card of its first session. Local repos only.
 offer_trust = true
+# Install a new worktree's packages (pnpm install, dotnet restore, from its lockfile) before its agent starts, as the
+# getting-ready card's last step. Tools (mise install) run once per repo, in the main checkout. A repo's own setup
+# list always runs.
+install_per_worktree = true
 # After Add or clone (a on the Worktrees tab) adds or clones a repo: open Repo setup for it (get it merged, get it green),
 # open Start work in it, or nothing more. The dialog's "then" starts on this.
 after_add = "setup"                # setup | start_work | add

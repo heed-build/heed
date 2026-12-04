@@ -75,20 +75,24 @@ The same file other tools that make worktrees read. It works on [hosts](../hosts
 ## Trusting a repo for agents
 
 Claude Code asks whether you trust a folder the first time it starts in one, and it asks for the repository's main
-checkout, which every worktree of it shares. The first time heed starts Claude in a repo of this Mac that is not
-trusted yet, it offers once to trust it ahead of time: yes sets `hasTrustDialogAccepted` for the main checkout in
-`~/.claude.json`, as Claude's documentation describes, changing nothing else in the file (heed keeps a copy of it the
-first time, as `~/.claude.json.heed-backup`). Your home folder is never trusted this way.
+checkout, which every worktree of it shares. mise does the same for a config that sets `[env]` or hooks. Heed answers
+both once per repo, in the main checkout, and the worktrees follow: [Add or clone](repos.md) asks while you bring the
+repo in, and a repo that arrives another way (an imported worktree, a clone made elsewhere, a config that later adds
+env or hooks) asks as the first step of its first session's [getting-ready card](toolchain.md). Yes sets
+`hasTrustDialogAccepted` for the main checkout in `~/.claude.json`, as Claude's documentation describes, changing
+nothing else in the file (heed keeps a copy of it the first time, as `~/.claude.json.heed-backup`), and runs
+`mise trust` there. Your home folder is never trusted this way.
 
-A repo whose mise config sets `[env]` is not loaded until mise trusts it; the same offer, for any agent, runs
-`mise trust` for its main checkout, which covers its worktrees too.
+mise's documentation says trusting a config in the main checkout also trusts the same path in its worktrees. Heed
+checks that on the new worktree instead of assuming it: where mise is in paranoid mode and does not follow, heed trusts
+the worktree's own path too and the card says so.
 
-The offer says what trusting turns on, read from the repo: the hooks in its `.claude/settings.json` (with their
+The question says what trusting turns on, read from the repo: the hooks in its `.claude/settings.json` (with their
 commands, and its status line or key helper command) and the MCP servers there and in `.mcp.json`, for Claude; the
 variables mise's `[env]` sets (by name, never their values), the files `_.source`, `_.file` and `_.path` name, a value
 that runs a command, and mise's `[hooks]`. A file heed cannot read is named, to look at before you trust.
 
 ```toml
 [worktrees]
-offer_trust = true      # false: never offer
+offer_trust = true      # false: never ask, never trust for you
 ```

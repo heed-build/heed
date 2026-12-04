@@ -1,0 +1,400 @@
+import HeedCore
+import SwiftUI
+
+/// The first run of a new session, centred in the agent's pane: steps and their states, nothing else. The command and
+/// its output wait behind Show output. A failed step turns amber with Show output and Retry, and the agent starts
+/// anyway, told what did not run. A repo that arrived another way asks for trust here, as the first step.
+struct ToolchainCardView: View {
+    @Environment(AppModel.self) private var model
+    let run: ToolchainRun
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
+            VStack(spacing: 0) {
+                VStack(spacing: 6) {
+                    Text(title).font(Theme.ui(16, weight: .semibold))
+                    Text(subtitle).font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+                }
+                .padding(.bottom, 18)
+                if run.phase == .asking { ask } else { steps }
+                Text(caption).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2).multilineTextAlignment(.center)
+                    .frame(maxWidth: 400).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
+            }
+            .padding(24)
+            .shotRegion(.toolchainCard)
+            Spacer(minLength: 0)
+            if run.needsYou, run.phase != .asking { dismiss }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.pane)
+    }
+
+    private var title: String {
+        run.phase == .asking ? "Trust this repo's setup?" : "Getting \(run.repo.name) ready"
+    }
+
+    private var subtitle: String {
+        run.phase == .asking ? "\(run.repo.name) · first time" : run.branch
+    }
+
+    private var caption: String {
+        switch run.phase {
+        case .asking: "Without it the agent starts with your own tools instead of the repo's."
+        case .running: "The agent starts when this is done. Later worktrees are quicker."
+        case .finished:
+            run.failed ? "A failed step never stops the session. The agent is told what did not run."
+                : "Ready."
+        }
+    }
+
+    // MARK: Asking
+
+    private var ask: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(run.plan.trustSentence).font(Theme.ui(13)).fixedSize(horizontal: false, vertical: true)
+            if !run.plan.trustLines.isEmpty {
+                Text(run.outputOpen.contains(.trust) ? "Hide what they do" : "Show what they do")
+                    .font(Theme.ui(12.5)).foregroundStyle(Theme.busy)
+                    .tap { model.toggleToolchainOutput(run.paneID, .trust) }
+                if run.outputOpen.contains(.trust) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        ForEach(run.plan.trustLines, id: \.self) { line in
+                            Text(line).font(Theme.mono(11.5)).foregroundStyle(Theme.fg2)
+                        }
+                    }
+                }
+            }
+            HStack(spacing: 8) {
+                Button { model.performToolchain(CommandInvocation(name: "toolchain.trust")) } label: {
+                    Text("Trust and continue").lineLimit(1)
+                }
+                .buttonStyle(DialogButtonStyle(primary: true))
+                Button { model.performToolchain(CommandInvocation(name: "toolchain.skip")) } label: {
+                    Text("Continue without").lineLimit(1)
+                }
+                .buttonStyle(DialogButtonStyle())
+            }
+            .padding(.top, 2)
+        }
+        .padding(16)
+        .frame(maxWidth: 440, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Theme.bg2))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.line))
+    }
+
+    // MARK: Steps
+
+    private var steps: some View {
+        VStack(spacing: 0) {
+            ForEach(run.plan.steps) { step in
+                row(step)
+                Divider().overlay(Theme.hairline)
+            }
+            agentRow
+        }
+        .padding(.horizontal, 14).padding(.vertical, 4)
+        .frame(maxWidth: 434)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Theme.bg2))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.line))
+    }
+
+    private func row(_ step: ToolchainStep) -> some View {
+        let open = run.outputOpen.contains(step.id)
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 12) {
+                glyph(step.state)
+                Text(step.title).font(Theme.ui(13.5))
+                Spacer(minLength: 8)
+                trailing(step)
+            }
+            if open { output(step) }
+        }
+        .padding(.vertical, 11)
+    }
+
+    @ViewBuilder private func glyph(_ state: ToolchainState) -> some View {
+        Group {
+            switch state {
+            case .pending: Circle().fill(Theme.fg4).frame(width: 6, height: 6)
+            case .running: StateGlyph(state: .working, size: 12)
+            case .done: Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Theme.done)
+            case .skipped: Image(systemName: "minus").font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Theme.fg3)
+            case .failed: Image(systemName: "exclamationmark.triangle").font(.system(size: 12))
+                .foregroundStyle(Theme.block)
+            }
+        }
+        .frame(width: 16, height: 16)
+    }
+
+    @ViewBuilder private func trailing(_ step: ToolchainStep) -> some View {
+        switch step.state {
+        case let .done(detail?): Text(detail).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
+        case .failed:
+            HStack(spacing: 6) {
+                Text(run.outputOpen.contains(step.id) ? "Hide output" : "Show output")
+                    .tap { model.toggleToolchainOutput(run.paneID, step.id) }
+                Text("·").foregroundStyle(Theme.fg3)
+                Text("Retry").tap { model.performToolchain(CommandInvocation(name: "toolchain.retry")) }
+            }
+            .font(Theme.ui(12.5)).foregroundStyle(Theme.busy)
+        case let .skipped(why): Text(why).font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+        default: EmptyView()
+        }
+    }
+
+    /// The command, how it ended and the end of its output: only when asked for.
+    private func output(_ step: ToolchainStep) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(step.commands.joined(separator: " && ")).font(Theme.mono(11.5)).foregroundStyle(Theme.fg2)
+            if case let .failed(failure) = step.state {
+                Text(failure.status.map { "exit \($0)" } ?? failure.reason).font(Theme.mono(11.5))
+                    .foregroundStyle(Theme.block)
+                if !failure.output.isEmpty {
+                    ScrollView {
+                        Text(failure.output).font(Theme.mono(11)).foregroundStyle(Theme.fg2).textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(maxHeight: 140)
+                }
+            }
+        }
+        .padding(.leading, 28)
+    }
+
+    /// The last line: the agent starts after the steps, or already did.
+    private var agentRow: some View {
+        let waiting = run.phase == .running
+        return HStack(spacing: 12) {
+            Group {
+                if run.agentStarted { StateGlyph(state: .working, size: 12) } else {
+                    Circle().fill(waiting ? Theme.fg4 : Theme.fg3).frame(width: 6, height: 6)
+                }
+            }
+            .frame(width: 16, height: 16)
+            Text(run.agentStarted ? "Starting the agent anyway" : "Start the agent").font(Theme.ui(13.5))
+                .foregroundStyle(run.agentStarted || !waiting ? Theme.fg : Theme.fg2)
+            Spacer()
+        }
+        .padding(.vertical, 11)
+    }
+
+    private var dismiss: some View {
+        HStack(spacing: 8) {
+            Button { model.performToolchain(CommandInvocation(name: "toolchain.dismiss")) } label: {
+                Text("Close")
+            }
+            .buttonStyle(DialogButtonStyle())
+        }
+        .padding(.bottom, 4)
+    }
+}
+
+// MARK: The Toolchain page
+
+/// A repo's Toolchain page, in Browse's Worktrees tab: what heed found, the steps that get a worktree ready and their
+/// state, and the tasks by source. Nothing to configure but the per-worktree install.
+struct ToolchainPageView: View {
+    @Environment(AppModel.self) private var model
+    let repo: Repo
+
+    var body: some View {
+        let state = model.toolchainPages[repo.slug]
+        ListScroll {
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Toolchain in \(repo.name)").font(Theme.ui(18, weight: .semibold))
+                    Text("Heed reads what the repo uses and gets each new worktree ready. Nothing to set up.")
+                        .font(Theme.ui(13)).foregroundStyle(Theme.fg2)
+                }
+                if let state {
+                    HStack(alignment: .top, spacing: 14) {
+                        VStack(spacing: 14) {
+                            found(state.page)
+                            ready(state.page)
+                        }
+                        .frame(maxWidth: .infinity)
+                        tasks(state.tasks).frame(width: 440)
+                    }
+                } else {
+                    Text("reading the checkout…").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3).padding(.top, 20)
+                }
+            }
+            .padding(24)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.bg)
+    }
+
+    private func card(_ title: String, count: Int? = nil, @ViewBuilder _ content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Text(title).font(Theme.ui(13.5, weight: .semibold))
+                if let count { Text("\(count)").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3) }
+            }
+            .padding(.bottom, 10)
+            content()
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Theme.bg2))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.line))
+    }
+
+    private func found(_ page: ToolchainPage) -> some View {
+        card("Found", count: page.found.count) {
+            if page.found.isEmpty {
+                Text("Nothing heed installs for: no mise config, lockfile or solution in the main checkout.")
+                    .font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+            }
+            ForEach(page.found) { item in
+                HStack(spacing: 12) {
+                    Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Theme.done).frame(width: 16)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(item.name).font(Theme.ui(13.5, weight: .medium))
+                        Text(item.detail).font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                    }
+                    Spacer()
+                    if let badge = item.badge {
+                        Text(badge == .trusted ? "trusted" : "not trusted").font(Theme.ui(11.5))
+                            .foregroundStyle(badge == .trusted ? Theme.done : Theme.block)
+                            .padding(.horizontal, 8).padding(.vertical, 2)
+                            .background(Capsule().fill((badge == .trusted ? Theme.done : Theme.block).opacity(0.14)))
+                    }
+                }
+                .padding(.vertical, 8)
+                Divider().overlay(Theme.hairline)
+            }
+        }
+    }
+
+    private func ready(_ page: ToolchainPage) -> some View {
+        card("Getting a worktree ready") {
+            ForEach(page.rows) { row in
+                HStack(spacing: 12) {
+                    Group {
+                        if row.isSwitch {
+                            Image(systemName: "bolt.fill").font(.system(size: 11)).foregroundStyle(Theme.busy)
+                        } else if row.done {
+                            Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(Theme.done)
+                        } else {
+                            Circle().fill(Theme.fg4).frame(width: 6, height: 6)
+                        }
+                    }
+                    .frame(width: 16)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(row.title).font(Theme.ui(13.5, weight: .medium))
+                        Text(row.detail).font(row.id == .packages || row.id == .tools ? Theme.mono(11.5) : Theme.ui(12))
+                            .foregroundStyle(Theme.fg3)
+                    }
+                    Spacer()
+                    if row.isSwitch {
+                        Toggle("", isOn: Binding(
+                            get: { model.settings.installPerWorktree },
+                            set: { model.setInstallPerWorktree($0) }
+                        ))
+                        .toggleStyle(CalmToggleStyle()).labelsHidden()
+                    } else if let trailing = row.trailing {
+                        Text(trailing).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
+                    }
+                }
+                .padding(.vertical, 9)
+                Divider().overlay(Theme.hairline)
+            }
+            if page.rows.isEmpty {
+                Text("Nothing to get ready: the repo has no mise config and no package install.")
+                    .font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+            }
+        }
+    }
+
+    private func tasks(_ tasks: [TaskSpec]) -> some View {
+        let groups = Dictionary(grouping: tasks) { TaskChip.label($0) }
+        let order = tasks.map { TaskChip.label($0) }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        return card("Tasks", count: tasks.count) {
+            ForEach(order, id: \.self) { chip in
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(chip).font(Theme.mono(11.5)).foregroundStyle(TaskChip.color(chip))
+                        .padding(.horizontal, 8).padding(.vertical, 2)
+                        .background(RoundedRectangle(cornerRadius: 6).fill(TaskChip.color(chip).opacity(0.16)))
+                        .fixedSize()
+                        .frame(width: 130, alignment: .leading)
+                    Text((groups[chip] ?? []).prefix(6).map(\.name).joined(separator: " · "))
+                        .font(Theme.ui(13)).lineLimit(2)
+                    Spacer(minLength: 0)
+                }
+                .padding(.vertical, 9)
+                Divider().overlay(Theme.hairline)
+            }
+            Text("What the repo defines comes first. Built-in commands appear only where it defines none.")
+                .font(Theme.ui(12)).foregroundStyle(Theme.fg2).padding(.top, 10)
+        }
+    }
+}
+
+/// A task's source chip: its name, and a colour of its own.
+enum TaskChip {
+    static func label(_ task: TaskSpec) -> String {
+        task.builtIn ? "\(task.source.rawValue) (built in)" : task.source.rawValue
+    }
+
+    static func color(_ label: String) -> Color {
+        switch label.split(separator: " ")[0] {
+        case "mise": Theme.ask
+        case "make": Theme.block
+        case "package.json": Theme.done
+        case "vscode": Theme.busy
+        case "dotnet", "cargo", "go": Theme.busy
+        default: Theme.fg2
+        }
+    }
+}
+
+// MARK: Add repo
+
+/// "Get it ready": the three switches under the Add repo dialog's list.
+struct AddRepoToolchainRows: View {
+    @Environment(AppModel.self) private var model
+    let form: AddRepoForm
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Get it ready").font(Theme.ui(12)).foregroundStyle(Theme.fg2).padding(.bottom, 4)
+            row(
+                "Trust it for Claude Code", "Skips the folder-trust question in every session",
+                isOn: form.toolchain.claude, key: "⌃1"
+            ) { model.editAddRepo { $0.toolchain.claude.toggle() } }
+            row(
+                "Trust its mise config", "Only if it has one, and only what it asks for: [env] and hooks",
+                isOn: form.toolchain.mise, key: "⌃2"
+            ) { model.editAddRepo { $0.toolchain.mise.toggle() } }
+            row(
+                "Install its tools now", "mise install, once, in the main checkout", mono: true,
+                isOn: form.toolchain.tools, key: "⌃3"
+            ) { model.editAddRepo { $0.toolchain.tools.toggle() } }
+        }
+        .shotRegion(.addRepoToolchain)
+    }
+
+    private func row(
+        _ title: String, _ detail: String, mono: Bool = false, isOn: Bool, key: String, toggle: @escaping () -> Void
+    ) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(Theme.ui(13.5, weight: .medium))
+                Text(detail).font(mono ? Theme.mono(11.5) : Theme.ui(12)).foregroundStyle(Theme.fg3)
+            }
+            Spacer()
+            KeyCap(text: key)
+            Toggle("", isOn: Binding(get: { isOn }, set: { _ in toggle() }))
+                .toggleStyle(CalmToggleStyle()).labelsHidden()
+        }
+        .padding(.vertical, 7)
+        .overlay(alignment: .top) { Theme.hairline.frame(height: 1) }
+    }
+}

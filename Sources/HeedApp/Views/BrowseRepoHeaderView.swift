@@ -117,6 +117,7 @@ struct BrowseRepoHeader: View {
                 }
                 if record.location.isLocal {
                     GlyphButton(symbol: "folder", command: "repo.reveal", target: .repo(record.repo))
+                    GlyphButton(symbol: "wrench.and.screwdriver", command: "repo.toolchain", target: .repo(record.repo))
                 }
                 if record.repo.org != "local" {
                     GlyphButton(symbol: "gearshape", command: "repo.setup", target: .repo(record.repo))

@@ -19,6 +19,7 @@ struct AddRepoView: View {
                     Text(line).font(Theme.ui(12))
                         .foregroundStyle(form.problem != nil ? Theme.err : Theme.fg2)
                 }
+                if !form.targets.isEmpty { AddRepoToolchainRows(form: form) }
                 Theme.line.frame(height: 1)
                 footer
             }

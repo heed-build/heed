@@ -1,0 +1,285 @@
+import Foundation
+
+/// What gets a repo's worktrees ready for an agent, in the order it happens: trust the repo's config once in the main
+/// checkout, install its tools once in the main checkout (mise keeps tools in one shared directory, so every worktree
+/// has them), then install packages in each worktree (dependencies are per worktree).
+public enum ToolchainStepID: String, Hashable, Sendable, Codable, CaseIterable {
+    case trust, tools, packages
+}
+
+/// Why a step did not pass: the command, how it ended, and the end of its output (shown behind Show output only).
+public struct ToolchainFailure: Hashable, Sendable {
+    public var command: String
+    /// Nil when the command never ran to an exit: not found, or it timed out.
+    public var status: Int32?
+    public var reason: String
+    public var output: String
+
+    public init(command: String, status: Int32? = nil, reason: String, output: String = "") {
+        self.command = command
+        self.status = status
+        self.reason = reason
+        self.output = output
+    }
+}
+
+public enum ToolchainState: Hashable, Sendable {
+    case pending
+    case running
+    /// Done; the detail is a short fact (`6 of 6`).
+    case done(String?)
+    /// Left out, with the reason (`mise is not installed`, `left untrusted`).
+    case skipped(String)
+    case failed(ToolchainFailure)
+
+    public var isFinished: Bool {
+        switch self {
+        case .pending, .running: false
+        case .done, .skipped, .failed: true
+        }
+    }
+
+    public var isFailed: Bool { if case .failed = self { true } else { false } }
+}
+
+/// One line of the getting-ready card, and of the repo's Toolchain page.
+public struct ToolchainStep: Hashable, Sendable, Identifiable {
+    public var id: ToolchainStepID
+    /// What runs, in order, for the card's Show output (`mise install`, `pnpm install`).
+    public var commands: [String]
+    public var state: ToolchainState = .pending
+
+    public init(_ id: ToolchainStepID, commands: [String] = [], state: ToolchainState = .pending) {
+        self.id = id
+        self.commands = commands
+        self.state = state
+    }
+
+    /// The card's line for the step as it stands.
+    public var title: String {
+        switch (id, state) {
+        case (.trust, .pending): "Trust the config"
+        case (.trust, .running): "Trusting the config"
+        case (.trust, .done): "Config trusted"
+        case (.trust, .skipped): "Config left untrusted"
+        case (.trust, .failed): "Config was not trusted"
+        case (.tools, .pending): "Install tools"
+        case (.tools, .running): "Installing tools"
+        case (.tools, .done): "Tools installed"
+        case (.tools, .skipped): "Tools not installed"
+        case (.tools, .failed): "Tools did not install"
+        case (.packages, .pending): "Install packages"
+        case (.packages, .running): "Installing packages"
+        case (.packages, .done): "Packages installed"
+        case (.packages, .skipped): "Packages not installed"
+        case (.packages, .failed): "Packages did not install"
+        }
+    }
+}
+
+/// What heed knows about one repo's toolchain from earlier: kept beside the other app data, by main checkout path.
+public struct ToolchainRecord: Hashable, Sendable, Codable {
+    public var miseTrustedAt: Date?
+    public var claudeTrustedAt: Date?
+    public var toolsInstalledAt: Date?
+    /// Tools installed and tools the config names, when the install ended (`6 of 6`).
+    public var toolsInstalled: Int?
+    public var toolsTotal: Int?
+    /// What the mise config declared when trust was last answered (`ToolchainPlan.fingerprint`). A different one asks
+    /// again, and only then does a declined answer stop being remembered.
+    public var trustFingerprint: String?
+    /// Trust was offered and left: not asked again until the fingerprint changes.
+    public var trustDeclined = false
+
+    public init() {}
+}
+
+public struct ToolchainStore: Codable, Sendable, Equatable {
+    public var records: [String: ToolchainRecord] = [:]
+
+    public init() {}
+
+    public static var defaultURL: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Heed/toolchain.json")
+    }
+
+    public static func load(from url: URL = defaultURL) -> ToolchainStore {
+        guard let data = try? Data(contentsOf: url) else { return ToolchainStore() }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return (try? decoder.decode(ToolchainStore.self, from: data)) ?? ToolchainStore()
+    }
+
+    public func save(to url: URL = defaultURL) {
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
+        if let data = try? encoder.encode(self) { try? data.write(to: url, options: .atomic) }
+    }
+
+    public subscript(path: String) -> ToolchainRecord {
+        get { records[path] ?? ToolchainRecord() }
+        set { records[path] = newValue }
+    }
+}
+
+/// The three switches of the Add repo dialog, and what the first-run card's trust step answers: all on by default.
+public struct ToolchainSwitches: Hashable, Sendable {
+    /// Claude Code's folder trust for the main checkout.
+    public var claude = true
+    /// mise's trust for the repo's config.
+    public var mise = true
+    /// The first `mise install`, in the main checkout.
+    public var tools = true
+
+    public init(claude: Bool = true, mise: Bool = true, tools: Bool = true) {
+        self.claude = claude
+        self.mise = mise
+        self.tools = tools
+    }
+}
+
+/// What the repo's checkout holds, as the facts the planner works from. Read once (IO), decided as a pure function.
+public struct ToolchainFacts: Hashable, Sendable {
+    /// A mise config is in the main checkout.
+    public var hasMise = false
+    /// The config sets `[env]` or `[hooks]`: what trust turns on.
+    public var miseNeedsTrust = false
+    /// mise says the config is not trusted (nil: not asked, as when mise is not installed).
+    public var miseUntrusted = false
+    /// The agent is Claude Code and its folder trust for the main checkout is not set.
+    public var claudeUntrusted = false
+    /// The commands for each new worktree.
+    public var packages: [String] = []
+    /// The packages come from the repo's own `setup` list, not from detection, so the per-worktree switch does not
+    /// turn them off: they are commands the owner wrote.
+    public var packagesAreConfigured = false
+    /// The mise config's tools, for the card's `6 of 6` and the page's `6 tools`.
+    public var toolCount = 0
+    /// What the config declares that trust turns on, in one string: changes when it does.
+    public var fingerprint = ""
+
+    public init() {}
+}
+
+/// What a new worktree's first run will do, decided from the facts, the repo's record and the settings.
+public struct ToolchainPlan: Equatable, Sendable {
+    public var steps: [ToolchainStep]
+    /// What trusting turns on, for the card's Show what they do.
+    public var preview = TrustPreview()
+    /// Trust is not answered yet: the card asks (the fallback for repos that did not come through Add repo).
+    public var asksTrust = false
+    /// Which trust the step grants when it is answered yes.
+    public var claude = false
+    public var mise = false
+    /// What the mise config declared when this plan was made: kept with the answer to trust.
+    public var fingerprint = ""
+
+    public var isEmpty: Bool { steps.isEmpty }
+
+    public init(steps: [ToolchainStep] = []) { self.steps = steps }
+
+    /// `offerTrust` is `[worktrees] offer_trust`; `install` is `install_per_worktree`; `record` what is kept for the
+    /// repo; `switches` what Add repo answered (nil: nothing answered, so the card asks).
+    public static func make(
+        facts: ToolchainFacts, record: ToolchainRecord, offerTrust: Bool, install: Bool, switches: ToolchainSwitches?
+    ) -> ToolchainPlan {
+        var plan = ToolchainPlan()
+        plan.fingerprint = facts.fingerprint
+        let wantsClaude = facts.claudeUntrusted
+        let wantsMise = facts.hasMise && facts.miseNeedsTrust && facts.miseUntrusted
+        let askedBefore = record.trustDeclined && record.trustFingerprint == facts.fingerprint
+        if offerTrust, wantsClaude || wantsMise, !askedBefore {
+            if let switches {
+                plan.claude = wantsClaude && switches.claude
+                plan.mise = wantsMise && switches.mise
+                if plan.claude || plan.mise {
+                    plan.steps.append(ToolchainStep(.trust, commands: trustCommands(plan.claude, plan.mise)))
+                }
+            } else {
+                plan.claude = wantsClaude
+                plan.mise = wantsMise
+                plan.asksTrust = true
+                plan.steps.append(ToolchainStep(.trust, commands: trustCommands(wantsClaude, wantsMise)))
+            }
+        }
+        let wantsTools = facts.hasMise && (switches?.tools ?? true) && record.toolsInstalledAt == nil
+        if wantsTools { plan.steps.append(ToolchainStep(.tools, commands: ["mise install"])) }
+        if !facts.packages.isEmpty, install || facts.packagesAreConfigured {
+            plan.steps.append(ToolchainStep(.packages, commands: facts.packages))
+        }
+        return plan
+    }
+
+    /// What the card says trusting turns on, in a sentence or two: `Its mise.toml sets 3 variables and runs 1 hook
+    /// after install.` Counts, never the values; the lines behind Show what they do name each one.
+    public var trustSentence: String {
+        var parts: [String] = []
+        if mise {
+            var does: [String] = []
+            let variables = preview.miseEnv.count
+            if variables > 0 { does.append("sets \(variables) variable\(variables == 1 ? "" : "s")") }
+            let reads = preview.miseRuns.count
+            if reads > 0 { does.append("reads or runs \(reads) more thing\(reads == 1 ? "" : "s")") }
+            let hooks = preview.miseHooks.count
+            if hooks > 0 { does.append("runs \(hooks) hook\(hooks == 1 ? "" : "s")") }
+            parts
+                .append("Its mise config " +
+                    (does.isEmpty ? "is not trusted yet." : does.joined(separator: " and ") + "."))
+        }
+        if claude {
+            let hooks = preview.claudeCommands.count
+            let servers = preview.claudeServers.count
+            var does: [String] = []
+            if hooks > 0 { does.append("run \(hooks) hook command\(hooks == 1 ? "" : "s")") }
+            if servers > 0 { does.append("start \(servers) MCP server\(servers == 1 ? "" : "s")") }
+            parts.append(
+                does.isEmpty ? "Claude Code asks about this folder in every new worktree; trusting it once skips that."
+                    : "Trusting the folder lets Claude Code " + does.joined(separator: " and ") + " from the repo's settings."
+            )
+        }
+        return parts.joined(separator: " ")
+    }
+
+    /// Every line behind Show what they do.
+    public var trustLines: [String] {
+        (claude ? preview.claudeLines : []) + (mise ? preview.miseLines : [])
+            + (preview.unreadableLine.map { [$0] } ?? [])
+    }
+
+    static func trustCommands(_ claude: Bool, _ mise: Bool) -> [String] {
+        (claude ? ["trust the folder for Claude Code"] : []) + (mise ? ["mise trust"] : [])
+    }
+
+    /// The step, for updating one as the run goes.
+    public func step(_ id: ToolchainStepID) -> ToolchainStep? { steps.first { $0.id == id } }
+
+    public mutating func set(_ id: ToolchainStepID, _ state: ToolchainState) {
+        guard let index = steps.firstIndex(where: { $0.id == id }) else { return }
+        steps[index].state = state
+    }
+
+    /// The steps that did not run to the end, and why, as one note for the agent. Nil when everything passed. It
+    /// names commands heed ran and never carries their output.
+    public var note: String? {
+        var lines: [String] = []
+        for step in steps {
+            switch step.state {
+            case let .failed(failure):
+                let how = failure.status.map { "exit \($0)" } ?? failure.reason
+                lines.append("`\(failure.command)` failed (\(how))")
+            case let .skipped(why) where step.id != .trust:
+                lines.append("\(step.commands.map { "`\($0)`" }.joined(separator: ", ")) did not run (\(why))")
+            case .skipped:
+                lines.append("the repo's mise config was left untrusted, so its tools and environment are not loaded")
+            default:
+                break
+            }
+        }
+        guard !lines.isEmpty else { return nil }
+        return "Heed could not get this worktree ready: " + lines.joined(separator: "; ")
+            + ". Say so if a missing tool or package gets in the way, instead of failing on it."
+    }
+}

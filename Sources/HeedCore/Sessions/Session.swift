@@ -136,6 +136,10 @@ public struct Session: Identifiable, Hashable, Sendable, Codable {
     /// message after a relaunch says it again.
     public var unheard: Unheard?
 
+    /// Its constant two-letter id (`SessionIDs`), the handle HINT and `:go` use: assigned when it starts, kept
+    /// through renames, regrouping and restarts. Nil only before `SessionIDs` has given it one.
+    public var shortID: String?
+
     /// The chat's folder; nil for a session in worktrees.
     public var chat: ChatFolder? {
         if case let .chat(folder) = workspace { folder } else { nil }
@@ -200,7 +204,7 @@ public struct Session: Identifiable, Hashable, Sendable, Codable {
     private enum CodingKeys: String, CodingKey {
         case id, title, prompt, repos, branch, agent, agentSessionID, state, activity, trackedPRs, pinned, parked,
              lastActivity, createdAt, timeline, branches, worktreePaths, untrackedPRs, host, issues, hiddenIssues,
-             notes, usage, chat, lastMessage, kind, lastTouched, titleBy, titleSeen, namings
+             notes, usage, chat, lastMessage, kind, lastTouched, titleBy, titleSeen, namings, shortID
     }
 
     /// Sessions cached before branches were followed still load.
@@ -237,6 +241,7 @@ public struct Session: Identifiable, Hashable, Sendable, Codable {
         titleBy = (try? container.decodeIfPresent(TitleSource.self, forKey: .titleBy)) ?? .prompt
         titleSeen = try container.decodeIfPresent(Bool.self, forKey: .titleSeen) ?? true
         namings = try container.decodeIfPresent(Int.self, forKey: .namings) ?? 0
+        shortID = try container.decodeIfPresent(String.self, forKey: .shortID)
         workspace = try container.decodeIfPresent(ChatFolder.self, forKey: .chat).map(Workspace.chat) ?? .worktrees
     }
 
@@ -272,6 +277,7 @@ public struct Session: Identifiable, Hashable, Sendable, Codable {
         if titleBy != .prompt { try container.encode(titleBy, forKey: .titleBy) }
         if !titleSeen { try container.encode(titleSeen, forKey: .titleSeen) }
         if namings > 0 { try container.encode(namings, forKey: .namings) }
+        try container.encodeIfPresent(shortID, forKey: .shortID)
         try container.encodeIfPresent(chat, forKey: .chat)
     }
 

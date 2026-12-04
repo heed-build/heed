@@ -50,7 +50,10 @@ is ignored, and `⎋` leaves. Nothing moves.
 
 ## What gets labelled
 
-- **Sessions.** The labels go on every session in the sidebar and every pane of the open tab.
+- **Sessions.** Every session is labelled with its own [id](../sessions/moving-around.md#session-ids), the two letters
+  it wears on its row all the time, so the label never moves when the list reorders. The panes of the open tab get
+  letters as usual, chosen so none of them starts an id. Type the first letter of an id and only the ids that letter
+  starts stay lit; the second letter jumps, and a session in a folded group opens its group.
 - **Other views.** The labels go on the list's rows: Browse, PRs, Autopilot, Repos, History, the ledger, the Mindmap, the call log, Goals and the rest.
 
 ![Hints on the PRs list](../images/shots/keyboard/hints-list.png)

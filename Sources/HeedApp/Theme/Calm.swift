@@ -110,17 +110,11 @@ private struct SunkenWell: ViewModifier {
 
 private struct CalmRow: ViewModifier {
     let selected: Bool
-    @State private var hovering = false
 
     func body(content: Content) -> some View {
         content
-            .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(selected ? Theme.selected : hovering ? Theme.raised : .clear)
-            )
-            .contentShape(Rectangle())
-            .onHover { hovering = $0 }
-            .pointerStyle(.link)
+            .heedSelected(selected)
+            .heedHover(radius: 10)
     }
 }
 
@@ -275,6 +269,7 @@ struct CalmButtonStyle: ButtonStyle {
     var kind = Kind.secondary
     var small = false
     @Environment(\.isEnabled) private var enabled
+    @Environment(\.isFocused) private var focused
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -289,8 +284,15 @@ struct CalmButtonStyle: ButtonStyle {
                         .strokeBorder(Theme.hairline2, lineWidth: 1)
                 }
             }
-            .heedHover(radius: Theme.Radius.control, wash: wash, enabled: enabled)
-            .opacity(!enabled ? 0.45 : configuration.isPressed ? 0.75 : 1)
+            .heedHover(radius: Theme.Radius.control, wash: wash, enabled: enabled, placement: .over)
+            .overlay {
+                if configuration.isPressed, enabled {
+                    RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
+                        .fill(Theme.wellShade.opacity(0.5))
+                }
+            }
+            .heedFocusRing(focused, radius: Theme.Radius.control)
+            .opacity(enabled ? 1 : 0.45)
     }
 
     /// The wash over the button's own fill: dark on the light primary, light on the others.
@@ -335,7 +337,7 @@ extension View {
             .overlay(shape.strokeBorder(Theme.hairline2, lineWidth: 1))
             .contentShape(Rectangle())
             .fixedSize()
-            .heedHover(radius: Theme.Radius.control)
+            .heedHover(radius: Theme.Radius.control, placement: .over)
     }
 }
 

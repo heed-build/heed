@@ -448,7 +448,7 @@ struct DialogButtonStyle: ButtonStyle {
             .padding(.vertical, 5)
             .background(RoundedRectangle(cornerRadius: 6).fill(primary ? Theme.inverse : Theme.bg3))
             .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(primary ? .clear : Theme.keyCapBorder))
-            .heedHover(radius: 6, wash: primary ? Theme.ink.opacity(0.12) : Theme.fg.opacity(0.09))
+            .heedHover(radius: 6, wash: primary ? Theme.ink.opacity(0.12) : Theme.fg.opacity(0.09), placement: .over)
             .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.45)
     }
 }

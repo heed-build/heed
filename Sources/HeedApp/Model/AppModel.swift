@@ -136,7 +136,6 @@ extension Notification.Name {
 
 enum Overlay: Equatable {
     case help
-    case pr
     case diff
     /// What agents ask permission for, from every session (`gy`).
     case approvals
@@ -144,7 +143,6 @@ enum Overlay: Equatable {
     var name: String {
         switch self {
         case .help: "help"
-        case .pr: "pr"
         case .diff: "diff"
         case .approvals: "approvals"
         }
@@ -578,9 +576,11 @@ final class AppModel {
     var threads: [String: Load<ThreadConversation>] = [:]
     /// The fetch a reader started for a thread, by key, while it runs: a summary awaits it instead of fetching again.
     @ObservationIgnored var threadFetches: [String: (token: LoadToken, task: Task<ThreadConversation, Error>)] = [:]
-    /// The PR the overlay shows (one of the current session's).
-    private(set) var overlayPull: PullRef?
-    private(set) var feedbackCursor = 0
+    /// The review thread `]t` last went to, for Space and `x` to act on when it hangs under the file, not a row.
+    private(set) var diffThreadFocus: String?
+    /// The diff was opened on a PR's threads (the card's comment glyph): once the diff and the PR are both here, the
+    /// cursor goes to the first open thread.
+    private var pendingThreadJump = false
     /// When you last typed into each session's panes; feedback waits after that.
     private(set) var lastTyped: [String: Date] = [:]
     /// PRs with queued feedback waiting for their agent to be idle.
@@ -593,7 +593,7 @@ final class AppModel {
     /// Deliveries on their way through a channel (`pr:<ref>`, `notes:<id>`), so a second trigger does not send twice.
     @ObservationIgnored var sending: Set<String> = []
 
-    /// Scoped key bindings follow what has focus: the diff, the PR overlay or reader, else the view (Goals'
+    /// Scoped key bindings follow what has focus: the diff, the PR reader, else the view (Goals'
     /// Unassigned pane has its own: y n m i answer there).
     func updateScope() {
         let scope = railScope ??
@@ -601,7 +601,7 @@ final class AppModel {
                 .sheet != nil ? "notesedit" : overlay == .approvals ? "approvals" : overlay == .diff ? "diff" :
                 issueReader !=
                 nil ? "issue"
-                : (overlay == .pr || reader != nil) ? "pr" : view == .goals ? goals.scope
+                : reader != nil ? "pr" : view == .goals ? goals.scope
                 : askQuestion != nil ? "swarmask"
                 : askSelected != nil ? "asks"
                 : runsFocused ? "sessionsruns"
@@ -2819,7 +2819,7 @@ final class AppModel {
             main: "#\(issue.number)",
             detail: issue.title
         ) }
-        if let ref = reader ?? (overlay == .pr ? overlayPull : nil) { return pullContext(ref) }
+        if let ref = reader { return pullContext(ref) }
         if overlay == .diff, let session = currentSession { return TitleContext(lead: "Changes", main: session.branch) }
         let index = cursor(in: view)
         switch view {
@@ -3359,7 +3359,6 @@ final class AppModel {
         case let .row(name, id): if let list = AppView(rawValue: name) { moveCursor(list, to: id) }
         case let .tab(id): if let index = currentTabs.firstIndex(where: { $0.id == id }) { selectTab(index) }
         case let .diffLine(file, row): pointDiff(file: file, row: row)
-        case let .feedback(id): pointFeedback(id)
         default: break
         }
         // Now's cursor back in its list leaves the helpers' tiles.
@@ -3774,6 +3773,12 @@ final class AppModel {
         case "diff.source.prev": stepDiffSource(by: -1)
         case "diff.source.menu": diffSourceMenu.toggle()
         case "diff.send": sendQueuedNotes()
+        case "diff.threads": openDiffThreads(command.target?.pulls?.first ?? command.arguments.first
+                .flatMap(PullRef.init(url:)))
+        case "diff.thread.next": stepDiffThread(by: 1)
+        case "diff.thread.prev": stepDiffThread(by: -1)
+        case "diff.thread.pick": changeDiffThread(command.arguments.first, pick: true)
+        case "diff.thread.skip": changeDiffThread(command.arguments.first, pick: false)
         case "diff.note.edit": editDiffNote(command.arguments.first)
         case "diff.note.remove": removeDiffNote(command.arguments.first)
         case "diff.commit": cycleDiffCommit(command.arguments.first)
@@ -3849,18 +3854,8 @@ final class AppModel {
         case "links.pick": pickLinks()
         case "issue.add": addIssue(command.arguments.first)
         case "issue.remove": removeIssue(command.arguments.first)
-        case "overlay.pr": togglePullOverlay()
         case "overlay.item": toggleItemOverlay()
-        case "pr.next": cyclePull(by: count)
-        case "pr.prev": cyclePull(by: -count)
         case "jump.back": closeReaderOrOverlay()
-        case "feedback.queue": toggleQueued()
-        case "feedback.send":
-            if let ref = feedbackPull {
-                deliver(ref, explicit: true)
-            } else if let session = notesSession {
-                deliverNotes(session.id, explicit: true)
-            }
         // feedback.mode and feedback.watch were their names before the pilot settings; both still work.
         case "pilot.green", "feedback.mode": cyclePilotGreen(command.arguments.first)
         case "pilot.watch", "feedback.watch": togglePilotWatch()
@@ -3884,7 +3879,6 @@ final class AppModel {
         case "pilot.reviewers.dismiss": dismissSuggestedReviewer(command.arguments.first)
         case "merge.run": runMergeCommand(command.arguments.first)
         case "merge.queue": showMergeQueue(command.arguments.first)
-        case "feedback.dismiss": dismissItem()
         case "feedback.session": startFromPull()
         case "pr.session": jumpToPullSession()
         case "history.reopen": reopenSelected()
@@ -4085,11 +4079,6 @@ final class AppModel {
     private func moveRow(by delta: Int) {
         if overlay == .diff {
             diffCursor.move(by: delta, in: diffFiles)
-            return
-        }
-        if feedbackPull != nil || notesSession != nil, overlay == .pr || reader != nil {
-            let count = feedbackItems.count
-            if count > 0 { feedbackCursor = min(max(feedbackCursor + delta, 0), count - 1) }
             return
         }
         if view == .sessions, moveAsk(by: delta) { return }
@@ -5634,7 +5623,7 @@ final class AppModel {
     /// no rule adds it back.
     private func untrackPull(_ argument: String?) {
         guard let session = currentSession else { return flash = "no session here" }
-        let pull = argument.flatMap(PullRef.init(url:)) ?? feedbackPull
+        let pull = argument.flatMap(PullRef.init(url:)) ?? openPull
             ?? (session.trackedPRs.count == 1 ? session.trackedPRs.first : nil)
         guard let pull, session.trackedPRs.contains(pull) else {
             return flash = session.trackedPRs.isEmpty ? "this session tracks no PR"
@@ -5844,7 +5833,7 @@ final class AppModel {
     private var urlUnderCursor: String? {
         if let url = commandTarget?.url { return url }
         if let issue = issueReader { return issue.url }
-        if let ref = feedbackPull { return pullDetails[ref.description].map { _ in ref.url } ?? ref.url }
+        if let ref = openPull { return ref.url }
         let index = cursor(in: view)
         switch view {
         case .browse: return browseSelected?.url
@@ -5862,7 +5851,7 @@ final class AppModel {
     /// several offer the picker, none opens its repo.
     private func openInBrowser() {
         if view == .browse { return browseOpenOnGitHub() }
-        if view == .sessions, issueReader == nil, feedbackPull == nil, commandTarget?.url == nil,
+        if view == .sessions, issueReader == nil, openPull == nil, commandTarget?.url == nil,
            let session = currentSession
         {
             let links = links(of: session)
@@ -5911,7 +5900,8 @@ final class AppModel {
         )
     }
 
-    /// A link clicked or picked: a PR opens the overlay on it, an issue the reader; `browser` (⌘-click, `gB`) opens it
+    /// A link clicked or picked: a PR opens in the diff on its review threads, an issue the reader; `browser` (⌘-click,
+    /// `gB`) opens it
     /// on GitHub instead.
     func open(_ link: SessionLink, browser: Bool = false) {
         linkPicker = nil
@@ -5924,10 +5914,7 @@ final class AppModel {
             if let index = list.ordered.firstIndex(where: { $0.trackedPRs.contains(ref) }), view == .sessions {
                 setCursor(index)
             }
-            overlayPull = ref
-            overlay = .pr
-            feedbackCursor = 0
-            fetchDetail(ref)
+            openDiffThreads(ref)
         case let .issue(ref):
             if let issue = issue(for: ref) {
                 issueReader = issue
@@ -5958,7 +5945,7 @@ final class AppModel {
     var reposUnderCursor: [Repo] {
         if let repos = commandTarget?.repos { return repos }
         if let issue = issueReader { return [issue.repo] }
-        if let ref = feedbackPull, overlay == .pr || reader != nil { return [ref.repo] }
+        if let ref = openPull { return [ref.repo] }
         let index = cursor(in: view)
         switch view {
         case .sessions: return currentSession?.involvedRepos ?? []
@@ -6085,7 +6072,7 @@ final class AppModel {
         let ref: PullRef
         if case let .pull(target) = commandTarget {
             ref = target
-        } else if let open = feedbackPull, overlay == .pr || reader != nil {
+        } else if let open = openPull {
             ref = open
         } else {
             let index = cursor(in: .prs)
@@ -6103,35 +6090,16 @@ final class AppModel {
         }
     }
 
-    // MARK: PR overlay, reader and feedback
+    // MARK: PR reader and review threads
 
-    /// The PR the overlay or reader is about.
-    var feedbackPull: PullRef? { reader ?? (overlay == .pr ? overlayPull : nil) }
-
-    /// The session whose own notes the PR overlay shows: its tab for notes queued before there was a PR to put
-    /// them on (`SessionNotes`).
-    var notesSession: Session? {
-        guard overlay == .pr, overlayPull == nil, reader == nil else { return nil }
-        return currentSession
+    /// The PR the diff modal is on, when its source is one pull request.
+    var diffPull: PullRef? {
+        guard overlay == .diff, case let .pull(ref) = diffSource else { return nil }
+        return ref
     }
 
-    /// Items in display order: open ones first (queued, new, sent, addressed), then resolved.
-    var feedbackItems: [FeedbackItem] {
-        let items: [FeedbackItem] = if let ref = feedbackPull {
-            feedback[ref.description]?.items ?? []
-        } else {
-            notesSession?.notes ?? []
-        }
-        let order: [FeedbackItem.Status] = [.queued, .new, .sent, .addressed, .resolved]
-        return items.sorted { order.firstIndex(of: $0.status)! < order.firstIndex(of: $1.status)! }
-    }
-
-    /// The overlay's tabs: the session's PRs, then (nil) its own notes when it has some, or when it has no PR.
-    var pullOverlayTabs: [PullRef?] {
-        guard let session = currentSession else { return [] }
-        let prs: [PullRef?] = session.trackedPRs
-        return session.notes.isEmpty ? prs : prs + [nil]
-    }
+    /// The PR the modal or the reader is about.
+    var openPull: PullRef? { reader ?? diffPull }
 
     /// The PR under the cursor where `o` was pressed: a PRs row, or the session's first PR.
     private var pullUnderCursor: PullRef? {
@@ -6170,58 +6138,32 @@ final class AppModel {
             open(run: run)
         } else if let ref = pullUnderCursor {
             reader = ref
-            feedbackCursor = 0
             fetchDetail(ref)
         } else {
             openInBrowser()
         }
     }
 
-    /// `go`: the PR or issue under the cursor, or in Sessions the session's PR overlay; again closes it.
+    /// `go`: the PR or issue under the cursor, or in Sessions the session's PR in the diff, on its review threads;
+    /// again closes it.
     private func toggleItemOverlay() {
         switch commandTarget {
-        // A PR or issue named by a right-click opens, whatever is open: in Sessions the overlay, elsewhere the reader.
+        // A PR or issue named by a right-click opens, whatever is open: in Sessions the diff, elsewhere the reader.
         case let .pull(ref) where view == .sessions: return open(.pull(ref))
         case let .pull(ref):
             reader = ref
-            feedbackCursor = 0
             return fetchDetail(ref)
         case let .issue(ref): return open(.issue(ref))
         default: break
         }
-        if issueReader != nil || reader != nil {
+        if issueReader != nil || reader != nil || diffPull != nil {
             closeReaderOrOverlay()
         } else if view == .sessions {
-            togglePullOverlay()
+            guard let ref = currentSession?.trackedPRs.first else { return flash = "this session tracks no PR yet" }
+            openDiffThreads(ref)
         } else {
             openReader()
         }
-    }
-
-    private func togglePullOverlay() {
-        if overlay == .pr {
-            overlay = nil
-            return
-        }
-        guard let session = currentSession, !session.trackedPRs.isEmpty || !session.notes.isEmpty else {
-            flash = "this session tracks no PR yet"
-            return
-        }
-        // No PR yet: the overlay holds the notes you queued on its diff.
-        overlayPull = session.trackedPRs.isEmpty ? nil
-            : overlayPull.flatMap { session.trackedPRs.contains($0) ? $0 : nil } ?? session.trackedPRs.first
-        overlay = .pr
-        feedbackCursor = 0
-        if let ref = overlayPull { fetchDetail(ref) }
-    }
-
-    private func cyclePull(by delta: Int) {
-        let tabs = pullOverlayTabs
-        guard overlay == .pr, !tabs.isEmpty else { return }
-        let index = tabs.firstIndex(of: overlayPull) ?? 0
-        overlayPull = tabs[((index + delta) % tabs.count + tabs.count) % tabs.count]
-        feedbackCursor = 0
-        if let ref = overlayPull { fetchDetail(ref) }
     }
 
     private func closeReaderOrOverlay() {
@@ -6236,48 +6178,8 @@ final class AppModel {
         }
     }
 
-    private func updateFeedback(_ edit: (inout PullFeedback) -> Void) {
-        guard let ref = feedbackPull else { return }
-        var pipeline = feedback[ref.description] ?? PullFeedback(ref: ref)
-        edit(&pipeline)
-        commit(.feedbackChanged(pipeline))
-        if pipeline.autoFeed == .auto { deliver(ref, explicit: false) }
-    }
-
-    /// Edits the items the overlay shows: the PR's pipeline, or the session's own notes.
-    private func updateItems(_ edit: (inout [FeedbackItem]) -> Void) {
-        if feedbackPull != nil {
-            updateFeedback { edit(&$0.items) }
-        } else if var session = notesSession {
-            edit(&session.notes)
-            commit(.sessionUpserted(session))
-        }
-    }
-
-    private func toggleQueued() {
-        let items = feedbackItems
-        guard items.indices.contains(feedbackCursor) else { return }
-        let id = items[feedbackCursor].id
-        updateItems { items in
-            guard let index = items.firstIndex(where: { $0.id == id }) else { return }
-            switch items[index].status {
-            case .new: items[index].status = .queued
-            case .queued: items[index].status = .new
-            default: break
-            }
-        }
-    }
-
-    private func dismissItem() {
-        let items = feedbackItems
-        guard items.indices.contains(feedbackCursor) else { return }
-        let id = items[feedbackCursor].id
-        updateItems { items in items.removeAll { $0.id == id } }
-        feedbackCursor = min(feedbackCursor, max(feedbackItems.count - 1, 0))
-    }
-
     private func startFromPull() {
-        guard let ref = feedbackPull else { return }
+        guard let ref = openPull else { return }
         let detail = pullDetails[ref.description]
         let pipeline = feedback[ref.description]
         var prompt: Prompt = "Continue PR \(name: ref.repo.name)#\(ref.number): \(detail?.title)"
@@ -6317,6 +6219,7 @@ final class AppModel {
                 commit(.feedbackChanged(pipeline))
             }
             commit(.pullDetailFetched(detail))
+            jumpToFirstThread()
             // A sync replaces what heed knew of who the PR is from.
             PullTrustBook.shared.record(PullAuthorship(detail), for: ref)
             trackLinked(detail)
@@ -6394,7 +6297,7 @@ final class AppModel {
             deliverNotes(id, explicit: false)
         }
         runDueMergeQueues()
-        let open = [overlay == .pr ? overlayPull : nil, reader].compactMap(\.self)
+        let open = [diffPull, reader].compactMap(\.self)
         let now = Date()
         let refs = Set(sessions.flatMap(\.trackedPRs)).filter { ref in
             // Unwatched PRs keep only their summary from the sync; opening one still fetches it (`open`). Merged and
@@ -6611,12 +6514,13 @@ final class AppModel {
     /// The pilot's events for one PR, newest first.
     func pilotTimeline(_ ref: PullRef) -> [PilotEvent] { pilotLog.filter { $0.ref == ref } }
 
-    /// What the pilot commands act on: the PR overlay's or reader's PR; in the Autopilot and PRs views the picked rows
+    /// What the pilot commands act on: the PR in the diff, or the reader's PR; in the Autopilot and PRs views the
+    /// picked rows
     /// (VISUAL) or the one under the cursor; in Sessions the session's PRs that are still open (a merged or closed
     /// one has nothing left to watch, green or merge).
     var pilotTargets: [PullRef] {
         if let refs = commandTarget?.pulls { return refs }
-        if let ref = feedbackPull { return [ref] }
+        if let ref = openPull { return [ref] }
         switch view {
         case .watch:
             let byID = Dictionary(pilotRows.map { ($0.id, $0.ref) }) { first, _ in first }
@@ -7356,7 +7260,9 @@ final class AppModel {
             if explicit { flash = "no session tracks #\(ref.number)" }
         case let .fixture(tutor):
             if tutor {
-                updateFeedback { $0.markSent(at: pullDetails[ref.description]?.headSHA) }
+                var sent = pipeline
+                sent.markSent(at: pullDetails[ref.description]?.headSHA)
+                commit(.feedbackChanged(sent))
                 flash = "sent (tutor: nothing was typed)"
             } else {
                 flash = "fixture: no IO"
@@ -7933,6 +7839,8 @@ final class AppModel {
     var diffRows: [DiffRow] { currentDiffFile?.rows ?? [] }
 
     private func toggleDiff() {
+        pendingThreadJump = false
+        diffThreadFocus = nil
         diffNote = nil
         diffSourceMenu = false
         diffCursor.clearSelection()
@@ -8026,6 +7934,7 @@ final class AppModel {
             }
             diffLoad = .loaded(DiffContent(files: files, commits: []))
             diffCursor.reset(in: files)
+            jumpToFirstThread()
             return
         }
         diffTask?.cancel()
@@ -8053,6 +7962,7 @@ final class AppModel {
             guard diffLoad.finish(token, with: DiffContent(files: files, commits: [])) else { return }
             diffCursor.reset(in: files)
             leaveDiffVisual()
+            jumpToFirstThread()
         }
     }
 
@@ -8253,8 +8163,15 @@ final class AppModel {
         return PullRef(repo: repo, number: number)
     }
 
-    /// The notes in the batch: written, not sent. The header counts them and "Send N to the agent" delivers them.
-    var queuedNoteCount: Int { sessionNotes.count { $0.isQueuedNote } }
+    /// What the batch holds: the notes you wrote and the review threads you picked, not sent yet.
+    var sessionBatch: [FeedbackItem] {
+        guard let session = currentSession else { return [] }
+        let pipelines = session.trackedPRs.flatMap { feedback[$0.description]?.items ?? [] }
+        return (session.notes + pipelines).filter(\.isInBatch)
+    }
+
+    /// The header counts the batch and "Send N to the agent" delivers it.
+    var batchCount: Int { sessionBatch.count }
 
     /// The cards of the current file: its notes (queued and sent) and the review comments posted on it.
     var diffCards: [Int: [NoteCard]] {
@@ -8337,12 +8254,12 @@ final class AppModel {
             sending = true
         }
         for ref in session.trackedPRs
-            where feedback[ref.description].map({ $0.items.contains(where: \.isQueuedNote) }) ?? false
+            where feedback[ref.description].map({ $0.items.contains(where: \.isInBatch) }) ?? false
         {
             deliver(ref, explicit: true)
             sending = true
         }
-        if !sending { flash = "no notes in the batch yet" }
+        if !sending { flash = "nothing in the batch yet (space picks a review thread, a adds a note)" }
     }
 
     /// A PR comment: a review comment on GitHub, on the lines the composer was over. Posts one comment, as you.
@@ -8380,6 +8297,111 @@ final class AppModel {
         }
     }
 
+    // MARK: Review threads in the modal
+
+    /// The pull requests the modal's source covers, as the header counts their threads.
+    private var threadPulls: [PullRef] { overlay == .diff ? sourcePulls() : [] }
+
+    /// A PR's review threads, as last fetched.
+    private func threads(of ref: PullRef) -> [ReviewThread] { pullDetails[ref.description]?.threads ?? [] }
+
+    /// The threads of the PR a file is from, placed under its rows (or under the file).
+    func diffThreadLayout(for file: FileDiff) -> ThreadCards.Layout {
+        guard let ref = pullRef(of: file) else { return ThreadCards.Layout() }
+        return ThreadCards.layout(for: file, threads: threads(of: ref), pipeline: feedback[ref.description])
+    }
+
+    /// Open threads (unresolved on GitHub) and how many of them are picked, over the PRs the modal shows.
+    var diffThreadCounts: (open: Int, picked: Int) {
+        threadPulls.reduce((open: 0, picked: 0)) { total, ref in
+            let counts = ThreadCards.counts(threads: threads(of: ref), pipeline: feedback[ref.description])
+            return (total.open + counts.open, total.picked + counts.picked)
+        }
+    }
+
+    /// The PR comment glyph and `go` land here: the modal on one PR, the cursor on its first open thread once the diff
+    /// and the PR have both arrived.
+    func openDiffThreads(_ ref: PullRef?) {
+        guard let ref else { return }
+        guard let session = sessions.first(where: { $0.trackedPRs.contains(ref) }) else {
+            return flash = "no session tracks \(ref)"
+        }
+        guard !session.isChat else { return }
+        if currentSession?.id != session.id || view != .sessions {
+            view = .sessions
+            select(sessionID: session.id)
+        }
+        reader = nil
+        issueReader = nil
+        diffNote = nil
+        diffSourceMenu = false
+        diffCursor.clearSelection()
+        leaveDiffVisual()
+        diffSource = .pull(ref)
+        diffScope = .all
+        diffThreadFocus = nil
+        pendingThreadJump = true
+        overlay = .diff
+        fetchDetail(ref)
+        loadDiff()
+    }
+
+    /// Once both the diff and the PR's threads are here, goes to the first open thread, once.
+    func jumpToFirstThread() {
+        guard pendingThreadJump, let ref = diffPull, pullDetails[ref.description] != nil, !diffFiles.isEmpty,
+              !diffLoading
+        else { return }
+        pendingThreadJump = false
+        let found = ThreadCards.locations(
+            files: diffFiles, threads: threads(of: ref), pipeline: feedback[ref.description]
+        )
+        if let first = found.first { moveToThread(first) }
+    }
+
+    private func moveToThread(_ place: ThreadCards.Location) {
+        diffCursor.moveTo(file: place.file, row: place.row ?? 0, in: diffFiles)
+        diffThreadFocus = place.id
+    }
+
+    /// `]t`, `[t`: the next or previous open thread of the PR.
+    private func stepDiffThread(by delta: Int) {
+        guard let ref = diffPull
+        else { return flash = "review threads belong to a pull request (\(sourceKeyHint) picks one)" }
+        let found = ThreadCards.locations(
+            files: diffFiles, threads: threads(of: ref), pipeline: feedback[ref.description]
+        )
+        guard let place = ThreadCards.step(from: (diffFileIndex, diffRow), by: delta, in: found) else {
+            return flash = "no open review threads"
+        }
+        moveToThread(place)
+    }
+
+    /// The thread Space and `x` act on, or the one a card's button names.
+    private func threadToChange(_ id: String?) -> (ref: PullRef, id: String)? {
+        guard let file = currentDiffFile, let ref = pullRef(of: file) else {
+            flash = "review threads belong to a pull request"
+            return nil
+        }
+        if let id { return (ref, id) }
+        let layout = diffThreadLayout(for: file)
+        guard let card = ThreadCards.target(in: layout, row: diffRow, focus: diffThreadFocus) else {
+            flash = "no review thread here (\(keyText(for: "diff.thread.next", in: "diff")) finds one)"
+            return nil
+        }
+        return (ref, card.id)
+    }
+
+    /// Space picks the thread for the agent (again takes it back); `x` skips it. Neither sends: "Send N to the agent"
+    /// does, and a bot's comment is only ever sent by that explicit action.
+    private func changeDiffThread(_ id: String?, pick: Bool) {
+        guard let (ref, thread) = threadToChange(id) else { return }
+        var pipeline = feedback[ref.description] ?? PullFeedback(ref: ref)
+        let changed = pick ? pipeline.pick(thread) : pipeline.skip(thread)
+        guard changed else { return flash = "that thread is already sent or resolved" }
+        diffThreadFocus = thread
+        commit(.feedbackChanged(pipeline))
+    }
+
     // MARK: Sources and scope
 
     private var sourceKeyHint: String { keyText(for: "diff.source.next", in: "diff") }
@@ -8410,6 +8432,8 @@ final class AppModel {
         diffSourceMenu = false
         guard source != diffSource else { return }
         diffSource = source
+        pendingThreadJump = false
+        diffThreadFocus = nil
         diffNote = nil
         diffCursor.clearSelection()
         leaveDiffVisual()
@@ -9703,12 +9727,13 @@ final class AppModel {
         }
         state.parked = sessions.count { sessionGroup($0) == .parked }
         state.picked = picked[view]?.count ?? 0
-        if let ref = feedbackPull, let pipeline = feedback[ref.description] {
+        if let ref = openPull, let pipeline = feedback[ref.description] {
             state.queued = pipeline.count(.queued)
             state.sent = pipeline.count(.sent)
         }
         state.waiting = pendingDelivery.count
         state.diffFile = diffFileIndex
+        state.diffOnPull = diffPull != nil
         state.diffRow = diffRow
         state.diffNoteOpen = diffNote != nil
         state.historyOutcome = historyOutcome.map(\.rawValue) ?? ""
@@ -10006,11 +10031,6 @@ final class AppModel {
         clickedOutsideTerminal()
         enterDiffVisual()
         diffCursor.selectHunk(hunk, in: diffFiles)
-    }
-
-    /// A right-click on a feedback item: the overlay's cursor onto it.
-    func pointFeedback(_ id: String) {
-        if let index = feedbackItems.firstIndex(where: { $0.id == id }) { feedbackCursor = index }
     }
 
     /// A click outside any terminal (a list, the sidebar, the title bar) hands the keyboard back to Heed.

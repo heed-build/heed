@@ -18,7 +18,7 @@ make a session a goal. Each one goes the best way the agent offers:
 Where each went is on the session's activity ("sent 2 notes to claude, through Claude's inbox"), in the status line,
 in the Autopilot log for a PR's rounds, and in a swarm's rows. A message typed as always says nothing more.
 
-![The PR overlay's Delivery card: 3 queued go to fix-anchors-redirects as one prompt, once it is idle, and now working, waiting](../images/shots/agents/messages-queued.png)
+![A note in the batch, and the header's Send 1 to the agent: it goes as one message, once the agent is idle](../images/shots/agents/messages-queued.png)
 
 The continue prompt after a resume is the exception: it is always typed (the resumed agent is idle and nobody is typing
 there), never sent through Claude's inbox, where a session that holds messages for your approval would leave it

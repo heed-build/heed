@@ -15,8 +15,6 @@ public enum CommandTarget: Hashable, Sendable {
     case tab(String)
     /// A line of the diff overlay (row 0 is the file's top): the overlay's cursor moves there first.
     case diffLine(file: Int, row: Int)
-    /// A feedback item in the PR overlay or reader, by id: the cursor moves onto it first.
-    case feedback(String)
 
     /// The PRs the pilot commands act on; nil when the target names no PR (the cursor decides).
     public var pulls: [PullRef]? {
@@ -37,7 +35,7 @@ public enum CommandTarget: Hashable, Sendable {
         switch self {
         case let .pull(ref): ref.url
         case let .issue(ref): ref.url
-        case .session, .run, .row, .repo, .tab, .diffLine, .feedback: nil
+        case .session, .run, .row, .repo, .tab, .diffLine: nil
         }
     }
 
@@ -47,7 +45,7 @@ public enum CommandTarget: Hashable, Sendable {
         case let .pull(ref): [ref.repo]
         case let .issue(ref): [ref.repo]
         case let .repo(repo): [repo]
-        case .session, .run, .row, .tab, .diffLine, .feedback: nil
+        case .session, .run, .row, .tab, .diffLine: nil
         }
     }
 }
@@ -169,7 +167,7 @@ public enum ContextMenus {
         var menu = Menu(header: facts.title)
         menu.section([
             item("Type into its agent", "session.agent"),
-            repo && facts.pulls > 0 ? item("Open PR overlay", "overlay.item") : nil,
+            repo && facts.pulls > 0 ? item("Open PR in the diff", "overlay.item") : nil,
             repo ? item("Diff", "overlay.diff") : nil,
             facts.links > 0 || repo && facts.hasGitHubRepo
                 ? item(facts.links > 1 ? "Open in browser…" : "Open in browser", "open.browser") : nil,
@@ -913,44 +911,6 @@ public enum ContextMenus {
             item("Show one commit", "diff.commit", enabled: hasCommits),
             item("Split view", "diff.split", checked: split),
         ])
-        return menu.entries
-    }
-
-    /// A feedback item in the PR overlay or reader.
-    public struct FeedbackFacts: Sendable {
-        public var id: String
-        public var title: String
-        /// New or queued: what `␣` flips between.
-        public var queueable = false
-        public var queued = false
-        /// Anything queued to send, this one or others.
-        public var anyQueued = false
-        /// About a PR; false for the session's own notes.
-        public var onPull = true
-
-        public init(id: String, title: String) {
-            self.id = id
-            self.title = title
-        }
-    }
-
-    public static func feedback(_ facts: FeedbackFacts) -> [MenuEntry] {
-        let target = CommandTarget.feedback(facts.id)
-        func item(_ title: String, _ name: String, enabled: Bool = true, checked: Bool = false) -> MenuItem {
-            MenuItem(title, CommandInvocation(name: name, target: target), enabled: enabled, checked: checked)
-        }
-        var menu = Menu(header: facts.title)
-        menu.section([
-            item("Queued", "feedback.queue", enabled: facts.queueable, checked: facts.queued),
-            item("Send queued feedback", "feedback.send", enabled: facts.anyQueued),
-            item("Dismiss", "feedback.dismiss"),
-        ])
-        if facts.onPull {
-            menu.section([
-                item("Start a session from this PR", "feedback.session"),
-                item("Open the PR in browser", "open.browser"),
-            ])
-        }
         return menu.entries
     }
 

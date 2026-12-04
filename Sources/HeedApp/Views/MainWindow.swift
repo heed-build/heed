@@ -106,9 +106,6 @@ struct MainWindow: View {
         .padding(.bottom, Theme.gap)
         .background(Theme.canvas)
         .overlay {
-            if model.overlay == .pr { PullOverlayView().shotRegion(.pipeline).padding(.top, 44).padding(.bottom, 28) }
-        }
-        .overlay {
             if model.overlay == .diff { DiffOverlayView().shotRegion(.diffBody).padding(.top, 44).padding(.bottom, 28) }
         }
         .overlay {
@@ -650,16 +647,17 @@ struct StatusBar: View {
                 + "\(key("side.go", in: "sessionsside")) go on · \(key("side.close", in: "sessionsside")) close"
         case .normal where model.overlay == .diff:
             "\(key("row.next", "row.prev", in: "diff")) line · v lines · \(key("diff.ask", in: "diff")) note · "
-                + "\(key("diff.send", in: "diff")) send notes · \(key("diff.hunk.next", in: "diff")) hunk · "
+                + "\(key("diff.send", in: "diff")) send · \(key("diff.hunk.next", in: "diff")) hunk · "
                 + "\(key("diff.file.next", in: "diff")) file · \(key("diff.scope.next", in: "diff")) scope · "
                 + "\(key("diff.source.menu", in: "diff")) pull requests · \(key("diff.split", in: "diff")) split · "
+                + (model.diffPull == nil ? "" : "\(key("diff.thread.next", in: "diff")) thread · "
+                    + "space pick · \(key("diff.thread.skip", in: "diff")) skip · ")
                 + "\(key("overlay.diff", in: "diff")) close"
         case .normal where model.issueReader != nil:
             "\(key("items.start", in: "issue")) start session · \(key("items.add", in: "issue")) add to session · "
                 + "\(key("open.browser", in: "issue")) browser · ⎋ back"
-        case .normal where model.reader != nil || model.overlay == .pr:
-            "\(key("row.next", "row.prev", in: "pr")) item · space queue · \(key("feedback.send", in: "pr")) send · "
-                + "\(model.keyText(for: "pilot.green")) green · \(key("pr.prev", "pr.next", in: "pr")) PRs · "
+        case .normal where model.reader != nil:
+            "\(model.keyText(for: "pilot.green")) green · \(key("feedback.session", in: "pr")) new session · "
                 + "\(key("pr.session", in: "pr")) session · ⎋ back"
         case .normal where model.repoSetup != nil: "j k move · h l change · space write or not · ↩ next · ⌫ back · ⎋ close"
         case .normal where model.addRepoDialog != nil:

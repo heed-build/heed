@@ -166,8 +166,7 @@ extension Shots {
             crop: .commandLine, cropPadding: 16
         ),
         Shot(
-            id: "agents/messages-queued", keys: "gdjja" + typed(noteText) + "<CR><Esc>go", crop: .delivery,
-            cropPadding: 8
+            id: "agents/messages-queued", keys: "gdjja" + typed(noteText) + "<CR>", crop: .diffBody, cropPadding: 0
         ),
         Shot(
             id: "sessions/host-strip",

@@ -70,7 +70,6 @@ Everything you can do with the mouse, the menu bar or a global shortcut is a com
 | `:cleanup.rules` | The cleanup settings (Settings › Worktrees › Cleanup) |
 | `:view <name>` | Switch view by name |
 | `:pr.untrack [url]`, `:issue.remove [url]` | Stop tracking a PR, take an issue off the session |
-| `:overlay.pr` | The session's PR overlay |
 | `:welcome`, `:tools.detect`, `:update.check` | The getting-started checks, find git and gh again, look for an update |
 | `:agents.stop`, `:config.edit`, `:app.quit` | Stop every agent, edit config.toml, quit |
 | `:tutor.back`, `:tutor.skip`, `:tutor.hide [all]` | The tutor's step again, skip it, hide its reminder |

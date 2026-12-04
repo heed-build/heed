@@ -141,21 +141,27 @@ public extension Tutor {
         ]),
         TutorLesson(id: "prs", title: "PRs", minutes: 4, world: .prStorm, steps: [
             TutorStep(
-                "Open the overlay",
-                say: "{open.reader} opens the PR under the cursor: its checks, and the feedback heed collected from it.",
+                "Read the PR",
+                say: "{open.reader} opens the PR under the cursor: its checks, and the review comments on it.",
                 keys: ["{open.reader}"], target: "reader",
-                doneLine: "Review comments and failing checks are items: New, Queued, Sent, Addressed, Resolved."
-            ) { _, now, _ in now.overlay == "reader" || now.overlay == "pr" },
+                doneLine: "Review comments and failing checks are what heed can hand to the agent."
+            ) { _, now, _ in now.overlay == "reader" },
             TutorStep(
-                "Queue feedback",
-                say: "Space queues the item under the cursor for the agent; {row.next} moves.",
-                keys: ["␣"], target: "reader",
-                doneLine: "Queued items go to the agent as one prompt."
+                "Threads in the diff",
+                say: "⎋ goes back, {view.sessions} returns to Sessions, and {overlay.item} opens the session's PR in the diff, on its first open review thread: each comment sits under the line it is about.",
+                keys: ["⎋", "{view.sessions}", "{overlay.item}"], target: "diffBody",
+                doneLine: "{diff.thread.next} and {diff.thread.prev} walk the open threads. A comment from a bot is never sent unless you pick it."
+            ) { _, now, _ in now.overlay == "diff" && now.diffOnPull },
+            TutorStep(
+                "Pick for the agent",
+                say: "Space picks the thread under the cursor for the agent (again takes it back), {diff.thread.skip} skips it.",
+                keys: ["␣"], target: "diffBody",
+                doneLine: "Picked threads wait in the batch, which the header counts."
             ) { start, now, _ in now.queued > start.queued },
             TutorStep(
                 "Send when idle",
-                say: "{feedback.send} sends what is queued. The agent is busy, so it waits until it is idle.",
-                keys: ["{feedback.send}"], target: "reader",
+                say: "{diff.send} sends the batch. The agent is busy, so it waits until it is idle.",
+                keys: ["{diff.send}"], target: "diffBody",
                 doneLine: "It goes the moment the agent stops. Auto when idle ({pilot.green}) does this by itself."
             ) { start, now, _ in now.sent > start.sent || now.waiting > start.waiting },
             TutorStep(
@@ -206,7 +212,7 @@ public extension Tutor {
                 say: "{pilot.why} says, in plain words, what heed will do for the PR next and what holds it back. ⎋ "
                     + "closes it.",
                 keys: ["{pilot.why}", "⎋"], target: "pilotDetail",
-                doneLine: "The same keys work on a session or in a PR's overlay: z keys act on the PR in front of you."
+                doneLine: "The same keys work on a session or in a PR's diff: z keys act on the PR in front of you."
             ) { _, now, seen in seen.contains(where: \.explainOpen) && !now.explainOpen },
             TutorStep(
                 "Pause one",
@@ -700,7 +706,7 @@ public extension Tutor {
                 "Send a note back",
                 say: "{diff.ask} opens a comment box under the hunk: what you type there is a note for the agent.",
                 keys: ["{diff.ask}"], target: "diffBody",
-                doneLine: "↩ queues it with the PR's feedback, ⌘↩ sends it now, ⎋ cancels. {diff.ask.now} asks right away."
+                doneLine: "↩ adds it to the batch, ⌘↩ sends it now, ⎋ cancels. {diff.ask.now} asks right away."
             ) { _, now, _ in now.diffNoteOpen },
         ]),
     ]

@@ -48,7 +48,7 @@ work then spends Copilot's budget rather than your agent's tokens. Two options, 
 
 - `copilot_conflicts`: a PR that conflicts with its base.
 - `copilot_comments`: new review comments from people who can write to the repo (see
-  [Who wrote it](../github/review-feedback.md#who-wrote-it)); `C` asks about the others too.
+  [Who wrote it](../diff/reviewing.md#who-wrote-it)); `C` asks about the others too.
 
 With get it green on (`ask` or `auto`), heed asks on the PR, once per conflict and per comment. When both have
 something, one comment asks for both:
@@ -60,8 +60,8 @@ something, one comment asks for both:
 > Make sure the build and tests still pass.
 
 Copilot works in its own environment and pushes to the PR's branch. What heed asked Copilot shows as sent, so your agent does
-not get the same items as well. Pull in your session's worktree before its agent pushes again. `A` in Now (`C` in the PR
-overlay) asks Copilot about the PR you are on, both kinds, whatever the options say.
+not get the same items as well. Pull in your session's worktree before its agent pushes again. `A` in Now (`C` in the PR's
+diff) asks Copilot about the PR you are on, both kinds, whatever the options say.
 
 heed asks only where Copilot can work. heed checks that the repo lists Copilot among those an issue can be assigned to.
 That is the case when the Copilot coding agent is on for the repo (any paid Copilot plan; on Business and Enterprise an
@@ -80,7 +80,7 @@ Each PR has three levels, and each level needs the one before it:
 | Level | Off | On |
 |---|---|---|
 | **Watch** | only the PR's summary from the regular sync | heed follows it: fetches its review threads and checks as they change, and shows its state everywhere |
-| **Green** | items are shown, nothing is sent | `ask`: you queue items to send; `auto`: they go to the agent once it is idle (see [review feedback](../github/review-feedback.md)) |
+| **Green** | items are shown, nothing is sent | `ask`: you pick the threads to send in the diff; `auto`: they go to the agent once it is idle (see [review threads](../diff/reviewing.md#review-threads)) |
 | **Merge** | nothing is merged | `auto`: heed turns on GitHub's auto-merge, and GitHub merges once its requirements are met; `heed`: heed merges once [its rules](#heed-merges) hold (see [below](#get-it-merged)) |
 
 Watching only reads from GitHub, so watching is on by default.
@@ -262,7 +262,7 @@ Hover the line to see each setting behind it and where its value comes from: `de
 `this PR` for a choice made with `zw`, `zg` or `zm`.
 
 `z?` (`:pilot.why`), or a click on its key cap, opens the whole picture for the PR you are on. In Now and the PRs view that is the PR under the cursor,
-in the PR overlay it is the overlay's PR, and in Sessions it is the session's first PR. The picture has one row each for **Watching**, **Get it green**, **A
+in the diff on a PR it is that PR, and in Sessions it is the session's first PR. The picture has one row each for **Watching**, **Get it green**, **A
 round**, **Conflicts** and **Get it merged**: Each row shows the value, what the value means for this PR now, and on the right where it comes
 from, amber when it is not the default. Below the rows, **what holds it back** lists the green rules and, with
 `merge = "heed"`, heed's merge rules, failures first (✕), then what is still pending (·), then what passes (✓).
@@ -274,13 +274,13 @@ from, amber when it is not the default. Below the rows, **what holds it back** l
 
 | Key | |
 |---|---|
-| `↩` | Read the PR ([PR overlay](../github/review-feedback.md)) |
+| `↩` | Read the PR ([reader](../github/reading.md#pull-requests)) |
 | `zw` | Watch or stop watching |
 | `zg` | Cycle green: off, ask, auto |
 | `zf` | Make it green now: send everything new on the PR to the agent, whatever green is set to |
 | `zm` | Cycle merging: off, auto, heed |
 | `zM` | Merge now (force merge with `--admin` where you are an admin and GitHub's requirements are unmet) |
-| `A` | Ask Copilot to resolve the PR's merge conflicts and address its review comments (`C` in the PR overlay) |
+| `A` | Ask Copilot to resolve the PR's merge conflicts and address its review comments (`C` in the PR's diff) |
 | `zr` | Another round for a stalled PR |
 | `zp` | Pause or resume |
 | `z?` | What heed will do for the PR, and what holds it back |
@@ -293,7 +293,7 @@ from, amber when it is not the default. Below the rows, **what holds it back** l
 | `R` | Run the PR's merge queue now |
 | `gM` | Show the PR's merge queue |
 
-The pilot keys are the same everywhere. In Now, the PRs view and the PR overlay they act on that PR, and in
+The pilot keys are the same everywhere. In Now, the PRs view and the diff of a PR they act on that PR, and in
 Sessions they act on every PR the session tracks. A choice made with the keys sticks to that PR. PRs you
 never set follow the settings.
 

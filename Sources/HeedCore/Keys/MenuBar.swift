@@ -10,7 +10,7 @@ public enum MenuBar {
     public struct Facts: Sendable {
         /// The selected session, as its right-click menu sees it; nil with none.
         public var session: ContextMenus.SessionFacts?
-        /// The PR in front: the one open in the PR overlay or the reader, or the PRs or Watch row under the cursor.
+        /// The PR in front: the one open in the diff or the reader, or the PRs or Watch row under the cursor.
         public var pull: ContextMenus.PullFacts?
         /// The view you are on (`sessions`, `history`…).
         public var view = "sessions"
@@ -66,6 +66,7 @@ public enum MenuBar {
         "session.go": "typed on the `:` line (`:go ka`); F then the id does the same",
         "diff.scope": "a click on the Changes modal's scope bar; Next scope and Previous scope are the menu's",
         "diff.source": "a click on a line of the Changes modal's scope menu; Next source is the menu's",
+        "diff.threads": "the comment glyph on a pull request card, and go on a PR row; the menu has Next review thread",
         "diff.note.edit": "the Edit button on a note's card in the Changes modal",
         "diff.note.remove": "the Remove button on a note's card in the Changes modal",
         "notes.add": "the buttons and switches of How we work, and their keys in it",
@@ -794,11 +795,8 @@ public enum MenuBar {
         func pr() -> Menu {
             let pulls = facts.session?.pulls ?? 0
             return Menu("PR", [
-                item("PR overlay", "overlay.pr", enabled: hasRepo && pulls > 0, checked: facts.scope == "pr"),
                 pull("Open the PR or issue", "overlay.item", otherwise: true),
                 session("Diff", "overlay.diff", checked: facts.scope == "diff"),
-                item("Previous PR", "pr.prev", enabled: hasRepo && pulls > 1),
-                item("Next PR", "pr.next", enabled: hasRepo && pulls > 1),
                 pull("Go to its session", "pr.session"),
                 .separator,
                 pull("Open in browser", "open.browser", otherwise: true),
@@ -836,10 +834,7 @@ public enum MenuBar {
                     target: facts.pull.map { .repo($0.ref.repo) }
                 ),
                 .separator,
-                scoped("Feedback", [
-                    ("Queue or unqueue", "feedback.queue"), ("Send the queue", "feedback.send"),
-                    ("Dismiss", "feedback.dismiss"), ("Start a session from this PR", "feedback.session"),
-                ], in: ["pr"]),
+                scoped("In the reader", [("Start a session from this PR", "feedback.session")], in: ["pr"]),
                 scoped("In the diff", [
                     ("Next hunk", "diff.hunk.next"), ("Previous hunk", "diff.hunk.prev"),
                     ("Next file", "diff.file.next"), ("Previous file", "diff.file.prev"),
@@ -847,7 +842,9 @@ public enum MenuBar {
                     ("One commit", "diff.commit"), ("Unified or split", "diff.split"),
                     ("Next source", "diff.source.next"), ("Previous source", "diff.source.prev"),
                     ("Worktree or pull request…", "diff.source.menu"),
-                    ("Note on this line…", "diff.ask"), ("Send the notes to the agent", "diff.send"),
+                    ("Next review thread", "diff.thread.next"), ("Previous review thread", "diff.thread.prev"),
+                    ("Pick the thread for the agent", "diff.thread.pick"), ("Skip the thread", "diff.thread.skip"),
+                    ("Note on this line…", "diff.ask"), ("Send the notes and threads to the agent", "diff.send"),
                     ("Ask the agent now…", "diff.ask.now"),
                     ("Copy path:line", "diff.copy"), ("Open in the editor", "diff.edit"),
                 ], in: ["diff"]),

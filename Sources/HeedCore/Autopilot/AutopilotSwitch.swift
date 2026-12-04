@@ -55,7 +55,7 @@ public enum AutopilotSwitch {
             }
         case .copilot:
             switch choice {
-            case .ask: throw .noChoice("Copilot has no ask-first: the PR overlay's C asks it for one PR")
+            case .ask: throw .noChoice("Copilot has no ask-first: C in a PR's diff asks it for one PR")
             case .on, .off:
                 return [
                     Write(base + ["copilot_conflicts"], .bool(choice == .on)),

@@ -66,8 +66,8 @@ When every PR is merged, the rail shows the header and the `32 merged` line only
 
 ![The quick settings under Make it green: level, applies to, max rounds](../images/shots/sessions/quick-settings.png)
 
-  **Open threads** beside Make it green opens the [PR overlay](../github/review-feedback.md), where you pick which items
-  go to the agent.
+  The speech bubble with a number beside it counts the open review threads and opens the PR in the
+  [diff](../diff/reviewing.md#review-threads) on the first one, where you pick which go to the agent.
 - **Issues**, open first. From four, the open ones are a line each (four at most, then `N more open`) and the closed ones
   fold into a count (`3 closed`) that opens on a click. The header counts them and has a popout glyph.
 
@@ -128,7 +128,7 @@ filter here is its own box, drawn like the shared filter control; it matches wor
 
 ## Links
 
-**Click a link** to open it on GitHub. `go` opens the session's PR in the [PR overlay](../github/review-feedback.md),
+**Click a link** to open it on GitHub. `go` opens the session's PR in the [diff](../diff/reviewing.md#review-threads), on its first open review thread,
 and the [issue reader](../github/reading.md#issues) is a key away in Browse. A **right-click** on a PR card offers
 the pilot's commands for that PR alone ([right-click](../keyboard/mouse.md)).
 

@@ -23,14 +23,6 @@ public enum Clicks {
         if let arguments = spec.arguments, arguments.hasPrefix("<") { return .prompt(spec.name + " ") }
         return .run(CommandInvocation(name: spec.name))
     }
-
-    /// A tab of the PR overlay, clicked: `pr.next` or `pr.prev` with the count that lands on it, as `2]p` would.
-    /// Nil when it is the tab already shown, or either index is not a tab.
-    public static func tabStep(from current: Int, to index: Int, count: Int) -> CommandInvocation? {
-        guard (0 ..< count).contains(current), (0 ..< count).contains(index), current != index else { return nil }
-        return index > current ? CommandInvocation(name: "pr.next", count: index - current)
-            : CommandInvocation(name: "pr.prev", count: current - index)
-    }
 }
 
 /// The Sessions sidebar's two quiet buttons under its header, so starting something is found without knowing the

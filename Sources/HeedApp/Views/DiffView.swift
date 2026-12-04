@@ -66,11 +66,23 @@ struct DiffOverlayView: View {
             .axID("diff-scope")
             if model.diffLoading { Text("loading…").foregroundStyle(Theme.fg3) }
             Spacer()
-            let queued = model.queuedNoteCount
+            let threads = model.diffThreadCounts.open
+            if threads > 0 {
+                HStack(spacing: 5) {
+                    Image(systemName: "bubble.left").font(.system(size: 11))
+                    Text("\(threads) open thread\(threads == 1 ? "" : "s")").font(Theme.ui(12, weight: .medium))
+                }
+                .foregroundStyle(Theme.fg2)
+                .padding(.horizontal, 9)
+                .frame(height: 26)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised))
+                .axID("diff-open-threads")
+            }
+            let queued = model.batchCount
             if queued > 0 {
                 HStack(spacing: 5) {
                     Image(systemName: "text.bubble").font(.system(size: 11))
-                    Text("\(queued) note\(queued == 1 ? "" : "s")").font(Theme.ui(12, weight: .medium))
+                    Text("\(queued) in the batch").font(Theme.ui(12, weight: .medium))
                 }
                 .foregroundStyle(Theme.block)
                 .padding(.horizontal, 9)
@@ -272,6 +284,11 @@ struct DiffOverlayView: View {
             let rows = model.diffRows
             let notes = file.noteCounts(model.sessionNotes)
             let cards = model.diffCards
+            let threads = model.diffThreadLayout(for: file)
+            let threadsByHunk = Dictionary(
+                grouping: threads.byRow.flatMap { row, found in found.map { (file.rows[row].hunk, $0) } },
+                by: \.0
+            ).mapValues { $0.map(\.1) }
             let draft = model.diffNote.flatMap { $0.fileID == file.id ? $0 : nil }
             VStack(alignment: .leading, spacing: 0) {
                 fileHeader(file)
@@ -282,6 +299,14 @@ struct DiffOverlayView: View {
                     ScrollViewReader { proxy in
                         ListScroll(model.diffSplit ? .vertical : [.vertical, .horizontal]) {
                             ListStack(alignment: .leading, spacing: 0) {
+                                if !threads.onFile.isEmpty {
+                                    Text("Comments on lines this diff does not show")
+                                        .font(Theme.ui(11.5, weight: .medium)).foregroundStyle(Theme.fg3)
+                                        .padding(.leading, 70).padding(.top, 10).padding(.bottom, 2)
+                                    ForEach(threads.onFile) { card in
+                                        ThreadCardView(card: card).frame(width: model.diffSplit ? nil : bodyWidth)
+                                    }
+                                }
                                 if model.diffSplit {
                                     ForEach(Array(file.hunks.enumerated()), id: \.offset) { index, hunk in
                                         hunkHeader(hunk.header, isCursor: false, notes: notes[index] ?? 0)
@@ -308,6 +333,7 @@ struct DiffOverlayView: View {
                                         { card in
                                             NoteCardView(card: card, pull: file.pull)
                                         }
+                                        ForEach(threadsByHunk[index] ?? []) { card in ThreadCardView(card: card) }
                                         if let draft, draft.hunk == index { NoteComposer(draft: draft) }
                                     }
                                 } else {
@@ -351,6 +377,9 @@ struct DiffOverlayView: View {
                                         .id(index)
                                         ForEach(cards[index] ?? []) { card in
                                             NoteCardView(card: card, pull: file.pull).frame(width: bodyWidth)
+                                        }
+                                        ForEach(threads.byRow[index] ?? []) { card in
+                                            ThreadCardView(card: card).frame(width: bodyWidth)
                                         }
                                         if let draft, draft.row == index {
                                             NoteComposer(draft: draft).frame(width: bodyWidth)
@@ -405,7 +434,7 @@ struct DiffOverlayView: View {
             .foregroundStyle(Theme.fg3)
             .layoutPriority(1)
             Spacer(minLength: 12)
-            Text("Hover a line and press + to leave a note")
+            Text(file.pull == nil ? "Hover a line and press + to leave a note" : "Hover a line and press + to comment")
                 .font(Theme.ui(12)).foregroundStyle(Theme.fg2).lineLimit(1)
             HStack(spacing: 0) {
                 segment("Unified", on: !model.diffSplit).clickRuns(model.diffSplit ? splitToggle : nil)
@@ -606,6 +635,85 @@ private struct NoteCardView: View {
         .padding(.leading, 70)
         .padding(.trailing, 16)
         .padding(.vertical, 5)
+    }
+}
+
+/// A review thread of the pull request under the line it is about: who wrote it, what it says as plain text, where it
+/// stands, and what to do with it. Picked for the agent it is amber, in the batch; sent, skipped or resolved it is
+/// grey. A comment from a bot or a stranger says it is not sent automatically: only picking it sends it.
+private struct ThreadCardView: View {
+    @Environment(AppModel.self) private var model
+    let card: ThreadCard
+
+    var body: some View {
+        let picked = card.state == .picked
+        let quiet = [.sent, .skipped, .resolved].contains(card.state)
+        let focused = model.diffThreadFocus == card.id
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: "bubble.left").font(.system(size: 11))
+                    .foregroundStyle(picked ? Theme.block : Theme.fg3)
+                Text("@\(card.author)").font(Theme.ui(12, weight: .medium))
+                    .foregroundStyle(quiet ? Theme.fg2 : Theme.fg)
+                if card.isBot { chip("bot", tint: Theme.fg2) }
+                chip(card.stateText, tint: picked ? Theme.block : card.state == .open ? Theme.busy : Theme.fg3)
+                if card.replies > 0 {
+                    Text("\(card.replies) repl\(card.replies == 1 ? "y" : "ies")").font(Theme.ui(11))
+                        .foregroundStyle(Theme.fg3)
+                }
+                Spacer(minLength: 12)
+                if card.canPick {
+                    KeyHint(
+                        "diff.thread.pick", [card.id], scope: "diff",
+                        label: picked ? "Take it out of the batch" : "Send to the agent", color: Theme.fg2
+                    )
+                    if card.state != .skipped {
+                        KeyHint("diff.thread.skip", [card.id], scope: "diff", label: "Skip", color: Theme.fg2)
+                    }
+                }
+            }
+            .font(Theme.ui(12))
+            if let note = card.outsideNote {
+                Text(note).font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
+            }
+            ForEach(Array(card.blocks.enumerated()), id: \.offset) { _, block in
+                switch block {
+                case let .text(text):
+                    Text(text).font(Theme.ui(13)).foregroundStyle(quiet ? Theme.fg2 : Theme.fg)
+                        .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                case let .code(code, suggestion):
+                    VStack(alignment: .leading, spacing: 4) {
+                        if suggestion {
+                            Text("Suggested change").font(Theme.ui(11, weight: .medium)).foregroundStyle(Theme.fg3)
+                        }
+                        Text(code).font(Theme.mono(11.5)).foregroundStyle(Theme.fg2).textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(8).frame(maxWidth: .infinity, alignment: .leading)
+                            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.pane))
+                    }
+                }
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .fill(picked ? Theme.block.opacity(0.10) : Theme.bg2))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .strokeBorder(
+                picked ? Theme.block.opacity(0.45) : focused ? Theme.fg2 : Theme.hairline2,
+                lineWidth: focused ? 1.5 : 1
+            ))
+        .padding(.leading, 70)
+        .padding(.trailing, 16)
+        .padding(.vertical, 5)
+        .id("thread-\(card.id)")
+        .axID("diff-thread")
+    }
+
+    private func chip(_ text: String, tint: Color) -> some View {
+        Text(text).font(Theme.ui(11)).foregroundStyle(tint)
+            .padding(.horizontal, 7).padding(.vertical, 1)
+            .background(Capsule().fill(Theme.raised))
     }
 }
 

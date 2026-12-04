@@ -27,7 +27,7 @@ enum ShotRegion: String, CaseIterable {
     case helperSplit, helperCloseOut, helperTiles, helperLine, helperList
     case resumeBanner, unheardBanner, quickSettings, promotion, panelLine, panelPopover, sidePane, helpersCard,
          pullTriage
-    case pipeline, delivery, promptPreview, reader
+    case reader
     case diffFiles, diffBody
     case historyFilters, historyList, historyDetail
     case ledgerList, ledgerDetail

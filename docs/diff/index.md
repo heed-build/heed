@@ -24,10 +24,11 @@ element in the status bar opens it too.
 | `j` / `k` | Move by line |
 | `v` | Select lines (below) |
 | `a` or `↩` | Write a note on the line, or on the selected lines |
-| `s` | Send the notes in the batch to the agent |
+| `s` | Send the batch to the agent: your notes and the review threads you picked |
+| `]t` / `[t` | In a pull request: next / previous open review thread (`␣` picks it, `x` skips it) |
 | `gd` or `⎋` | Close |
 
-See [Reviewing changes](reviewing.md) for the split view and for notes.
+See [Reviewing changes](reviewing.md) for the split view, for notes and for a pull request's review threads.
 
 ## Worktree and pull requests
 
@@ -62,6 +63,6 @@ Selecting works in the unified view; the split view is for reading.
 
 ## In this section
 
-- [Reviewing changes](reviewing.md): the split view, and notes to the agent on a hunk.
+- [Reviewing changes](reviewing.md): the split view, notes to the agent on a hunk, and review threads under their lines.
 
 **Next:** [Hosts](../hosts/index.md).

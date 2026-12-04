@@ -47,6 +47,14 @@ At the top, scrolling:
   caret opens the **quick settings** under the card: the level with the same glyphs, whether it applies to this repo or all of
   them, the max rounds, and **More in Settings**. `⎋` closes it.
 
+A session with **four or more** PRs shows only what needs you as full cards: one that fails a check, one with changes
+requested or review threads open (a PR with nothing yet to know is a full card too, with its retry). A green,
+approved, running or waiting one is a line: its number, its title and a word (`approved`, `green`, `running`,
+`draft`, `waiting for review`). Merged and closed ones fold into a count (`3 merged`) that opens on a click. The header
+counts them: `7  1 failing · 1 review · 2 green · 3 merged`.
+
+![A session with seven PRs: the failing one and the one in review are full cards, two green ones are a line each, three merged ones are a count; below, the Helpers card](../images/shots/sessions/many-pulls.png)
+
 ![The inspector's Pull requests section: three PR cards in a well, the open one with its check bar, its review row and Make it green, the merged one dimmed to its title](../images/shots/sessions/inspector-prs.png)
 
 ![The quick settings under Make it green: level, applies to, max rounds](../images/shots/sessions/quick-settings.png)
@@ -54,15 +62,20 @@ At the top, scrolling:
   **Open threads** beside Make it green opens the [PR overlay](../github/review-feedback.md), where you pick which items
   go to the agent.
 - **Issues**, open first.
+- **Helpers**, one card for every helper: a row each with its name, a count and one button, and nothing else (the
+  detail waits in the helper's pane). **Second opinions** shows when personas may look at the session (it is the
+  persona panel's offer, so `[personas] offers = "never"` leaves it out) and **Ask** (`gL`) asks them; with a verdict
+  the button reads **Open** and the count is the concerns. **Loose ends** counts what is left on the work, says how
+  many are over a week old, and **Tackle** (`ge`) opens the [loose-ends pane](loose-ends.md). `⋯` on the card has
+  **Never here** for each helper, in this session, and **Show it again** for the ones you hid. The card is absent when
+  nothing is left and no persona may look.
+
+![The Helpers card: Second opinions with the Skeptic and the Purist and its Ask button, Loose ends 4 with two over a week old and Tackle](../images/shots/sessions/helpers-card.png)
 
 At the bottom, anchored:
 
 - **Learned decisions**: what was decided in the session's campaign and still stands, pinned ones first. Three lines
   show; the rest scroll. Hover one for all of it.
-- **Loose ends**: follow-ups left open around this work, and the ones heed spots itself (red CI, a quiet PR, review
-  threads, an unanswered question, unsaved work). Click one to hand it to the session's agent; **Tackle all** hands
-  every one over in one prompt (only when the agent is idle and you have not just typed in it). Right-click to mark one
-  done.
 - **Overlapping sessions**: other open sessions changing the same files in the same repo, with those files. Click one
   to go to it.
 - **Agent events**: the latest state the agent reported, on one line, with how many subagents it has running. Click

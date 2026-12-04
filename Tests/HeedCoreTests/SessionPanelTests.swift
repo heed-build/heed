@@ -632,10 +632,10 @@ struct SessionPanelMenuTests {
             .contains { if case .submenu("Ask the panel…", _) = $0 { true } else { false } })
     }
 
-    @Test func gLAsksThePanelAndTheOfferHasItsOwnKeys() {
+    @Test func gLAsksThePanelAndTheOfferHasNoLineOfItsOwn() {
         #expect(DefaultKeys.normal.contains { $0 == ("gL", "panel.ask") })
-        let offer = DefaultKeys.scoped["sessionsoffer"] ?? []
-        #expect(offer.contains { $0 == ("x", "panel.notnow") })
+        // The offer is a row of the Helpers card now: nothing at the foot takes x.
+        #expect(DefaultKeys.scoped["sessionsoffer"] == nil)
         let pr = DefaultKeys.scoped["sessionspanelpr"] ?? []
         #expect(pr.contains { $0 == ("h", "panel.pr hold") })
     }

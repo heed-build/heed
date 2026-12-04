@@ -70,11 +70,11 @@ of its screen. Click it to go to the run's tab. The rail leaves it out.
 
 A [helper](../autopilot/helpers.md) on one of the session's PRs gets the same kind of row (`↳ helper getting #2841 green`,
 how long, its agent and what it does now); it has no tab, so a click watches it in a split under the session's panes
-(`gW`). The session itself gets one line at the foot of its panes for all the helpers on its PRs, however many: what
+(`gW`). The session itself gets one line at the foot of its panes for all the helpers on its PRs, however many (a PR held for the [personas' look](../personas/in-sessions.md) is the only other line there): what
 needs you first, amber only then, and a finished one until you have seen it. `gW` watches the one helper, or lists
 them when there are more; `gO` takes one over. Nothing is typed into the session.
 
-![The lines at the foot of a session's panes: the helper line in amber on top, then the personas' offer with Yes, Not now and Never here](../images/shots/sessions/foot.png)
+![The lines at the foot of a session's panes: the helper line in amber on top, then a PR held for the personas' look](../images/shots/sessions/foot.png)
 
 ![The sidebar with a helper's row under the pinned session: helper getting #2841 green, 3 m 12 s, claude via ACP, wants to run dotnet test](../images/shots/sessions/helper-row.png)
 

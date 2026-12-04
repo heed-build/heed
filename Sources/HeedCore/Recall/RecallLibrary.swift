@@ -66,6 +66,19 @@ public actor RecallLibrary {
         return Array(hits.sorted { ($0.score, $1.at) < ($1.score, $0.at) }.prefix(limit))
     }
 
+    /// The loose ends still open in `instance`'s own index, as `instance` may read them (the origin filter is the
+    /// query's own): what a session's loose-ends helper reads.
+    public func openLooseEnds(in instance: String, limit: Int = 200) async throws -> [LooseEnd] {
+        try await index(for: instance).looseEnds(state: .open, as: instance, limit: limit)
+    }
+
+    /// You settled a loose end (tackled, or dropped); it stays in the store in that state and does not come back.
+    public func settleLooseEnd(_ id: String, as state: LooseEndState, in instance: String, at time: Date = Date())
+        async throws
+    {
+        try await index(for: instance).setLooseEnd(id, state, at: time)
+    }
+
     /// Indexes `documents` in the index of the org each belongs to (`route`), after refreshing what is known of
     /// their repos' visibility.
     public func ingest(

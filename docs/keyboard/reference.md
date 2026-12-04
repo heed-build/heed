@@ -30,16 +30,16 @@ This page is generated from the code (`mise run shots`).
 | `asks.none` | `x` (asks), `zz` (asks), `gP` (asks), `gL` (asks), `x` (swarmask), `zz` (swarmask), `gP` (swarmask), `gL` (swarmask) | nothing: a key that acts on a session, while an ask is chosen |
 | `session.park` | `zz` | park session |
 | `session.close` | `x` | close session, keep worktree |
-| `session.delete` | `dd` (sessions), `dd` (sessionshelper), `dd` (sessionshelpers), `dd` (sessionsoffer), `dd` (sessionspanel), `dd` (sessionspanelchat), `dd` (sessionspanelpr), `dd` (sessionspromote), `dd` (sessionstoolchain) | delete session and its worktrees (asks first) |
-| `session.import` `[path]` | `Iw` (sessions), `Iw` (sessionshelper), `Iw` (sessionshelpers), `Iw` (sessionsoffer), `Iw` (sessionspanel), `Iw` (sessionspanelchat), `Iw` (sessionspanelpr), `Iw` (sessionspromote), `Iw` (sessionstoolchain) | import a worktree Heed does not manage yet as a session |
-| `session.import.path` | `Ip` (sessions), `Ip` (sessionshelper), `Ip` (sessionshelpers), `Ip` (sessionsoffer), `Ip` (sessionspanel), `Ip` (sessionspanelchat), `Ip` (sessionspanelpr), `Ip` (sessionspromote), `Ip` (sessionstoolchain) | import the worktree at a path (any repo, anywhere) |
-| `session.import.agent` | `Ia` (sessions), `Ia` (sessionshelper), `Ia` (sessionshelpers), `Ia` (sessionsoffer), `Ia` (sessionspanel), `Ia` (sessionspanelchat), `Ia` (sessionspanelpr), `Ia` (sessionspromote), `Ia` (sessionstoolchain) | import an agent session (Claude Code, codex; any folder) and resume it |
+| `session.delete` | `dd` (sessions), `dd` (sessionshelper), `dd` (sessionshelpers), `dd` (sessionspanel), `dd` (sessionspanelchat), `dd` (sessionspanelpr), `dd` (sessionspromote), `dd` (sessionsside), `dd` (sessionstoolchain) | delete session and its worktrees (asks first) |
+| `session.import` `[path]` | `Iw` (sessions), `Iw` (sessionshelper), `Iw` (sessionshelpers), `Iw` (sessionspanel), `Iw` (sessionspanelchat), `Iw` (sessionspanelpr), `Iw` (sessionspromote), `Iw` (sessionsside), `Iw` (sessionstoolchain) | import a worktree Heed does not manage yet as a session |
+| `session.import.path` | `Ip` (sessions), `Ip` (sessionshelper), `Ip` (sessionshelpers), `Ip` (sessionspanel), `Ip` (sessionspanelchat), `Ip` (sessionspanelpr), `Ip` (sessionspromote), `Ip` (sessionsside), `Ip` (sessionstoolchain) | import the worktree at a path (any repo, anywhere) |
+| `session.import.agent` | `Ia` (sessions), `Ia` (sessionshelper), `Ia` (sessionshelpers), `Ia` (sessionspanel), `Ia` (sessionspanelchat), `Ia` (sessionspanelpr), `Ia` (sessionspromote), `Ia` (sessionsside), `Ia` (sessionstoolchain) | import an agent session (Claude Code, codex; any folder) and resume it |
 | `session.pin` | `m` | pin / unpin session |
-| `session.rename` `[title]` | `R` (sessions), `R` (sessionshelper), `R` (sessionshelpers), `R` (sessionsoffer), `R` (sessionspanel), `R` (sessionspanelchat), `R` (sessionspanelpr), `R` (sessionspromote), `R` (sessionstoolchain) | give the session your title, which heed keeps (no title: the command line opens with it) |
+| `session.rename` `[title]` | `R` (sessions), `R` (sessionshelper), `R` (sessionshelpers), `R` (sessionspanel), `R` (sessionspanelchat), `R` (sessionspanelpr), `R` (sessionspromote), `R` (sessionsside), `R` (sessionstoolchain) | give the session your title, which heed keeps (no title: the command line opens with it) |
 | `session.autoname` |  | let heed name the session again, from what it is doing |
-| `session.kind` `[kind]` | `K` (sessions), `K` (sessionshelper), `K` (sessionshelpers), `K` (sessionsoffer), `K` (sessionspanel), `K` (sessionspanelchat), `K` (sessionspanelpr), `K` (sessionspromote), `K` (sessionstoolchain) | what the work is: feat, fix, refactor, docs, chore or plan (no argument: the next) |
+| `session.kind` `[kind]` | `K` (sessions), `K` (sessionshelper), `K` (sessionshelpers), `K` (sessionspanel), `K` (sessionspanelchat), `K` (sessionspanelpr), `K` (sessionspromote), `K` (sessionsside), `K` (sessionstoolchain) | what the work is: feat, fix, refactor, docs, chore or plan (no argument: the next) |
 | `session.back` | `''` | back to previous session |
-| `session.agent` | `<CR>` (sessions), `<CR>` (sessionshelper), `<CR>` (sessionsoffer), `<CR>` (sessionspanelchat) | INSERT into the session's agent pane (the focused pane when it has none) |
+| `session.agent` | `<CR>` (sessions), `<CR>` (sessionshelper), `<CR>` (sessionspanelchat) | INSERT into the session's agent pane (the focused pane when it has none) |
 | `session.open` `<words>` |  | go to the session matching these words |
 | `pin.jump` `<1-9>` | `'1`, `'2`, `'3`, `'4`, `'5`, `'6`, `'7`, `'8`, `'9` | jump to pinned session |
 | `work.start` | `o` | start work |
@@ -50,11 +50,11 @@ This page is generated from the code (`mise run shots`).
 | `chat.new` `[prompt]` | `gc` | start a chat: an agent in a scratch folder or one you pick, no repo or worktree |
 | `chat.promote` |  | turn this chat into work: pick a repo, heed makes a worktree and hands the agent the chat |
 | `agent.switch` `[agent] [model] [effort]` | `gA` | hand the session to another agent: stop its agent, start that one on a handoff prompt |
-| `agent.resume` | `gu` (sessions), `gu` (sessionshelper), `gu` (sessionshelpers), `gu` (sessionsoffer), `gu` (sessionspanel), `gu` (sessionspanelchat), `gu` (sessionspanelpr), `gu` (sessionspromote), `gu` (sessionstoolchain) | resume the agent's conversation in a session: its own resume, or the latest conversation in the directory when heed kept no id; greyed out while an agent runs in it |
-| `agent.resume.copy` | `gY` (sessions), `gY` (sessionshelper), `gY` (sessionshelpers), `gY` (sessionsoffer), `gY` (sessionspanel), `gY` (sessionspanelchat), `gY` (sessionspanelpr), `gY` (sessionspromote), `gY` (sessionstoolchain) | copy the exact command heed would run to resume this session's agent, with its injected hooks, to the clipboard |
-| `agent.fresh` | `gf` (sessions), `gf` (sessionshelper), `gf` (sessionshelpers), `gf` (sessionsoffer), `gf` (sessionspanel), `gf` (sessionspanelchat), `gf` (sessionspanelpr), `gf` (sessionspromote), `gf` (sessionstoolchain) | start the agent again from the session's original prompt; greyed out while an agent runs in it |
-| `agent.resume.dismiss` | `gq` (sessions), `gq` (sessionshelper), `gq` (sessionshelpers), `gq` (sessionsoffer), `gq` (sessionspanel), `gq` (sessionspanelchat), `gq` (sessionspanelpr), `gq` (sessionspromote), `gq` (sessionstoolchain) | hide the "agent is not running" banner for this session until heed restarts |
-| `session.reconnect` | `gk` (sessions), `gk` (sessionshelper), `gk` (sessionshelpers), `gk` (sessionsoffer), `gk` (sessionspanel), `gk` (sessionspanelchat), `gk` (sessionspanelpr), `gk` (sessionspromote), `gk` (sessionstoolchain) | restart the agent of a session heed can't hear (its pane has no token it can check): the pane's process ends and the agent resumes in a new terminal |
+| `agent.resume` | `gu` (sessions), `gu` (sessionshelper), `gu` (sessionshelpers), `gu` (sessionspanel), `gu` (sessionspanelchat), `gu` (sessionspanelpr), `gu` (sessionspromote), `gu` (sessionsside), `gu` (sessionstoolchain) | resume the agent's conversation in a session: its own resume, or the latest conversation in the directory when heed kept no id; greyed out while an agent runs in it |
+| `agent.resume.copy` | `gY` (sessions), `gY` (sessionshelper), `gY` (sessionshelpers), `gY` (sessionspanel), `gY` (sessionspanelchat), `gY` (sessionspanelpr), `gY` (sessionspromote), `gY` (sessionsside), `gY` (sessionstoolchain) | copy the exact command heed would run to resume this session's agent, with its injected hooks, to the clipboard |
+| `agent.fresh` | `gf` (sessions), `gf` (sessionshelper), `gf` (sessionshelpers), `gf` (sessionspanel), `gf` (sessionspanelchat), `gf` (sessionspanelpr), `gf` (sessionspromote), `gf` (sessionsside), `gf` (sessionstoolchain) | start the agent again from the session's original prompt; greyed out while an agent runs in it |
+| `agent.resume.dismiss` | `gq` (sessions), `gq` (sessionshelper), `gq` (sessionshelpers), `gq` (sessionspanel), `gq` (sessionspanelchat), `gq` (sessionspanelpr), `gq` (sessionspromote), `gq` (sessionsside), `gq` (sessionstoolchain) | hide the "agent is not running" banner for this session until heed restarts |
+| `session.reconnect` | `gk` (sessions), `gk` (sessionshelper), `gk` (sessionshelpers), `gk` (sessionspanel), `gk` (sessionspanelchat), `gk` (sessionspanelpr), `gk` (sessionspromote), `gk` (sessionsside), `gk` (sessionstoolchain) | restart the agent of a session heed can't hear (its pane has no token it can check): the pane's process ends and the agent resumes in a new terminal |
 | `view.insights` | `gh` | Insights: the dashboard first, then History, the ledger, the Mindmap and standups |
 | `view.history` |  | Insights, as view.insights does (the name it had before) |
 | `view.autopilot` | `gw` | Autopilot: Browse's tab for the repo (Where at every checkout), what heed does on its own there |
@@ -74,6 +74,7 @@ This page is generated from the code (`mise run shots`).
 | `personas.move` `<1|-1>` | `j` (personaadd), `k` (personaadd), `<Down>` (personaadd), `<Up>` (personaadd), `j` (personas), `k` (personas) | Personas: the persona below (1) or above (-1) |
 | `panel.row` `<1|-1>` | `j` (sessionspanel), `k` (sessionspanel), `<Down>` (sessionspanel), `<Up>` (sessionspanel), `j` (sessionspanelpr), `k` (sessionspanelpr), `<Down>` (sessionspanelpr), `<Up>` (sessionspanelpr) | the panel's popover: the persona below (1) or above (-1) |
 | `personas.signal` `<1|-1>` | `j` (personasessions), `k` (personasessions) | Personas in sessions: the milestone below (1) or above (-1) |
+| `side.move` `<1|-1>` | `j` (sessionsside), `k` (sessionsside), `<Down>` (sessionsside), `<Up>` (sessionsside) | the helper's pane: the loose end below (1) or above (-1) |
 | `settings.row` `<1|-1>` | `j` (settings), `k` (settings) | Settings: the ring moves to the row below (1) or above (-1) |
 | `settings.row.edge` `<first|last>` | `gg` (settings), `G` (settings) | Settings: the ring moves to the first (first) or last (last) row |
 
@@ -173,11 +174,11 @@ This page is generated from the code (`mise run shots`).
 | `inspector.copy` `<path>` |  | copy a path to the pasteboard |
 | `sidebar.toggle` | `zs` | collapse / expand the sessions sidebar |
 | `sidebar.titles` | `zt` | show session titles / worktree names in the sidebar rows |
-| `sessions.group` `[status|repo|none]` | `zG` (sessions), `zG` (sessionshelper), `zG` (sessionshelpers), `zG` (sessionsoffer), `zG` (sessionspanel), `zG` (sessionspanelchat), `zG` (sessionspanelpr), `zG` (sessionspromote), `zG` (sessionstoolchain) | group the sessions by status, repo or not at all (no argument: the next) |
-| `sessions.sort` `[attention|touched|idle|started|size]` | `T` (sessions), `T` (sessionshelper), `T` (sessionshelpers), `T` (sessionsoffer), `T` (sessionspanel), `T` (sessionspanelchat), `T` (sessionspanelpr), `T` (sessionspromote), `T` (sessionstoolchain) | sort the sessions: attention, you recent first, idle longest, started, size (no argument: next) |
-| `sessions.rows` `[one|two]` | `zR` (sessions), `zR` (sessionshelper), `zR` (sessionshelpers), `zR` (sessionsoffer), `zR` (sessionspanel), `zR` (sessionspanelchat), `zR` (sessionspanelpr), `zR` (sessionspromote), `zR` (sessionstoolchain) | one line or two per session in the sidebar |
-| `sessions.fold` | `za` (sessions), `za` (sessionshelper), `za` (sessionshelpers), `za` (sessionsoffer), `za` (sessionspanel), `za` (sessionspanelchat), `za` (sessionspanelpr), `za` (sessionspromote), `za` (sessionstoolchain) | fold or open the sidebar's group under the cursor (not Pinned or Needs you) |
-| `sessions.close.ready` | `X` (sessions), `X` (sessionshelpers), `X` (sessionsoffer), `X` (sessionspanel), `X` (sessionspanelchat), `X` (sessionspanelpr), `X` (sessionspromote), `X` (sessionstoolchain) | close every session in Can close (its PRs merged or closed, nothing left open), after asking |
+| `sessions.group` `[status|repo|none]` | `zG` (sessions), `zG` (sessionshelper), `zG` (sessionshelpers), `zG` (sessionspanel), `zG` (sessionspanelchat), `zG` (sessionspanelpr), `zG` (sessionspromote), `zG` (sessionsside), `zG` (sessionstoolchain) | group the sessions by status, repo or not at all (no argument: the next) |
+| `sessions.sort` `[attention|touched|idle|started|size]` | `T` (sessions), `T` (sessionshelper), `T` (sessionshelpers), `T` (sessionspanel), `T` (sessionspanelchat), `T` (sessionspanelpr), `T` (sessionspromote), `T` (sessionsside), `T` (sessionstoolchain) | sort the sessions: attention, you recent first, idle longest, started, size (no argument: next) |
+| `sessions.rows` `[one|two]` | `zR` (sessions), `zR` (sessionshelper), `zR` (sessionshelpers), `zR` (sessionspanel), `zR` (sessionspanelchat), `zR` (sessionspanelpr), `zR` (sessionspromote), `zR` (sessionsside), `zR` (sessionstoolchain) | one line or two per session in the sidebar |
+| `sessions.fold` | `za` (sessions), `za` (sessionshelper), `za` (sessionshelpers), `za` (sessionspanel), `za` (sessionspanelchat), `za` (sessionspanelpr), `za` (sessionspromote), `za` (sessionsside), `za` (sessionstoolchain) | fold or open the sidebar's group under the cursor (not Pinned or Needs you) |
+| `sessions.close.ready` | `X` (sessions), `X` (sessionshelpers), `X` (sessionspanel), `X` (sessionspanelchat), `X` (sessionspanelpr), `X` (sessionspromote), `X` (sessionsside), `X` (sessionstoolchain) | close every session in Can close (its PRs merged or closed, nothing left open), after asking |
 | `config.edit` |  | open config.toml in $EDITOR |
 | `tutor` `[lesson]` | `<D-T>`, `<D-T>` (INSERT) | the tutor: pick a lesson, or start one by name (tour, sessions, prs…) |
 | `tutor.hide` `[all]` |  | hide the title bar's tutor reminder for this lesson (all: every reminder) |
@@ -216,7 +217,7 @@ This page is generated from the code (`mise run shots`).
 | `history.telemetry` | `T` (audit), `T` (dashboard), `T` (history), `T` (ledger), `T` (log), `T` (mindmap), `T` (standup), `T` (telemetry) | Insights' OpenTelemetry: the agents' own spans, latency, waits and cost (again: back to the dashboard) |
 | `history.audit` | `A` (audit), `A` (dashboard), `A` (history), `A` (ledger), `A` (log), `A` (mindmap), `A` (standup), `A` (telemetry) | Insights' Audit: what heed and your agents did outside this Mac, and why (again: back to the dashboard) |
 | `history.calls` | `C` (audit), `C` (dashboard), `C` (history), `C` (ledger), `C` (log), `C` (mindmap), `C` (standup), `C` (telemetry) | Insights' Calls: every command, GitHub call and model run heed made, how long each took (again: back to the dashboard) |
-| `session.trace` `[session]` | `t` (sessions), `t` (sessionshelper), `t` (sessionshelpers), `t` (sessionsoffer), `t` (sessionspanel), `t` (sessionspanelchat), `t` (sessionspanelpr), `t` (sessionspromote), `t` (sessionstoolchain), `t` (trace), `<Esc>` (trace) | a session's trace from its agent's OpenTelemetry: its last turns, span by span (again: back) |
+| `session.trace` `[session]` | `t` (sessions), `t` (sessionshelper), `t` (sessionshelpers), `t` (sessionspanel), `t` (sessionspanelchat), `t` (sessionspanelpr), `t` (sessionspromote), `t` (sessionsside), `t` (sessionstoolchain), `t` (trace), `<Esc>` (trace) | a session's trace from its agent's OpenTelemetry: its last turns, span by span (again: back) |
 | `history.mindmap` | `M` (audit), `M` (dashboard), `M` (history), `M` (ledger), `M` (log), `M` (mindmap), `M` (standup), `M` (telemetry) | Insights' Mindmap: the work grouped into campaigns, per org (again: back to the dashboard) |
 | `log.see` `[caller]` |  | Calls on one caller's calls, the newest failed one under the cursor (from a failure: see the call) |
 | `goal.wizard` `[goal]` |  | Goals: walk the goal through the new-goal wizard (plan, panel, done looks like, …); where it was left, it resumes |
@@ -227,6 +228,7 @@ This page is generated from the code (`mise run shots`).
 | `recall.notes` | `w` (recall) | Recall: How you work: open the repo's How we work tab |
 | `personas.open` |  | Settings › Personas: the people heed asks for a view, in one library |
 | `personas.sessions` | `s` (personas), `s` (personasessions), `<Esc>` (personasessions) | Settings › Personas: the library, or when personas look at sessions |
+| `helpers.loose` | `ge` | the loose-ends helper: a pane beside the terminal that reads what is left (follow-ups, open review threads, red CI, saved work, loose ends nobody tackled) and works through each with you; again: close it |
 | `settings.search` | `/` (settings) | Settings: type in the search field (FILTER); what it holds stays |
 | `settings.keys` | `F` (settings) | Settings: show the keys, or hide them again |
 | `settings.close` | `<Esc>` (settings) | Settings: clear the search, or else close the window |
@@ -547,7 +549,7 @@ This page is generated from the code (`mise run shots`).
 | `repo.add` `[path]` | `+` (browse), `+` (browsebulk), `a` (repos) | add or clone a repo: the dialog, or the repo at a path added (kept in repo_paths outside the roots) |
 | `repo.reveal` | `<D-o>` (browse), `<D-o>` (browsebulk), `<D-o>` (repos) | show the repo's folder in Finder |
 | `browse.tab` `[issues|worktrees|notes]` | `<Tab>` (browse), `<S-Tab>` (browse), `<Tab>` (browsebulk), `<S-Tab>` (browsebulk), `<Tab>` (notes), `<S-Tab>` (notes), `<Tab>` (repos), `<S-Tab>` (repos) | Browse: between a repo's Issues & PRs, its Worktrees and How we work (or one by name) |
-| `notes.open` | `zn` (sessions), `zn` (sessionshelper), `zn` (sessionshelpers), `zn` (sessionsoffer), `zn` (sessionspanel), `zn` (sessionspanelchat), `zn` (sessionspanelpr), `zn` (sessionspromote), `zn` (sessionstoolchain) | open How we work for the repo (the session's, or the one Browse is on) |
+| `notes.open` | `zn` (sessions), `zn` (sessionshelper), `zn` (sessionshelpers), `zn` (sessionspanel), `zn` (sessionspanelchat), `zn` (sessionspanelpr), `zn` (sessionspromote), `zn` (sessionsside), `zn` (sessionstoolchain) | open How we work for the repo (the session's, or the one Browse is on) |
 | `notes.add` | `a` (notes) | How we work: write a note for the repo's agents |
 | `notes.edit` | `e` (notes), `<CR>` (notes) | How we work: edit the note under the cursor (↩ on a noticed one adds it now) |
 | `notes.toggle` | `<Space>` (notes) | How we work: switch the note under the cursor on or off |
@@ -556,13 +558,13 @@ This page is generated from the code (`mise run shots`).
 | `notes.more` | `+` (notes) | How we work: add notes after one more session |
 | `notes.fewer` | `-` (notes) | How we work: add notes after one session fewer |
 | `notes.auto` | `t` (notes) | How we work: heed adds notes by itself, on or off |
-| `notes.card.edit` | `ze` (sessions), `ze` (sessionshelper), `ze` (sessionshelpers), `ze` (sessionsoffer), `ze` (sessionspanel), `ze` (sessionspanelchat), `ze` (sessionspanelpr), `ze` (sessionspromote), `ze` (sessionstoolchain) | the note heed just added for you (right rail): edit it |
-| `notes.card.undo` | `zu` (sessions), `zu` (sessionshelper), `zu` (sessionshelpers), `zu` (sessionsoffer), `zu` (sessionspanel), `zu` (sessionspanelchat), `zu` (sessionspanelpr), `zu` (sessionspromote), `zu` (sessionstoolchain) | the note heed just added for you (right rail): remove it |
-| `notes.card.dismiss` | `zN` (sessions), `zN` (sessionshelper), `zN` (sessionshelpers), `zN` (sessionsoffer), `zN` (sessionspanel), `zN` (sessionspanelchat), `zN` (sessionspanelpr), `zN` (sessionspromote), `zN` (sessionstoolchain) | the note heed just added for you (right rail): keep it, hide the card |
-| `undoes.restore` | `zk` (sessions), `zk` (sessionshelper), `zk` (sessionshelpers), `zk` (sessionsoffer), `zk` (sessionspanel), `zk` (sessionspanelchat), `zk` (sessionspanelpr), `zk` (sessionspromote), `zk` (sessionstoolchain) | the call-out Undoes a decision (right rail): tell the agent which decision to put back |
-| `undoes.replace` | `zc` (sessions), `zc` (sessionshelper), `zc` (sessionshelpers), `zc` (sessionsoffer), `zc` (sessionspanel), `zc` (sessionspanelchat), `zc` (sessionspanelpr), `zc` (sessionspromote), `zc` (sessionstoolchain) | the call-out Undoes a decision (right rail): changed on purpose, the old decision gives way |
-| `undoes.notrelated` | `zq` (sessions), `zq` (sessionshelper), `zq` (sessionshelpers), `zq` (sessionsoffer), `zq` (sessionspanel), `zq` (sessionspanelchat), `zq` (sessionspanelpr), `zq` (sessionspromote), `zq` (sessionstoolchain) | the call-out Undoes a decision (right rail): a false alarm |
-| `undoes.open` | `zC` (sessions), `zC` (sessionshelper), `zC` (sessionshelpers), `zC` (sessionsoffer), `zC` (sessionspanel), `zC` (sessionspanelchat), `zC` (sessionspanelpr), `zC` (sessionspromote), `zC` (sessionstoolchain) | the call-out Undoes a decision (right rail): show the decision in full |
+| `notes.card.edit` | `ze` (sessions), `ze` (sessionshelper), `ze` (sessionshelpers), `ze` (sessionspanel), `ze` (sessionspanelchat), `ze` (sessionspanelpr), `ze` (sessionspromote), `ze` (sessionsside), `ze` (sessionstoolchain) | the note heed just added for you (right rail): edit it |
+| `notes.card.undo` | `zu` (sessions), `zu` (sessionshelper), `zu` (sessionshelpers), `zu` (sessionspanel), `zu` (sessionspanelchat), `zu` (sessionspanelpr), `zu` (sessionspromote), `zu` (sessionsside), `zu` (sessionstoolchain) | the note heed just added for you (right rail): remove it |
+| `notes.card.dismiss` | `zN` (sessions), `zN` (sessionshelper), `zN` (sessionshelpers), `zN` (sessionspanel), `zN` (sessionspanelchat), `zN` (sessionspanelpr), `zN` (sessionspromote), `zN` (sessionsside), `zN` (sessionstoolchain) | the note heed just added for you (right rail): keep it, hide the card |
+| `undoes.restore` | `zk` (sessions), `zk` (sessionshelper), `zk` (sessionshelpers), `zk` (sessionspanel), `zk` (sessionspanelchat), `zk` (sessionspanelpr), `zk` (sessionspromote), `zk` (sessionsside), `zk` (sessionstoolchain) | the call-out Undoes a decision (right rail): tell the agent which decision to put back |
+| `undoes.replace` | `zc` (sessions), `zc` (sessionshelper), `zc` (sessionshelpers), `zc` (sessionspanel), `zc` (sessionspanelchat), `zc` (sessionspanelpr), `zc` (sessionspromote), `zc` (sessionsside), `zc` (sessionstoolchain) | the call-out Undoes a decision (right rail): changed on purpose, the old decision gives way |
+| `undoes.notrelated` | `zq` (sessions), `zq` (sessionshelper), `zq` (sessionshelpers), `zq` (sessionspanel), `zq` (sessionspanelchat), `zq` (sessionspanelpr), `zq` (sessionspromote), `zq` (sessionsside), `zq` (sessionstoolchain) | the call-out Undoes a decision (right rail): a false alarm |
+| `undoes.open` | `zC` (sessions), `zC` (sessionshelper), `zC` (sessionshelpers), `zC` (sessionspanel), `zC` (sessionspanelchat), `zC` (sessionspanelpr), `zC` (sessionspromote), `zC` (sessionsside), `zC` (sessionstoolchain) | the call-out Undoes a decision (right rail): show the decision in full |
 | `notes.sheet.done` | `<CR>` (notesedit), `<Esc>` (notesedit) | a note's sheet: save and close |
 | `notes.sheet.edit` | `i` (notesedit) | a note's sheet: type the sentence (INSERT) |
 | `notes.sheet.every` | `e` (notesedit) | a note's sheet: every agent reads it |
@@ -662,8 +664,8 @@ This page is generated from the code (`mise run shots`).
 | `personas.save` | `<D-CR>` (personadefine) | defining a persona: save it into the library |
 | `personas.close` | `<Esc>` (personaadd), `<Esc>` (personadefine) | Personas: close Add a persona, or the persona being defined (nothing saved) |
 | `panel.ask` `[persona…]` | `gL` | ask the panel for a look at the session's work: yes to its offer, open its verdict, or ask now (a cheap model call); with names, only those personas |
-| `panel.notnow` | `x` (sessionsoffer) | the panel's offer: not now (the next milestone offers again) |
-| `panel.never` | `N` (sessionsoffer) | the panel's offer: never in this session (you can still ask) |
+| `panel.notnow` |  | the panel's offer: not now (the next milestone offers again) |
+| `panel.never` |  | the Second opinions row: never offer a look in this session (you can still ask) |
 | `panel.open` | `<CR>` (sessionspanel), `<Space>` (sessionspanel), `<Space>` (sessionspanelpr) | the panel's verdict: read the persona under the cursor's full reasoning in place (again: fold it) |
 | `panel.send` `[all]` | `s` (sessionspanel), `S` (sessionspanel) | the panel's verdict: send the full reasoning of the persona under the cursor to the agent, or of every persona with `all` (its inbox, else typed under the usual rules) |
 | `panel.talk` | `i` (sessionspanel), `<Esc>` (sessionspanelchat) | the panel's verdict: talk to the persona under the cursor (again: close the chat) |
@@ -672,5 +674,16 @@ This page is generated from the code (`mise run shots`).
 | `panel.close` | `<Esc>` (sessionspanel), `<Esc>` (sessionspanelpr) | close the panel's popover |
 | `panel.pr` `<open|concern|hold>` | `<CR>` (sessionspanelpr), `s` (sessionspanelpr), `h` (sessionspanelpr) | a PR held for the panel: let it open, send the concern first, or hold the PR |
 | `personas.signal.toggle` | `<Space>` (personasessions) | Personas in sessions: the milestone under the cursor on or off |
+| `helpers.never` `<second-opinions|loose-ends>` |  | the Helpers card: never show this helper in this session |
+| `helpers.back` `<second-opinions|loose-ends>` |  | the Helpers card: show a helper you hid in this session again |
+| `helpers.menu` |  | the Helpers card: its menu (never here, show again) |
+| `side.ask` | `a` (sessionsside) | the helper's pane: ask the agent about the loose end under the cursor |
+| `side.issue` | `n` (sessionsside) | the helper's pane: open an issue for the loose end under the cursor (the page opens on GitHub; nothing is created until you send it) |
+| `side.dismiss` | `x` (sessionsside) | the helper's pane: dismiss the loose end under the cursor |
+| `side.undo` | `u` (sessionsside) | the helper's pane: take the answer to the loose end under the cursor back |
+| `side.type` | `i` (sessionsside) | the helper's pane: type to the helper |
+| `side.go` | `<CR>` (sessionsside) | the helper's pane: when every loose end has an answer, review what the agent will read; in the review, send it and close the pane (it closes by itself when nothing is for the agent) |
+| `side.tick` | `<Space>` (sessionsside) | the helper's pane, in the review: leave the loose end under the cursor out of the message (or put it back) |
+| `side.close` | `<Esc>` (sessionsside) | the helper's pane: back from the review, then close the pane without sending |
 | `settings.change` `<1|-1>` | `h` (settings), `l` (settings) | Settings: on the row with the ring, the next (1) or previous (-1) choice, or one step of a number |
 | `settings.toggle` | `<CR>` (settings), `<Space>` (settings) | Settings: on the row with the ring, switch it, or take a choice's next option |

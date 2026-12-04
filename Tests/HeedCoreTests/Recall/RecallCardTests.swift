@@ -441,6 +441,20 @@ private func makeIndex(public repos: [String] = []) async throws -> RecallIndex 
         #expect(try await index.looseEnds(as: "org-acme")[0].state == .tackled)
     }
 
+    @Test func theLibraryListsOpenLooseEndsAndSettlesOneForGood() async throws {
+        let library = RecallLibrary(directory: nil)
+        let index = try await library.index(for: "org-acme")
+        try await index.remember(withFollowUp("s1", "Measure disk cache warm-up time", at: t0))
+        let open = try await library.openLooseEnds(in: "org-acme")
+        #expect(open.count == 1)
+        try await library.settleLooseEnd(open[0].id, as: .dropped, in: "org-acme", at: day(1))
+        #expect(try await library.openLooseEnds(in: "org-acme").isEmpty)
+        // Summarizing the same work again does not bring it back.
+        try await index.remember(withFollowUp("s1", "Measure disk cache warm-up time", at: day(2)))
+        #expect(try await library.openLooseEnds(in: "org-acme").isEmpty)
+        #expect(try await index.looseEnds(as: "org-acme")[0].state == .dropped)
+    }
+
     @Test func neverTackledIsOldestFirstWithWhatHappenedSince() async throws {
         let index = try await makeIndex()
         try await index.remember(withFollowUp("s1", "Measure disk cache warm-up time", at: day(0)))

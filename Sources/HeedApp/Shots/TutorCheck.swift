@@ -61,6 +61,10 @@ enum TutorCheck {
         "diff": ["gd", "n", "a"],
     ]
 
+    /// How long a step gets to tick off and show its target before it counts as a failure: a ceiling for a loaded
+    /// runner, not a pause, since a step that is ready is not waited on.
+    static let deadline: Duration = .seconds(10)
+
     static func run() async -> Int32 {
         ShotMode.active = true
         HeedContext.pinProcess { $0.pinnedNow = ShotRunner.instant }
@@ -70,22 +74,23 @@ enum TutorCheck {
             model.beginTutor(lesson: lesson.id, step: 0)
             let script = scripts[lesson.id] ?? []
             for (index, step) in lesson.steps.enumerated() {
+                let target = step.target.flatMap(ShotRegion.init(rawValue:))
                 var targetSeen = step.target == nil
-                if let target = step.target.flatMap(ShotRegion.init(rawValue:)) {
-                    targetSeen = regions(model).contains(target)
+                // The window is rendered offscreen from the model as it is right now, and a loaded machine can be
+                // behind it, so a target not seen yet is waited for (below), never given up on after a fixed delay.
+                func look() -> Bool {
+                    if !targetSeen, let target { targetSeen = regions(model).contains(target) }
+                    return targetSeen
                 }
+                _ = look()
                 for stroke in (try? KeyNotation.parse(index < script.count ? script[index] : "")) ?? [] {
                     _ = model.handle(stroke)
                     try? await Task.sleep(for: .milliseconds(20))
-                    if !targetSeen, let target = step.target.flatMap(ShotRegion.init(rawValue:)) {
-                        targetSeen = regions(model).contains(target)
-                    }
+                    _ = look()
                 }
                 // Some steps tick off when an operation off the main actor finishes (accepting a risk or friction
-                // writes to the goals store): give it up to two seconds, as a person would wait.
-                for _ in 0 ..< 100 where (model.tutor?.step ?? .max) <= index {
-                    try? await Task.sleep(for: .milliseconds(20))
-                }
+                // writes to the goals store), and the target can show as late: wait for both, bounded by a deadline.
+                _ = await Settle.until(timeout: deadline) { (model.tutor?.step ?? .max) > index && look() }
                 guard let tutor = model.tutor, tutor.step > index else {
                     print(
                         "tutor-check \(lesson.id) step \(index + 1) “\(step.title)”: did not tick off"
@@ -96,7 +101,7 @@ enum TutorCheck {
                 }
                 if !targetSeen {
                     print(
-                        "tutor-check \(lesson.id) step \(index + 1) “\(step.title)”: target \(step.target ?? "") never on screen"
+                        "tutor-check \(lesson.id) step \(index + 1) “\(step.title)”: target \(step.target ?? "") never on screen within \(deadline)"
                     )
                     failures += 1
                 }

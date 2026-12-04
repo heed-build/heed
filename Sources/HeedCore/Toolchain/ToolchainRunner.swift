@@ -126,7 +126,7 @@ public enum ToolchainRunner {
             await report(id, state)
         }
 
-        if plan.step(.trust) != nil {
+        if plan.step(.trust) != nil, !Task.isCancelled {
             if !trust {
                 miseOK = !plan.mise
                 await set(.trust, .skipped("left untrusted"))
@@ -165,7 +165,7 @@ public enum ToolchainRunner {
             }
         }
 
-        if plan.step(.tools) != nil {
+        if plan.step(.tools) != nil, !Task.isCancelled {
             if !miseOK {
                 await set(.tools, .skipped("its config is not trusted"))
             } else {
@@ -182,10 +182,11 @@ public enum ToolchainRunner {
             }
         }
 
-        if let step = plan.step(.packages) {
+        if let step = plan.step(.packages), !Task.isCancelled {
             await set(.packages, .running)
             var failed: ToolchainFailure?
             for command in step.commands {
+                if Task.isCancelled { break }
                 if let manifest = WorktreeSetup.manifest(for: command),
                    !FileManager.default.fileExists(atPath: "\(worktree)/\(manifest)")
                 {
@@ -197,7 +198,13 @@ public enum ToolchainRunner {
                     break
                 }
             }
-            if let failed { await set(.packages, .failed(failed)) } else { await set(.packages, .done(nil)) }
+            if Task.isCancelled {
+                // Cut short: the caller marks what did not finish.
+            } else if let failed {
+                await set(.packages, .failed(failed))
+            } else {
+                await set(.packages, .done(nil))
+            }
         }
         outcome.plan = plan
         return outcome
@@ -214,7 +221,7 @@ public enum ToolchainRunner {
     static func execute(_ executable: String, _ arguments: [String], in directory: String) async -> StepResult {
         do {
             let result = try await ProcessRunner.run(
-                executable, arguments, in: directory, timeout: .seconds(1800), caller: "toolchain.run"
+                executable, arguments, in: directory, timeout: .seconds(900), caller: "toolchain.run"
             )
             return StepResult(status: result.status, output: tail(result.stderr + result.stdout))
         } catch let error as ProcessError {
@@ -238,12 +245,12 @@ public enum ToolchainRunner {
             let result: ProcessResult = if usesMise {
                 try await ProcessRunner.run(
                     "mise", ["exec", "--", "sh", "-c", command], in: directory, environment: environment,
-                    timeout: .seconds(1800), caller: "toolchain.packages"
+                    timeout: .seconds(900), caller: "toolchain.packages"
                 )
             } else {
                 try await ProcessRunner.run(
                     "/bin/sh", ["-c", command], in: directory, environment: environment,
-                    timeout: .seconds(1800), caller: "toolchain.packages"
+                    timeout: .seconds(900), caller: "toolchain.packages"
                 )
             }
             return StepResult(status: result.status, output: tail(result.stderr + result.stdout))

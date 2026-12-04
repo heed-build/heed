@@ -159,6 +159,7 @@ public enum MenuBar {
         "row.last": "moving the cursor: the mouse clicks rows and scrolls",
         "goal.item.column": "moving the board's cursor: the mouse clicks a card in any column",
         "toolchain.trust": "the getting-ready card's own keys and buttons, in the session's pane",
+        "toolchain.start": "the getting-ready card's own keys and buttons, in the session's pane",
         "toolchain.skip": "the getting-ready card's own keys and buttons, in the session's pane",
         "toolchain.retry": "the getting-ready card's own keys and buttons, in the session's pane",
         "toolchain.output": "the getting-ready card's own keys and buttons, in the session's pane",

@@ -580,8 +580,9 @@ This page is generated from the code (`mise run shots`).
 | `worktree.new` | `o` (repos) | start work in the repo under the cursor |
 | `setup.review` | `S` (repos) | the setup heed detected for the repo's new worktrees: approve, edit or never |
 | `repo.toolchain` | `T` (repos) | the repo's Toolchain page: what heed found and how it gets a worktree ready |
-| `toolchain.trust` | `y` (sessionstoolchain), `<CR>` (sessionstoolchain) | getting-ready card: trust the repo's setup and go on |
-| `toolchain.skip` | `n` (sessionstoolchain) | getting-ready card: go on without trusting, with your own tools |
+| `toolchain.trust` | `y` (sessionstoolchain) | getting-ready card: trust the repo's setup and go on |
+| `toolchain.skip` | `n` (sessionstoolchain) | getting-ready card: skip what is left and start the agent now, told what did not run |
+| `toolchain.start` | `<CR>` (sessionstoolchain) | getting-ready card: start the agent now (when it asks: trust and go on) |
 | `toolchain.retry` | `r` (sessionstoolchain) | getting-ready card: run the step that failed again |
 | `toolchain.output` | `s` (sessionstoolchain) | getting-ready card: show or hide each step's command and output |
 | `toolchain.dismiss` | `<Esc>` (sessionstoolchain) | getting-ready card: close it, the agent is running already |

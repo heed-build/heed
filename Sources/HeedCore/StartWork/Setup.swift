@@ -12,6 +12,12 @@ public struct SetupRules: Hashable, Sendable, Codable {
         self.repos = repos
     }
 
+    /// Whether heed proposes setup commands for approval. With `install_per_worktree` on the getting-ready card
+    /// installs what it detects (tools once, packages per worktree) without a review, so a proposal would only repeat
+    /// it
+    /// and wait for an answer nothing needs.
+    public static func proposalApplies(installPerWorktree: Bool) -> Bool { !installPerWorktree }
+
     /// The commands a repo's new worktrees run, the repo's own before its org's; nil when neither sets any.
     public func commands(for repo: Repo) -> [String]? {
         repos[repo.slug] ?? orgs[repo.org]

@@ -499,19 +499,17 @@ private struct PaneView: View {
             if let run = model.toolchainRuns[pane.id], !run.agentStarted {
                 ToolchainCardView(run: run)
             } else {
-                ZStack {
-                    // The tutor's agents are scripted too: no shell, so nothing typed there reaches a real one.
-                    if ShotMode.active || model.tutor != nil {
-                        FakeTerminal(pane: pane)
-                    } else {
-                        TerminalPane(
-                            pane: pane,
-                            sessionID: model.currentSession?.id ?? "",
-                            isFocused: active && model.mode == .insert,
-                            focusRequest: model.terminalFocusRequest
-                        )
-                    }
-                    if let run = model.toolchainRuns[pane.id] { ToolchainCardView(run: run) }
+                if let run = model.toolchainRuns[pane.id] { ToolchainStripView(run: run) }
+                // The tutor's agents are scripted too: no shell, so nothing typed there reaches a real one.
+                if ShotMode.active || model.tutor != nil {
+                    FakeTerminal(pane: pane)
+                } else {
+                    TerminalPane(
+                        pane: pane,
+                        sessionID: model.currentSession?.id ?? "",
+                        isFocused: active && model.mode == .insert,
+                        focusRequest: model.terminalFocusRequest
+                    )
                 }
             }
         }

@@ -125,7 +125,7 @@ public enum DefaultKeys {
         // the failed step again, s shows what ran, ⎋ closes it.
         "sessionstoolchain": laid(
             [
-                ("y", "toolchain.trust"), ("<CR>", "toolchain.trust"), ("n", "toolchain.skip"),
+                ("y", "toolchain.trust"), ("<CR>", "toolchain.start"), ("n", "toolchain.skip"),
                 ("r", "toolchain.retry"), ("s", "toolchain.output"), ("<Esc>", "toolchain.dismiss"),
             ],
             over: sessions

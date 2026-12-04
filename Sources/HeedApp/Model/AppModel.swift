@@ -1,5 +1,6 @@
 import AppKit
 import HeedCore
+import Network
 import Observation
 
 /// The app's views, switched with `g` keys (`gs`, `gb`, `gh`).
@@ -3808,7 +3809,8 @@ final class AppModel {
         case "settings.configure": openConfigure()
         case "welcome": showFirstRun()
         case "repo.toolchain": openToolchain(command.arguments.first)
-        case "toolchain.trust", "toolchain.skip", "toolchain.retry", "toolchain.output", "toolchain.dismiss":
+        case "toolchain.trust", "toolchain.start", "toolchain.skip", "toolchain.retry", "toolchain.output",
+             "toolchain.dismiss":
             performToolchain(command)
         case "setup.review": reviewSetup()
         case "repo.setup": openRepoSetup(command.arguments.first)
@@ -4312,6 +4314,10 @@ final class AppModel {
     var toolchainRuns: [String: ToolchainRun] = [:]
     /// The plan each card's agent starts from, with the prompt it was given.
     @ObservationIgnored var toolchainStart: [String: StartWorkPlan] = [:]
+    /// The steps of each card, running: Start now and the cap stop them.
+    @ObservationIgnored var toolchainTasks: [String: Task<Void, Never>] = [:]
+    /// Watches for the network to return after an offline failure (`NWPathMonitor`).
+    @ObservationIgnored var toolchainMonitor: NWPathMonitor?
     /// What heed kept of each repo's toolchain, by main checkout path; loaded on first use.
     @ObservationIgnored var toolchainStoreLoaded: ToolchainStore?
     /// First-run work started from Add repo, by main checkout path: a session started meanwhile waits for it.
@@ -4337,7 +4343,9 @@ final class AppModel {
 
     /// The proposal waiting for a repo: detected, and its setup still unset in config.
     func setupProposal(for record: RepoRecord) -> SetupProposal? {
-        guard settings.setup.commands(for: record.repo) == nil else { return nil }
+        guard settings.setup.commands(for: record.repo) == nil,
+              SetupRules.proposalApplies(installPerWorktree: settings.installPerWorktree)
+        else { return nil }
         return setupProposals[record.id]
     }
 

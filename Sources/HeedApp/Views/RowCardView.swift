@@ -43,13 +43,13 @@ struct RowCardLayer: View {
                 // Level with the row: its top near the row's top, or its bottom near the row's bottom when low.
                 VStack(spacing: 0) {
                     if low { Spacer(minLength: 0) }
-                    RowCardView(card: card, notch: .leading(offset: rect.height / 2 - 2, fromBottom: low))
+                    RowCardView(card: card, along: rect.height / 2 + 6, fromFarEnd: low)
                         .padding(.top, low ? 0 : max(rect.minY - 6, 8))
                         .padding(.bottom, low ? max(height - rect.maxY - 6, 8) : 0)
                     if !low { Spacer(minLength: 0) }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .padding(.leading, rect.maxX + PopoverNotch.length + 6)
+                .padding(.leading, rect.maxX + PopoverNotch.size / 2 + 8)
             }
             .allowsHitTesting(false)
             .transition(.opacity)
@@ -60,7 +60,9 @@ struct RowCardLayer: View {
 struct RowCardView: View {
     @Environment(AppModel.self) private var model
     let card: RowCard
-    let notch: PopoverNotch
+    /// The notch's distance from the card's top end, or its bottom end when `fromFarEnd`: level with the row.
+    let along: CGFloat
+    var fromFarEnd = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -97,8 +99,7 @@ struct RowCardView: View {
         }
         .padding(6)
         .frame(width: 400, alignment: .leading)
-        .popoverFrame(radius: 14, notch: notch)
-        .shadow(color: Theme.shadow(0.5), radius: 20, y: 8)
+        .popoverBox(radius: 14, notch: .leading, along: along, fromFarEnd: fromFarEnd)
         .shotRegion(.railPopover)
         .axID("row-card")
     }

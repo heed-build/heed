@@ -35,7 +35,7 @@ struct RailPopoverLayer: View {
                             let rect = proxy[anchor]
                             let below = rect.maxY < proxy.size.height * 0.55
                             // The notch sits under the strip or pill the popover opened from.
-                            let notch: PopoverNotch = below ? .top(offset: 18) : .bottom(offset: 18)
+                            let notch: Edge = below ? .top : .bottom
                             VStack(spacing: 0) {
                                 if !below { Spacer(minLength: 0) }
                                 Group {

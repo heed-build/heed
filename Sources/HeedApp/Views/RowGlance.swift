@@ -156,11 +156,10 @@ struct RepoPill: View {
 // MARK: The popovers
 
 private extension View {
-    func glanceSurface(width: CGFloat, notch: PopoverNotch?) -> some View {
+    func glanceSurface(width: CGFloat, notch: Edge?) -> some View {
         padding(10)
             .frame(width: width, alignment: .leading)
-            .popoverFrame(radius: 12, notch: notch)
-            .shadow(color: Theme.shadow(0.45), radius: 18)
+            .popoverBox(radius: 12, notch: notch, along: 26)
             .shotRegion(.railPopover)
     }
 }
@@ -196,7 +195,7 @@ struct GlancePullsPopover: View {
     @Environment(AppModel.self) private var model
     let session: Session
     /// Where it points at its strip or pill: its top edge when it sits below, its bottom edge above.
-    var notch: PopoverNotch?
+    var notch: Edge?
 
     var body: some View {
         let all = model.glancePips(of: session)
@@ -320,7 +319,7 @@ struct GlanceReposPopover: View {
     @Environment(AppModel.self) private var model
     let session: Session
     /// Where it points at its strip or pill: its top edge when it sits below, its bottom edge above.
-    var notch: PopoverNotch?
+    var notch: Edge?
 
     var body: some View {
         let all = model.glanceRepoRows(of: session)

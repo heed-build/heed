@@ -6,9 +6,11 @@ import Foundation
 public struct RowCard: Equatable, Sendable {
     /// The characters of a prompt the card keeps: three lines of its width, links counted by their chip's words.
     public static let promptBudget = 150
-    /// The keys the footer names, in order: (key, what it does). The view draws them while keys are shown.
-    public static let keys: [(key: String, word: String)] = [
-        ("↩", "open"), ("zP", "PRs"), ("zB", "repos"), ("p", "pin"), ("v", "select"),
+    /// What the footer names, in order: (command, what it does). The view shows each command's key as bound, so a
+    /// rebound key reads right.
+    public static let keys: [(command: String, word: String)] = [
+        ("session.agent", "open"), ("glance.pulls", "PRs"), ("glance.repos", "repos"), ("session.pin", "pin"),
+        ("mode.visual", "select"),
     ]
 
     public var sessionID: String

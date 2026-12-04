@@ -165,18 +165,18 @@ struct RowCardView: View {
     private var footer: some View {
         HStack(spacing: 14) {
             ForEach(Array(RowCard.keys.dropLast().enumerated()), id: \.offset) { _, entry in
-                key(entry.key, entry.word)
+                key(entry.command, entry.word)
             }
             Spacer(minLength: 0)
-            if let last = RowCard.keys.last { key(last.key, last.word) }
+            if let last = RowCard.keys.last { key(last.command, last.word) }
         }
         .font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
         .padding(.horizontal, 10).padding(.top, 8).padding(.bottom, 4)
     }
 
-    private func key(_ key: String, _ word: String) -> some View {
+    private func key(_ command: String, _ word: String) -> some View {
         HStack(spacing: 5) {
-            KeyCap(text: key, always: true)
+            KeyCap(text: model.keyText(for: command, in: "sessions"), always: true)
             Text(word)
         }
     }

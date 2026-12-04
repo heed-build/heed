@@ -135,4 +135,21 @@ struct RowCardTests {
         p.hover("a", at: at(0))
         #expect(abs((p.wait(at: at(0.2)) ?? 0) - (RowCardPolicy.delay - 0.2)) < 0.0001)
     }
+
+    /// The footer names commands, so each hint reads the key the command is bound to in Sessions.
+    @Test func footerHintsAreBoundCommandsWithTheirRealKeys() {
+        let built = Keymaps.build()
+        let label = { (command: String) in
+            KeyLabels.label(for: command, keymaps: built.keymaps, scoped: built.scoped, scope: "sessions")?.text
+        }
+        for entry in RowCard.keys {
+            #expect(label(entry.command) != nil, "\(entry.command) has no key")
+        }
+        let shown = Dictionary(uniqueKeysWithValues: RowCard.keys.map { ($0.word, label($0.command)) })
+        #expect(shown["pin"] == "m")
+        #expect(shown["select"] == "v")
+        #expect(shown["open"] == "↩")
+        #expect(shown["PRs"] == "zP")
+        #expect(shown["repos"] == "zB")
+    }
 }

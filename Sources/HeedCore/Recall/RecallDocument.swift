@@ -10,6 +10,9 @@ public struct RecallDocument: Hashable, Sendable {
         case issue
         case personaTalk = "persona"
         case helperTalk = "helper"
+        /// A decision card, or a loose end (`RecallIndex+Cards`).
+        case card
+        case looseEnd = "loose-end"
     }
 
     /// Stable per piece of text, so indexing it again replaces it: `ledger:<session>@<time>`, `pull:org/name#12`.

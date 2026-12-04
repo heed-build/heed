@@ -131,6 +131,18 @@ written; the daily caps of `[llm]` apply.
 
 An edited summary says so, and stays until you write it again. Editing a structured entry changes its **what**.
 
+## Decisions as cards
+
+The same call that writes a summary also returns each decision worth remembering as a card: the decision, why it was taken, the option that lost, a short quote copied word for word from the session record, when it holds from (and until, once something replaces it) and the components it touches. heed runs this call itself, with no tools, from the session record only. An agent can read cards and has no way to write one.
+
+A quote that is not in the record drops the card. Where the quote came from sets its trust: you, an agent's conclusion, or text other people wrote (a PR body, an issue, a comment). Other people's text can add support to a card that is there and never creates one. A card seen once says "once"; one backed by a merged PR or by something you said says "settled". A new decision replaces an older one only when its trust is equal or higher, and the older card stays, marked replaced. The start brief carries only settled cards and the ones you said; the rest turn up in search, labelled.
+
+Every card carries an origin, `private` or `public`, from the repos it came from. It takes the most restrictive of its sources, and replacing or merging never lowers it.
+
+**Components** are worked out, not typed in. They start from the names in Affects, join the folders and packages that change together in merged PRs, and keep an alias list, so renaming or merging a component on its page never splits its history. A component is shown once 3 sessions or 2 merged PRs back it.
+
+**Loose ends** are the ledger's follow-ups, review threads left open and the "later" you wrote. Each has a state (open, tackled, dropped) and an age. A later session closes one when it names a PR the loose end is about, or covers most of its words in a component it touches. The Never tackled list shows the open ones oldest first, with the sessions and merged PRs in their components since.
+
 ## The agent's own summary
 
 This is off by default. With `summary_sign_off` on, heed asks the agent at launch to end its final message with one line that starts with `heed-summary:`. When the session's last message has that line, it becomes the summary, marked "the agent's own sign-off". It becomes the **what**; the model writes the rest (why, how, affects, and the decisions and follow-ups when included). With nothing of the summary included, heed calls no model at all. The sign-off works with model calls off too.

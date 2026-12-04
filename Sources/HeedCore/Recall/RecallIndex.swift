@@ -26,7 +26,7 @@ public struct RecallHit: Hashable, Sendable {
 /// not read is never selected, never mind handed on.
 public actor RecallIndex {
     public nonisolated let instance: String
-    private let database: SQLiteDatabase
+    let database: SQLiteDatabase
 
     /// `~/Library/Application Support/Heed/recall/`.
     public static func defaultDirectory() -> URL {
@@ -93,6 +93,7 @@ public actor RecallIndex {
             INSERT INTO docs_fts (rowid, title, body) VALUES (new.n, new.title, new.body);
         END;
         """),
+        SQLiteMigration(sql: RecallCardSchema.sql),
     ]
 
     // MARK: Visibility
@@ -156,8 +157,14 @@ public actor RecallIndex {
     /// what the repos are now and what the row was: a private row never turns public by being written again.
     @discardableResult
     public func index(_ documents: [RecallDocument]) throws -> Int {
+        try database.transaction { try indexLocked(documents) }
+    }
+
+    /// `index` inside a transaction the caller already holds (the cards write a row and its text together).
+    @discardableResult
+    func indexLocked(_ documents: [RecallDocument]) throws -> Int {
         let known = try visibility()
-        return try database.transaction {
+        do {
             for document in documents {
                 let repos = Array(Set(document.repos.map(RepoVisibility.key))).sorted()
                 var origin = RecallOrigin.of(repos: repos, visibility: known)
@@ -195,7 +202,7 @@ public actor RecallIndex {
         }
     }
 
-    private func addRepos(_ repos: [String], to doc: Int64) throws {
+    func addRepos(_ repos: [String], to doc: Int64) throws {
         for repo in repos {
             try database.run("INSERT INTO doc_repos (doc, repo) VALUES (?, ?)", [.integer(doc), .text(repo)])
         }

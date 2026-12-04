@@ -60,16 +60,6 @@ struct ClicksTests {
         #expect(Clicks.help(CommandInvocation(name: "no.such")) == ":no.such")
     }
 
-    // MARK: PR overlay tabs
-
-    @Test func aClickedTabIsReachedByCountingAsTheKeysWould() {
-        #expect(Clicks.tabStep(from: 0, to: 2, count: 4) == CommandInvocation(name: "pr.next", count: 2))
-        #expect(Clicks.tabStep(from: 3, to: 1, count: 4) == CommandInvocation(name: "pr.prev", count: 2))
-        #expect(Clicks.tabStep(from: 1, to: 1, count: 4) == nil)
-        #expect(Clicks.tabStep(from: 0, to: 4, count: 4) == nil)
-        #expect(Clicks.tabStep(from: -1, to: 0, count: 4) == nil)
-    }
-
     // MARK: Arguments a click passes
 
     @Test func greenTakesTheModeNamedOrCycles() {

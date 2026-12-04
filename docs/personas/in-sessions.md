@@ -59,7 +59,7 @@ for reasoning shows its one line and says so.
 | `x` | Dismiss the verdict |
 | `⎋` | Fold the reasoning, then close |
 
-`s` sends in the PR overlay and in a held PR's popover too, and `␣` is the toggle that works in both, because `↩` is
+`s` sends in the diff modal and in a held PR's popover too, and `␣` is the toggle that works in both, because `↩` is
 **Let it open** on a held PR.
 
 **The model.** The look runs on `look_model` (**Settings › Personas › In sessions › Model**), `standard` by default, and so

@@ -10,7 +10,7 @@ with the thing under the mouse.
 
 A key hint is a button too: click `zg green` beside a PR, `y yes` on an ask or a row of the `?` overlay, and it runs
 what the key runs, on what it sits beside. The pointer turns to a hand over it and its tooltip names the command
-(`:pilot.green`). So do the filter chips of the [call log](../reference/call-log.md) and [History](../insights/history.md#filters), the PR overlay's tabs,
+(`:pilot.green`). So do the filter chips of the [call log](../reference/call-log.md) and [History](../insights/history.md#filters), the diff's scope bar,
 its Green modes and the checkbox on a feedback item (it queues or unqueues the item, as `space` does). A row of `:`'s
 completions takes the line as `⇥` would, a double-click runs it; a key listed after a pending `g` presses the rest. In
 History and the ledger, `↩` and a double-click reopen, as `R` does; on the dashboard they read the PR.
@@ -19,7 +19,7 @@ Every item in a right-click menu runs a command, the same one its key runs, and 
 teaches the keys as you use it. A command with no key shows its `:name` instead (`:pr.untrack`), which is what still
 runs it from the [command line](command-line.md). The key shown is the one that works where you are, so a key you
 rebound in [config](customizing.md) shows as you have it; a command whose key only works somewhere else (in VISUAL, or
-in the PR overlay) shows its `:name` too.
+in the diff) shows its `:name` too.
 
 A right-click first selects what you clicked, as a click would (without typing into it), then the menu acts on it.
 Items that cannot apply are left out (no *Stop run* without a run); items that apply but cannot run now are greyed (the
@@ -40,13 +40,13 @@ works in every mode like the other [Mac shortcuts](mac-shortcuts.md).
 | File | Start work (`⌘N`), the floating panel, a new chat, importing a worktree, adding or cloning a repo, resume and *While you were away…*, syncing GitHub, rescanning repos, cleaning up worktrees and the cleanup settings, `config.toml`, finding git and gh again |
 | Session | Type into its agent or the focused pane, pin, park, start again from its prompt, *Hand off to…*, promote a chat, its goal (go to it, put it on one, take it off, a new goal from it), run a task, link or take off an issue, close, delete, stop every agent |
 | View | Every view, those without a tab too (PRs, History, the ledger, Mindmap, standup and call log), hosts, the filter, the sidebar and inspector, and a submenu each for the issue reader, Repos, Insights, Goals (and a goal's board, `GOAL.md`, personas, evaluations and Unassigned) and the call log |
-| PR | The PR overlay, the diff, the session's PRs, the browser and links, tracking, everything the pilot does (watch, get it green, get it merged, merge now, pause, one more round, Copilot, reviewers, its run), merge queues, setting up a repo, and submenus for review feedback and the diff |
+| PR | The PR's diff, the session's PRs, the browser and links, tracking, everything the pilot does (watch, get it green, get it merged, merge now, pause, one more round, Copilot, reviewers, its run), merge queues, setting up a repo, and submenus for review feedback and the diff |
 | Go | The next session needing you (`ga`), back, a session by name, your pinned sessions, hints, VISUAL and the command line |
 | Window | Splitting, sizing, zooming, closing and moving between panes; new, next, previous, moving and closing tabs, and each tab by number |
 | Help | Keys & states (`?`), the [tutor](../getting-started/tutor.md) and its steps, the getting-started checks, these docs |
 
 The menus act on what you are looking at, as a key would: the selected session, or the PR in front (the one open in the
-PR overlay or the reader, or the row under the cursor in PRs and Autopilot). An item is greyed when it cannot run there,
+diff or the reader, or the row under the cursor in PRs and Autopilot). An item is greyed when it cannot run there,
 by the same rules as the right-click menus: no pilot items without an open PR, no diff for a chat, no *Stop run* without
 a run. A view's own submenu (the call log's filters, the diff's hunks) is greyed outside that view. A check mark shows
 what is on: the view you are on, a pinned or parked session, watching, get it green, get it merged, paused, the sidebar
@@ -60,12 +60,12 @@ the command line's own keys, closing an overlay (`⎋`), and the app menu's own 
 
 Right-click a session in the sidebar, or in the collapsed rail:
 
-![The right-click menu of a session: its title greyed on top, then Type into its agent, the PR overlay and diff, get it green, get it merged, pin, park, hand off, goal and close, each with its key on the right](../images/shots/keyboard/menu-session.png)
+![The right-click menu of a session: its title greyed on top, then Type into its agent, the PR in the diff, get it green, get it merged, pin, park, hand off, goal and close, each with its key on the right](../images/shots/keyboard/menu-session.png)
 
 | Item | Key |
 |---|---|
 | Type into its agent | `↩` |
-| Open PR overlay, Diff, Open in browser, Open repo on GitHub | `go`, `gd`, `gB`, `gR` |
+| Open PR in the diff, Diff, Open in browser, Open repo on GitHub | `go`, `gd`, `gB`, `gR` |
 | Get it green, Get it merged, Pause | `zg`, `zm`, `zp` |
 | One more round (when a PR stalled) | `zr` |
 | What will heed do? | `z?` |
@@ -80,7 +80,7 @@ from its prompt** (`O`), and closing is **Close**, or **Delete with its scratch 
 
 ## The inspector
 
-A right-click on a **PR card** acts on that PR alone, not on every PR of the session: open it here (the PR overlay) or
+A right-click on a **PR card** acts on that PR alone, not on every PR of the session: open it here (in the diff) or
 in the browser, go to its session, watch it, get it green, get it merged, pause it, give it one more round, ask Copilot
 or its [reviewers](../autopilot/green-and-merged.md) (`zv`), see what heed will do, or stop tracking it (`:pr.untrack`).
 
@@ -146,7 +146,7 @@ Drag the line between two panes to resize them, as `⌃w >`, `⌃w <`, `⌃w +` 
 resize arrow over it. A double-click on the line makes that split equal again. See
 [sizing panes](../sessions/panes-and-tabs.md#sizing-panes).
 
-## The diff and the PR overlay
+## The diff
 
 In the [Changes modal](../diff/index.md), a click on a file shows it, a click on a commit shows that commit alone, a
 click on a line moves the cursor there and a double-click writes a note on it (as `↩`). Hover a line for the **+** in its
@@ -159,9 +159,8 @@ A right-click on a file in the list, or on a line of the diff, copies its `path:
 editor (`e`), puts a note on the hunk (`a`) or asks the agent about it now (`A`), shows one commit at a time (`c`), or
 switches to the split view (`t`). On a selected line, the items act on all the selected lines.
 
-A feedback item in the [PR overlay](../github/review-feedback.md) can be queued or unqueued (`␣`), sent with the rest
-of the queue (`s`) or dismissed (`x`); for a PR, you can also start a session from it (`S`) or open it in the browser
-(`gB`).
+A review thread in the diff has **Send to the agent** (`␣`, again takes it back) and **Skip** (`x`) on its card; the
+header's **Send N to the agent** (`s`) sends what is picked.
 
 ## Not in terminals
 

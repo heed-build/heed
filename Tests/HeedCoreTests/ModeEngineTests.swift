@@ -145,7 +145,7 @@ struct ContinuationTests {
         let rows = Dictionary(uniqueKeysWithValues: engine.continuations
             .map { (KeyNotation.format($0.rest), $0.command) })
         #expect(rows["f"] == "diff.file.next")
-        #expect(rows["p"] == "pr.next")
+        #expect(rows["t"] == "diff.thread.next")
     }
 }
 
@@ -177,7 +177,7 @@ struct ScopedKeyTests {
         // x is "done with it" wherever it is bound, o is always starting work (a goal's board: on the card's item), and
         // the GitHub views read with ↩.
         #expect(DefaultKeys.normal.contains { $0 == ("x", "session.close") })
-        #expect(DefaultKeys.scoped["pr"]?.contains { $0 == ("x", "feedback.dismiss") } == true)
+        #expect(DefaultKeys.scoped["diff"]?.contains { $0 == ("x", "diff.thread.skip") } == true)
         for (scope, table) in DefaultKeys.scoped {
             for (keys, command) in table where keys == "o" {
                 #expect(["worktree.new", "goal.item.work"].contains(command), "o in \(scope) is \(command)")

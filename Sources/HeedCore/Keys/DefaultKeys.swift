@@ -42,7 +42,7 @@ public enum DefaultKeys {
         // A helper on the session's PR: watch it in a split, or take it over (the band over its panes says so).
         ("gW", "helper.watch"), ("gO", "helper.takeover"),
         ("gs", "view.sessions"), ("gF", "browse.foryou"), ("gb", "view.browse"), ("gr", "view.recall"),
-        ("gl", "links.pick"), ("gI", "issue.add"), ("go", "overlay.item"), ("]p", "pr.next"), ("[p", "pr.prev"), (
+        ("gl", "links.pick"), ("gI", "issue.add"), ("go", "overlay.item"), (
             "gd",
             "overlay.diff"
         ), ("gS", "pr.session"),
@@ -400,16 +400,15 @@ public enum DefaultKeys {
             ("<Tab>", "diff.scope.next"), ("<S-Tab>", "diff.scope.prev"), ("c", "diff.commit"), ("t", "diff.split"),
             ("]s", "diff.source.next"), ("[s", "diff.source.prev"), ("p", "diff.source.menu"), ("s", "diff.send"),
             ("a", "diff.ask"), ("A", "diff.ask.now"), ("y", "diff.copy"), ("e", "diff.edit"), ("<CR>", "diff.ask"),
-            ("<Esc>", "overlay.close"),
+            // Review threads of a pull request: next and previous open one, pick it for the agent, skip it.
+            ("]t", "diff.thread.next"), ("[t", "diff.thread.prev"), ("<Space>", "diff.thread.pick"),
+            ("x", "diff.thread.skip"), ("C", "pilot.copilot"), ("<Esc>", "overlay.close"),
         ],
         /// The issue reader.
         "issue": [("s", "items.start"), ("a", "items.add"), ("<Esc>", "overlay.close")],
-        /// The PR overlay and the reader.
+        /// The PR reader.
         "pr": [
-            // Sideways through the session's PRs, as ]p and [p.
-            ("h", "pr.prev"), ("l", "pr.next"), ("<Left>", "pr.prev"), ("<Right>", "pr.next"),
-            ("<Space>", "feedback.queue"), ("s", "feedback.send"), ("C", "pilot.copilot"),
-            ("x", "feedback.dismiss"), ("S", "feedback.session"), ("<Esc>", "overlay.close"), ("r", "github.sync"),
+            ("C", "pilot.copilot"), ("S", "feedback.session"), ("<Esc>", "overlay.close"), ("r", "github.sync"),
         ],
         /// What agents ask permission for (gy): y n answer the selected one and move on (the next is selected), Y N
         /// all of them, r every read-only one, a always in this repo, t no with a reason, gS its session.

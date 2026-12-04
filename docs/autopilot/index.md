@@ -144,7 +144,7 @@ opens the line's PR, or its session.
 Autopilot counts only what heed records:
 
 - **Green, Merge, Copilot, Reviewers**: the pilot's log, the same as Now's activity. What you did yourself (a send with
-  `s` in the PR overlay, a Copilot ask with `C`, `zv`) is marked *by you* there and is not counted as heed's. The Green nudge counts the sends you
+  `s` in the diff, a Copilot ask with `C`, `zv`) is marked *by you* there and is not counted as heed's. The Green nudge counts the sends you
   made by hand.
 - **Goals**: heed's attach decisions that put something on a goal (Goals › Unassigned keeps them).
 - **Summaries**: the ledger's versions, by when each was written. A rewrite with new words is a version; the same words

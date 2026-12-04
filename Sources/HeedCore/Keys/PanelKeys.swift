@@ -64,7 +64,7 @@ public enum PanelKeys {
     public static let scoped: [String: [(String, String)]] = [
         // The verdict's popover (gL on the verdict line): ↩ (or ␣) reads the persona under the cursor in full, in
         // place;
-        // s sends that persona's reasoning to the agent and S everyone's (s sends in the PR overlay too); i talks to
+        // s sends that persona's reasoning to the agent and S everyone's (s sends in the diff too); i talks to
         // the persona, x dismisses, ⎋ folds the reasoning, then closes (as does gL).
         "sessionspanel": DefaultKeys.laid(
             rows + [

@@ -201,6 +201,13 @@ public extension FileDiff {
 }
 
 public extension FeedbackItem {
+    /// In the modal's batch: a queued note, or a review thread picked for the agent. The header counts these and
+    /// "Send N to the agent" delivers them.
+    var isInBatch: Bool {
+        if case .review = kind { return status == .queued }
+        return isQueuedNote
+    }
+
     /// A queued note, which Edit and Remove act on and the header counts; a sent one is only shown.
     var isQueuedNote: Bool {
         if case .note = kind { return status == .queued || status == .new }

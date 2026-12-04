@@ -161,14 +161,11 @@ This page is generated from the code (`mise run shots`).
 | `goal.swarm` | `S` (goalagents), `S` (goalboard), `S` (goaldoc), `S` (goalevals), `S` (goalmap), `S` (goalpage), `S` (goalpersonas), `S` (goalplan), `S` (goalreviewers), `S` (goals), `S` (unassigned) | Goals: the goal's swarm: its plan by phase, the lead's questions, versions and steering (again: the overview) |
 | `goal.agents` | `W` (goalagents), `W` (goalboard), `W` (goaldoc), `W` (goalevals), `W` (goalmap), `W` (goalpage), `W` (goalpersonas), `W` (goalplan), `W` (goalreviewers), `W` (goals), `W` (unassigned) | Goals: the swarm's agents: what each does and for how long, stuck or not, its notes and activity, and what needs you; once done, its summary (again: the overview) |
 | `goal.map` | `V` (goalagents), `V` (goalboard), `V` (goaldoc), `V` (goalevals), `V` (goalmap), `V` (goalpage), `V` (goalpersonas), `V` (goalplan), `V` (goalreviewers), `V` (goals), `V` (unassigned) | Goals: the swarm as a map: phases as columns, tasks as cards by state, dependencies as edges (again: the overview) |
-| `overlay.pr` |  | PR overlay for this session (toggle) |
-| `overlay.item` | `go` | open the PR or issue under the cursor; in Sessions, the session's PR (toggle) |
+| `overlay.item` | `go` | open the PR or issue under the cursor; in Sessions, the session's PR in the diff, at its first open thread (toggle) |
 | `overlay.diff` | `gd` | diff overlay: commits, staged, unstaged |
 | `overlay.help` | `?`, `<D-/>`, `?` (VISUAL), `<D-/>` (VISUAL), `<D-/>` (INSERT), `<D-/>` (COMMAND) | keys & states |
 | `overlay.close` | `<Esc>`, `<Esc>` (approvals), `<Esc>` (diff), `<Esc>` (glancepulls), `<Esc>` (glancerepos), `<Esc>` (issue), `<Esc>` (pr), `<Esc>` (railpill), `<Esc>` (railpopout), `<Esc>` (railports), `<Esc>` (railtimeline) | close overlay |
 | `approvals.open` | `gy`, `gy` (approvals) | what agents ask permission for, from every session, oldest first (toggle) |
-| `pr.next` | `]p`, `l` (pr), `<Right>` (pr) | next PR of this session |
-| `pr.prev` | `[p`, `h` (pr), `<Left>` (pr) | previous PR of this session |
 | `pr.session` | `gS` | jump from a PR to its session |
 | `pr.track` `<url>` | `gU` | track a PR by URL |
 | `pr.untrack` `[url]` |  | stop tracking a PR in this session (no rule adds it back) |
@@ -534,8 +531,6 @@ This page is generated from the code (`mise run shots`).
 | `helper.diff` | `gd` (sessionshelper), `gd` (watchhelper) | the helper's whole diff, in its close-out |
 | `helper.tile.next` | `l` (watch), `<Right>` (watch), `l` (watchhelper), `<Right>` (watchhelper) | Now: the next helper's tile |
 | `helper.tile.prev` | `h` (watch), `<Left>` (watch), `h` (watchhelper), `<Left>` (watchhelper) | Now: the previous helper's tile |
-| `feedback.queue` | `<Space>` (pr) | queue / unqueue the item |
-| `feedback.send` | `s` (pr) | send queued feedback to the session |
 | `feedback.mode` |  | pilot.green, by its former name |
 | `feedback.watch` |  | pilot.watch, by its former name |
 | `pilot.why` | `z?` | what heed will do for the PR, and what holds it back |
@@ -547,7 +542,7 @@ This page is generated from the code (`mise run shots`).
 | `pilot.run` | `gv` | show the session's running get it green / get it merged run |
 | `pilot.run.stop` | `zx` | stop the session's running get it green / get it merged run |
 | `pilot.retry` | `zr` | one more round of get it green for a stalled PR (or the picked PRs) |
-| `pilot.copilot` | `C` (pr), `A` (watch), `A` (watchhelper) | ask GitHub's Copilot coding agent to resolve the PR's conflicts and address its comments |
+| `pilot.copilot` | `C` (diff), `C` (pr), `A` (watch), `A` (watchhelper) | ask GitHub's Copilot coding agent to resolve the PR's conflicts and address its comments |
 | `pilot.reviewers` | `zv` | ask the PR's configured reviewers ([pilot] reviewers) to review it |
 | `pilot.reviewers.trust` `[login]` | `zT` (watch), `zT` (watchhelper) | trust a bot that reviews the PR's repo: add it to the repo's trusted_reviewers (no name: the first heed suggests) |
 | `pilot.reviewers.dismiss` `[login]` | `zD` (watch), `zD` (watchhelper) | stop suggesting a bot that reviews the PR's repo for trusted_reviewers (no name: the first heed suggests) |
@@ -557,7 +552,6 @@ This page is generated from the code (`mise run shots`).
 | `merge.run` `[repo|all]` | `R` (watch), `R` (watchhelper) | run a repo's merge queue now (no name: the PR's repo; all: every queue) |
 | `merge.queue` `[repo]` | `gM` | show a repo's merge queue and its runs (no name: the PR's repo) |
 | `pilot.pause` `[duration]` | `zp`, `zp` (VISUAL) | pause the PR (or the picked PRs), or resume: 30m, 1h, 4h, 1d, forever, off |
-| `feedback.dismiss` | `x` (pr) | dismiss the item |
 | `feedback.session` | `S` (pr) | start a new session from this PR |
 | `diff.hunk.next` | `n` (diff) | next hunk |
 | `diff.hunk.prev` | `N` (diff) | previous hunk |
@@ -571,6 +565,11 @@ This page is generated from the code (`mise run shots`).
 | `diff.source.prev` | `[s` (diff) | previous source |
 | `diff.source.menu` | `p` (diff) | open the scope menu: the worktree and the session's PRs |
 | `diff.send` | `s` (diff) | send the notes in the batch to the agent, as one message |
+| `diff.threads` |  | open the diff on a PR at its first open review thread (the PR card's comment glyph) |
+| `diff.thread.next` | `]t` (diff) | next open review thread of the pull request |
+| `diff.thread.prev` | `[t` (diff) | previous open review thread |
+| `diff.thread.pick` `[id]` | `<Space>` (diff) | send a review thread to the agent with the batch, or take it back out (its id) |
+| `diff.thread.skip` `[id]` | `x` (diff) | skip a review thread: left out for the agent, still open on GitHub (its id) |
 | `diff.note.edit` `id` |  | edit a queued note (its id) |
 | `diff.note.remove` `id` |  | remove a queued note (its id) |
 | `diff.commit` `[sha|all]` | `c` (diff) | show one commit (cycles; a sha shows that one, all the whole branch) |

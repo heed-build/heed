@@ -274,8 +274,11 @@ public enum Commands {
                 + "overview)",
             .views
         ),
-        .init("overlay.pr", "PR overlay for this session (toggle)", .views),
-        .init("overlay.item", "open the PR or issue under the cursor; in Sessions, the session's PR (toggle)", .views),
+        .init(
+            "overlay.item",
+            "open the PR or issue under the cursor; in Sessions, the session's PR in the diff, at its first open thread (toggle)",
+            .views
+        ),
         .init("overlay.diff", "diff overlay: commits, staged, unstaged", .views),
         .init("overlay.help", "keys & states", .views),
         .init("overlay.close", "close overlay", .views),
@@ -296,8 +299,6 @@ public enum Commands {
         .init("approvals.deny.all", "approvals: deny every request heed can answer", .selection),
         .init("approvals.allow.read", "approvals: allow every read-only request inside its worktree", .selection),
         .init("approvals.session", "approvals: go to the selected request's session", .selection),
-        .init("pr.next", "next PR of this session", .views),
-        .init("pr.prev", "previous PR of this session", .views),
         .init("pr.session", "jump from a PR to its session", .views),
         .init("pr.track", "track a PR by URL", .views, arguments: "<url>"),
         .init("pr.untrack", "stop tracking a PR in this session (no rule adds it back)", .views, arguments: "[url]"),
@@ -1178,8 +1179,6 @@ public enum Commands {
         .init("helper.diff", "the helper's whole diff, in its close-out", .selection),
         .init("helper.tile.next", "Now: the next helper's tile", .selection),
         .init("helper.tile.prev", "Now: the previous helper's tile", .selection),
-        .init("feedback.queue", "queue / unqueue the item", .selection),
-        .init("feedback.send", "send queued feedback to the session", .selection),
         .init("feedback.mode", "pilot.green, by its former name", .selection),
         .init("feedback.watch", "pilot.watch, by its former name", .selection),
         .init("pilot.why", "what heed will do for the PR, and what holds it back", .selection),
@@ -1243,7 +1242,6 @@ public enum Commands {
             "pilot.pause", "pause the PR (or the picked PRs), or resume: 30m, 1h, 4h, 1d, forever, off", .selection,
             arguments: "[duration]"
         ),
-        .init("feedback.dismiss", "dismiss the item", .selection),
         .init("feedback.session", "start a new session from this PR", .selection),
         .init("diff.hunk.next", "next hunk", .selection),
         .init("diff.hunk.prev", "previous hunk", .selection),
@@ -1263,6 +1261,25 @@ public enum Commands {
         .init("diff.source.prev", "previous source", .selection),
         .init("diff.source.menu", "open the scope menu: the worktree and the session's PRs", .selection),
         .init("diff.send", "send the notes in the batch to the agent, as one message", .selection),
+        .init(
+            "diff.threads",
+            "open the diff on a PR at its first open review thread (the PR card's comment glyph)",
+            .selection
+        ),
+        .init("diff.thread.next", "next open review thread of the pull request", .selection),
+        .init("diff.thread.prev", "previous open review thread", .selection),
+        .init(
+            "diff.thread.pick",
+            "send a review thread to the agent with the batch, or take it back out (its id)",
+            .selection,
+            arguments: "[id]"
+        ),
+        .init(
+            "diff.thread.skip",
+            "skip a review thread: left out for the agent, still open on GitHub (its id)",
+            .selection,
+            arguments: "[id]"
+        ),
         .init("diff.note.edit", "edit a queued note (its id)", .selection, arguments: "id"),
         .init("diff.note.remove", "remove a queued note (its id)", .selection, arguments: "id"),
         .init(

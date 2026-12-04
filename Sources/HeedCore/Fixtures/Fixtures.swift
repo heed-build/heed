@@ -731,6 +731,9 @@ public enum Fixtures {
         +        _resolved[page] = new Resolved(page, slug);
                  return true;
              }
+             // anchors and what resolved against them, kept per page
+             private readonly Dictionary<string, HashSet<string>> _anchors = new();
+             private readonly Dictionary<string, Resolved> _resolved = new();
         @@ -131,6 +133,8 @@ public sealed class RedirectFile
              private static IReadOnlySet<string> EmptyAnchors
         +        = new HashSet<string>(StringComparer.Ordinal);
@@ -780,7 +783,8 @@ public enum Fixtures {
             )],
             threads: [
                 ReviewThread(
-                    id: "T1", isResolved: false, path: "src/Redirects/RedirectFile.cs", line: 88, author: "reviewer",
+                    id: "T1", isResolved: false, path: "src/Acme.Markdown/Redirects/RedirectFile.cs", line: 88,
+                    author: "reviewer",
                     body: "Anchor lookup is case sensitive. Heading slugs are lowercased, so this misses valid targets.",
                     diff: [
                         "     var slug = Slugify(heading);",
@@ -790,7 +794,7 @@ public enum Fixtures {
                     replies: 0, url: nil, trust: .collaborator
                 ),
                 ReviewThread(
-                    id: "T2", isResolved: false, path: "tests/Redirects/AnchorTests.cs", line: 12, author: "reviewer",
+                    id: "T2", isResolved: false, path: "tests/Redirects/AnchorTests.cs", line: 2, author: "reviewer",
                     body: "Please cover the moved-page case.", diff: [], replies: 0, url: nil, trust: .collaborator
                 ),
             ],

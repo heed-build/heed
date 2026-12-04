@@ -24,10 +24,11 @@ extension AppModel {
         return facts
     }
 
-    /// The PR the pilot's keys act on alone: the one open in the PR overlay or reader, else the PRs or Watch row under
+    /// The PR the pilot's keys act on alone: the one open in the diff modal or the reader, else the PRs or Watch row
+    /// under
     /// the cursor. Nil elsewhere, where they act on the selected session's PRs.
     private var pullInFront: (ref: PullRef, place: ContextMenus.Place)? {
-        if let ref = feedbackPull { return (ref, .inspector) }
+        if let ref = openPull { return (ref, .inspector) }
         let index = itemCursor[view] ?? 0
         switch view {
         case .prs:

@@ -36,12 +36,11 @@ not load shows as a box saying so, and clicking it opens the image in your brows
 ## Pull requests
 
 Between the description and the comments, the PR reader shows the unresolved review threads with the code they are
-on and the failing checks; under the conversation is the [review feedback](review-feedback.md) pipeline for it.
+on and the failing checks. To send a thread to the agent, open the PR in the [diff](../diff/reviewing.md#review-threads)
+(`go` in Sessions, or the comment count on the PR's card), where each thread sits under its line.
 
 | Key | |
 |---|---|
-| `space` | Queue the review thread or check for the session |
-| `s` | Send what is queued to the session |
 | `S` | Start a new session from the PR |
 | `gS` | Go to the session tracking it |
 | `gB` | Open it on GitHub |

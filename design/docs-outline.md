@@ -56,10 +56,7 @@ github/
                                          [full+hl repo column, eye] [crop involvement tags]
   pull-requests.md                       Checks, review state, threads; go to read. [full] [crop checks bar]
   reading.md                             The reader for PRs and issues (go, ↩). [full+hl reader] [crop issue reader]
-  review-feedback.md                     The pipeline New → Queued → Sent → Addressed → Resolved; auto-feed off /
-                                         ask / auto; when delivery waits; the round limit. [full+hl pipeline,
-                                         delivery panel] [crop prompt preview]
-  tracking-prs.md                        Tracked PRs per session, gU by URL, ]p [p
+  tracking-prs.md                        Tracked PRs per session, gU by URL
 worktrees/
   index.md                               The Repos view. [full+hl repo column, table]
   repos.md                               Scan roots, repo_paths, ordering by worktree count, colors per org

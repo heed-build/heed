@@ -49,6 +49,8 @@ public struct TutorState: Equatable, Sendable {
     public var needsYou = false
     /// Items picked (space) in the current view.
     public var picked = 0
+    /// The diff is on one pull request, with its review threads.
+    public var diffOnPull = false
     /// The open PR's feedback items by stage, and deliveries waiting for an idle agent.
     public var queued = 0
     public var sent = 0

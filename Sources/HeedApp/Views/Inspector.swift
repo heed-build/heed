@@ -56,7 +56,7 @@ struct Inspector: View {
         }
     }
 
-    /// Notes on its diff before it has a PR: the PR overlay's last tab sends them.
+    /// Notes on its diff before it has a PR: the diff's header sends them.
     private func notesIsland(_ session: Session) -> some View {
         island {
             HStack {
@@ -66,7 +66,7 @@ struct Inspector: View {
                 if queued > 0 {
                     Text("\(queued) queued").font(Theme.mono(11)).foregroundStyle(Theme.block)
                 }
-                KeyCap(text: model.keyText(for: "overlay.item"))
+                KeyCap(text: model.keyText(for: "overlay.diff"))
             }
             ForEach(session.notes.suffix(4)) { note in
                 VStack(alignment: .leading, spacing: 2) {
@@ -580,7 +580,7 @@ private struct LinkCard: View {
                 key: model.keyText(for: "pilot.run")
             )
             .contentShape(Rectangle())
-            // Its tab, not the PR overlay the rest of the card opens.
+            // Its tab, not the PR's diff the rest of the card opens.
             .tap { model.open(run: run) }
             .help("Go to the run's tab")
         }
@@ -1028,7 +1028,8 @@ private struct PullCardRows: View {
 }
 
 /// The buttons under a PR card: Make it green or Get it merged as a split button (the main part does it now; the caret
-/// opens the quick settings), Open threads, Request review, or what heed does about it and Stop while it works.
+/// opens the quick settings), the open-threads count, Request review, or what heed does about it and Stop while it
+/// works.
 /// `PullActions` decides which shows; a merged or closed PR has none.
 private struct PullButtons: View {
     @Environment(AppModel.self) private var model
@@ -1088,10 +1089,23 @@ private struct PullButtons: View {
                         settings: CommandInvocation(name: "pilot.merge.settings", target: .pull(pull.ref))
                     )
                 }
-                if case .green = button, card.openThreads > 0 || card.call != nil {
-                    Text("Open threads").calmButtonLabel(.secondary, small: true)
-                        .tap { model.open(.pull(pull.ref)) }
-                        .help("Open the PR view: pick which items go to \(agent), and send them")
+                if card.openThreads > 0, pull.state == .open {
+                    // The review threads, with the code they are about: the diff, on the first open one.
+                    HStack(spacing: 5) {
+                        Image(systemName: "bubble.left").font(.system(size: 11, weight: .semibold))
+                        Text("\(card.openThreads)").font(Theme.ui(12, weight: .semibold)).monospacedDigit()
+                    }
+                    .foregroundStyle(Theme.fg2)
+                    .padding(.horizontal, 9)
+                    .frame(height: 26)
+                    .background(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
+                        .fill(Theme.raised))
+                    .contentShape(Rectangle())
+                    .clickRuns(CommandInvocation(name: "diff.threads", target: .pull(pull.ref)))
+                    .help(
+                        "\(card.openThreads) open review thread\(card.openThreads == 1 ? "" : "s"): open them in the diff and send to \(agent)"
+                    )
+                    .axID("pr-open-threads")
                 }
                 Spacer(minLength: 0)
             }

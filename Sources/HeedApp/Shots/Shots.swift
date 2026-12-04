@@ -99,7 +99,7 @@ enum Shots {
         Shot(id: "getting-started/first-session-2-working", crop: .panes, cropPadding: 0),
         Shot(id: "getting-started/first-session-3-blocked", keys: "j", highlight: [.sidebar, .panes]),
         Shot(id: "getting-started/first-session-4-insert", keys: "ji", crop: .panes, cropPadding: 0),
-        Shot(id: "getting-started/first-session-5-feedback", keys: "go", highlight: [.pipeline]),
+        Shot(id: "getting-started/first-session-5-feedback", keys: "go", highlight: [.diffBody]),
         Shot(id: "getting-started/first-session-6-history", keys: "ghH", crop: .historyList, cropPadding: 0),
     ]
 
@@ -927,9 +927,6 @@ enum Shots {
         ),
         Shot(id: "github/prs", keys: ":prs<CR>"),
         Shot(id: "github/reader-pr", size: CGSize(width: 1440, height: 1600), keys: ":prs<CR>go"),
-        Shot(id: "github/feedback", keys: "go", prepare: withGreenInstructions),
-        Shot(id: "github/delivery", keys: "go", crop: .delivery),
-        Shot(id: "github/prompt", keys: "go", crop: .promptPreview, prepare: withGreenInstructions),
         // The setup wizard on the fake world's invented history: the Repos column's status, then each step.
         Shot(id: "github/repo-setup-repos", worktrees: .firstRepo, crop: .repoHeader),
         Shot(id: "github/repo-setup-1-sampling", worktrees: .all, crop: .dialog, prepare: { model in
@@ -943,11 +940,6 @@ enum Shots {
 
     /// Tall enough for the wizard's whole proposal.
     private static let tall = CGSize(width: 1440, height: 1500)
-
-    /// A `green_instructions`, so the prompt preview shows where they go.
-    private static let withGreenInstructions: @MainActor (AppModel) -> Void = { model in
-        model.applyConfig(source: "[pilot]\ngreen_instructions = \"Resolve the threads you addressed.\"\n")
-    }
 
     /// A refresh that found new, gone and reordered rows while an item is open: the banner's diff, with no answer
     /// behind it.
@@ -1311,7 +1303,10 @@ enum Shots {
         // A pull request's diff (`gh pr diff`), and the composer offering a PR comment.
         Shot(id: "diff/pull", keys: "gd]s"),
         Shot(id: "diff/pull-comment", keys: "gd]sjja<Tab>" + typed(noteText)),
-        Shot(id: "github/feedback-note", keys: "gdjja" + typed(noteText) + "<CR><Esc>go"),
+        // The PR's review threads under their lines: the diff opens on the first one (`go`, or the PR card's count).
+        Shot(id: "diff/threads", keys: "go"),
+        // One picked for the agent: an amber card, and the header counts it with "Send 1 to the agent".
+        Shot(id: "diff/threads-picked", keys: "go<Space>"),
     ]
 
     static let noteText = "Lowercase the slug once in the helper instead of at each call site."

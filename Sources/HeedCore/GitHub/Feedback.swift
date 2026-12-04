@@ -418,6 +418,9 @@ public struct PullFeedback: Hashable, Sendable, Codable {
     public var reviewersRequested: [String]
     /// The last self-review, for the head commit it read (`merge = "heed"` with `self_review`).
     public var selfReview: SelfReview?
+    /// Review threads you skipped in the diff modal: still open on GitHub, but not for the agent, so they stay out of
+    /// the batch until you pick one.
+    public var skipped: [String]
 
     public static let defaultMaxRounds = 3
 
@@ -436,11 +439,12 @@ public struct PullFeedback: Hashable, Sendable, Codable {
         merge = .off
         mergeSet = false
         reviewersRequested = []
+        skipped = []
     }
 
     private enum CodingKeys: String, CodingKey {
         case ref, items, autoFeed, watching, rounds, approvalsSeen, watchSet, greenSet, maxRounds, pausedUntil,
-             pausedForever, merge, mergeSet, reviewersRequested, selfReview
+             pausedForever, merge, mergeSet, reviewersRequested, selfReview, skipped
     }
 
     /// Caches written before the pilot settings still load: the newer fields default.
@@ -461,6 +465,7 @@ public struct PullFeedback: Hashable, Sendable, Codable {
         mergeSet = try container.decodeIfPresent(Bool.self, forKey: .mergeSet) ?? false
         reviewersRequested = try container.decodeIfPresent([String].self, forKey: .reviewersRequested) ?? []
         selfReview = try container.decodeIfPresent(SelfReview.self, forKey: .selfReview)
+        skipped = try container.decodeIfPresent([String].self, forKey: .skipped) ?? []
     }
 
     /// What applies to this PR: a hand-set choice, else the settings.
@@ -591,6 +596,37 @@ public struct PullFeedback: Hashable, Sendable, Codable {
         let prompt: Prompt = "Review feedback on PR #\(ref.number): address each item, run the tests, then push. "
             + FeedbackItem.numbered(queued)
         return instructions.isEmpty ? prompt : prompt + "\n\n\(owner: instructions)"
+    }
+
+    /// Picks a review thread for the next message to the agent, or takes it back out: the explicit action a comment
+    /// from a bot or a stranger waits for (`merge` never queues those). A thread that was sent, is resolved or is not
+    /// here is left alone; picking a skipped one un-skips it. Returns whether anything changed.
+    @discardableResult
+    public mutating func pick(_ id: String) -> Bool {
+        guard let index = items.firstIndex(where: { $0.id == id }), case .review = items[index].kind else {
+            return false
+        }
+        switch items[index].status {
+        case .new:
+            items[index].status = .queued
+            skipped.removeAll { $0 == id }
+        case .queued:
+            items[index].status = .new
+        default:
+            return false
+        }
+        return true
+    }
+
+    /// Skips a review thread: out of the batch, and marked so the modal greys it. It stays open on GitHub.
+    @discardableResult
+    public mutating func skip(_ id: String) -> Bool {
+        guard let index = items.firstIndex(where: { $0.id == id }), case .review = items[index].kind,
+              [.new, .queued].contains(items[index].status)
+        else { return false }
+        items[index].status = .new
+        if !skipped.contains(id) { skipped.append(id) }
+        return true
     }
 
     /// Marks the queued items sent at `sha`, counting a round.

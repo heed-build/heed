@@ -39,11 +39,12 @@ keyboard back to Heed. More in [Typing into agents](../sessions/typing-into-agen
 
 ## 5. Review feedback goes back to the agent
 
-When the agent opens a pull request, the session tracks it. Review comments and failing checks queue up in the PR
-overlay (`go`) and go back to the agent when it is idle. More in [Review feedback](../github/review-feedback.md);
+When the agent opens a pull request, the session tracks it. Its review threads show in the diff (`go`), each under
+the line it is about: pick the ones the agent should answer and they go back to it when it is idle. More in
+[Review threads](../diff/reviewing.md#review-threads);
 [Autopilot](../autopilot/index.md) (`gw`) shows what heed can do with them on its own, and where that is on.
 
-![The PR overlay: two items queued for the agent, the prompt that will be sent](../images/shots/getting-started/first-session-5-feedback.png)
+![The PR in the diff: the first review thread under its line, with Send to the agent and Skip](../images/shots/getting-started/first-session-5-feedback.png)
 
 ## 6. Done
 

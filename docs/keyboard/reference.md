@@ -88,6 +88,8 @@ This page is generated from the code (`mise run shots`).
 | `timeline.up` | `k` (railtimeline), `<Up>` (railtimeline) | the timeline: the event above on the spine |
 | `popout.down` | `j` (railpopout), `<Down>` (railpopout) | the Pull requests and Issues popout: the row below |
 | `popout.up` | `k` (railpopout), `<Up>` (railpopout) | the Pull requests and Issues popout: the row above |
+| `glance.down` | `j` (glancepulls), `<Down>` (glancepulls), `j` (glancerepos), `<Down>` (glancerepos) | a row's popover: the row below |
+| `glance.up` | `k` (glancepulls), `<Up>` (glancepulls), `k` (glancerepos), `<Up>` (glancerepos) | a row's popover: the row above |
 
 ## Panes & tabs
 
@@ -163,7 +165,7 @@ This page is generated from the code (`mise run shots`).
 | `overlay.item` | `go` | open the PR or issue under the cursor; in Sessions, the session's PR (toggle) |
 | `overlay.diff` | `gd` | diff overlay: commits, staged, unstaged |
 | `overlay.help` | `?`, `<D-/>`, `?` (VISUAL), `<D-/>` (VISUAL), `<D-/>` (INSERT), `<D-/>` (COMMAND) | keys & states |
-| `overlay.close` | `<Esc>`, `<Esc>` (approvals), `<Esc>` (diff), `<Esc>` (issue), `<Esc>` (pr), `<Esc>` (railpill), `<Esc>` (railpopout), `<Esc>` (railports), `<Esc>` (railtimeline) | close overlay |
+| `overlay.close` | `<Esc>`, `<Esc>` (approvals), `<Esc>` (diff), `<Esc>` (glancepulls), `<Esc>` (glancerepos), `<Esc>` (issue), `<Esc>` (pr), `<Esc>` (railpill), `<Esc>` (railpopout), `<Esc>` (railports), `<Esc>` (railtimeline) | close overlay |
 | `approvals.open` | `gy`, `gy` (approvals) | what agents ask permission for, from every session, oldest first (toggle) |
 | `pr.next` | `]p`, `l` (pr), `<Right>` (pr) | next PR of this session |
 | `pr.prev` | `[p`, `h` (pr), `<Left>` (pr) | previous PR of this session |
@@ -251,6 +253,8 @@ This page is generated from the code (`mise run shots`).
 | `rail.timeline` | `gV`, `gV` (railtimeline) | the timeline: the session's spine of events and each version of its summary (again: close it) |
 | `rail.pulls` | `gQ` | the Pull requests popout: every PR the session tracks, grouped (again: close it) |
 | `rail.issues` | `gi` | the Issues popout: every issue the session links, grouped (again: close it) |
+| `glance.pulls` | `zP`, `zP` (glancepulls) | the session's open PRs from its row: a row each with its checks and comments (again: close it) |
+| `glance.repos` | `zB`, `zB` (glancerepos) | the session's other repos from its row: the prompt it was given and each repo's state (again: close it) |
 
 ## Modes
 
@@ -742,3 +746,8 @@ This page is generated from the code (`mise run shots`).
 | `popout.tab` | `<Tab>` (railpopout) | the Pull requests and Issues popout: the other tab |
 | `popout.chip` | `c` (railpopout) | the Pull requests and Issues popout: the next state chip |
 | `popout.filter` | `/` (railpopout) | the Pull requests and Issues popout: type a filter |
+| `glance.open` | `<CR>` (glancepulls), `<CR>` (glancerepos) | a row's popover: open the PR under the cursor, or the repo's checkout in Browse |
+| `glance.chip` | `c` (glancepulls), `c` (glancerepos) | a row's popover: the next state chip |
+| `glance.act` | `a` (glancepulls) | the PRs popover: Make it green or Get it merged on the PR under the cursor |
+| `glance.browse` | `b` (glancepulls), `b` (glancerepos) | a row's popover: the PR's or the repo's page in Browse |
+| `glance.filter` | `/` (glancerepos) | the repos popover: type a filter |

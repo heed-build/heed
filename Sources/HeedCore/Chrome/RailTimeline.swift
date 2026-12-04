@@ -64,7 +64,7 @@ public enum RailTimeline {
 
     private static func startedDetail(_ session: Session) -> String? {
         let prompt = session.prompt.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
-        let trimmed = prompt.trimmingCharacters(in: .whitespaces)
+        let trimmed = PromptExcerpt.line(prompt.trimmingCharacters(in: .whitespaces))
         guard !trimmed.isEmpty else { return nil }
         return trimmed.count > 90 ? String(trimmed.prefix(89)) + "…" : trimmed
     }

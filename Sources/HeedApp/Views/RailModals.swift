@@ -22,6 +22,26 @@ struct RailPopoverLayer: View {
                             RailPillPopover(kind: kind, summary: model.railSummary(of: session))
                                 .offset(x: rect.maxX - 316, y: rect.maxY + 6)
                         }
+                    case let .glancePulls(id), let .glanceRepos(id):
+                        if id == session.id, let anchor = anchors["glance"] {
+                            let rect = proxy[anchor]
+                            let below = rect.maxY < proxy.size.height * 0.55
+                            VStack(spacing: 0) {
+                                if !below { Spacer(minLength: 0) }
+                                Group {
+                                    if case .glancePulls = popover {
+                                        GlancePullsPopover(session: session)
+                                    } else {
+                                        GlanceReposPopover(session: session)
+                                    }
+                                }
+                                .padding(.top, below ? rect.maxY + 6 : 0)
+                                .padding(.bottom, below ? 0 : proxy.size.height - rect.minY + 6)
+                                if below { Spacer(minLength: 0) }
+                            }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                            .padding(.leading, max(rect.minX - 6, 8))
+                        }
                     case .ports:
                         if let anchor = anchors["ports"] {
                             let rect = proxy[anchor]

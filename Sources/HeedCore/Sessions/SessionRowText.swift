@@ -100,6 +100,20 @@ public enum SessionRowText {
         return nil
     }
 
+    /// What the row's second line says in words, which is almost nothing: a lit row speaks through its glyph and its
+    /// colour, and a PR's state through the pips (`PullGlance`), so "asked a question", "wants to run X", "getting it
+    /// green", "ready to merge" and what the agent is doing are gone. What stays has no glyph of its own: why a session
+    /// can close, that heed cannot hear it, that its agent is not running, rate limits and a stalled round.
+    public static func note(_ facts: Facts) -> Phrase? {
+        if let reason = facts.closeReason { return Phrase(reason, .done) }
+        if facts.unheard { return Phrase("can't hear it", .quiet) }
+        if facts.agentless { return Phrase("agent not running", .quiet) }
+        if facts.state == .limited { return Phrase("rate limited", .blocked) }
+        if facts.state.needsYou { return nil }
+        if let rounds = facts.stalledRounds { return Phrase("stalled after \(rounds) rounds", .bad) }
+        return nil
+    }
+
     /// `waiting 2 h`: how long a blocked or asking session has waited since its agent last did anything; nil for one
     /// that waits on nothing or for under a minute.
     public static func waited(state: AgentState, since date: Date, now: Date) -> String? {

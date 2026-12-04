@@ -559,6 +559,8 @@ public enum MenuBar {
                 item("Pull requests…", "rail.pulls"),
                 item("Issues…", "rail.issues"),
                 item("Ports", "rail.ports"),
+                item("The session's PRs at a glance", "glance.pulls"),
+                item("The session's other repos", "glance.repos"),
                 item("Summary pills", "rail.pill"),
                 .separator,
                 scoped("In the rail's popovers", [
@@ -571,6 +573,11 @@ public enum MenuBar {
                     ("Previous row", "popout.up"), ("Open the row", "popout.open"), ("Other tab", "popout.tab"),
                     ("Next state chip", "popout.chip"), ("Filter…", "popout.filter"),
                 ], in: ["railpill", "railports", "railtimeline", "railpopout"]),
+                scoped("In a row's PR and repo popovers", [
+                    ("Next row", "glance.down"), ("Previous row", "glance.up"), ("Open the row", "glance.open"),
+                    ("Next state chip", "glance.chip"), ("Make it green or Get it merged", "glance.act"),
+                    ("Open in Browse", "glance.browse"), ("Filter the repos…", "glance.filter"),
+                ], in: ["glancepulls", "glancerepos"]),
                 scoped("In the Runs card", [
                     ("Send its output to the agent", "taskrun.send"), ("Run again", "taskrun.again"),
                     ("Stop", "taskrun.stop"), ("Copy the output", "taskrun.copy"), ("Open full width", "taskrun.zoom"),

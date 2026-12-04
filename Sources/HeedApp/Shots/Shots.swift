@@ -19,6 +19,19 @@ enum Shots {
         text.replacingOccurrences(of: " ", with: "<Space>")
     }
 
+    /// The first session in twelve repos, some with an open PR, some with files not committed (the repos popover for
+    /// many).
+    static func glanceManyRepos(_ model: AppModel) {
+        guard var session = model.sessions.first(where: { $0.id == "s1" }) else { return }
+        let names = [
+            ("acme", "docs-website"), ("umbrella", "ingest"), ("globex", "markgraph"), ("initech", "editor-rules"),
+            ("acme", "snapshots"), ("acme", "silk"), ("acme", "judy"), ("acme", "assembly-differ"),
+            ("acme", "argh"), ("acme", "mermaider"), ("acme", "reel"),
+        ]
+        session.repos = [Repo(org: "acme", name: "docs-toolkit")] + names.map { Repo(org: $0.0, name: $0.1) }
+        model.commit(.sessionUpserted(session))
+    }
+
     static let firstRunReport = FirstRunReport(
         githubUser: "you",
         agents: [
@@ -465,6 +478,36 @@ enum Shots {
         Shot(
             id: "sessions/rail-issues", size: CGSize(width: 1440, height: 1000), keys: "gi",
             prepare: { $0.loadRailFixture() }
+        ),
+        // A row's second line and its popovers (boards row-pr-states, row-pr-popovers, repos-pop-states and
+        // prompt-cases): three PRs as pips, many as counts, the PR popover for a few and for many, the repos popover
+        // small, large and with a prompt that starts with links.
+        Shot(
+            id: "sessions/row-prs-many", size: CGSize(width: 1440, height: 640), crop: .sidebar,
+            prepare: { $0.loadRailFixture(lists: false) }
+        ),
+        Shot(id: "sessions/prs-popover", size: CGSize(width: 1440, height: 640), keys: "zP"),
+        Shot(
+            id: "sessions/prs-popover-many", size: CGSize(width: 1440, height: 900), keys: "zP",
+            prepare: { $0.loadRailFixture(lists: false) }
+        ),
+        Shot(id: "sessions/repos-popover", size: CGSize(width: 1440, height: 640), keys: "zB"),
+        Shot(
+            id: "sessions/repos-popover-many", size: CGSize(width: 1440, height: 900), keys: "zB",
+            prepare: { model in
+                model.loadRailFixture(lists: false)
+                glanceManyRepos(model)
+            }
+        ),
+        Shot(
+            id: "sessions/prompt-chips", size: CGSize(width: 1440, height: 640), keys: "zB",
+            prepare: { model in
+                guard var session = model.sessions.first(where: { $0.id == "s1" }) else { return }
+                session.prompt = "https://github.com/acme/docs-website/issues/88 https://github.com/acme/docs-toolkit/pull/2841 "
+                    + "https://docs.example.com/guide/install/prerequisites?utm_source=newsletter "
+                    + "fix the broken anchors and check the redirect map"
+                model.commit(.sessionUpserted(session))
+            }
         ),
         Shot(id: "sessions/helper-pane", size: CGSize(width: 1680, height: 1000), prepare: {
             $0.loadSideHelperFixture(.talk, many: false)

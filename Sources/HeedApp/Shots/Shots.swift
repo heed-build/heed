@@ -8,7 +8,7 @@ enum Shots {
     static let all: [Shot] = landing + home + gettingStarted + concepts + sessions + chats + startWork + agents +
         pilot +
         hosts +
-        github + browse + howWeWork +
+        github + browse + howWeWork + undoesDecision +
         worktrees
         + diff + history + goals + log + keyboard + outside + configuration + personaShots + settingsCrops +
         modelCards + toolchain + recall +
@@ -930,6 +930,20 @@ enum Shots {
             model.howWeWork.announce([NotesFixtures.justAdded], in: NotesFixtures.repo)
         }),
     ]
+
+    /// A change that undoes a settled decision: the call-out under Summary in the right rail.
+    static let undoesDecision: [Shot] = [
+        Shot(id: "sessions/undoes-decision", prepare: { model in showUndoes(model) }),
+        Shot(id: "sessions/undoes-decision-open", crop: .undoesCard, prepare: { model in
+            showUndoes(model)
+            if let id = model.currentSession?.id { model.undoes.toggleOpen(id) }
+        }),
+    ]
+
+    @MainActor static func showUndoes(_ model: AppModel) {
+        guard let session = model.currentSession else { return }
+        model.undoes.show(Fixtures.Undoes.retryCap(session: session.id))
+    }
 
     @MainActor static func seedNotes(_ model: AppModel) {
         model.howWeWork.keep(NotesFixtures.docsToolkit, importsAgents: true)

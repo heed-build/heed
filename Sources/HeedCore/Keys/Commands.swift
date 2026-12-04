@@ -1285,6 +1285,18 @@ public enum Commands {
             "the note heed just added for you (right rail): keep it, hide the card",
             .selection
         ),
+        .init(
+            "undoes.restore",
+            "the call-out Undoes a decision (right rail): tell the agent which decision to put back",
+            .selection
+        ),
+        .init(
+            "undoes.replace",
+            "the call-out Undoes a decision (right rail): changed on purpose, the old decision gives way",
+            .selection
+        ),
+        .init("undoes.notrelated", "the call-out Undoes a decision (right rail): a false alarm", .selection),
+        .init("undoes.open", "the call-out Undoes a decision (right rail): show the decision in full", .selection),
         .init("notes.sheet.done", "a note's sheet: save and close", .selection),
         .init("notes.sheet.edit", "a note's sheet: type the sentence (INSERT)", .selection),
         .init("notes.sheet.every", "a note's sheet: every agent reads it", .selection),

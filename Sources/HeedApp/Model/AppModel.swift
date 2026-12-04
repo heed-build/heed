@@ -324,6 +324,8 @@ final class AppModel {
     let browse: BrowseModel
     /// "How we work here": each repo's notes, the tab's cursor, the edit sheet, the rail's card (AppModel+Notes).
     var howWeWork = NotesModel()
+    /// A session's change that undoes a settled decision: the right rail's call-out (AppModel+Undoes).
+    let undoes = UndoesModel()
     /// The helpers heed runs on your behalf over ACP, and what their splits show (AppModel+Helpers).
     let helpers = HelpersModel()
     /// Personas in sessions: offers, looks, held PRs and the popover.
@@ -1987,6 +1989,7 @@ final class AppModel {
             || after.worktrees != before.worktrees { noticeOrigins() }
         if !replacingDomain, githubChanged || detailsChanged || sessionsChanged { noticeRecallFeed() }
         if !replacingDomain, githubChanged { tickSwarms() }
+        if !replacingDomain, after.worktrees != before.worktrees || sessionsChanged { noticeUndoes() }
         if !replacingDomain, !activityOnly, sessionsChanged { noticeGoalAttach(before: before, after: after) }
     }
 
@@ -3280,6 +3283,7 @@ final class AppModel {
              "notes.sheet.done", "notes.sheet.edit", "notes.sheet.every", "notes.sheet.claude", "notes.sheet.repos",
              "notes.sheet.repo", "notes.sheet.remove":
             performNotes(command)
+        case "undoes.restore", "undoes.replace", "undoes.notrelated", "undoes.open": performUndoes(command)
         case "cleanup.rules": perform(CommandInvocation(name: "settings.open", arguments: ["worktrees"]))
         // From the bottom of the agent's tab, `pane.down` goes on to the Runs card; any move off the card goes back.
         case "pane.left": leaveRuns(); updateTab { $0.focus(.left) }

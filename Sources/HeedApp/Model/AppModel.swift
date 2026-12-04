@@ -743,6 +743,10 @@ final class AppModel {
     var railModal: RailModal? { didSet { if railModal != oldValue { updateScope() } } }
     /// The picks of a row's PR and repos popovers (AppModel+Glance).
     var glance = GlanceState()
+    /// The session whose row card shows (AppModel+RowCard), and the policy that decides it.
+    var rowCardShown: String?
+    @ObservationIgnored var rowCardPolicy = RowCardPolicy()
+    @ObservationIgnored var rowCardTask: Task<Void, Never>?
     /// Folds the rail keeps open: `issues:<session>` is its closed issues.
     private(set) var railFolds: Set<String> = []
     func toggleRailFold(_ key: String) {
@@ -3051,6 +3055,7 @@ final class AppModel {
     func handle(_ stroke: KeyStroke) -> Bool {
         // An ask that was answered since the last key is gone: its scope goes with it.
         if let id = askFocus, !needsYouAsks.contains(where: { $0.id == id }) { askFocus = nil }
+        rowCardKey()
         let used = handleKey(stroke)
         if tutor != nil { observeTutor(stroke) }
         return used
@@ -3782,6 +3787,7 @@ final class AppModel {
              "timeline.up", "timeline.tab", "timeline.copy", "rail.pulls", "rail.issues", "popout.down",
              "popout.up", "popout.open", "popout.tab", "popout.chip", "popout.filter":
             performRail(command)
+        case "rowcard.show": toggleRowCard()
         case "glance.pulls", "glance.repos", "glance.down", "glance.up", "glance.open", "glance.chip", "glance.act",
              "glance.browse", "glance.filter":
             performGlance(command)

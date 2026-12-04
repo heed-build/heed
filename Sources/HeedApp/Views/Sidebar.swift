@@ -180,6 +180,7 @@ struct Sidebar: View {
         )
         .axID("session-row-\(index + 1)")
         .contentShape(Rectangle())
+        .rowCardHover(session.id)
         .tap(hover: false) { model.clickSession(session.id) }
         .simultaneousGesture(TapGesture(count: 2).onEnded {
             model.clickSession(session.id, insert: true)

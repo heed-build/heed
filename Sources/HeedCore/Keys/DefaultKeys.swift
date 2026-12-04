@@ -54,7 +54,10 @@ public enum DefaultKeys {
             "gp",
             "worktree.menu"
         ),
-        ("zP", "glance.pulls"), ("zB", "glance.repos"), ("gV", "rail.timeline"), ("gQ", "rail.pulls"), (
+        ("zI", "rowcard.show"), ("zP", "glance.pulls"), ("zB", "glance.repos"), ("gV", "rail.timeline"), (
+            "gQ",
+            "rail.pulls"
+        ), (
             "gi",
             "rail.issues"
         ), ("gx", "rail.ports"), ("zy", "rail.pill"),

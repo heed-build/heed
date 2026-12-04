@@ -559,6 +559,7 @@ public enum MenuBar {
                 item("Pull requests…", "rail.pulls"),
                 item("Issues…", "rail.issues"),
                 item("Ports", "rail.ports"),
+                item("The session's card", "rowcard.show"),
                 item("The session's PRs at a glance", "glance.pulls"),
                 item("The session's other repos", "glance.repos"),
                 item("Summary pills", "rail.pill"),

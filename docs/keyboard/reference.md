@@ -253,8 +253,9 @@ This page is generated from the code (`mise run shots`).
 | `rail.timeline` | `gV`, `gV` (railtimeline) | the timeline: the session's spine of events and each version of its summary (again: close it) |
 | `rail.pulls` | `gQ` | the Pull requests popout: every PR the session tracks, grouped (again: close it) |
 | `rail.issues` | `gi` | the Issues popout: every issue the session links, grouped (again: close it) |
-| `glance.pulls` | `zP`, `zP` (glancepulls) | the session's open PRs from its row: a row each with its checks and comments (again: close it) |
+| `glance.pulls` | `zP`, `zP` (glancepulls) | the session's open PRs from its row: a row each with its checks and comments |
 | `glance.repos` | `zB`, `zB` (glancerepos) | the session's other repos from its row: the prompt it was given and each repo's state (again: close it) |
+| `rowcard.show` | `zI` | the focused session row's card: what it is doing, summary, prompt, repos and PRs |
 
 ## Modes
 

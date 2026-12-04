@@ -65,7 +65,7 @@ struct PullStateGlyph: View {
 }
 
 /// `💬 3`: the open threads, amber when changes were requested.
-private struct CommentCount: View {
+struct CommentCount: View {
     let number: Int
     var amber = false
     var size: CGFloat = 10.5

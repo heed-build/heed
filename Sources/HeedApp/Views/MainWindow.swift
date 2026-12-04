@@ -166,6 +166,22 @@ struct MainWindow: View {
         .overlay {
             if model.overlay == .approvals { ApprovalsView() }
         }
+        .overlay(alignment: .bottomTrailing) {
+            if let popover = model.statusPopover {
+                ZStack(alignment: .bottomTrailing) {
+                    // hover-exempt: a backdrop, not a control
+                    Color.clear.contentShape(Rectangle()).onTapGesture { model.statusPopover = nil }
+                    switch popover {
+                    case .log: NoticeLogPopover().padding(.trailing, 12)
+                    case .worktree:
+                        if let worktree = model.statusWorktree {
+                            WorktreeMenuPopover(worktree: worktree).padding(.trailing, 200)
+                        }
+                    }
+                }
+                .padding(.bottom, 58)
+            }
+        }
         .overlay(alignment: .bottom) {
             if model.mode == .command { CommandLineView().padding(.bottom, 58) }
         }
@@ -345,6 +361,11 @@ struct StatusBar: View {
             } else {
                 context
             }
+            NoticeCounts()
+            if model.view == .sessions, let worktree = model.statusWorktree, model.mode != .command, !model.filtering {
+                StatusWorktreeButton(worktree: worktree)
+                if let diff = model.statusDiff { StatusDiffButton(diff: diff) }
+            }
             if model.pendingKeys.isEmpty {
                 hintsLine
             } else {
@@ -384,8 +405,8 @@ struct StatusBar: View {
                 .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(palette.swatch.opacity(0.14)))
             }
             crumb(width: contextWidth)
-            if let flash = model.flash {
-                Text(flash).foregroundStyle(Theme.block).lineLimit(1).truncationMode(.middle)
+            if let notice = model.currentNotice {
+                NoticePill(notice: notice)
             } else if let problem = model.configProblems.first {
                 Text("config.toml: \(problem.description)").foregroundStyle(Theme.err).lineLimit(1)
             } else if let problem = model.keyProblems.first {

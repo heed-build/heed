@@ -272,10 +272,58 @@ enum Shots {
         Shot(id: "home/sessions"),
     ]
 
+    /// What the message log holds in the status shots: two warnings, an error and two keys that were not bound, at the
+    /// ages the design shows. `error` leaves the newest as the card's message; else the card is quiet.
+    @MainActor static func statusHistory(_ model: AppModel, error: Bool) {
+        let now = ShotRunner.instant
+        model.post("x is not bound", severity: .info, source: "keys", at: now.addingTimeInterval(-3600))
+        model.post("b is not bound", severity: .info, source: "keys", at: now.addingTimeInterval(-3500))
+        model.post(
+            "Could not read ~/.config/heed/hosts.toml: line 4",
+            severity: .warn,
+            source: "config",
+            at: now.addingTimeInterval(-1860)
+        )
+        model.post(
+            "mise config is not trusted for docs-builder",
+            severity: .warn,
+            source: "mise",
+            at: now.addingTimeInterval(-540)
+        )
+        model.post(
+            "GitHub sync failed · rate limited, trying again in 4 min",
+            severity: .error,
+            source: "github",
+            at: now.addingTimeInterval(-120)
+        )
+        if !error {
+            model.clearFlash()
+            model.perform(CommandInvocation(name: "notices.dismiss"))
+        }
+    }
+
     static let sessions: [Shot] = [
         Shot(id: "sessions/anatomy", highlight: [.sidebar, .center, .inspector]),
         Shot(id: "sessions/anatomy-title-bar", crop: .titleBar, cropPadding: 0),
         Shot(id: "sessions/anatomy-status-bar", crop: .statusBar, cropPadding: 0),
+        // The status card's messages: info, warning, error, the counts they fold into, and a message waiting while HINT
+        // owns the bar; then the log the counts open, and the worktree menu.
+        Shot(id: "sessions/status-notice-info", keys: "b", crop: .statusBar, cropPadding: 0),
+        Shot(id: "sessions/status-notice-warning", crop: .statusBar, cropPadding: 0, prepare: { model in
+            model.post("mise config is not trusted", severity: .warn, source: "mise")
+        }),
+        Shot(id: "sessions/status-notice-error", crop: .statusBar, cropPadding: 0, prepare: { model in
+            statusHistory(model, error: true)
+        }),
+        Shot(id: "sessions/status-counts", crop: .statusBar, cropPadding: 0, prepare: { model in
+            statusHistory(model, error: false)
+        }),
+        Shot(id: "sessions/status-notice-waiting", keys: "F", crop: .statusBar, cropPadding: 0, prepare: { model in
+            statusHistory(model, error: false)
+            model.post("b is not bound", severity: .info, source: "keys")
+        }),
+        Shot(id: "sessions/status-log", keys: "gm", prepare: { model in statusHistory(model, error: false) }),
+        Shot(id: "sessions/status-worktree-menu", keys: "gp"),
         Shot(id: "sessions/anatomy-inspector", crop: .inspector, cropPadding: 0),
         Shot(id: "sessions/anatomy-center", crop: .center, cropPadding: 0),
         Shot(id: "sessions/anatomy-sidebar", crop: .sidebar, cropPadding: 0),

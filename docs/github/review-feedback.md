@@ -5,7 +5,7 @@ description: Feeding review comments and failing checks back to the agent that o
 # Review feedback
 
 When a session's pull request gets review comments or failing checks, Heed can hand them to the agent. In Sessions,
-`go` opens the PR overlay for the session's pull request. [Autopilot's Now](../autopilot/index.md#now) (`gw` `N`) shows every PR this
+`go` opens the PR overlay for the session's pull request. [Autopilot's Now](../autopilot/index.md#running-now-and-stalled) (`gw` `N`) shows every PR this
 happens for, and what heed did.
 
 ![The PR overlay: the pipeline counts, the items, delivery and the prompt that will be sent](../images/shots/github/feedback.png)

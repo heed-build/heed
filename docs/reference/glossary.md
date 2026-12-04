@@ -37,7 +37,7 @@ Each term means one thing, everywhere in the docs. The page that explains a term
 | Term | Meaning |
 |---|---|
 | **Autopilot** | What heed does on its own: get PRs green, merge them, tidy up. `gw` shows where it is on and what it did. [Autopilot](../autopilot/index.md) |
-| **Capability** | One thing Autopilot can do once it is on, such as getting PRs green or merging them. [Can do](../autopilot/index.md#can-do) |
+| **Capability** | One thing Autopilot can do once it is on, such as getting PRs green or merging them. [Can do](../autopilot/index.md#what-heed-can-do-c) |
 | **Approval** | A permission an agent asks for. `gy` gathers the asks from every session. [Approvals](../autopilot/approvals.md) |
 
 ## Insights and memory

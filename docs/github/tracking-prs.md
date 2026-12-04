@@ -5,7 +5,7 @@ description: Which pull requests a session tracks, and how to add one.
 # Tracking PRs
 
 A session tracks the PRs that are part of its work. A tracked PR shows in the session's sidebar row ("2 PR"), the
-[inspector](../sessions/inspector.md), [Autopilot's Now](../autopilot/index.md#now) and the
+[inspector](../sessions/inspector.md), [Autopilot's Now](../autopilot/index.md#running-now-and-stalled) and the
 [PR overlay](review-feedback.md). The session's timeline says why heed tracks each one.
 
 A tracked PR is also what [get it green and get it merged](../autopilot/green-and-merged.md) act on. A

@@ -127,6 +127,8 @@ public enum HelpSheet {
             return [Section(title: "In HINT", chip: nil, column: 0, rows: [
                 Row("Jump to anything", [.literal("f")]),
                 Row("Jump and type into it", [.literal("F")]),
+                Row("A view's keys, one at a time", [.literal("g"), .literal("b")]),
+                Row("Take a key back", [.literal("⌫")]),
                 Row("Cancel", [.literal("⎋")]),
             ])]
         case .filter:

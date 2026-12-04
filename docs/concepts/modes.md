@@ -12,7 +12,7 @@ Like vim, Heed has modes. The status card at the bottom always shows which one y
 | **INSERT** | The focused terminal | `i`, or click a pane | `⇧⎋` or `⌃\` |
 | **VISUAL** | Selecting rows to act on | `v` | `⎋` |
 | **COMMAND** | The command line | `:` | `⎋`, or `↩` to run |
-| **HINT** | Jump labels and every action's key | `F` (or `f`) | type a label or a key, or `⎋` |
+| **HINT** | Jump labels and every action's key | `F` (or `f`) | type a label or a key (`g` then `b` for Browse), `⌫` takes one back, `⎋` cancels |
 | **FILTER** | The `/` line, narrowing the list | `/` | `↩` keeps the filter, `⎋` clears it |
 | **ASK** | Answering an agent's or a swarm's question in place | `gN`, or `j` `k` onto an ask in Needs you | `⎋` goes back to the sessions |
 | **RUN** | The Runs card under the agent's: send its output to the agent, run again, stop | `⌃w j` from the agent's pane | `⎋` goes back to the agent |

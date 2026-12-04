@@ -18,8 +18,10 @@ Type a label and the cursor goes there. Type a key and that action runs. `⎋` l
 |---|---|
 | `F` or `f` | Enter HINT: labels and keys |
 | a label | Jump: the cursor moves to the labelled item |
+| the keys of a view (`gs`, `gb`, `gG`, `gr`, `gi`) | Switch to that view. The first key narrows, the second runs |
 | an uppercase label (`A` for `a`) | Jump and act: a pane enters INSERT, and some list rows open |
 | a key that no label uses | Leave HINT and run that key, as in NORMAL |
+| `⌫` | Take back the last key you typed |
 | `⎋` | Cancel |
 
 `f` and `F` do the same thing. Before, `f` showed labels and `F` jumped and acted; the uppercase label now does what
@@ -33,9 +35,18 @@ in these docs, and in the status card for a state that owns its keys (a confirma
 heed labels items in the order they appear on screen. With 26 items or fewer, each label is one letter, from the home
 row outwards: `a`, `s`, `d`, `f` and so on. With more, every label is two letters, and you type both.
 
+The views' keys are multi-key labels too: the top bar shows `gs` Sessions, `gb` Browse, `gG` Goals, `gr` Recall and `gi`
+Insights. Type the first key and HINT stays on: labels that do not start with what you typed dim, the ones that do show the
+rest of their keys in full, and the status card reads `Hint · g …` with what can follow (`b Browse · G Goals · …`). The
+second key runs the view. A key that continues no label is ignored, `⌫` takes the last key back, and `⎋` cancels. Typed
+keys narrow only the labels, so there is no timeout to wait for.
+
+Labels never start one another, so a typed prefix is always either a whole label or the start of one. To keep it so, row
+labels skip any letter a view's key starts with (`g` here), and a view key that starts another is left out of HINT.
+
 A label wins over a key: with ten rows labelled `a` to `j`, `j` jumps to the tenth row. A key no label uses, such as
-`?` or `z`, is handed back to NORMAL, so `F` then `zp` pauses the pilot. A wrong second letter of a two-letter label
-cancels hints. Nothing moves.
+`?` or `z`, is handed back to NORMAL, so `F` then `zp` pauses the pilot. A wrong second letter of a two-letter row label
+is ignored, and `⎋` leaves. Nothing moves.
 
 ## What gets labelled
 

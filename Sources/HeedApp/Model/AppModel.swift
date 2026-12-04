@@ -922,6 +922,9 @@ final class AppModel {
             interruptRuns()
         }
         historyBrowser.attach(log: nil) { [weak self] in self?.currentDomain ?? .empty }
+        goals.onGoalsChanged = { [weak self] in
+            if self?.sessionsView.grouping == .goal { self?.listRebuild.request() }
+        }
         telemetry.context = { [weak self] in self?.telemetryContext ?? TelemetryContext() }
         dashboard.attach(log: nil) { [weak self] in self?.currentDomain ?? .empty } goals: { [weak self] in
             self?.dashboardGoals ?? .init()
@@ -2026,7 +2029,8 @@ final class AppModel {
             },
             closable: { [unowned self] in
                 closeReadiness(of: $0) != nil
-            }, folded: filter.isEmpty ? sessionFolds.folded : []
+            }, folded: filter.isEmpty ? sessionFolds.folded : [],
+            goal: { [unowned self] in goals.snapshot.goal(of: $0)?.title }
         )
         if let selected, let index = list.index(of: selected) {
             cursor = index
@@ -3377,6 +3381,9 @@ final class AppModel {
             view = .sessions
             if let next = list.nextNeedingYou(after: cursor) {
                 setCursor(next)
+            } else if let folded = list.foldedNeedingYou {
+                // Folded away: ga opens the group to reach it.
+                select(sessionID: folded.id)
             } else if askFocus == nil, !needsYouAsks.isEmpty {
                 focusAsks()
             } else {
@@ -3812,7 +3819,8 @@ final class AppModel {
         case "sidebar.toggle": sidebarCollapsed.toggle()
         case "sidebar.titles": sidebarShowsTitles.toggle()
         case "inspector.tackle", "inspector.resolve", "inspector.copy": performInspector(command)
-        case "sessions.group", "sessions.sort", "sessions.rows": changeSessionsView(command)
+        case "sessions.group", "sessions.sort", "sessions.rows", "sessions.reverse": changeSessionsView(command)
+        case "sessions.menu", "sessions.menu.pick": performSessionsMenu(command)
         case "sessions.fold": foldCurrentGroup()
         case "pilot.green.now": makeGreenNow()
         case "pilot.green.settings": toggleQuickSettings(.green)
@@ -4150,6 +4158,15 @@ final class AppModel {
     }
 
     private func moveGroup(forward: Bool) {
+        // A folded group beside this one opens as the key arrives at it.
+        if view == .sessions, let current = currentSession,
+           let folded = list.foldedNeighbour(of: current.id, forward: forward), let first = folded.sessions.first
+        {
+            var folds = sessionFolds
+            folds.open(folded.id)
+            sessionFolds = folds
+            return select(sessionID: first.id)
+        }
         let (keys, from) = rowGroups
         let target = forward ? RowGroups.next(keys, from: from) : RowGroups.previous(keys, from: from)
         if let target { return setRow(target) }
@@ -4261,24 +4278,50 @@ final class AppModel {
         let argument = command.arguments.first?.lowercased()
         switch command.name {
         case "sessions.group":
-            guard let grouping = argument.map({ SessionsView.Grouping(rawValue: $0) })
-                ?? SessionsView.next(view.grouping) else { return flash = "group by status, repo or none" }
+            guard let grouping = argument.map({ SessionsView.Grouping.named($0) })
+                ?? SessionsView.next(view.grouping) else { return flash = "group by status, repo, goal or none" }
             view.grouping = grouping
             flash = "sessions by \(grouping.title)"
         case "sessions.sort":
-            guard let sort = argument.map({ SessionsView.Sort(rawValue: $0) }) ?? SessionsView.next(view.sort) else {
-                return flash = "sort by attention, touched, idle or started"
+            guard let sort = argument.map({ SessionsView.Sort.named($0) }) ?? SessionsView.next(view.sort) else {
+                return flash = "sort by status, recent, idle, newest, name or size"
             }
             view.sort = sort
             flash = "sessions sorted: \(sort.title)"
+        case "sessions.reverse":
+            view.reverse.toggle()
+            flash = view.reverse ? "sessions in reverse order" : "sessions in their order"
         default:
-            guard let rows = argument.map({ SessionsView.Rows(rawValue: $0) }) ?? SessionsView.next(view.rows) else {
-                return flash = "rows: one or two"
+            guard let rows = argument.map({ SessionsView.Rows.named($0) }) ?? SessionsView.next(view.rows) else {
+                return flash = "rows: quiet or dense"
             }
             view.rows = rows
-            flash = "sessions: \(rows.title) a row"
+            flash = "sessions: \(rows.title.lowercased()) rows"
         }
         sessionsView = view
+    }
+
+    /// The Group, Sort or View menu under the filter: opened by its button (or `:sessions.menu sort`), a choice taken
+    /// by its number. Choosing closes it, except Reverse, which leaves it open to show the order turn.
+    private func performSessionsMenu(_ command: CommandInvocation) {
+        switch command.name {
+        case "sessions.menu":
+            guard let control = command.arguments.first.flatMap({ SessionsView.Control(rawValue: $0.lowercased()) })
+            else { return flash = "open group, sort or view" }
+            if railPopover == .sessionsMenu(control) {
+                railPopover = nil
+            } else {
+                glance = GlanceState()
+                railModal = nil
+                railPopover = .sessionsMenu(control)
+            }
+        default:
+            guard case let .sessionsMenu(control)? = railPopover,
+                  let number = command.arguments.first.flatMap({ Int($0) }),
+                  let choice = control.choice(number, in: sessionsView) else { return }
+            railPopover = nil
+            perform(CommandInvocation(name: control.command, arguments: [choice.argument]))
+        }
     }
 
     /// Whether a session's work is done with, and why (`CloseReadiness`).
@@ -4360,10 +4403,17 @@ final class AppModel {
 
     /// `za`: fold or open the group the cursor's session is in.
     private func foldCurrentGroup() {
-        guard view == .sessions, let current = currentSession,
-              let section = list.sections.first(where: { $0.sessions.contains { $0.id == current.id } })
-        else { return }
-        guard section.foldable else { return flash = "Pinned and Needs you stay open" }
+        guard view == .sessions else { return }
+        // Nothing under the cursor (every group is folded): `za` opens the first one.
+        guard let current = currentSession else {
+            guard let first = list.sections.first(where: \.collapsed) else { return }
+            var folds = sessionFolds
+            folds.open(first.id)
+            sessionFolds = folds
+            return
+        }
+        guard let section = list.sections.first(where: { $0.sessions.contains { $0.id == current.id } }) else { return }
+        guard section.foldable else { return flash = "no groups to fold" }
         toggleFold(section.id)
     }
 

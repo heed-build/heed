@@ -90,12 +90,17 @@ struct CalmSessionsTests {
         #expect(list.ordered.map(\.id) == ["b"])
     }
 
-    @Test("Pinned and Needs you never fold, so the pin keys and ga find their rows")
-    func neverFolded() {
-        let sessions = [Self.session("p", pinned: true), Self.session("n", state: .blocked)]
+    @Test("Pinned and Needs you fold like any group, and the pin keys and ga still reach their rows")
+    func specialGroupsFold() {
+        let sessions = [Self.session("p", pinned: true), Self.session("n", state: .blocked), Self.session("w")]
         let list = SessionList(sessions, folded: ["status:Pinned", "status:Needs you"])
-        #expect(list.sections.allSatisfy { !$0.collapsed })
-        #expect(list.ordered.count == 2)
+        #expect(list.sections.filter(\.collapsed).map(\.id) == ["status:Pinned", "status:Needs you"])
+        #expect(list.ordered.map(\.id) == ["w"])
+        // The pin keys count a folded pin; ga finds the folded session that needs you.
+        #expect(list.pins.map(\.id) == ["p"])
+        #expect(list.pinIndex(of: "p") == 0)
+        #expect(list.nextNeedingYou(after: 0) == nil)
+        #expect(list.foldedNeedingYou?.id == "n")
     }
 
     @Test("The session under the cursor keeps its folded group open")

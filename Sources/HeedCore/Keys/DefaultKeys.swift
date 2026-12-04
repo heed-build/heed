@@ -425,6 +425,7 @@ public enum DefaultKeys {
         .merging(PanelKeys.scoped) { own, _ in own }.merging(HelperKeys.scoped) { own, _ in own }
         .merging(SettingsKeys.scoped) { own, _ in own }.merging(StatusKeys.scoped) { own, _ in own }
         .merging(RailKeys.scoped) { own, _ in own }.merging(GlanceKeys.scoped) { own, _ in own }
+        .merging(SessionsMenuKeys.scoped) { own, _ in own }
 
     /// Autopilot's Now (N): the PRs heed works on, stalled first; h l move between the helpers' live tiles above
     /// them (↩ opens one in a split, j k go back to the PRs). A asks Copilot (C is Can do, as in every Autopilot

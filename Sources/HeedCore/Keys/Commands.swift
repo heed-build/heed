@@ -333,16 +333,21 @@ public enum Commands {
         .init("sidebar.toggle", "collapse / expand the sessions sidebar", .views),
         .init("sidebar.titles", "show session titles / worktree names in the sidebar rows", .views),
         .init(
-            "sessions.group", "group the sessions by status, repo or not at all (no argument: the next)",
-            .views, arguments: "[status|repo|none]"
+            "sessions.group", "group the sessions by status, repo, goal or not at all (no argument: the next)",
+            .views, arguments: "[status|repo|goal|none]"
         ),
         .init(
             "sessions.sort",
-            "sort the sessions: attention, you recent first, idle longest, started, size (no argument: next)",
-            .views, arguments: "[attention|touched|idle|started|size]"
+            "sort the sessions: status, you recent first, idle longest, newest, name, size (no argument: next)",
+            .views, arguments: "[status|touched|idle|newest|name|size]"
         ),
-        .init("sessions.rows", "one line or two per session in the sidebar", .views, arguments: "[one|two]"),
-        .init("sessions.fold", "fold or open the sidebar's group under the cursor (not Pinned or Needs you)", .views),
+        .init(
+            "sessions.rows",
+            "quiet (two lines) or dense (one line) rows in the sidebar",
+            .views,
+            arguments: "[quiet|dense]"
+        ),
+        .init("sessions.fold", "fold or open the sidebar's group under the cursor", .views),
         .init(
             "sessions.close.ready",
             "close every session in Can close (its PRs merged or closed, nothing left open), after asking", .views
@@ -1369,7 +1374,8 @@ public enum Commands {
         .init("select.copy", "copy paths", .selection),
         .init("select.open", "open the worktree's session, importing it when it has none", .selection),
     ] + WizardKeys.commands + RecallKeys.commands + PersonaKeys.commands + PanelKeys.commands + HelperKeys
-        .commands + SettingsKeys.commands + StatusKeys.commands + RailKeys.commands + GlanceKeys.commands
+        .commands + SettingsKeys.commands + StatusKeys.commands + RailKeys.commands + GlanceKeys
+        .commands + SessionsMenuKeys.commands
 
     public static let byName: [String: CommandSpec] = Dictionary(uniqueKeysWithValues: all.map { ($0.name, $0) })
 

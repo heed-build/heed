@@ -1229,7 +1229,9 @@ final class AppModel {
         let result = await Sweep.execute(plan, domain: domain)
         let chats = plan.chatRemovals
         let (chatChanges, chatFailures) = await Task.detached { Sweep.removeChatFolders(chats, domain: domain) }.value
-        let failures = result.failures + chatFailures
+        let failures = result.failures + chatFailures.map {
+            Sweep.Failure(subject: $0, reason: "it could not be removed", detail: $0, noun: "scratch folder")
+        }
         commit(result.changes + chatChanges)
         let done = [
             plan.removals.isEmpty ? nil : "\(plan.removals.count) worktree\(plan.removals.count == 1 ? "" : "s")",
@@ -1237,7 +1239,15 @@ final class AppModel {
             plan.expired.isEmpty ? nil
                 : "\(plan.expired.count) saved archive\(plan.expired.count == 1 ? "" : "s")",
         ].compactMap(\.self).joined(separator: " and ")
-        flash = failures.isEmpty ? "cleaned up \(done)" : "cleanup: \(failures.count) failed: \(failures[0])"
+        postCleanup(Sweep.Report.make(done: done, failures: failures, notes: result.notes))
+    }
+
+    /// Says what a cleanup run did: the short line on the card, each detail in the message log.
+    private func postCleanup(_ report: Sweep.Report) {
+        for detail in report.details {
+            post(detail, severity: report.severity == .info ? .warn : report.severity, source: "cleanup")
+        }
+        post(report.headline, severity: report.severity, source: "cleanup")
     }
 
     // MARK: GitHub
@@ -5419,10 +5429,19 @@ final class AppModel {
                 )
                 commit(result.changes)
                 let saved = result.saved.compactMap(\.said)
-                flash = "removed \(removals.count - result.failures.count)"
-                    + (saved.isEmpty ? "" : " · \(saved[0])" + (saved.count > 1 ? " and \(saved.count - 1) more" : ""))
-                    + (skipped.isEmpty ? "" : " · kept \(skipped.count): \(skipped[0])")
-                    + (result.failures.isEmpty ? "" : " · failed: \(result.failures[0])")
+                let report = Sweep.Report.make(done: "", failures: result.failures, notes: result.notes)
+                for detail in report.details {
+                    post(detail, severity: result.failures.isEmpty ? .warn : .error, source: "cleanup")
+                }
+                post(
+                    "removed \(removals.count - result.failures.count)"
+                        +
+                        (saved
+                            .isEmpty ? "" : " · \(saved[0])" + (saved.count > 1 ? " and \(saved.count - 1) more" : ""))
+                        + (skipped.isEmpty ? "" : " · kept \(skipped.count): \(skipped[0])")
+                        + (result.failures.isEmpty ? "" : " · \(report.headline)"),
+                    severity: report.severity, source: "cleanup"
+                )
             }
         }
     }

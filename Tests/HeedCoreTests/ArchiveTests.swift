@@ -145,6 +145,57 @@ struct ArchiveGitTests {
         #expect(result.saved.isEmpty)
     }
 
+    /// The reproduced failure: the folder was deleted from under git, so `git -C <folder> rev-parse HEAD` exits 128
+    /// with "fatal: cannot change to". The commits are still in the repo, so they are saved and the entry pruned.
+    @Test func aWorktreeWhoseFolderIsGoneSavesItsCommitsAndIsPruned() async throws {
+        defer { try? FileManager.default.removeItem(atPath: base) }
+        let (record, worktree, commit) = try await world()
+        try FileManager.default.removeItem(atPath: worktree.path)
+
+        let result = await Sweep.execute(removal(worktree), domain: Domain(repos: [record], worktrees: [worktree]))
+        #expect(result.failures.isEmpty)
+        #expect(result.saved.first?.unpushed == 1)
+        #expect(result.notes.count == 1)
+        #expect(try await git(record.path, ["rev-parse", "refs/heed/archive/spike^{commit}"]) == commit)
+        #expect(try await git(record.path, ["worktree", "list", "--porcelain"]).contains("spike") == false)
+    }
+
+    @Test func manyGoneFoldersAreOneReasonNotManyFailures() async throws {
+        defer { try? FileManager.default.removeItem(atPath: base) }
+        let (record, worktree, _) = try await world()
+        // Git lists none of these, so each is declined (nothing was saved, nothing removed) for the same reason.
+        let strays = (0 ..< 3).map { index -> Worktree in
+            var stray = worktree
+            stray.path = base + "/wt/r/stray\(index)"
+            stray.branch = "stray\(index)"
+            return stray
+        }
+        let plan = SweepPlan(
+            removals: strays.map { SweepPlan.Removal(worktree: $0, idleDays: 0, sessions: [], deleteBranch: true) },
+            skips: [], next: nil
+        )
+        let result = await Sweep.execute(plan, domain: Domain(repos: [record], worktrees: strays))
+        #expect(result.saved.isEmpty)
+        let report = Sweep.Report.make(done: "3 worktrees", failures: result.failures)
+        #expect(report.headline.hasPrefix("cleanup skipped 3 worktrees: "))
+        #expect(!report.headline.contains(base))
+        #expect(report.details.count == 3)
+        #expect(report.severity == .error)
+    }
+
+    @Test func aSaveNameThatClashesDeclinesWithAReasonAndKeepsTheWorktree() async throws {
+        defer { try? FileManager.default.removeItem(atPath: base) }
+        let (record, worktree, _) = try await world()
+        var nested = worktree
+        nested.branch = "spike/deeper"
+        // An older archive named `spike` is a file where `spike/deeper` needs a directory.
+        _ = try await git(record.path, ["update-ref", "refs/heed/archive/spike", "HEAD"])
+        let result = await Sweep.execute(removal(nested), domain: Domain(repos: [record], worktrees: [nested]))
+        #expect(result.failures.count == 1)
+        #expect(result.failures.first?.reason == "its saved-work name clashes with another saved name")
+        #expect(FileManager.default.fileExists(atPath: worktree.path))
+    }
+
     @Test func pruningDropsTheRefsAndTheirWork() async throws {
         defer { try? FileManager.default.removeItem(atPath: base) }
         let (record, worktree, _) = try await world()
@@ -272,5 +323,51 @@ struct ReopenPlaceTests {
             )
         }
         #expect(!FileManager.default.fileExists(atPath: base + "/wt/r/spike"))
+    }
+}
+
+struct GitFailureTests {
+    private func fail(_ stderr: String, status: Int32 = 128) -> ProcessError {
+        ProcessError(
+            command: "git", result: ProcessResult(status: status, stdout: "", stderr: stderr), reason: "exit \(status)"
+        )
+    }
+
+    @Test func plainReasons() {
+        let cases: [(String, String)] = [
+            ("fatal: cannot change to '/x/y': No such file or directory", "the folder is gone"),
+            ("fatal: not a git repository (or any of the parent directories): .git", "the folder is gone"),
+            (
+                "fatal: update_ref failed: cannot lock ref 'r/a/b': 'r/a' exists; cannot create 'r/a/b'",
+                "its saved-work name clashes with another saved name"
+            ),
+            (
+                "Please tell me who you are.\nfatal: unable to auto-detect email address",
+                "git has no name or email configured"
+            ),
+            ("fatal: Unable to create '/r/.git/refs/x.lock': File exists.", "git is busy in that repository"),
+            ("error: unable to write: Permission denied", "no permission to write there"),
+            ("fatal: something new", "git failed (exit 128)"),
+        ]
+        for (stderr, reason) in cases {
+            #expect(GitFailure.reason(fail(stderr)) == reason)
+        }
+    }
+
+    @Test func reportGroupsByReasonAndKeepsDetails() {
+        func failure(_ path: String, _ reason: String) -> Sweep.Failure {
+            Sweep.Failure(subject: path, reason: reason, detail: "\(path): detail")
+        }
+        let report = Sweep.Report.make(
+            done: "x", failures: [
+                failure("/a", "the folder is gone"),
+                failure("/b", "the folder is gone"),
+                failure("/c", "git is busy in that repository"),
+            ]
+        )
+        #expect(report
+            .headline == "cleanup skipped 2 worktrees: the folder is gone; 1 worktree: git is busy in that repository")
+        #expect(report.details == ["/a: detail", "/b: detail", "/c: detail"])
+        #expect(Sweep.Report.make(done: "3 worktrees", failures: []).headline == "cleaned up 3 worktrees")
     }
 }

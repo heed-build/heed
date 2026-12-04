@@ -113,6 +113,13 @@ public enum CommandCompletions {
         switch name {
         case "view": CommandAliases.views.map { ($0, Commands.spec("view.\($0)")?.summary ?? "") }
         case "session.open": context.sessions.map { ($0, "") }
+        case "sessions.group": SessionsView.Grouping.allCases.map { ($0.rawValue, "group by \($0.title)") }
+        case "sessions.sort": SessionsView.Sort.menu.map { (
+                $0.menuTitle.lowercased(),
+                "sort by \($0.menuTitle.lowercased())"
+            ) }
+        case "sessions.rows": SessionsView.Rows.allCases.map { ($0.rawValue, "\($0.title.lowercased()) rows") }
+        case "sessions.menu": SessionsView.Control.allCases.map { ($0.rawValue, $0.title.lowercased()) }
         case "pin.jump": context.pins.enumerated().map { ("\($0.offset + 1)", $0.element) }
         case "tab.go": context.tabs.enumerated().map { ("\($0.offset + 1)", $0.element) }
         case "host.filter", "host.roots": context.hosts.map { ($0, "") }

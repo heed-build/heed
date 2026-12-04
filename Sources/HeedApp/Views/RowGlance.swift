@@ -86,20 +86,22 @@ struct PullStrip: View {
     @Environment(AppModel.self) private var model
     let session: Session
     let strip: PullGlance.Strip
+    /// Dense rows: the glyphs alone, no comment counts.
+    var bare = false
 
     var body: some View {
-        HStack(spacing: 7) {
+        HStack(spacing: bare ? 5 : 7) {
             switch strip {
             case .empty: EmptyView()
             case let .pips(pips):
                 ForEach(pips) { pip in
                     HStack(spacing: 3) {
                         PullStateGlyph(state: pip.state, working: pip.working, size: 11)
-                        if pip.comments > 0 { CommentCount(number: pip.comments, amber: pip.changesRequested) }
+                        if pip.comments > 0, !bare { CommentCount(number: pip.comments, amber: pip.changesRequested) }
                     }
                 }
             case let .counts(counts):
-                ForEach(counts) { count in
+                ForEach(counts.filter { !bare || $0.kind != .comments }) { count in
                     if count.kind == .comments {
                         CommentCount(number: count.number, amber: count.amber)
                     } else {

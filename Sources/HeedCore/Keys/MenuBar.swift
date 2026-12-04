@@ -26,7 +26,7 @@ public enum MenuBar {
         public var filtered = false
         public var sidebarShown = true
         public var sidebarTitles = false
-        public var sessionRowsOne = false
+        public var sessionRowsDense = false
         public var inspectorShown = true
         /// The tutor is running (its steps can be gone back, skipped or left).
         public var tutor = false
@@ -63,6 +63,7 @@ public enum MenuBar {
 
     /// Commands the menu bar leaves out, and why. Every other command is in some menu (a test holds it to that).
     public static let unlisted: [String: String] = [
+        "sessions.menu": "a click on the Group, Sort or View button under the filter, or `:sessions.menu sort`",
         "session.go": "typed on the `:` line (`:go ka`); F then the id does the same",
         "diff.scope": "a click on the Changes modal's scope bar; Next scope and Previous scope are the menu's",
         "diff.source": "a click on a line of the Changes modal's scope menu; Next source is the menu's",
@@ -552,7 +553,8 @@ public enum MenuBar {
                 item("Session titles in the sidebar", "sidebar.titles", checked: facts.sidebarTitles),
                 item("Group sessions: next", "sessions.group"),
                 item("Sort sessions: next", "sessions.sort"),
-                item("One line per session", "sessions.rows", checked: facts.sessionRowsOne),
+                item("Dense rows", "sessions.rows", checked: facts.sessionRowsDense),
+                item("Reverse the sort", "sessions.reverse"),
                 item("Fold or open the group", "sessions.fold"),
                 item("Close what is done…", "sessions.close.ready"),
                 item("Inspector", "inspector.toggle", checked: facts.inspectorShown),
@@ -580,6 +582,10 @@ public enum MenuBar {
                     ("Next state chip", "glance.chip"), ("Make it green or Get it merged", "glance.act"),
                     ("Open in Browse", "glance.browse"), ("Filter the repos…", "glance.filter"),
                 ], in: ["glancepulls", "glancerepos"]),
+                scopedInvocations("In the Group, Sort and View choices", [
+                    ("Take the first choice", "sessions.menu.pick 1"), ("Take the second", "sessions.menu.pick 2"),
+                    ("Take the third", "sessions.menu.pick 3"), ("Take the fourth", "sessions.menu.pick 4"),
+                ], in: ["sessionsmenu"]),
                 scoped("In the Runs card", [
                     ("Send its output to the agent", "taskrun.send"), ("Run again", "taskrun.again"),
                     ("Stop", "taskrun.stop"), ("Copy the output", "taskrun.copy"), ("Open full width", "taskrun.zoom"),

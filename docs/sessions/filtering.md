@@ -5,14 +5,15 @@ description: Filtering the sessions list with /, and every other list.
 # Filtering
 
 `/` filters the list you are on. Every list filters the same way, with one control at the top of the list: a search
-glyph, the filters you keep as tokens, the text, a count and a **+** inside the same shape. You type in the field (the
+glyph, the filters you keep as tokens, the text, a count and a filter glyph inside the same shape; the glyph adds a filter. You type in the field (the
 status bar shows the same text, in FILTER mode) and the list narrows as you type.
 
-![The filter control at rest: the search glyph, the placeholder, the total and the +](../images/shots/sessions/filter-idle.png)
+![The filter control at rest: the search glyph, the placeholder, the total and the filter glyph](../images/shots/sessions/filter-idle.png)
 
 The control keeps its size. Focusing it changes only its ring, and the count, which shows the total at rest, reads
 `2 of 9` once you type or keep a filter. It sits in a slot as wide as its longest reading, so the list under it never
-moves.
+moves. The Sessions list is the exception: its count exists only while you type (`2 of 9`), because its header already
+says how many there are.
 
 ![Typing a filter: /docs in the status bar, with the number of matches](../images/shots/sessions/filter-typing.png)
 

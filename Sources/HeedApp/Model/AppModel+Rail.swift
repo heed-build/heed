@@ -10,6 +10,8 @@ enum RailPopover: Equatable {
     /// A session row's PR and repos popovers (AppModel+Glance), for the session whose row opened it.
     case glancePulls(String)
     case glanceRepos(String)
+    /// The Group, Sort or View choices under the sessions filter.
+    case sessionsMenu(SessionsView.Control)
 }
 
 enum RailModal: Equatable {
@@ -68,6 +70,7 @@ extension AppModel {
         case .ports: return "railports"
         case .glancePulls: return "glancepulls"
         case .glanceRepos: return "glancerepos"
+        case .sessionsMenu: return "sessionsmenu"
         case nil: return nil
         }
     }

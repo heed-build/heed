@@ -408,6 +408,8 @@ public struct SessionList: Sendable {
             /// One of the status groups (all of them when grouping by status; Pinned, Needs you and Chats otherwise).
             case status(SessionGroup)
             case repo(Repo)
+            /// The goal's title; nil for the sessions that serve none.
+            case goal(String?)
             /// No grouping: everything else, in one list.
             case all
             /// Done with (`CloseReadiness`): at the bottom, whatever the grouping, for you to close.
@@ -425,12 +427,11 @@ public struct SessionList: Sendable {
             self.collapsed = collapsed
         }
 
-        /// Whether the header can fold. Pinned and Needs you never do: `'1` and `ga` must always find their rows.
-        /// A list with no grouping has no header at all.
+        /// Whether the header can fold. Every group does, Pinned and Needs you too: `'1` and `ga` open a folded group
+        /// to reach their row. A list with no grouping has no header at all.
         public var foldable: Bool {
             switch header {
-            case let .status(group): group != .pinned && group != .needsYou
-            case .repo, .canClose: true
+            case .status, .repo, .goal, .canClose: true
             case .all: false
             }
         }
@@ -443,6 +444,7 @@ public struct SessionList: Sendable {
             switch header {
             case let .status(group): "status:\(group.rawValue)"
             case let .repo(repo): "repo:\(repo.slug)"
+            case let .goal(title): "goal:\(title ?? "")"
             case .all: "all"
             case .canClose: "can-close"
             }
@@ -452,6 +454,8 @@ public struct SessionList: Sendable {
     public let sections: [Section]
     /// Every session in display order; the rows of a folded section are left out.
     public let ordered: [Session]
+    /// Every session in display order, the folded sections' too: the pin keys and `ga` reach what is folded.
+    public let everyone: [Session]
     /// Each session's status group, whichever section it is shown in: its row draws by it (Watching compact, heed's
     /// label in Watching and Stalled, Parked quiet when grouped by something else).
     public let groups: [String: SessionGroup]
@@ -464,7 +468,7 @@ public struct SessionList: Sendable {
         _ sessions: [Session], pilot: (Session) -> SessionPilot = { _ in SessionPilot() }, hold: SessionHold? = nil,
         view: SessionsView = .standard,
         size: (Session) -> Int = { _ in 0 }, closable: (Session) -> Bool = { _ in false },
-        folded: Set<String> = []
+        folded: Set<String> = [], goal: (Session) -> String? = { _ in nil }
     ) {
         var groups: [String: SessionGroup] = [:]
         for session in sessions {
@@ -482,7 +486,8 @@ public struct SessionList: Sendable {
                 sizes[session.id] = size(session)
             }
         }
-        let all = Self.sorted(sessions, by: view.sort, groups: groups, size: { sizes[$0.id] ?? 0 })
+        var all = Self.sorted(sessions, by: view.sort, groups: groups, size: { sizes[$0.id] ?? 0 })
+        if view.reverse { all.reverse() }
         // What is done with leaves its group for the band at the bottom; what is pinned or needs you never does.
         let done = all.filter { ![.pinned, .needsYou].contains(groups[$0.id]) && closable($0) }
         let doneIDs = Set(done.map(\.id))
@@ -506,6 +511,7 @@ public struct SessionList: Sendable {
             for session in rest {
                 let header: Section.Header = switch view.grouping {
                 case .repo: session.involvedRepos.first.map(Section.Header.repo) ?? .status(.chats)
+                case .goal: .goal(goal(session))
                 case .none, .status: .all
                 }
                 if members[header] == nil { order.append(header) }
@@ -513,7 +519,7 @@ public struct SessionList: Sendable {
             }
             // Each group where its first live session comes in the sort, groups of only parked work after them, and
             // chats last. Parked sessions go after the live ones in their group.
-            let last: Set<Section.Header> = [.status(.chats)]
+            let last: Set<Section.Header> = [.status(.chats), .goal(nil)]
             var firstLive: [Section.Header: Int] = [:]
             var restIndex: [String: Int] = [:]
             for (index, session) in rest.enumerated() where restIndex[session.id] == nil {
@@ -541,21 +547,25 @@ public struct SessionList: Sendable {
             return Section(header: section.header, sessions: section.sessions, collapsed: true)
         }
         ordered = self.sections.filter { !$0.collapsed }.flatMap(\.sessions)
+        everyone = self.sections.flatMap(\.sessions)
         self.groups = groups
         self.view = view
-        (positions, pinPositions) = Self.positions(ordered)
+        (positions, pinPositions) = Self.positions(ordered, everyone: everyone)
     }
 
     /// Each session's row in `ordered`, and each pinned one's place among the pins: the rows ask for theirs.
     private let positions: [String: Int]
     private let pinPositions: [String: Int]
 
-    private static func positions(_ ordered: [Session]) -> ([String: Int], [String: Int]) {
+    private static func positions(_ ordered: [Session], everyone: [Session]) -> ([String: Int], [String: Int]) {
         var rows: [String: Int] = [:], pins: [String: Int] = [:]
         rows.reserveCapacity(ordered.count)
         for (index, session) in ordered.enumerated() where rows[session.id] == nil {
             rows[session.id] = index
-            if session.pinned { pins[session.id] = pins.count }
+        }
+        // A pin keeps its number while its group is folded.
+        for session in everyone where session.pinned && pins[session.id] == nil {
+            pins[session.id] = pins.count
         }
         return (rows, pins)
     }
@@ -592,6 +602,11 @@ public struct SessionList: Sendable {
         case .idle: return stable { compare($0.touched, $1.touched, descending: false) }
         case .started: return stable { compare($0.createdAt, $1.createdAt, descending: true) }
         case .size: return stable { compare(size($0), size($1), descending: true) }
+        case .name:
+            return stable { lhs, rhs in
+                let order = lhs.title.localizedCaseInsensitiveCompare(rhs.title)
+                return order == .orderedSame ? nil : order == .orderedAscending
+            }
         }
     }
 
@@ -599,7 +614,7 @@ public struct SessionList: Sendable {
     public func group(of id: String) -> SessionGroup? { groups[id] }
 
     /// The pinned sessions in pin order, for `'1`..`'9`.
-    public var pins: [Session] { ordered.filter(\.pinned) }
+    public var pins: [Session] { everyone.filter(\.pinned) }
 
     /// Vim-style relative numbers: the cursor row shows its absolute position (1-based), the others their distance.
     public func lineNumber(of index: Int, cursor: Int) -> Int {
@@ -614,6 +629,20 @@ public struct SessionList: Sendable {
             if ordered[index].state.state.needsYou { return index }
         }
         return nil
+    }
+
+    /// The folded section beside the one holding `id`, which `}` (forward) and `{` (back, from a section's first row)
+    /// open on the way, so no group is out of the keys' reach.
+    public func foldedNeighbour(of id: String, forward: Bool) -> Section? {
+        guard let at = sections.firstIndex(where: { $0.sessions.contains { $0.id == id } }) else { return nil }
+        if !forward, sections[at].sessions.first?.id != id { return nil }
+        let next = forward ? at + 1 : at - 1
+        return sections.indices.contains(next) && sections[next].collapsed ? sections[next] : nil
+    }
+
+    /// The first session that needs you in a folded group: what `ga` opens when no visible row does.
+    public var foldedNeedingYou: Session? {
+        sections.filter(\.collapsed).flatMap(\.sessions).first { $0.state.state.needsYou }
     }
 }
 

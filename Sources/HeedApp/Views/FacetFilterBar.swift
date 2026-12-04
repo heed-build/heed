@@ -61,7 +61,18 @@ struct FacetFilterBar: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
             .tap { if !typing { model.perform(CommandInvocation(name: "session.filter")) } }
-            countSlot(reading, widest: "\(total) of \(total)", lit: typing || narrowed)
+            if view == .sessions {
+                // The rail shows a count only while something is typed: the header says how many there are.
+                if let typed = FilterCount.sessions(
+                    text: model.sessionFilter,
+                    matches: model.filterMatches,
+                    total: total
+                ) {
+                    countSlot(typed, widest: typed, lit: true)
+                }
+            } else {
+                countSlot(reading, widest: "\(total) of \(total)", lit: typing || narrowed)
+            }
             Rectangle().fill(Theme.hairline).frame(width: 1, height: 18)
             addButton
         }
@@ -126,7 +137,7 @@ struct FacetFilterBar: View {
     }
 
     private var addButton: some View {
-        Image(systemName: "plus").font(.system(size: 13, weight: .medium))
+        Image(systemName: "line.3.horizontal.decrease").font(.system(size: 13, weight: .medium))
             .foregroundStyle(Theme.fg2)
             .frame(width: Self.height, height: Self.height)
             .contentShape(Rectangle())

@@ -54,10 +54,14 @@ struct Sidebar: View {
 
     /// New session and new chat, from the header: a menu of what `o` and `gc` do, each with its key as bound.
     @ViewBuilder private var newMenu: some View {
+        // A real button, in the style of a folded group's `› N`: raised fill, a 1 pt border, the same radius and
+        // height.
         let plus = Image(systemName: "plus")
-            .font(.system(size: 13, weight: .medium))
+            .font(.system(size: 12, weight: .semibold))
             .foregroundStyle(Theme.fg2)
-            .frame(width: 24, height: 22)
+            .frame(width: 30, height: 24)
+            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.raised))
+            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Theme.hairline2))
             .contentShape(Rectangle())
         if ShotMode.active {
             plus
@@ -75,47 +79,9 @@ struct Sidebar: View {
         }
     }
 
-    /// Group and Sort, visible under the title: each opens the menu of the view's choices, which are the commands
+    /// Group, Sort and View, one button group under the filter: each opens its choices, which are the commands
     /// `sessions.group` (`zG`), `sessions.sort` (`T`) and `sessions.rows` (`zR`) too.
-    private var controls: some View {
-        let view = model.sessionsView
-        return HStack(spacing: 8) {
-            CalmMenuPill(label: "Group", value: view.grouping.title) { viewMenu }
-            CalmMenuPill(label: "Sort", value: view.sort.short) { viewMenu }
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 4)
-    }
-
-    @ViewBuilder private var viewMenu: some View {
-        let view = model.sessionsView
-        Section("Group by (\(model.keyText(for: "sessions.group", asIn: "sessions")))") {
-            ForEach(SessionsView.Grouping.allCases, id: \.self) { grouping in
-                Button { run("sessions.group", grouping.rawValue) } label: {
-                    Label(grouping.title, systemImage: view.grouping == grouping ? "checkmark" : "")
-                }
-            }
-        }
-        Section("Sort by (\(model.keyText(for: "sessions.sort", asIn: "sessions")))") {
-            ForEach(SessionsView.Sort.allCases, id: \.self) { sort in
-                Button { run("sessions.sort", sort.rawValue) } label: {
-                    Label(sort.title, systemImage: view.sort == sort ? "checkmark" : "")
-                }
-            }
-        }
-        Section("Rows") {
-            ForEach(SessionsView.Rows.allCases, id: \.self) { rows in
-                Button { run("sessions.rows", rows.rawValue) } label: {
-                    Label(rows.title, systemImage: view.rows == rows ? "checkmark" : "")
-                }
-            }
-        }
-    }
-
-    private func run(_ name: String, _ argument: String) {
-        model.perform(CommandInvocation(name: name, arguments: [argument]))
-    }
+    private var controls: some View { SessionsControls() }
 
     private func sessionList(_ list: SessionList) -> some View {
         VStack(spacing: 0) {
@@ -125,9 +91,9 @@ struct Sidebar: View {
                         // Needs you's asks that are not sessions: a goal's, a swarm's.
                         let asks = model.needsYouAsks
                         if !asks.isEmpty { AskRows(asks: asks) }
-                        ForEach(list.sections, id: \.id) { section in
+                        ForEach(Array(list.sections.enumerated()), id: \.element.id) { index, section in
                             VStack(alignment: .leading, spacing: 0) {
-                                groupHeader(section, pins: list.pins.count)
+                                groupHeader(section, first: index == 0 && asks.isEmpty)
                                 if !section.collapsed {
                                     ForEach(section.sessions) { session in
                                         sessionRows(session, in: section, list: list)
@@ -226,51 +192,65 @@ struct Sidebar: View {
         }
     }
 
-    /// A group's header: a chevron that folds it, its name, a quiet count and a quiet note on the right.
+    /// A group's header, the same for every group: a tile, the name, a count and the quiet idle time, and the chevron
+    /// that folds it. Dense draws it on one short line.
     @ViewBuilder
-    private func groupHeader(_ section: SessionList.Section, pins: Int) -> some View {
+    private func groupHeader(_ section: SessionList.Section, first: Bool) -> some View {
         let folded: Bool? = section.foldable ? section.collapsed : nil
-        let count = "\(section.sessions.count)"
+        let dense = model.sessionsView.rows == .dense
+        let count = section.sessions.count
         Group {
             switch section.header {
             case let .status(group):
-                CalmGroupHeader(
-                    title: group.rawValue,
-                    count: group == .pinned ? "\(pins) of \(SessionGroup.maxPins)" : count,
-                    tone: group == .needsYou ? .warn : group == .stalled ? .bad : .plain, folded: folded,
-                    lead: { EmptyView() },
-                    note: nil,
-                    trail: { if group == .pinned { KeyCap(text: "'") } },
-                    reservesChevron: true
+                SessionGroupHeader(
+                    title: group.rawValue, tile: Self.tile(group), count: count, note: nil,
+                    keyCap: group == .pinned ? "'" : nil, folded: folded, dense: dense, first: first,
+                    tone: group == .needsYou ? .warn : group == .stalled ? .bad : .plain
                 )
             case let .repo(repo):
-                CalmGroupHeader(
-                    title: repo.name, count: count, folded: folded,
-                    lead: { OrgTile(org: repo.org, color: repo.color, size: 14) },
-                    note: idleNote(section), trail: { EmptyView() }, reservesChevron: true
+                SessionGroupHeader(
+                    title: repo.name, tile: .repo(repo), count: count, note: idleNote(section, dense: dense),
+                    folded: folded,
+                    dense: dense, first: first
+                )
+            case let .goal(title):
+                SessionGroupHeader(
+                    title: title ?? "No goal", tile: .symbol("flag.fill", Theme.fg3), count: count,
+                    note: idleNote(section, dense: dense), folded: folded, dense: dense, first: first
                 )
             case .all:
                 EmptyView()
             case .canClose:
-                CalmGroupHeader(
-                    title: "Can close", count: count, folded: folded, lead: { EmptyView() }, note: "merged",
-                    trail: { KeyHint("sessions.close.ready", label: "close all") }, reservesChevron: true
+                SessionGroupHeader(
+                    title: "Can close", tile: .symbol("checkmark", Theme.done), count: count, note: "merged",
+                    closeAll: true, folded: folded, dense: dense, first: first
                 )
             }
         }
         .padding(.horizontal, 6)
-        .padding(.top, 2)
         .tap { if section.foldable { model.toggleFold(section.id) } }
         .help(section.foldable ? (section.collapsed ? "Open the group" : "Fold the group") : "")
     }
 
-    /// Sorted by idle, and then only, a repo's header says how long its quietest session has been left alone.
-    private func idleNote(_ section: SessionList.Section) -> String? {
-        guard model.sessionsView.sort == .idle,
-              let oldest = section.sessions.map(\.touched).min(),
-              let text = SessionsView.idleText(since: oldest, now: Clock.now)
+    /// Needs you is a violet hand, Pinned a pin; the rest a small glyph in their own tint.
+    private static func tile(_ group: SessionGroup) -> GroupTileKind {
+        switch group {
+        case .needsYou: .symbol("hand.raised.fill", Theme.ask)
+        case .pinned: .symbol("pin.fill", Theme.fg2)
+        case .stalled: .symbol("exclamationmark", Theme.err)
+        case .watching: .symbol("eye.fill", Theme.busy)
+        case .working: .symbol("bolt.fill", Theme.busy)
+        case .chats: .symbol("bubble.left.fill", Theme.fg3)
+        case .parked: .symbol("moon.fill", Theme.fg3)
+        }
+    }
+
+    /// Sorted by idle, and then only, a group's header says how long its quietest session has been left alone.
+    private func idleNote(_ section: SessionList.Section, dense: Bool) -> String? {
+        guard model.sessionsView.sort == .idle, section.group == nil,
+              let oldest = section.sessions.map(\.touched).min()
         else { return nil }
-        return "idle \(text)"
+        return SessionsView.idleText(since: oldest, now: Clock.now).map { dense ? $0 : "idle \($0)" }
     }
 
     /// A campaign's stage: building in heed's blue, landing amber, done green, stalled red, exploring quiet.
@@ -310,8 +290,8 @@ struct SessionRow: View {
     var agentless = false
     /// Lead with the session's title instead of its worktree name.
     var showsTitle = false
-    /// One line a row, or two when it has something to say on the second.
-    var rows: SessionsView.Rows = .two
+    /// Quiet: a second line when it has something to say; Dense: one line.
+    var rows: SessionsView.Rows = .quiet
     /// A parked session in another grouping: dimmed.
     var quiet = false
     /// Its group's header names its repo already.
@@ -349,7 +329,8 @@ struct SessionRow: View {
         }
         .padding(.leading, 10)
         .padding(.trailing, 10)
-        .padding(.vertical, folded ? 6 : 9)
+        .padding(.vertical, folded ? 0 : 9)
+        .frame(height: folded ? 28 : nil)
         .opacity(quiet && !isCursor ? 0.6 : 1)
         .litRow(light, selected: isCursor)
         // A session on a host gets a rail in the host's colour: dashed while the link is down, dimmed when offline.
@@ -396,7 +377,7 @@ struct SessionRow: View {
             Text(showsTitle ? PromptExcerpt.line(session.title) : session.worktreeName)
                 .font(Theme.ui(13.5, weight: .regular))
                 .foregroundStyle(Theme.fg)
-                .lineLimit(light == .none ? 1 : 2)
+                .lineLimit(light == .none || folded ? 1 : 2)
                 .truncationMode(showsTitle ? .tail : .middle)
                 .layoutPriority(1)
                 .help(showsTitle ?
@@ -412,6 +393,7 @@ struct SessionRow: View {
             }
             if let pinNumber { KeyCap(text: model.keyText(for: "pin.jump \(pinNumber)")) }
             if let host = session.host { HostChip(location: .host(host), color: hostColor) }
+            if folded { denseGlance }
             age
             if folded { idChip }
         }
@@ -509,8 +491,19 @@ struct SessionRow: View {
         }
     }
 
-    /// One line a row: the title line alone.
-    private var folded: Bool { rows == .one && !isCursor }
+    /// Dense: one 28 pt line, whoever has the cursor. Quiet's second line is gone; what it held that has a glyph stays.
+    private var folded: Bool { rows == .dense }
+
+    /// Dense's PRs as bare glyphs, then the other repos as `+N`; a click on either opens its popover.
+    @ViewBuilder private var denseGlance: some View {
+        let strip = session.chat == nil ? PullGlance.strip(model.glancePips(of: session)) : .empty
+        if strip != .empty { PullStrip(session: session, strip: strip, bare: true) }
+        if extraRepos > 0 {
+            Text("+\(extraRepos)").font(Theme.ui(11.5)).foregroundStyle(Theme.fg3).fixedSize()
+                .tap(radius: 5) { model.openGlance(session, pulls: false) }
+                .help(RepoGlance.names(Array(session.involvedRepos.dropFirst())))
+        }
+    }
 
     private var isOffline: Bool { if case .offline = hostLink { true } else { false } }
 }

@@ -109,8 +109,14 @@ final class GoalsBrowser {
     @ObservationIgnored var fixtureLoad: Task<Void, Never>?
 
     private(set) var snapshot = GoalSnapshot.empty {
-        didSet { onSnapshot?() }
+        didSet {
+            onSnapshot?()
+            if snapshot.links != oldValue.links || snapshot.goals != oldValue.goals { onGoalsChanged?() }
+        }
     }
+
+    /// Told when a goal's title or what belongs to it changes (the sessions list, grouped by goal, follows it).
+    @ObservationIgnored var onGoalsChanged: (() -> Void)?
 
     /// Told when the snapshot changes (Browse's goal marks follow it).
     @ObservationIgnored var onSnapshot: (() -> Void)?

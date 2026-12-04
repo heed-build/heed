@@ -1,13 +1,15 @@
 import Foundation
 
-/// How the sidebar lists sessions: what groups them, the order in a group, and one or two lines a row. The sidebar's
-/// View menu and `sessions.group` `sessions.sort` `sessions.rows` change it; it is kept per Mac, not in config.
+/// How the sidebar lists sessions: what groups them, the order in a group, and Quiet or Dense rows. The three buttons
+/// under the filter and `sessions.group` `sessions.sort` `sessions.rows` change it; it is kept per Mac, not in config.
 public struct SessionsView: Hashable, Sendable, Codable {
     public enum Grouping: String, CaseIterable, Hashable, Sendable, Codable {
         /// Pinned, Needs you, Stalled, Working, Watching, Chats, Parked: the sidebar as it always was.
         case status
         /// Each session's first repo.
         case repo
+        /// The goal each session serves; the ones that serve none come last.
+        case goal
         /// One list.
         case none
 
@@ -21,9 +23,13 @@ public struct SessionsView: Hashable, Sendable, Codable {
             switch self {
             case .status: "status"
             case .repo: "repo"
+            case .goal: "goal"
             case .none: "none"
             }
         }
+
+        /// A word typed for a grouping: its name in any case.
+        public static func named(_ word: String) -> Grouping? { Grouping(rawValue: word.lowercased()) }
     }
 
     public enum Sort: String, CaseIterable, Hashable, Sendable, Codable {
@@ -37,6 +43,8 @@ public struct SessionsView: Hashable, Sendable, Codable {
         case started
         /// The most changed lines first.
         case size
+        /// By title, A to Z.
+        case name
 
         public var title: String {
             switch self {
@@ -45,7 +53,30 @@ public struct SessionsView: Hashable, Sendable, Codable {
             case .idle: "idle longest"
             case .started: "started"
             case .size: "size"
+            case .name: "name"
             }
+        }
+
+        /// The sorts the Sort button offers, in its order. `touched` and `size` stay commands.
+        public static let menu: [Sort] = [.idle, .started, .name, .attention]
+
+        /// What the Sort button calls it: the default order is the status groups' own.
+        public var menuTitle: String {
+            switch self {
+            case .idle: "Idle"
+            case .started: "Newest"
+            case .name: "Name"
+            case .attention: "Status"
+            case .touched: "Recent"
+            case .size: "Size"
+            }
+        }
+
+        /// A word typed for a sort: its name, or the name the button gives it.
+        public static func named(_ word: String) -> Sort? {
+            let key = word.lowercased()
+            if let sort = Sort(rawValue: key) { return sort }
+            return allCases.first { $0.menuTitle.lowercased() == key || $0.short == key }
         }
 
         /// One word, for the header.
@@ -56,27 +87,126 @@ public struct SessionsView: Hashable, Sendable, Codable {
             case .idle: "idle"
             case .started: "newest"
             case .size: "size"
+            case .name: "name"
             }
         }
     }
 
+    /// Quiet: two lines a row. Dense: one, with the PRs as bare glyphs and the id last.
     public enum Rows: String, CaseIterable, Hashable, Sendable, Codable {
-        case two, one
+        case quiet, dense
 
-        public var title: String { self == .two ? "two lines" : "one line" }
+        public var title: String { self == .quiet ? "Quiet" : "Dense" }
+
+        /// A word typed for a row style. `two` and `one` are what an earlier version called them.
+        public static func named(_ word: String) -> Rows? {
+            switch word.lowercased() {
+            case "quiet", "two": .quiet
+            case "dense", "one": .dense
+            default: nil
+            }
+        }
+
+        /// A value kept per Mac by an earlier version (`two`, `one`) reads as its successor.
+        public init(from decoder: Decoder) throws {
+            let raw = try decoder.singleValueContainer().decode(String.self)
+            self = Rows.named(raw) ?? .quiet
+        }
     }
 
     public var grouping: Grouping
     public var sort: Sort
     public var rows: Rows
+    /// The sort's order turned round.
+    public var reverse: Bool
 
-    public init(grouping: Grouping = .status, sort: Sort = .attention, rows: Rows = .two) {
+    public init(grouping: Grouping = .status, sort: Sort = .attention, rows: Rows = .quiet, reverse: Bool = false) {
         self.grouping = grouping
         self.sort = sort
         self.rows = rows
+        self.reverse = reverse
+    }
+
+    private enum CodingKeys: String, CodingKey { case grouping, sort, rows, reverse }
+
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        grouping = try values.decodeIfPresent(Grouping.self, forKey: .grouping) ?? .status
+        sort = try values.decodeIfPresent(Sort.self, forKey: .sort) ?? .attention
+        rows = try values.decodeIfPresent(Rows.self, forKey: .rows) ?? .quiet
+        reverse = try values.decodeIfPresent(Bool.self, forKey: .reverse) ?? false
     }
 
     public static let standard = SessionsView()
+
+    /// The three buttons under the filter.
+    public enum Control: String, CaseIterable, Hashable, Sendable {
+        case group, sort, view
+
+        public var title: String {
+            switch self {
+            case .group: "Group by"
+            case .sort: "Sort by"
+            case .view: "View"
+            }
+        }
+
+        /// What hovering the button says: the control and its current value.
+        public func hover(_ view: SessionsView) -> String {
+            switch self {
+            case .group: "Group: \(view.grouping.title)"
+            case .sort: "Sort: \(view.sort.menuTitle.lowercased())\(view.reverse ? ", reversed" : "")"
+            case .view: "View: \(view.rows.title.lowercased())"
+            }
+        }
+
+        /// A blue dot on the button while its value is not the default.
+        public func isChanged(_ view: SessionsView) -> Bool {
+            switch self {
+            case .group: view.grouping != SessionsView.standard.grouping
+            case .sort: view.sort != SessionsView.standard.sort || view.reverse
+            case .view: view.rows != SessionsView.standard.rows
+            }
+        }
+
+        /// The choices its menu lists, in order, each with the word its command takes. The number keys pick by
+        /// position.
+        public func choices(_ view: SessionsView) -> [Choice] {
+            switch self {
+            case .group:
+                Grouping.allCases.map { Choice($0.title.capitalized, $0.rawValue, view.grouping == $0) }
+            case .sort: Sort.menu.map { Choice($0.menuTitle, $0.rawValue, view.sort == $0) }
+            case .view: Rows.allCases.map { Choice($0.title, $0.rawValue, view.rows == $0) }
+            }
+        }
+
+        /// The command a choice runs.
+        public var command: String {
+            switch self {
+            case .group: "sessions.group"
+            case .sort: "sessions.sort"
+            case .view: "sessions.rows"
+            }
+        }
+
+        /// The menu's choice `number` (1 is the first), nil when there is no such one.
+        public func choice(_ number: Int, in view: SessionsView) -> Choice? {
+            let all = choices(view)
+            return all.indices.contains(number - 1) ? all[number - 1] : nil
+        }
+    }
+
+    public struct Choice: Hashable, Sendable {
+        public let title: String
+        public let argument: String
+        public let checked: Bool
+
+        init(_ title: String, _ argument: String, _ checked: Bool) {
+            self.title = title
+            self.argument = argument
+            self.checked = checked
+        }
+    }
 
     /// `repo · idle`: the header's dropdown label, short enough to sit beside the header.
     public var label: String { sort == .attention ? grouping.title : "\(grouping.title) · \(sort.short)" }

@@ -8,9 +8,11 @@ The sidebar lists every open session, grouped so that whatever needs you is near
 
 ![The sidebar: pinned sessions, then those needing you, stalled, working, watching and parked](../images/shots/sessions/sidebar.png)
 
-Under the title, **Group** and **Sort** are two menus ([below](#grouping-and-sorting)); **+** in the header runs what `o` does, and
-a right-click on it offers **new chat** (`gc`). Each group has a header you click, or fold with `za`, with its count and, only when sorted by idle, a quiet note on a repo's right (how long its quietest session has been left
-alone); Can close says `merged`.
+Under the filter, **Group**, **Sort** and **View** are one row of three glyph buttons ([below](#grouping-and-sorting)); the
+bordered **+** button in the header runs what `o` does, and a right-click on it offers **new chat** (`gc`). Every group,
+special or repo, has the same header: a tile, its name in bold, a count and, only when sorted by idle, a quiet note on a
+repo's right (how long its quietest session has been left alone); Can close says `merged`. Needs you wears a violet hand,
+Pinned a pin. Click a header, or fold with `za`.
 
 | Group | Holds |
 |---|---|
@@ -161,16 +163,18 @@ off it. What you do yourself (pin, park) and what needs you show at once.
 
 ## Grouping and sorting
 
-The **Group** and **Sort** menus under the title say how the list is grouped and sorted, and change it; both open the same
-menu, which also holds **Rows**. Each choice is a command too, with a key in the sidebar:
+The three buttons under the filter say how the list is grouped, sorted and drawn, and change it. Hover names the current
+value, and a blue dot marks a value that is not the default. A click opens that button's choices under it, the button
+sunk while they are open; with keys shown (`F`) each choice has its number, and `r` reverses the sort. Each choice is a
+command too, with a key in the sidebar, and `:sessions.group`, `:sessions.sort` and `:sessions.rows` complete their choices:
 
 | | Key | Choices |
 |---|---|---|
-| Group | `zG` (`:sessions.group repo`) | **status** (the groups above), **repo** (each session's first repo), **none** |
-| Sort | `T` (`:sessions.sort idle`) | **attention** (as they came, Parked last touched first), **you, recent first**, **idle longest**, **started** (newest first), **size** (most lines changed first) |
-| Rows | `zR` (`:sessions.rows one`) | **two lines**, or **one line** each: the state and the title alone; the cursor's row shows its second line |
+| Group | `zG` (`:sessions.group repo`) | **status** (the groups above), **repo** (each session's first repo), **goal** (the goal it serves; the rest last), **none** |
+| Sort | `T` (`:sessions.sort idle`) | **status** (as they came, Parked last touched first), **idle** (longest first), **newest**, **name**; **Reverse** (`r`, `:sessions.reverse`) turns it round. `:sessions.sort touched` and `size` remain |
+| View | `zR` (`:sessions.rows dense`) | **Quiet**, two lines a row, or **Dense**: one 28 pt line with the state, the title, the PRs as bare glyphs, `+N` other repos, the age and the id last |
 
-Whatever groups the rest, **Pinned** and **Needs you** stay on top, and never fold. Grouped by repo, a parked session stays
+Whatever groups the rest, **Pinned** and **Needs you** stay on top. Grouped by repo, a parked session stays
 in its group, after the live ones, dimmed; a group sits where its first live session comes in the sort.
 A stored grouping by campaign (an older version) reads as status. The choice is kept on this Mac.
 
@@ -181,9 +185,10 @@ A stored grouping by campaign (an older version) reads as status. The choice is 
 ## Folding
 
 Click a group's header, or press `za` (`:sessions.fold`) on a session in it, to fold the group: its header stays with its
-count, its rows go, and `j` and `k` skip them. **Parked** starts folded. Folding the group the cursor is in first moves the cursor
+count, its rows go, and `j` and `k` skip them. A folded group shows its hidden count on a bordered button (`› 3`) in place of its
+count pill, and `}` and `{` open a folded group next to the one you are in. **Parked** starts folded. Folding the group the cursor is in first moves the cursor
 to the nearest row outside it, so what you look at never disappears; selecting a session in a folded group (from History, a
-goal or `ga`) opens it. Pinned and Needs you do not fold, so `'1` and `ga` always find their rows. Which groups you folded is kept on
+goal or `ga`) opens it. Pinned and Needs you fold too: `'1` and `ga` open the group to reach their row. Which groups you folded is kept on
 this Mac. The status card counts what is shown: `1 of 7`.
 
 ## Can close

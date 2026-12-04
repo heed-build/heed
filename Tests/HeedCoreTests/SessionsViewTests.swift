@@ -66,8 +66,8 @@ struct SessionsViewTests {
     @Test func aStoredCampaignGroupingReadsAsStatus() throws {
         let stored = Data(#"{"grouping":"campaign","sort":"idle","rows":"one"}"#.utf8)
         let view = try JSONDecoder().decode(SessionsView.self, from: stored)
-        #expect(view == SessionsView(grouping: .status, sort: .idle, rows: .one))
-        #expect(SessionsView.Grouping.allCases.map(\.rawValue) == ["status", "repo", "none"])
+        #expect(view == SessionsView(grouping: .status, sort: .idle, rows: .dense))
+        #expect(SessionsView.Grouping.allCases.map(\.rawValue) == ["status", "repo", "goal", "none"])
         let repo = try JSONDecoder().decode(
             SessionsView.self,
             from: JSONEncoder().encode(SessionsView(grouping: .repo))
@@ -149,5 +149,131 @@ struct SessionsViewTests {
         let original = session("a", touched: 3)
         let read = try JSONDecoder().decode(Session.self, from: JSONEncoder().encode(original))
         #expect(read.lastTouched == original.lastTouched)
+    }
+}
+
+/// The three buttons under the sessions filter: Group, Sort and View.
+struct SessionsControlTests {
+    private let base = Date(timeIntervalSince1970: 1_000_000)
+
+    private func session(_ id: String, title: String? = nil, repo: String = "docs", started: Double = 600) -> Session {
+        Session(
+            id: id, title: title ?? id, repos: [Repo(org: "acme", name: repo)], branch: id, agent: "claude",
+            state: ObservedState(.working), lastActivity: base.addingTimeInterval(-started * 60),
+            createdAt: base.addingTimeInterval(-started * 60)
+        )
+    }
+
+    @Test func eachButtonListsItsChoicesAndChecksTheCurrentOne() {
+        let view = SessionsView(grouping: .goal, sort: .name, rows: .dense)
+        #expect(SessionsView.Control.group.choices(view).map(\.title) == ["Status", "Repo", "Goal", "None"])
+        #expect(SessionsView.Control.group.choices(view).map(\.checked) == [false, false, true, false])
+        #expect(SessionsView.Control.sort.choices(view).map(\.title) == ["Idle", "Newest", "Name", "Status"])
+        #expect(SessionsView.Control.sort.choices(view).map(\.checked) == [false, false, true, false])
+        #expect(SessionsView.Control.view.choices(view).map(\.title) == ["Quiet", "Dense"])
+        #expect(SessionsView.Control.view.choices(view).map(\.checked) == [false, true])
+    }
+
+    @Test func aNumberPicksTheChoiceInThatPlace() {
+        let view = SessionsView.standard
+        #expect(SessionsView.Control.group.choice(2, in: view)?.argument == "repo")
+        #expect(SessionsView.Control.sort.choice(3, in: view)?.argument == "name")
+        #expect(SessionsView.Control.view.choice(2, in: view)?.argument == "dense")
+        #expect(SessionsView.Control.view.choice(3, in: view) == nil)
+        #expect(SessionsView.Control.group.choice(0, in: view) == nil)
+    }
+
+    @Test func aButtonHasADotOnlyWhileItsValueIsNotTheDefault() {
+        let standard = SessionsView.standard
+        #expect(SessionsView.Control.allCases.allSatisfy { !$0.isChanged(standard) })
+        #expect(SessionsView.Control.group.isChanged(SessionsView(grouping: .repo)))
+        #expect(SessionsView.Control.sort.isChanged(SessionsView(sort: .idle)))
+        #expect(SessionsView.Control.sort.isChanged(SessionsView(reverse: true)))
+        #expect(SessionsView.Control.view.isChanged(SessionsView(rows: .dense)))
+        #expect(!SessionsView.Control.group.isChanged(SessionsView(sort: .idle, rows: .dense)))
+    }
+
+    @Test func hoverNamesTheCurrentValue() {
+        #expect(SessionsView.Control.group.hover(SessionsView(grouping: .repo)) == "Group: repo")
+        #expect(SessionsView.Control.sort
+            .hover(SessionsView(sort: .started, reverse: true)) == "Sort: newest, reversed")
+        #expect(SessionsView.Control.view.hover(.standard) == "View: quiet")
+    }
+
+    @Test func wordsTypedInTheCommandLineNameAChoiceHoweverItIsSpelled() {
+        #expect(SessionsView.Sort.named("Status") == .attention)
+        #expect(SessionsView.Sort.named("newest") == .started)
+        #expect(SessionsView.Sort.named("started") == .started)
+        #expect(SessionsView.Sort.named("name") == .name)
+        #expect(SessionsView.Sort.named("nonsense") == nil)
+        #expect(SessionsView.Grouping.named("GOAL") == .goal)
+        #expect(SessionsView.Rows.named("one") == .dense)
+        #expect(SessionsView.Rows.named("quiet") == .quiet)
+    }
+
+    @Test func groupAndSortCompleteInTheCommandLine() {
+        let context = CompletionContext()
+        let group = CommandCompletions.candidates("sessions.group r", context)
+        #expect(group.map(\.label) == ["repo"])
+        let sort = CommandCompletions.candidates("sessions.sort n", context).map(\.label)
+        #expect(sort.contains("name") && sort.contains("newest"))
+        #expect(CommandCompletions.candidates("sessions.rows d", context).map(\.label) == ["dense"])
+        #expect(CommandCompletions.candidates("sessions.menu s", context).map(\.label) == ["sort"])
+    }
+
+    @Test func sortByNameIgnoresCaseAndReverseTurnsItRound() {
+        let sessions = [session("a", title: "beta"), session("b", title: "Alpha"), session("c", title: "gamma")]
+        let forward = SessionList(sessions, view: SessionsView(sort: .name))
+        #expect(forward.ordered.map(\.title) == ["Alpha", "beta", "gamma"])
+        let back = SessionList(sessions, view: SessionsView(sort: .name, reverse: true))
+        #expect(back.ordered.map(\.title) == ["gamma", "beta", "Alpha"])
+    }
+
+    @Test func groupedByGoalTheSessionsWithNoGoalComeLast() {
+        let sessions = [session("a", started: 10), session("b", started: 20), session("c", started: 30)]
+        let goals = ["a": "Docs nav", "c": "Search"]
+        let list = SessionList(sessions, view: SessionsView(grouping: .goal), goal: { goals[$0.id] })
+        #expect(list.sections.map(\.id) == ["goal:Docs nav", "goal:Search", "goal:"])
+        #expect(list.sections.last?.sessions.map(\.id) == ["b"])
+    }
+
+    @Test func aStoredViewWithoutReverseReadsAsNotReversed() throws {
+        let stored = Data(#"{"grouping":"repo","sort":"name","rows":"two"}"#.utf8)
+        let view = try JSONDecoder().decode(SessionsView.self, from: stored)
+        #expect(view == SessionsView(grouping: .repo, sort: .name, rows: .quiet, reverse: false))
+        let round = try JSONDecoder().decode(
+            SessionsView.self, from: JSONEncoder().encode(SessionsView(rows: .dense, reverse: true))
+        )
+        #expect(round.reverse && round.rows == .dense)
+    }
+
+    @Test func theCountExistsOnlyWhileTextIsTyped() {
+        #expect(FilterCount.sessions(text: "", matches: 9, total: 9) == nil)
+        #expect(FilterCount.sessions(text: "   ", matches: 9, total: 9) == nil)
+        #expect(FilterCount.sessions(text: "docs", matches: 2, total: 9) == "2 of 9")
+        #expect(FilterCount.sessions(text: "repo:docs", matches: 0, total: 9) == "0 of 9")
+    }
+
+    @Test func aFoldedNeighbourIsFoundFromTheRowBesideIt() {
+        let sessions = [session("w1"), session("w2"), Session(
+            id: "p", title: "p", repos: [Repo(org: "acme", name: "docs")], branch: "p", agent: "claude",
+            state: ObservedState(.done)
+        )]
+        let list = SessionList(sessions, folded: ["status:Parked"])
+        #expect(list.foldedNeighbour(of: "w2", forward: true)?.id == "status:Parked")
+        #expect(list.foldedNeighbour(of: "w1", forward: true)?.id == "status:Parked")
+        #expect(list.foldedNeighbour(of: "w1", forward: false) == nil)
+    }
+}
+
+struct SessionFoldsPersistenceTests {
+    @Test func whatYouFoldedComesBackPerGroupIncludingThePinnedOnes() throws {
+        var folds = SessionFolds.standard
+        folds.toggle("status:Pinned")
+        folds.toggle("repo:acme/docs")
+        let back = try JSONDecoder().decode(SessionFolds.self, from: JSONEncoder().encode(folds))
+        #expect(back == folds)
+        #expect(back.isFolded("status:Pinned") && back.isFolded("repo:acme/docs") && back.isFolded("status:Parked"))
+        #expect(!back.isFolded("status:Needs you"))
     }
 }

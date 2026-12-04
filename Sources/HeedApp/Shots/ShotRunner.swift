@@ -340,3 +340,10 @@ private struct PanelBackdrop<Content: View>: View {
         }
     }
 }
+
+extension AppModel {
+    /// Now's list with no Autopilot query narrowing it (Running now and Stalled are what the rail opens).
+    func showEveryWatchedPR() {
+        openAutopilotQuery(nil)
+    }
+}

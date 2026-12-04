@@ -103,7 +103,9 @@ extension Shots {
             size: CGSize(width: 1440, height: 1300),
             crop: .sessionRow,
             cropPadding: 0,
-            item: "s7"
+            item: "s7",
+            // s7 sits in the folded Parked group; selecting it opens the group.
+            prepare: { $0.select(sessionID: "s7") }
         ),
         Shot(id: "sessions/foot", crop: .sessionFoot, cropPadding: 0, prepare: { model in
             model.loadSessionPanelFixture(.pr)

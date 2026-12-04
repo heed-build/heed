@@ -287,8 +287,9 @@ enum Shots {
         Shot(id: "sessions/insert-after", keys: "i", crop: .panes),
         Shot(id: "sessions/split", keys: "<C-w>v", highlight: [.panes]),
         Shot(id: "sessions/tab-strip", crop: .tabStrip, cropPadding: 6),
-        // One tab: no bar, the focused pane's header carries the controls.
-        Shot(id: "sessions/pane-header", keys: "jjjjjj", crop: .paneHeader, cropPadding: 6),
+        // One tab: no bar, the focused pane's header carries the controls. Every local fixture session has three tabs,
+        // so this is the one on @devbox, which has just its agent (selecting it opens the folded group it sits in).
+        Shot(id: "sessions/pane-header", crop: .paneHeader, cropPadding: 6, prepare: { $0.select(sessionID: "s7") }),
         // Helpers on the session's PRs: one line at the foot of its panes (nothing typed in). One helper: the line is
         // that run, and gW watches it under the panes. Three: the line counts them, what needs you first, and gW
         // lists them over it.
@@ -706,7 +707,11 @@ enum Shots {
         Shot(id: "watch/conflict", keys: "gwN/spec<CR>", crop: .pilotDetail),
         // Get it merged: a repo's merge queue with its runs, and the queues over the activity on Now's right.
         Shot(id: "watch/merge-queue", keys: "gwN/moved<CR>gM", crop: .pilotDetail),
-        Shot(id: "watch/queues", keys: "gwN", crop: .pilotActivity),
+        // No PR under the cursor: the right side shows what the capabilities that are not about one PR are doing.
+        Shot(id: "watch/queues", crop: .pilotActivity, prepare: { model in
+            model.showEveryWatchedPR()
+            model.itemCursor[.watch] = 999
+        }),
         Shot(id: "watch/heed", keys: "gwN/anchors<CR>", crop: .pilotDetail),
         // A bot that reviewed the PR and is not trusted yet: heed asks whether to trust its approvals (zT, zD).
         Shot(id: "watch/trust-reviewer", size: tall, keys: "gwN/anchors<CR>", crop: .pilotDetail, prepare: { model in
@@ -718,9 +723,16 @@ enum Shots {
         Shot(id: "watch/prs", keys: ":prs<CR>", crop: .list),
         // Merging ahead of time: a PR ready to merge with merging off, merge now's confirmation, and a repo whose
         // merge settings cannot work.
-        Shot(id: "watch/ready", keys: "gwN/backpressure<CR>", crop: .pilotDetail),
-        Shot(id: "watch/merge-now", keys: "gwN/backpressure<CR>zM", crop: .confirm),
-        Shot(id: "watch/misconfigured", keys: "gwN/arrowheads<CR>", crop: .pilotDetail),
+        // These PRs are watched, not running: Running now (what gwN opens) does not list them, so the shots open
+        // the list with no Autopilot query on it.
+        Shot(id: "watch/ready", keys: "/backpressure<CR>", crop: .pilotDetail, prepare: { $0.showEveryWatchedPR() }),
+        Shot(id: "watch/merge-now", keys: "/backpressure<CR>zM", crop: .confirm, prepare: { $0.showEveryWatchedPR() }),
+        Shot(
+            id: "watch/misconfigured",
+            keys: "/arrowheads<CR>",
+            crop: .pilotDetail,
+            prepare: { $0.showEveryWatchedPR() }
+        ),
     ]
 
     static let github: [Shot] = [

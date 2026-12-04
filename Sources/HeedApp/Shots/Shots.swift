@@ -541,9 +541,9 @@ enum Shots {
         Shot(id: "start-work/agent-options", keys: "o" + prompt + "<Esc>jjjjjjj", crop: .dialog),
         // The model field: h l step through the agent's models (Opus, two steps in), then its efforts (high).
         Shot(id: "start-work/model", keys: "o" + prompt + "<Esc>jjjjjlljlll", crop: .dialog),
-        Shot(id: "start-work/panel", subject: .panel, size: CGSize(width: 1100, height: 820), keys: "o" + prompt),
+        Shot(id: "start-work/panel", subject: .panel, size: CGSize(width: 1100, height: 920), keys: "o" + prompt),
         // Round 2: the acts' own media. The Start work panel, the Split board in its window, and Autopilot's tabs.
-        Shot(id: "landing/a-start", subject: .panel, size: CGSize(width: 1100, height: 820), keys: "o" + prompt),
+        Shot(id: "landing/a-start", subject: .panel, size: CGSize(width: 1100, height: 920), keys: "o" + prompt),
         Shot(id: "landing/a-split", prepare: { $0.loadSplitFixture(.complex, part: "migrate") }),
         Shot(id: "landing/a-can", chrome: false, keys: "gwC", crop: .autopilotCards, cropPadding: 0),
         Shot(id: "landing/a-where", chrome: false, keys: "gwW", crop: .autopilotMatrix, cropPadding: 0),

@@ -13,7 +13,7 @@ struct RailAnchorKey: PreferenceKey {
     }
 }
 
-/// The Summary in one look: What in three lines at most, then a pill for each of Why, Affects, How and the repos.
+/// The Summary in one look: What in three lines at most. Why, Affects and How are in the flyout the card opens.
 struct RailSummaryView: View {
     @Environment(AppModel.self) private var model
     let session: Session
@@ -31,41 +31,13 @@ struct RailSummaryView: View {
                 Text("Nothing to say yet: a summary shows once its agent has finished a turn.")
                     .font(Theme.ui(11.5)).foregroundStyle(Theme.fg3).fixedSize(horizontal: false, vertical: true)
             }
-            if !summary.pills.isEmpty {
-                FlowLayout(spacing: 6, lineSpacing: 6) {
-                    ForEach(summary.pills, id: \.kind) { pill in RailPillView(pill: pill) }
-                }
-                .anchorPreference(key: RailAnchorKey.self, value: .bounds) { ["pills": $0] }
-            }
         }
         .task(id: session.id) { await model.ledger.ensureVersions(session.id) }
     }
 }
 
-private struct RailPillView: View {
-    @Environment(AppModel.self) private var model
-    let pill: RailSummary.Pill
-
-    var body: some View {
-        let open = model.railPopover == .pill(pill.kind)
-        HStack(spacing: 5) {
-            Text(pill.label)
-            Image(systemName: "chevron.down").font(.system(size: 8, weight: .semibold))
-        }
-        .font(Theme.ui(12))
-        .foregroundStyle(open ? Theme.fg : Theme.fg2)
-        .padding(.horizontal, 10)
-        .frame(height: 26)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(open ? Theme.raised2 : Theme.raised))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.hairline))
-        .fixedSize()
-        .clickRuns(CommandInvocation(name: "rail.pill", arguments: [pill.kind.rawValue]))
-        .axID("rail-pill-\(pill.kind.rawValue)")
-    }
-}
-
-/// `v2 · PR merged ⌄` and the popout glyph in the Summary's header: both open the timeline.
-struct RailVersionPill: View {
+/// `v2 · PR merged` in the Summary's header, quiet and mono, beside the Timeline glyph.
+struct RailVersionLabel: View {
     @Environment(AppModel.self) private var model
     let session: Session
 
@@ -74,18 +46,8 @@ struct RailVersionPill: View {
             session: session, entry: model.ledger.entries[session.id],
             versions: model.ledger.versionList(of: session.id), shown: model.ledger.inspectorShown[session.id]
         )
-        HStack(spacing: 6) {
-            if let label = panel.versionLabel {
-                HStack(spacing: 5) {
-                    Text(label).lineLimit(1)
-                    Image(systemName: "chevron.down").font(.system(size: 8, weight: .semibold))
-                }
-                .font(Theme.ui(11.5, weight: .medium)).foregroundStyle(Theme.fg)
-                .padding(.horizontal, 9).frame(height: 24)
-                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Theme.raised2))
-                .clickRuns(CommandInvocation(name: "rail.timeline"))
-            }
-            RailGlyphButton(symbol: "arrow.up.forward.square", command: "rail.timeline", help: "The timeline")
+        if let label = panel.versionLabel {
+            Text(label).font(Theme.mono(11.5)).foregroundStyle(Theme.fg3).lineLimit(1)
         }
     }
 }
@@ -100,8 +62,6 @@ struct RailGlyphButton: View {
     var body: some View {
         Image(systemName: symbol).font(.system(size: 11.5, weight: .medium)).foregroundStyle(Theme.fg2)
             .frame(width: 26, height: 26)
-            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Theme.raised))
-            .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Theme.hairline))
             .clickRuns(CommandInvocation(name: command))
             .help("\(help) (\(model.keyText(for: command)))")
             .axID("rail-glyph-\(command)")
@@ -134,9 +94,7 @@ struct RailPillPopover: View {
             }
             .padding(14)
             .frame(width: 316, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.bg2))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.hairline2))
-            .shadow(color: Theme.shadow(0.45), radius: 18)
+            .popoverBox(radius: 12, notch: .top, along: 40, fromFarEnd: true)
             .shotRegion(.railPopover)
             .axID("rail-popover-\(kind.rawValue)")
         }
@@ -232,9 +190,7 @@ struct RailPortsPopover: View {
         }
         .padding(10)
         .frame(width: 330, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.hairline2))
-        .shadow(color: Theme.shadow(0.45), radius: 18)
+        .popoverBox(radius: 12, notch: .bottom, along: 40, fromFarEnd: true)
         .shotRegion(.railPopover)
         .axID("rail-ports-popover")
     }
@@ -271,5 +227,89 @@ struct RailPortsPopover: View {
             .opacity(enabled ? 1 : 0.4)
             .tap(radius: 7, enabled: enabled, action)
             .help(help)
+    }
+}
+
+// MARK: The Summary card and its flyout (boards summary-card, summary-flyout)
+
+/// The Summary as one quiet card: its name, the version, the Timeline and collapse glyphs, What in three lines and the
+/// goal crumb. Resting the pointer on it opens the flyout with the rest; a click opens the timeline.
+struct RailSummaryCard<Crumb: View>: View {
+    @Environment(AppModel.self) private var model
+    let session: Session
+    @ViewBuilder let crumb: Crumb
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Text("Summary").font(Theme.ui(13, weight: .semibold)).foregroundStyle(Theme.fg)
+                RailVersionLabel(session: session)
+                Spacer(minLength: 4)
+                RailGlyphButton(symbol: "list.bullet.indent", command: "rail.timeline", help: "The timeline")
+                RailGlyphButton(symbol: "sidebar.right", command: "inspector.toggle", help: "Hide the right rail")
+            }
+            RailSummaryView(session: session)
+            crumb
+        }
+        .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // The lift sits under the content and above the card's fill: the text keeps its colour.
+        .heedHover(radius: Theme.Radius.section)
+        .section()
+        .onHover { model.summaryHover(.card, hot: $0) }
+        .anchorPreference(key: RailAnchorKey.self, value: .bounds) { ["pills": $0, "summary": $0] }
+    }
+}
+
+/// What the Summary card pops out on hover: the version stepper, What, Why, Affects with the repos, and How.
+struct RailSummaryFlyout: View {
+    @Environment(AppModel.self) private var model
+    let session: Session
+    static let width: CGFloat = 500
+
+    var body: some View {
+        let summary = model.railSummary(of: session)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 10) {
+                SummaryStepper(session: session)
+                Spacer(minLength: 0)
+                HStack(spacing: 5) {
+                    Text("Timeline")
+                    Image(systemName: "arrow.up.forward.square").font(.system(size: 11))
+                }
+                .font(Theme.ui(12.5)).foregroundStyle(Theme.busy)
+                .clickRuns(CommandInvocation(name: "rail.timeline"))
+            }
+            if let lead = summary.lead { block("What", lead, size: 14, color: Theme.fg) }
+            if let why = summary.why { block("Why", why, size: 13.5, color: Theme.fg2) }
+            if !summary.affects.isEmpty {
+                label("Affects")
+                FlowLayout(spacing: 6, lineSpacing: 6) {
+                    ForEach(summary.affects, id: \.self) { CalmChip(text: $0) }
+                }
+                if let repos = summary.inRepos {
+                    Text("in \(repos)").font(Theme.ui(12)).foregroundStyle(Theme.fg3).padding(.top, 6)
+                }
+            }
+            if let how = summary.how { block("How", how, size: 13, color: Theme.fg2) }
+        }
+        .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 18)
+        .frame(width: Self.width, alignment: .leading)
+        .popoverBox(radius: 16, notch: .trailing, along: 28)
+        .onHover { model.summaryHover(.flyout, hot: $0) }
+        .shotRegion(.railPopover)
+        .axID("rail-summary-flyout")
+    }
+
+    private func label(_ text: String) -> some View {
+        Text(text).font(Theme.ui(11.5)).foregroundStyle(Theme.fg3).padding(.top, 16).padding(.bottom, 5)
+    }
+
+    private func block(_ title: String, _ body: String, size: CGFloat, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            label(title)
+            Text(body).font(Theme.ui(size)).foregroundStyle(color).lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+        }
     }
 }

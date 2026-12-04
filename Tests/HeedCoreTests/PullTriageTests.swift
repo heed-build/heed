@@ -52,7 +52,8 @@ struct PullTriageTests {
             pull(1, failed: 1), pull(2, review: .changesRequested), pull(3, review: .approved), pull(4),
             pull(5, state: .merged), pull(6, state: .merged), pull(7, state: .merged),
         ])
-        #expect(result.summary == "1 failing · 1 review · 2 green · 3 merged")
+        #expect(result.summary == "1 failing · 1 review · 2 green")
+        #expect(result.mergedLabel == "3 merged")
         #expect(triage([pull(1, pending: 2)]).summary == "1 waiting")
     }
 
@@ -67,7 +68,8 @@ struct PullTriageTests {
         let one = triage(merged + [pull(32, pending: 1, passed: 1)])
         #expect(one.open.map(\.ref.number) == [32])
         #expect(one.finished.count == 31)
-        #expect(one.summary == "1 waiting · 31 merged")
+        #expect(one.summary == "1 waiting")
+        #expect(one.mergedLabel == "31 merged")
         let twelve = triage(merged + (32 ... 43).map { pull($0) })
         #expect(twelve.open.count == 12)
         #expect(twelve.finished.count == 31)

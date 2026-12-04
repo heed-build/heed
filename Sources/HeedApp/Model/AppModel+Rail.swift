@@ -34,6 +34,23 @@ struct RailPopoutState {
     var cursor = 0
 }
 
+extension AppModel {
+    /// The pointer entered or left the Summary card or its flyout: open after it rests, close after it has left both.
+    func summaryHover(_ source: HoverIntent.Source, hot: Bool) {
+        summaryIntent.set(source, hot: hot)
+        summaryIntentTask?.cancel()
+        guard let delay = summaryIntent.delay(open: summaryFlyout) else { return }
+        summaryIntentTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled, let self else { return }
+            summaryFlyout = summaryIntent.wantsOpen
+        }
+    }
+
+    /// The flyout shows only while nothing else of the rail is open and no key is mid-way.
+    var summaryFlyoutShown: Bool { summaryFlyout && railPopover == nil && railModal == nil && mode == .normal }
+}
+
 /// The right rail's popovers and popouts (design boards rail-compact, rail-affects, rail-timeline, pulls-popout,
 /// issues-popout and rail-ports).
 extension AppModel {

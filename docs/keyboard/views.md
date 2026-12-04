@@ -4,7 +4,7 @@ description: Switching between Heed's views.
 
 # Views
 
-Heed has six views, named along the top with their keys. Every view key starts with `g`.
+Heed has five views, named along the top: Sessions, Browse, Goals, Recall and Insights. Every view key starts with `g`, and `F` shows the keys on the tabs.
 
 ![The title bar: the views with their keys](../images/shots/keyboard/view-tabs.png)
 
@@ -14,10 +14,11 @@ Heed has six views, named along the top with their keys. Every view key starts w
 | `gF` | [Browse](../github/browse.md#for-you)'s For you: what waits on you, what is new |
 | `gb` | [Browse](../github/browse.md): the issues and PRs of an org or a repo, searched on GitHub, and each repo's [Worktrees](../worktrees/index.md) (`⇥`) |
 | `gG` | [Goals](../goals/index.md) |
-| `gw` | [Autopilot](../autopilot/index.md): Can do `C`, Where `W`, Now `N`, Done `D` |
+| `gr` | [Recall](../recall/index.md): ask your history, and browse what heed remembered |
+| `gw` | [Autopilot](../autopilot/index.md), a tab of the repo Browse is on (the matrix of every repo on All checkouts): Can do `C`, Where `W`, Running now `N`, Stalled `T`, Done `D` |
 | `gh` | [Insights](../insights/index.md), on its [dashboard](../insights/dashboard.md) |
 
-Clicking a view's name works too, and `:browse`, `:watch` and the rest switch by name. The middle of the title bar
+Clicking a view's name works too, and `:browse`, `:watch` (Autopilot) and the rest switch by name. The middle of the title bar
 shows what you are looking at: the session's branch and PR, or the item under the cursor. On narrow windows the view
 keys are hidden first, never the names.
 

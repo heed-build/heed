@@ -60,6 +60,40 @@ public typealias FacetRow = [String: [String]]
 /// The wording shared by the rows' facet values.
 public enum FacetWords {
     public static let thisMac = "this Mac"
+
+    /// A few quiet words for each field, in the completion list.
+    public static func detail(of key: String) -> String {
+        switch key {
+        case "state": "where it is now"
+        case "repo": "a repository"
+        case "kind": "what sort it is"
+        case "agent": "which agent"
+        case "host": "which machine"
+        case "goal": "a goal it serves"
+        case "pr": "has a pull request"
+        case "pinned": "pinned to the top"
+        case "outcome": "how it ended"
+        case "day": "when it happened"
+        case "component": "part of the code"
+        case "followups": "has follow-ups"
+        case "decisions": "has decisions"
+        case "version": "which version"
+        case "stage": "how far along"
+        case "type": "issue or pull request"
+        case "age": "how old"
+        case "label": "a label"
+        case "author": "who opened it"
+        case "assignee": "who has it"
+        case "readiness": "ready to merge or not"
+        case "dirty": "has changes"
+        case "sync": "ahead or behind"
+        case "idle": "untouched for"
+        case "recent": "touched lately"
+        case "review": "changes asked, approved"
+        default: ""
+        }
+    }
+
     public static func yes(_ on: Bool) -> [String] { [on ? "yes" : "no"] }
 
     public static func host(_ name: String?) -> String { name ?? thisMac }

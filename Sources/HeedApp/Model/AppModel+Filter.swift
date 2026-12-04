@@ -89,6 +89,67 @@ extension AppModel {
         FacetCounts.values(filterFacetRows(for: view), facet: facet)
     }
 
+    /// The fields and values the filter being typed can complete to, from the rows the view holds right now.
+    func filterSchema(for view: AppView) -> FilterSchema? {
+        guard let scope = filterScope(for: view) else { return nil }
+        let rows = filterFacetRows(for: view)
+        return FilterSchema(facets: scope.facets, recent: filterRecent) { FacetCounts.values(rows, facet: $0) }
+    }
+
+    /// The completion list under the field while it is typed in; nil when there is none to show.
+    var filterSuggestions: FilterSuggestions? {
+        guard filtering, !filterListClosed, let schema = filterSchema(for: view) else { return nil }
+        let perf = Perf.begin("filter.suggest")
+        defer { perf.end() }
+        return FilterCompletion.suggestions(filterCaret.text, schema: schema)
+    }
+
+    /// The line `⇥` and ↩ on the list take, kept inside the list.
+    func chosenFilterIndex(in suggestions: FilterSuggestions) -> Int {
+        min(max(filterChoice, 0), suggestions.items.count - 1)
+    }
+
+    func moveFilterChoice(_ step: Int, text _: String) {
+        guard let list = filterSuggestions else { return }
+        let count = list.items.count
+        filterChoice = (chosenFilterIndex(in: list) + step + count) % count
+    }
+
+    /// The text with the chosen line accepted; nil when no list is showing.
+    func acceptedFilter(_ text: String) -> String? {
+        guard let list = filterSuggestions, text == filterCaret.text else { return nil }
+        return acceptFilter(list.items[chosenFilterIndex(in: list)], text: text)
+    }
+
+    /// A click on a line of the list.
+    func acceptFilterSuggestion(_ item: FilterSuggestion) {
+        let text = filterCaret.text
+        setFilterText(view, acceptFilter(item, text: text))
+        filterChoice = 0
+    }
+
+    private func acceptFilter(_ item: FilterSuggestion, text: String) -> String {
+        let next = FilterCompletion.accepting(item, in: text)
+        if item.kind == .value { rememberFilterPicks(next) }
+        return next
+    }
+
+    /// `⌫` in an empty word: the text without the token it ends in.
+    func removingLastFilterToken(_ text: String) -> String? {
+        guard let scope = filterScope(for: view) else { return nil }
+        return FilterCompletion.removingLastToken(text, facets: scope.facets)
+    }
+
+    /// Remembers the finished tokens of `text` so the next list ranks them first.
+    func rememberFilterPicks(_ text: String) {
+        guard let scope = filterScope(for: view) else { return }
+        for token in scope.query(text).tokens where !token.partial {
+            for value in token.values.reversed() {
+                filterRecent = FilterCompletion.remembering(token.facet + ":" + value, in: filterRecent)
+            }
+        }
+    }
+
     /// `⇥` in the filter: the facet or value being typed, completed.
     func completeFilter(_ text: String) -> String? {
         guard let scope = filterScope(for: view) else { return nil }

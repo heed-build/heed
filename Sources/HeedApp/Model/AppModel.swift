@@ -8106,14 +8106,36 @@ final class AppModel {
         var input = filterCaret
         switch stroke {
         case .escape:
+            // ⎋ closes the list first when something is typed; a second one clears the filter. On an empty field
+            // there is nothing to clear, so it closes the filter as it always did.
+            if !input.isEmpty, filterSuggestions != nil {
+                filterListClosed = true
+                return
+            }
             input.set("")
             filtering = false
         case KeyStroke("CR"):
+            rememberFilterPicks(input.text)
             filtering = false
-        // ⇥ completes the facet or value being typed (`re` to `repo:`, `repo:do` to `repo:docs-toolkit`).
+        // ⇥ accepts the line chosen in the list (a field, or a value that exists in the view); with no list it
+        // completes the word being typed as it always did.
         case KeyStroke("Tab"):
-            guard let completed = completeFilter(input.text) else { return }
-            input.set(completed)
+            if let picked = acceptedFilter(input.text) {
+                input.set(picked)
+            } else {
+                guard let completed = completeFilter(input.text) else { return }
+                input.set(completed)
+            }
+        // ↑ ↓ choose in the list; with none they do nothing in the field.
+        case KeyStroke("Down"), KeyStroke("n", .control):
+            moveFilterChoice(1, text: input.text)
+            return
+        case KeyStroke("Up"), KeyStroke("p", .control):
+            moveFilterChoice(-1, text: input.text)
+            return
+        // ⌫ in an empty word takes the token before it off, whole.
+        case KeyStroke("BS") where input.cursor == input.text.count && removingLastFilterToken(input.text) != nil:
+            input.set(removingLastFilterToken(input.text) ?? input.text)
         case KeyStroke("BS") where input.isEmpty:
             filtering = false
         default:
@@ -8124,11 +8146,19 @@ final class AppModel {
         let text = input.text
         guard text != filter(for: view) else { return }
         filters[view] = text.isEmpty ? nil : text
+        filterChoice = 0
+        filterListClosed = false
         resetCursor(view)
     }
 
     /// The `/` filter being typed, with its cursor.
     private var filterInput = EditableText()
+    /// The line of the completion list `⇥` takes.
+    var filterChoice = 0
+    /// ⎋ closed the list; typing opens it again.
+    var filterListClosed = false
+    /// What was picked in a filter before, newest first, as `field:value`: it ranks the list, it never adds to it.
+    var filterRecent: [String] = []
 
     /// The current view's filter with its cursor: where it was while the filter is what was typed, else at its end.
     var filterCaret: EditableText {

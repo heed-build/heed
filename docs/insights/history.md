@@ -27,7 +27,7 @@ session id, the story and the agent's last message; the transcript belongs to th
 ## Filters
 
 The filter bar at the top is the [filter every list shares](../sessions/filtering.md): words, `field:value` tokens
-(`outcome`, `kind`, `repo`, `host`, `day`), a **+ Filter** menu with counts, and `6 of 21 · last 30 days`. The narrowing
+(`outcome`, `kind`, `repo`, `host`, `day`), a **+** menu with counts, and `6 of 21 · last 30 days`. The narrowing
 the keys below make shows as tokens in the same row, each with an ✕ to drop it. The **Work / Every event** switch at
 the top right does what `e` does.
 

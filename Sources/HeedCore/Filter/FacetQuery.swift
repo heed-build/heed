@@ -8,6 +8,9 @@ public struct FilterFacet: Hashable, Sendable, Identifiable {
     public let title: String
     public var id: String { key }
 
+    /// What the completion list says beside the field's name: `a repository`.
+    public var detail: String { FacetWords.detail(of: key) }
+
     public init(_ key: String, _ title: String) {
         self.key = key
         self.title = title
@@ -122,6 +125,23 @@ public struct FacetQuery: Equatable, Sendable {
             }
         }
         .joined(separator: " ")
+    }
+
+    /// What the field still holds while typing at its end, once the finished tokens show as tokens: the words, and
+    /// the token being typed (`repo:` or `repo:si`), with the space after what was typed.
+    public static func unfinished(_ text: String, facets: [FilterFacet]) -> String {
+        let known = Set(facets.map(\.key))
+        let typing = text.last.map { !$0.isWhitespace } ?? false
+        let pieces = pieces(text)
+        var kept: [String] = []
+        for (index, raw) in pieces.enumerated() {
+            let isLast = index == pieces.count - 1 && typing
+            if !isLast, let colon = raw.firstIndex(of: ":"), known.contains(raw[..<colon].lowercased()),
+               !splitValues(String(raw[raw.index(after: colon)...])).isEmpty { continue }
+            kept.append(raw)
+        }
+        if !typing, !kept.isEmpty { kept.append("") }
+        return kept.joined(separator: " ")
     }
 
     public var isEmpty: Bool { parts.isEmpty }

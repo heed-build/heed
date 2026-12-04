@@ -1,14 +1,19 @@
 import HeedCore
 import SwiftUI
 
-/// The one filter every list shares (design/calm, "Filtering"): a field, the kept filters as tokens, a `+ Filter`
-/// menu (facets, then values with counts) and "n of m". `/` types in the field (the status bar mirrors it) and
-/// `field:value` becomes a token; each view keeps its own. The text stays one string in the model, so words match as
-/// they always did.
+/// The one filter every list shares (design/calm, "Filter control"): one 36 pt control with the search glyph, the
+/// kept filters as tokens, the text, a count in a slot of fixed width, a divider and the `+` inside the same shape.
+/// Focusing it changes only the ring and what the count says ("9" becomes "9 of 9"), so nothing under it moves.
+/// While it is typed in, a list under it completes fields and then values that exist in the view; the list floats,
+/// so it never pushes the rows down. `/` types in it (the status bar mirrors it) and `field:value` becomes a token;
+/// each view keeps its own. The text stays one string in the model, so words match as they always did.
 struct FacetFilterBar: View {
+    /// The control's height: the one number the field, its tokens' row and the `+` share.
+    static let height: CGFloat = 36
+
     @Environment(AppModel.self) private var model
     let view: AppView
-    /// A narrow column: the field and the button on one line, the tokens and the count under them.
+    /// A narrow column. The control looks the same; only the note after the count (`suffix`) drops under it.
     var stacked = false
     /// Narrowing the view keeps in its own state and keys (History's outcome, repo, place): shown as tokens too, each
     /// with the way to drop it.
@@ -21,51 +26,80 @@ struct FacetFilterBar: View {
     var body: some View {
         if let scope = model.filterScope(for: view), let query = model.filterQuery(for: view) {
             let typing = model.filtering && model.view == view
-            let active = !query.isEmpty || typing || !kept.isEmpty
-            let chips = query.tokens
             Group {
                 if stacked {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(spacing: 8) {
-                            field(scope, query, typing: typing)
-                            addButton(scope, query)
-                        }
-                        if !chips.isEmpty || active {
-                            FlowLayout(spacing: 6, lineSpacing: 6) {
-                                ForEach(kept) { keptChip($0) }
-                                ForEach(chips) { chip($0, scope) }
-                                if active { count }
-                            }
-                        }
+                    VStack(alignment: .leading, spacing: 6) {
+                        control(scope, query, typing: typing)
+                        if let suffix { Text(suffix).font(Theme.ui(12)).foregroundStyle(Theme.fg3) }
                     }
                 } else {
-                    HStack(spacing: 8) {
-                        field(scope, query, typing: typing)
-                        ForEach(kept) { keptChip($0) }
-                        ForEach(chips) { chip($0, scope) }
-                        addButton(scope, query)
-                        if active { count }
+                    HStack(spacing: 10) {
+                        control(scope, query, typing: typing)
+                        if let suffix { Text(suffix).font(Theme.ui(12.5)).foregroundStyle(Theme.fg3).fixedSize() }
                     }
                 }
             }
             .shotRegion(.filterPill)
+            // Above the rows below it, so the list lands on them.
+            .zIndex(10)
         }
     }
 
     // MARK: Pieces
 
-    private func field(_ scope: FilterScope, _ query: FacetQuery, typing: Bool) -> some View {
-        CalmField(ring: typing ? Theme.filter : nil) {
-            if typing {
-                CaretText(input: model.filterCaret, caret: Theme.filter).lineLimit(1)
-            } else if !query.freeText.isEmpty {
-                Text(query.freeText).foregroundStyle(Theme.fg).lineLimit(1)
-            } else {
-                Text(scope.placeholder).foregroundStyle(Theme.fg3).lineLimit(1)
+    private func control(_ scope: FilterScope, _ query: FacetQuery, typing: Bool) -> some View {
+        let total = model.filterTotal(view)
+        let narrowed = !query.isEmpty || !kept.isEmpty
+        let reading = typing || narrowed ? "\(model.filterMatches) of \(total)" : "\(total)"
+        return HStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(Theme.fg3)
+                ForEach(kept) { keptChip($0) }
+                content(scope, query, typing: typing)
+            }
+            .padding(.leading, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .tap { if !typing { model.perform(CommandInvocation(name: "session.filter")) } }
+            countSlot(reading, widest: "\(total) of \(total)", lit: typing || narrowed)
+            Rectangle().fill(Theme.hairline).frame(width: 1, height: 18)
+            addButton
+        }
+        .frame(height: Self.height)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(typing ? Theme.filter : Theme.hairline, lineWidth: typing ? 1.5 : 1)
+        )
+        .overlay(alignment: .topLeading) {
+            if typing, let list = model.filterSuggestions {
+                FilterList(list: list)
+                    .offset(y: Self.height + 6)
             }
         }
-        .frame(minWidth: stacked ? 0 : 200, maxWidth: .infinity)
-        .tap { if !typing { model.perform(CommandInvocation(name: "session.filter")) } }
+    }
+
+    /// The tokens, then the text. Typing at the end of the text shows the finished tokens as tokens; the rest of the
+    /// text is what is still being typed.
+    @ViewBuilder private func content(_ scope: FilterScope, _ query: FacetQuery, typing: Bool) -> some View {
+        let caret = model.filterCaret
+        let atEnd = caret.cursor == caret.text.count
+        if typing, atEnd {
+            let done = query.tokens.filter { !$0.partial }
+            ForEach(done) { chip($0, scope) }
+            CaretText(input: EditableText(FacetQuery.unfinished(caret.text, facets: scope.facets)), caret: Theme.filter)
+                .lineLimit(1)
+                .frame(minWidth: 24, alignment: .leading)
+        } else if typing {
+            CaretText(input: caret, caret: Theme.filter).lineLimit(1)
+        } else {
+            ForEach(query.tokens) { chip($0, scope) }
+            if !query.freeText.isEmpty {
+                Text(query.freeText).font(Theme.ui(13)).foregroundStyle(Theme.fg).lineLimit(1)
+            } else if query.tokens.isEmpty, kept.isEmpty {
+                Text(scope.placeholder).font(Theme.ui(13)).foregroundStyle(Theme.fg3).lineLimit(1)
+            }
+        }
     }
 
     private func chip(_ token: FilterToken, _ scope: FilterScope) -> some View {
@@ -81,29 +115,71 @@ struct FacetFilterBar: View {
         FilterTokenChip(title: item.title, value: item.value, remove: item.drop)
     }
 
-    private func addButton(_: FilterScope, _: FacetQuery) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: "plus").font(.system(size: 11, weight: .medium))
-            Text("Filter").font(Theme.ui(12.5))
-        }
-        .foregroundStyle(Theme.fg2)
-        .padding(.horizontal, 11)
-        .frame(height: 30)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.hairline2))
-        .fixedSize()
-        .tap {
-            facet = nil
-            menu = true
-        }
-        .popover(isPresented: $menu, arrowEdge: .bottom) {
-            FilterMenu(view: view, facet: $facet).environment(model)
-        }
-        .help("Add a filter, or type field:value. ⇥ completes it.")
+    /// The count in a slot as wide as its longest reading ("9 of 9"), so "9" and "2 of 9" take the same room.
+    private func countSlot(_ reading: String, widest: String, lit: Bool) -> some View {
+        Text(widest).hidden()
+            .overlay(alignment: .trailing) { Text(reading).foregroundStyle(lit ? Theme.fg2 : Theme.fg3) }
+            .font(Theme.ui(12.5).monospacedDigit())
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 10)
     }
 
-    private var count: some View {
-        Text("\(model.filterMatches) of \(model.filterTotal(view))" + (suffix.map { " · \($0)" } ?? ""))
-            .font(Theme.ui(12.5)).foregroundStyle(Theme.fg3).fixedSize()
+    private var addButton: some View {
+        Image(systemName: "plus").font(.system(size: 13, weight: .medium))
+            .foregroundStyle(Theme.fg2)
+            .frame(width: Self.height, height: Self.height)
+            .contentShape(Rectangle())
+            .tap {
+                facet = nil
+                menu = true
+            }
+            .popover(isPresented: $menu, arrowEdge: .bottom) {
+                FilterMenu(view: view, facet: $facet).environment(model)
+            }
+            .help("Add a filter, or type field:value. ⇥ completes it.")
+    }
+}
+
+/// The completion list under the field: a heading, the lines (field or value, with what it is or how many rows hold
+/// it) and the keys. A click takes a line; ⇥ takes the chosen one.
+private struct FilterList: View {
+    @Environment(AppModel.self) private var model
+    let list: FilterSuggestions
+
+    var body: some View {
+        let chosen = model.chosenFilterIndex(in: list)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(list.heading).font(Theme.ui(11.5, weight: .medium)).foregroundStyle(Theme.fg2)
+                .padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 4)
+            ForEach(Array(list.items.enumerated()), id: \.element.id) { index, item in
+                HStack(spacing: 9) {
+                    Text(item.title).font(Theme.mono(12.5)).foregroundStyle(Theme.fg).lineLimit(1)
+                    if !item.detail.isEmpty {
+                        Text(item.detail).font(Theme.ui(12)).foregroundStyle(Theme.fg3).lineLimit(1)
+                    }
+                    Spacer(minLength: 6)
+                    if let count = item.count { Text("\(count)").font(Theme.ui(12)).foregroundStyle(Theme.fg3) }
+                }
+                .padding(.horizontal, 10).frame(height: 30)
+                .background(RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(index == chosen ? Theme.raised2 : .clear))
+                .padding(.horizontal, 4)
+                .contentShape(Rectangle())
+                .tap { model.acceptFilterSuggestion(item) }
+            }
+            HStack(spacing: 12) {
+                Text("⇥ accept")
+                Text("↑↓ choose")
+                Text("⌫ remove")
+            }
+            .font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
+            .padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 9)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.bg2))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.hairline2))
+        .shadow(color: .black.opacity(0.35), radius: 14, y: 6)
     }
 }
 
@@ -187,19 +263,19 @@ struct FilterTokenChip: View {
     let remove: () -> Void
 
     var body: some View {
-        HStack(spacing: 7) {
+        HStack(spacing: 6) {
             Text(title).foregroundStyle(Theme.fg3)
             Text(value).foregroundStyle(Theme.fg).lineLimit(1)
             Image(systemName: "xmark").font(.system(size: 8, weight: .semibold)).foregroundStyle(Theme.fg3)
-                .padding(4).contentShape(Rectangle())
+                .padding(3).contentShape(Rectangle())
                 .tap(remove)
                 .help("Remove this filter")
         }
-        .font(Theme.ui(12.5))
-        .padding(.horizontal, 10)
-        .frame(height: 30)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.hairline))
+        .font(Theme.ui(12))
+        .padding(.leading, 8).padding(.trailing, 4)
+        .frame(height: 24)
+        .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.raised2))
         .fixedSize()
+        .layoutPriority(1)
     }
 }

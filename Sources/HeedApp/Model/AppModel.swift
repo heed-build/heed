@@ -736,6 +736,10 @@ final class AppModel {
     /// The right rail's popover (a Summary pill or the ports) and modal (the timeline or the PR and Issues popout),
     /// and their picks (AppModel+Rail).
     var railPopover: RailPopover? { didSet { if railPopover != oldValue { updateScope() } } }
+    /// Whether the Summary's hover flyout is open; `summaryHover` moves it, `summaryIntent` holds where the pointer is.
+    var summaryFlyout = false
+    var summaryIntent = HoverIntent()
+    var summaryIntentTask: Task<Void, Never>?
     var railModal: RailModal? { didSet { if railModal != oldValue { updateScope() } } }
     /// The picks of a row's PR and repos popovers (AppModel+Glance).
     var glance = GlanceState()

@@ -10,6 +10,14 @@ struct RailPopoverLayer: View {
     let anchors: [String: Anchor<CGRect>]
 
     var body: some View {
+        if model.summaryFlyoutShown, let session = model.currentSession, let anchor = anchors["summary"] {
+            GeometryReader { proxy in
+                let rect = proxy[anchor]
+                RailSummaryFlyout(session: session)
+                    // Beside the card, level with its top, with a gap for the notch.
+                    .offset(x: rect.minX - RailSummaryFlyout.width - 12, y: rect.minY)
+            }
+        }
         if let popover = model.railPopover, let session = model.currentSession {
             GeometryReader { proxy in
                 ZStack(alignment: .topLeading) {
@@ -20,7 +28,7 @@ struct RailPopoverLayer: View {
                         if let anchor = anchors["pills"] {
                             let rect = proxy[anchor]
                             RailPillPopover(kind: kind, summary: model.railSummary(of: session))
-                                .offset(x: rect.maxX - 316, y: rect.maxY + 6)
+                                .offset(x: rect.maxX - 316, y: rect.maxY + 10)
                         }
                     case let .glancePulls(id), let .glanceRepos(id):
                         if id == session.id, let anchor = anchors["glance"] {

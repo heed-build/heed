@@ -1,0 +1,61 @@
+import Foundation
+import Testing
+
+/// The right rail is islands on the canvas, and a popover's notch is part of its outline. The app target cannot be
+/// linked here, so these read its source, as `HoverAffordanceGuardTests` does.
+struct RailIslandsGuardTests {
+    private var root: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent()
+    }
+
+    private func source(_ path: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    @Test func thePullCardsAreIslandsNotAWellOfCards() throws {
+        let inspector = try source("Sources/HeedApp/Views/Inspector.swift")
+        let block = try #require(inspector.range(of: "private func pullsBlock"))
+        let next = try #require(inspector.range(
+            of: "/// A session with many tracked PRs",
+            range: block.upperBound ..< inspector.endIndex
+        ))
+        #expect(!inspector[block.lowerBound ..< next.lowerBound].contains("sunkenWell"))
+        let triaged = try #require(inspector.range(of: "private func triaged"))
+        let rest = inspector[triaged.lowerBound...].prefix(1400)
+        #expect(!rest.contains("sunkenWell"))
+        #expect(rest.contains("mergedLabel"))
+        // The header says what needs you, never the merged count: that is only on the fold.
+        #expect(!inspector.contains("\\(pulls.count) tracked"))
+    }
+
+    @Test func theDockAndTheSummaryAreCardsAndPortsNeedAListener() throws {
+        let inspector = try source("Sources/HeedApp/Views/Inspector.swift")
+        let dock = try #require(inspector.range(of: "struct RailDock"))
+        let body = inspector[dock.lowerBound...].prefix(1200)
+        #expect(body.contains(".section()"))
+        #expect(!body.contains("Theme.line"))
+        #expect(body.contains("if !ports.isEmpty { RailPortsRow(ports: ports) }"))
+        #expect(inspector.contains("RailSummaryCard(session: session)"))
+    }
+
+    @Test func everyRailPopoverDrawsItsNotchWithThePopoverBox() throws {
+        let views = try source("Sources/HeedApp/Views/RailViews.swift")
+        #expect(views.components(separatedBy: ".popoverBox(").count - 1 == 3)
+        // No popover draws its own box: the outline and the notch come from one place.
+        #expect(!views.contains(".shadow(color: Theme.shadow(0.45), radius: 18)"))
+    }
+
+    @Test func theNotchIsOneSquareWithTheSameFillAndBorderOverTheCardsOutline() throws {
+        let notch = try source("Sources/HeedApp/Theme/PopoverNotch.swift")
+        #expect(notch.contains("fill(Theme.bg2)"))
+        #expect(notch.contains("NotchEdges().stroke(Theme.hairline2, lineWidth: 1)"))
+        // The notch is an overlay of the card, drawn after its border.
+        let border = try #require(notch.range(of: ".overlay(shape.strokeBorder(Theme.hairline2))"))
+        let arrow = try #require(notch.range(of: "PopoverNotch(edge: notch)"))
+        #expect(border.lowerBound < arrow.lowerBound)
+        for (edge, degrees) in [("top", "45"), ("leading", "-45"), ("trailing", "135"), ("bottom", "225")] {
+            #expect(notch.contains("case .\(edge): \(degrees)"), "the \(edge) notch turns \(degrees) degrees")
+        }
+    }
+}

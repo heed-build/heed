@@ -11,14 +11,16 @@ opens on demand. The top part scrolls; the **dock** at the bottom (Helpers, Port
 
 At the top, scrolling:
 
-- **Summary**: its [ledger](../insights/ledger.md) entry in one look. **What**, the result, shows in three lines at most
-  (hover for all of it). Under it, small pills open the rest in a popover beside them, and nothing in the rail moves:
-  **Why** (`zy`), **Affects 6** (the components the work touched, with the repos they are in, and the Why line), **How**
-  and **6 repos**. A pill with nothing behind it is not drawn. `⇥` or `l` in a popover moves to the next pill, `h` to the
-  one before, `⎋` closes it. The header holds the version pill (`v2 · PR merged`) and a popout glyph; both open the
-  [timeline](#the-timeline). An entry written before the structured summary shows its old summary until it is next
-  written; with no entry yet, what its agent said last. Under the pills, one line: its goal (click it to go there;
-  right-click to move it to another goal or take it off) and the [Mindmap](../insights/mindmap.md) campaign's stage.
+- **Summary**: its [ledger](../insights/ledger.md) entry as one quiet card. The header holds the version
+  (`v2 · PR merged`), a **Timeline** glyph and the glyph that hides the rail. **What**, the result, shows in three lines at
+  most, with the goal line under it. Rest the pointer on the card and a flyout opens beside it with the rest: the version
+  stepper, What, **Why**, **Affects** (the components the work touched as chips, with the repos they are in) and **How**.
+  It closes a moment after the pointer leaves both the card and the flyout, and does not open while a key is mid-way or
+  something else of the rail is open. A click on the card opens the [timeline](#the-timeline). `zy` and the other
+  pill keys still open one part of it as a popover under the card; `⇥` or `l` moves to the next, `h` to the one before,
+  `⎋` closes it. An entry written before the structured summary shows its old summary until it is next written; with no
+  entry yet, what its agent said last. The goal line: click it to go there; right-click to move it to another goal or
+  take it off; the [Mindmap](../insights/mindmap.md) campaign's stage sits beside it.
 
 ![The compact rail: What in three lines, pills, a goal line, pull requests, issues, and the dock with Helpers, Ports and Events](../images/shots/sessions/rail-compact.png)
 
@@ -35,7 +37,8 @@ At the top, scrolling:
   - **heed**: its background runs on the PR as small blocks, oldest first (green pushed, grey no change, red timed out
     or failed, blue running; click one to open it).
 
-  The cards sit in a well sunk into the section. Under each open card shows the button that makes sense now, and only
+  Each open PR is its own card on the canvas, with no frame round them; the header and the merged line are plain rows
+  between them. Under each open card shows the button that makes sense now, and only
   that one:
 
   | Button | Shows when | Click |
@@ -54,7 +57,8 @@ At the top, scrolling:
 Every open PR is a full card, however many the session tracks, most urgent first: failing a check, changes requested or
 review threads open, then running and waiting, then green and approved (a PR with nothing yet to know is a full card too,
 with its retry). From **four or more** tracked PRs, the merged and closed ones fold into a count (`3 merged`) that opens
-on a click. The header counts them: `7  1 failing · 1 review · 2 green · 3 merged`.
+on a click. The merged count is said once, on that line; the header says what needs you: `1 failing · 1 review · 2 green`.
+When every PR is merged, the rail shows the header and the `32 merged` line only.
 
 ![A session with seven PRs: the four open ones are full cards, most urgent first, and three merged ones are a count; below, the Helpers card](../images/shots/sessions/many-pulls.png)
 

@@ -14,107 +14,102 @@ struct Inspector: View {
 
     /// A session: what it is, its PRs, issues and runs scroll; the anchored parts under them keep small caps of their
     /// own, so a long list never pushes them out of sight.
-    private func content(height _: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if let session = model.currentSession, let chat = session.chat {
-                chatSections(session, chat)
-            } else if let session = model.currentSession {
-                // What it is and its PRs and issues scroll; what was learned and left open around it, who else is in
-                // the same files, and its agent stay anchored at the bottom, each in a small capped box.
-                ListScroll {
-                    VStack(alignment: .leading, spacing: 0) {
-                        section { summary(session) }
-                        if let flag = model.undoes.flag(for: session.id) {
-                            UndoesCard(flag: flag, opened: model.undoes.opened.contains(session.id))
-                        }
-                        if let card = model.howWeWork.card(for: session.repos.map(\.slug), now: Clock.now) {
-                            NotesAddedCard(card: card)
-                        }
-                        let links = model.links(of: session)
-                        let pulls = links.filter { if case .pull = $0 { true } else { false } }
-                        let issues = links.filter { if case .issue = $0 { true } else { false } }
-                        // Less side padding than the other sections: the cards use the width the well leaves.
-                        let triage = PullTriage.isMany(pulls.count) ? pullTriage(pulls) : nil
-                        section(inset: 8) {
-                            HStack(spacing: 8) {
-                                Text("Pull requests").font(Theme.ui(13, weight: .semibold)).foregroundStyle(Theme.fg)
-                                if !pulls.isEmpty {
-                                    Text(triage == nil ? "\(pulls.count) tracked" : "\(pulls.count)")
-                                        .font(Theme.ui(12)).foregroundStyle(Theme.fg3)
-                                }
-                                Spacer()
-                                if !pulls.isEmpty || !issues.isEmpty { refreshAll }
-                                if !pulls.isEmpty {
-                                    RailGlyphButton(
-                                        symbol: "arrow.up.forward.square", command: "rail.pulls",
-                                        help: "Every pull request in a popout"
-                                    )
-                                }
-                            }
-                            .padding(.horizontal, 8)
-                            if let triage, !triage.summary.isEmpty {
-                                Text(triage.summary).font(Theme.ui(12)).foregroundStyle(Theme.fg3).lineLimit(1)
-                                    .padding(.horizontal, 8).padding(.top, -4)
-                            }
-                            if pulls.isEmpty {
-                                emptyLinks(session).padding(.horizontal, 8)
-                            } else if let triage {
-                                triaged(triage, pulls: pulls, session: session)
-                            } else {
-                                // The cards sit in a well sunk into the section.
-                                VStack(spacing: 6) {
-                                    ForEach(pulls, id: \.self) { link in linkRow(link, session: session) }
-                                }
-                                .sunkenWell(inset: 6)
-                            }
-                        }
-                        .shotRegion(.inspectorPR)
-                        if !issues.isEmpty {
-                            section(inset: 8) { issuesSection(issues, session: session) }
-                                .shotRegion(.inspectorIssues)
-                        }
-                        learned(session)
-                        if !session.notes.isEmpty {
-                            // Notes on its diff before it has a PR: the PR overlay's last tab sends them.
-                            section {
-                                HStack {
-                                    SectionHeader(title: "Your notes")
-                                    Spacer()
-                                    let queued = session.notes.count { $0.status == .queued }
-                                    if queued > 0 {
-                                        Text("\(queued) queued").font(Theme.mono(11)).foregroundStyle(Theme.block)
-                                    }
-                                    KeyCap(text: model.keyText(for: "overlay.item"))
-                                }
-                                ForEach(session.notes.suffix(4)) { note in
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(note.noteLocation ?? "").font(Theme.mono(11)).foregroundStyle(Theme.fg3)
-                                            .lineLimit(1).truncationMode(.head)
-                                        Text(note.text.display).font(Theme.ui(12))
-                                            .foregroundStyle(note.status == .queued ? Theme.fg : Theme.fg3).lineLimit(2)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                .frame(maxHeight: .infinity, alignment: .top)
-                RailDock(session: session)
+    @ViewBuilder private func content(height _: CGFloat) -> some View {
+        if let session = model.currentSession, session.chat == nil {
+            islands(session)
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                if let session = model.currentSession, let chat = session.chat { chatSections(session, chat) }
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
+            .section()
         }
     }
 
-    /// What the session is about in three lines, pills that open the rest, and its goal as one crumb line.
-    @ViewBuilder private func summary(_ session: Session) -> some View {
-        HStack(spacing: 8) {
-            SectionHeader(title: "Summary")
-            Spacer(minLength: 4)
-            RailVersionPill(session: session)
-            CollapseButton(systemImage: "sidebar.right", key: "zi") { model.toggleInspector() }
+    /// A session's rail as islands on the canvas: the Summary card, then the PR header, the cards and the merged
+    /// fold as plain rows between them, the issues and the dock, each its own card with a gap between.
+    private func islands(_ session: Session) -> some View {
+        VStack(alignment: .leading, spacing: Theme.gap) {
+            RailSummaryCard(session: session) { crumb(session) }
+            ListScroll {
+                VStack(alignment: .leading, spacing: Theme.gap) {
+                    if let flag = model.undoes.flag(for: session.id) {
+                        UndoesCard(flag: flag, opened: model.undoes.opened.contains(session.id))
+                    }
+                    if let card = model.howWeWork.card(for: session.repos.map(\.slug), now: Clock.now) {
+                        NotesAddedCard(card: card)
+                    }
+                    let links = model.links(of: session)
+                    let pulls = links.filter { if case .pull = $0 { true } else { false } }
+                    let issues = links.filter { if case .issue = $0 { true } else { false } }
+                    pullsBlock(pulls, issues: issues, session: session)
+                    if !issues.isEmpty {
+                        island(inset: 8) { issuesSection(issues, session: session) }
+                            .shotRegion(.inspectorIssues)
+                    }
+                    learned(session)
+                    if !session.notes.isEmpty { notesIsland(session) }
+                }
+            }
+            .frame(maxHeight: .infinity, alignment: .top)
+            RailDock(session: session)
         }
-        RailSummaryView(session: session)
-        crumb(session)
+    }
+
+    /// Notes on its diff before it has a PR: the PR overlay's last tab sends them.
+    private func notesIsland(_ session: Session) -> some View {
+        island {
+            HStack {
+                SectionHeader(title: "Your notes")
+                Spacer()
+                let queued = session.notes.count { $0.status == .queued }
+                if queued > 0 {
+                    Text("\(queued) queued").font(Theme.mono(11)).foregroundStyle(Theme.block)
+                }
+                KeyCap(text: model.keyText(for: "overlay.item"))
+            }
+            ForEach(session.notes.suffix(4)) { note in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(note.noteLocation ?? "").font(Theme.mono(11)).foregroundStyle(Theme.fg3)
+                        .lineLimit(1).truncationMode(.head)
+                    Text(note.text.display).font(Theme.ui(12))
+                        .foregroundStyle(note.status == .queued ? Theme.fg : Theme.fg3).lineLimit(2)
+                }
+            }
+        }
+    }
+
+    /// The PRs: a header and the cards as plain rows on the canvas, each open PR its own card, and one `N merged` fold.
+    /// The header's line says what needs you; the merged count is only on the fold.
+    @ViewBuilder private func pullsBlock(_ pulls: [SessionLink], issues: [SessionLink], session: Session) -> some View {
+        let triage = PullTriage.isMany(pulls.count) ? pullTriage(pulls) : nil
+        VStack(alignment: .leading, spacing: Theme.gap) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 8) {
+                    Text("Pull requests").font(Theme.ui(13.5, weight: .semibold)).foregroundStyle(Theme.fg)
+                    Spacer()
+                    if !pulls.isEmpty || !issues.isEmpty { refreshAll }
+                    if !pulls.isEmpty {
+                        RailGlyphButton(
+                            symbol: "arrow.up.forward.square", command: "rail.pulls",
+                            help: "Every pull request in a popout"
+                        )
+                    }
+                }
+                if let triage, !triage.summary.isEmpty {
+                    Text(triage.summary).font(Theme.ui(12)).foregroundStyle(Theme.fg3).lineLimit(1)
+                }
+            }
+            .padding(.horizontal, 8).padding(.top, 4)
+            if pulls.isEmpty {
+                emptyLinks(session).padding(.horizontal, 8)
+            } else if let triage {
+                triaged(triage, session: session)
+            } else {
+                ForEach(pulls, id: \.self) { link in linkRow(link, session: session) }
+            }
+        }
+        .shotRegion(.inspectorPR)
     }
 
     /// The goal and the campaign's stage on one line: `(5.6) Anchors survive page moves  building`.
@@ -173,39 +168,35 @@ struct Inspector: View {
         PullTriage.of(links.compactMap { if case let .pull(ref) = $0 { ref } else { nil } }) { model.github.pull($0) }
     }
 
-    /// A session with many tracked PRs: every open one a full card, most urgent first, merged ones folded into a
+    /// A session with many tracked PRs: every open one a full card, most urgent first, merged ones folded into one
     /// count that opens.
-    @ViewBuilder private func triaged(_ triage: PullTriage, pulls _: [SessionLink], session: Session) -> some View {
+    @ViewBuilder private func triaged(_ triage: PullTriage, session: Session) -> some View {
         let open = model.sideHelper.mergedOpen.contains(session.id)
-        VStack(spacing: 6) {
-            ForEach(Array(triage.open.enumerated()), id: \.offset) { _, item in
-                linkRow(.pull(item.ref), session: session)
+        ForEach(Array(triage.open.enumerated()), id: \.offset) { _, item in
+            linkRow(.pull(item.ref), session: session)
+        }
+        if let merged = triage.mergedLabel {
+            HStack(spacing: 8) {
+                Image(systemName: open ? "chevron.down" : "chevron.right").font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(Theme.fg3).frame(width: 12)
+                Text(merged).font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+                Spacer(minLength: 0)
             }
-            if !triage.finished.isEmpty {
-                HStack(spacing: 8) {
-                    Image(systemName: open ? "chevron.down" : "chevron.right").font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(Theme.fg3).frame(width: 12)
-                    Text("\(triage.finished.count) merged").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 10).frame(height: 30)
-                .contentShape(Rectangle())
-                .tap { model.toggleMergedPulls(session.id) }
-                .help(open ? "Fold the merged ones" : "Show the merged ones")
-                if open {
-                    ForEach(triage.finished, id: \.self) { ref in linkRow(.pull(ref), session: session) }
-                }
+            .padding(.horizontal, 8).frame(height: 26)
+            .tap { model.toggleMergedPulls(session.id) }
+            .help(open ? "Fold the merged ones" : "Show the merged ones")
+            if open {
+                ForEach(triage.finished, id: \.self) { ref in linkRow(.pull(ref), session: session) }
             }
         }
-        .sunkenWell(inset: 6)
-        .shotRegion(.pullTriage)
     }
 
     /// A PR or an issue: a click opens it on GitHub; the right-click menu does the rest.
     private func linkRow(_ link: SessionLink, session: Session) -> some View {
         LinkCard(session: session, link: link)
             .contentShape(Rectangle())
-            .tap { model.open(link, browser: true) }
+            // A PR card lifts itself (inside its card); an issue row gets the row hover.
+            .tap(hover: !link.isPull) { model.open(link, browser: true) }
             .help("\(link.url)\nClick opens it on GitHub; right-click for more")
             .rightClickMenu { model.rightClickNamed() } _: { menu(for: link) }
     }
@@ -216,7 +207,7 @@ struct Inspector: View {
         let decisions = model.learnedDecisions(of: session)
         let overlaps = model.overlaps(of: session)
         if !decisions.isEmpty {
-            section {
+            island {
                 HStack {
                     SectionHeader(title: "Learned decisions")
                     Spacer()
@@ -228,7 +219,7 @@ struct Inspector: View {
             }
         }
         if !overlaps.isEmpty {
-            section {
+            island {
                 SectionHeader(title: "Overlapping sessions")
                 CappedScroll(cap: Self.lines(3)) {
                     ForEach(overlaps, id: \.session.id) { overlap in
@@ -412,6 +403,15 @@ struct Inspector: View {
         }
     }
 
+    /// A card of the rail: the section surface on the canvas, with no divider.
+    private func island(inset: CGFloat = 16, @ViewBuilder _ content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 10) { content() }
+            .padding(.horizontal, inset)
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .section()
+    }
+
     private func section(inset: CGFloat = 16, @ViewBuilder _ content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 10) { content() }
             .padding(.horizontal, inset)
@@ -527,10 +527,13 @@ private struct LinkCard: View {
             let finished = model.github.pull(ref).map { $0.state != .open } ?? false
             VStack(alignment: .leading, spacing: 8) { pull(ref) }
                 .axID("pr-card-\(ref.number)")
-                .padding(.horizontal, 10)
-                .padding(.vertical, 10)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.raised))
+                // The card is an island: its hover lifts the surface under the text, then the section fill goes
+                // behind both.
+                .heedHover(radius: Theme.Radius.section)
+                .section()
                 .opacity(finished ? 0.65 : 1)
         case let .issue(ref):
             issue(ref).frame(maxWidth: .infinity, alignment: .leading)
@@ -857,8 +860,7 @@ struct RailDock: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.bg)
-        .overlay(alignment: .top) { Theme.line.frame(height: 1) }
+        .section()
         .shotRegion(.railDock)
         .onAppear { model.railDockShown(session) }
         .onChange(of: session.id) { model.railDockShown(session) }
@@ -1298,4 +1300,8 @@ private struct RunBlocks: View {
         case .timedOut?, .failed?: Theme.err.opacity(0.75)
         }
     }
+}
+
+private extension SessionLink {
+    var isPull: Bool { if case .pull = self { true } else { false } }
 }

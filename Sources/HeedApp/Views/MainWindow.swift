@@ -88,7 +88,7 @@ struct MainWindow: View {
                         }
                         // The inspector gives way first on narrow windows; `zi` hides it outright.
                         if model.inspectorVisible, geometry.size.width >= 1180 {
-                            Inspector().section().shotRegion(.inspector)
+                            Inspector().shotRegion(.inspector)
                         }
                     case .browse, .repos, .notes, .watch, .autopilot, .autopilotWhere, .autopilotRepo, .autopilotDone:
                         // Browse draws its own two sections: the rail and the repo's lists, Autopilot's tab or one of

@@ -57,7 +57,12 @@ public struct PullTriage: Equatable, Sendable {
         return pull.checks.passed > 0 ? .green : .waiting
     }
 
-    /// The header's counts after the total: `1 failing · 1 review · 2 green · 3 merged`; empty ones left out.
+    /// The merged count lives in one place, the fold row under the cards (`31 merged`), so the header's line and the
+    /// fold never say it twice. Nil when nothing finished.
+    public var mergedLabel: String? { finished.isEmpty ? nil : "\(finished.count) merged" }
+
+    /// The header's line under `Pull requests`: `1 failing · 1 review · 2 green`; empty ones left out, and never the
+    /// merged count (`mergedLabel`).
     public var summary: String {
         var parts: [String] = []
         for (why, word) in [(Why.failing, "failing"), (.review, "review"), (.green, "green")] {
@@ -66,7 +71,6 @@ public struct PullTriage: Equatable, Sendable {
         }
         let waiting = open.count { $0.why == .running || $0.why == .waiting }
         if waiting > 0 { parts.append("\(waiting) waiting") }
-        if !finished.isEmpty { parts.append("\(finished.count) merged") }
         return parts.joined(separator: " · ")
     }
 }

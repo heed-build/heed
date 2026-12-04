@@ -14,6 +14,8 @@ extension AppModel {
         /// Everything it read so far, and the directory it reads in.
         var reads: @MainActor ([String], String?) -> Void
         var cost: @MainActor (Double) -> Void
+        /// What it answers a permission request with: reading goes ahead, anything that changes something is refused.
+        var permission: @Sendable (ACPPermissionRequest) -> String? = DefinePolicy.answer
     }
 
     /// Opens a conversation in `directory` into `slot`, closing any there; `ready` runs once its session is open.
@@ -71,13 +73,22 @@ extension AppModel {
         _ slot: ConversationSlot, text: String, handlers: ConversationHandlers,
         done: @escaping @MainActor (String) -> Void
     ) -> Bool {
+        agentConversationTurn(slot, prompt: .owner(text), handlers: handlers, done: done)
+    }
+
+    /// One turn with a prompt that has fenced text in it (a question over remembered facts).
+    @discardableResult
+    func agentConversationTurn(
+        _ slot: ConversationSlot, prompt: Prompt, handlers: ConversationHandlers,
+        done: @escaping @MainActor (String) -> Void
+    ) -> Bool {
         guard let id = self[keyPath: slot]?.id else { return false }
         var turn: (client: ACPClient, session: String)?
         AgentConversation.update(&self[keyPath: slot], id) { turn = $0.beginTurn() }
         guard let turn else { return false }
         Task {
             do {
-                _ = try await turn.client.prompt(sessionID: turn.session, text: .owner(text))
+                _ = try await turn.client.prompt(sessionID: turn.session, text: prompt)
                 var reply: String?
                 AgentConversation.update(&self[keyPath: slot], id) { reply = $0.endTurn() }
                 if let reply { done(reply) }
@@ -122,7 +133,7 @@ extension AppModel {
             }
         case let .permission(requestID, _, request):
             // Reading goes ahead; anything that would change something is refused (DefinePolicy).
-            Task { await client.answerPermission(requestID, optionID: DefinePolicy.answer(request)) }
+            Task { await client.answerPermission(requestID, optionID: handlers.permission(request)) }
         case let .closed(reason):
             if conversation.exitInterrupts {
                 conversationFailed(slot, id, "the agent exited" + (reason.map { ": \($0)" } ?? ""), handlers)

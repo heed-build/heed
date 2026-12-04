@@ -62,6 +62,8 @@ struct MainWindow: View {
             TraceView()
         case .goals:
             GoalsView()
+        case .recall:
+            RecallView()
         }
     }
 
@@ -487,6 +489,9 @@ struct StatusBar: View {
         case .goals:
             let goals = model.goals
             return "\(goals.rowCount == 0 ? 0 : goals.rowCursor + 1)/\(goals.rowCount)"
+        case .recall:
+            let count = model.recallUI.rowCount
+            return "\(count == 0 ? 0 : model.recallUI.cursor + 1)/\(count)"
         case .autopilot:
             return "Autopilot · what heed can do · \(model.autopilotBrowser.capability.title)"
         case .autopilotRepo:

@@ -67,6 +67,10 @@ This page is generated from the code (`mise run shots`).
 | `go.row` `<delta>` | `j` (wizardgo), `k` (wizardgo), `<Down>` (wizardgo), `<Up>` (wizardgo) | wizard: Go: the row below (1) or above (-1) |
 | `split.move` `<h|j|k|l>` | `h` (splitfold), `l` (splitfold), `j` (splitfold), `k` (splitfold), `<Left>` (splitfold), `<Right>` (splitfold), `<Down>` (splitfold), `<Up>` (splitfold), `h` (wizardsplit), `l` (wizardsplit), `j` (wizardsplit), `k` (wizardsplit), `<Left>` (wizardsplit), `<Right>` (wizardsplit), `<Down>` (wizardsplit), `<Up>` (wizardsplit) | Split: the board's cursor: h l the part before or after in time, j k the agent below or above |
 | `page.move` `<h|j|k|l>` | `h` (goalpage), `l` (goalpage), `j` (goalpage), `k` (goalpage) | the goal's page: h l the part before or after in time, j k the agent below or above (without a part: the goals) |
+| `recall.page.next` | `]s` (recall) | Recall: the next page of the sidebar |
+| `recall.page.prev` | `[s` (recall) | Recall: the previous page of the sidebar |
+| `recall.org.next` | `]o` (recall) | Recall: the next org (its memory, and only its own, unless Only is off) |
+| `recall.org.prev` | `[o` (recall) | Recall: the previous org |
 | `personas.move` `<1|-1>` | `j` (personaadd), `k` (personaadd), `<Down>` (personaadd), `<Up>` (personaadd), `j` (personas), `k` (personas) | Personas: the persona below (1) or above (-1) |
 | `panel.row` `<1|-1>` | `j` (sessionspanel), `k` (sessionspanel), `<Down>` (sessionspanel), `<Up>` (sessionspanel), `j` (sessionspanelpr), `k` (sessionspanelpr), `<Down>` (sessionspanelpr), `<Up>` (sessionspanelpr) | the panel's popover: the persona below (1) or above (-1) |
 | `personas.signal` `<1|-1>` | `j` (personasessions), `k` (personasessions) | Personas in sessions: the milestone below (1) or above (-1) |
@@ -217,6 +221,10 @@ This page is generated from the code (`mise run shots`).
 | `log.see` `[caller]` |  | Calls on one caller's calls, the newest failed one under the cursor (from a failure: see the call) |
 | `goal.wizard` `[goal]` |  | Goals: walk the goal through the new-goal wizard (plan, panel, done looks like, …); where it was left, it resumes |
 | `goal.tldr` | `T` (goalagents), `T` (goalboard), `T` (goaldoc), `T` (goalevals), `T` (goalmap), `T` (goalpage), `T` (goalpersonas), `T` (goalplan), `T` (goalreviewers), `T` (goals), `T` (splitdefine), `T` (splitfold), `T` (tldr), `<Esc>` (tldr), `q` (tldr), `T` (unassigned), `T` (wizardcareful), `T` (wizardchat), `T` (wizarddone), `T` (wizardgo), `T` (wizardpanel), `T` (wizardplan), `T` (wizardsplit) | the goal's TL;DR: each step's summary, what is settled, what is still open (toggle) |
+| `view.recall` | `gr` | Recall: ask your history, and browse what heed remembered, one org at a time |
+| `recall.page` `<ask|browse|components|decisions|gotchas|neverTackled|revisit|changed|howYouWork>` |  | Recall: go to a page of the sidebar |
+| `recall.component` `<name>` |  | Recall: open a component's page |
+| `recall.notes` | `w` (recall) | Recall: How you work: open the repo's How we work tab |
 | `personas.open` |  | Settings › Personas: the people heed asks for a view, in one library |
 | `personas.sessions` | `s` (personas), `s` (personasessions), `<Esc>` (personasessions) | Settings › Personas: the library, or when personas look at sessions |
 | `settings.search` | `/` (settings) | Settings: type in the search field (FILTER); what it holds stays |
@@ -617,6 +625,20 @@ This page is generated from the code (`mise run shots`).
 | `page.steer` | `s` (goalpage) | the goal's page: steer the running part: its live helper or worker opens |
 | `page.pick` `<n>` |  | the goal's page: answer your next step with option n |
 | `page.answer` | `i` (goalpage) | the goal's page: type an answer to your next step |
+| `recall.ask` | `i` (recall) | Recall: type a question (↩ asks, ⎋ leaves the box) |
+| `recall.chip` `<n>` | `1` (recall), `2` (recall), `3` (recall) | Recall: ask the answer's follow-up question n |
+| `recall.follow` `<question>` |  | Recall: ask a question as typed |
+| `recall.only` | `O` (recall) | Recall: Only this org, on or off. On, nothing from other orgs is searched; off, their public facts are added and labelled |
+| `recall.scope` | `c` (recall) | Recall: make the questions about the component in front (again: about everything) |
+| `recall.scope.clear` | `x` (recall) | Recall: ask about everything, not one component |
+| `recall.open` | `<CR>` (recall) | Recall: open the component or decision in front |
+| `recall.back` | `<Esc>` (recall) | Recall: close the box, the page or the confirmation, or leave Recall |
+| `recall.another` | `a` (recall) | Recall: another "Remember when" |
+| `recall.outdated` | `X` (recall) | Recall: Outdated or wrong? Remove the decision in front from memory (press again) |
+| `recall.rename` `<name>` | `r` (recall) | Recall: rename the component on its page (the old name stays as an alias) |
+| `recall.merge` `<name>` | `m` (recall) | Recall: merge the component on its page into another |
+| `recall.end.dropped` | `d` (recall) | Recall: a loose end that was not needed: let it go |
+| `recall.session` | `s` (recall) | Recall: open the session behind what is in front |
 | `personas.toggle` | `<Space>` (personas) | Personas: turn the persona under the cursor on or off |
 | `personas.try` | `t` (personadefine), `t` (personas) | Personas: try the persona on a recent merged PR in its scope (a cheap model call); defining one: another PR |
 | `personas.edit` | `e` (personas) | Personas: edit the persona's file in place (again, ⎋ or ⌘S: save it) |

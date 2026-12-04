@@ -259,6 +259,12 @@ public actor RecallIndex {
         return try database.scalar("SELECT count(*) FROM docs")?.int ?? 0
     }
 
+    /// How many sessions this org's index knows of (the ledger's versions, counted once per session).
+    public func sessionCount() throws -> Int {
+        try database.scalar("SELECT count(DISTINCT session) FROM docs WHERE kind = 'ledger' AND session IS NOT NULL")?
+            .int ?? 0
+    }
+
     /// The origin of one row, for tests and the debug surface (the text stays in the database).
     public func origin(of id: String) throws -> RecallOrigin? {
         try database.scalar("SELECT origin FROM docs WHERE id = ?", [.text(id)])?.text.flatMap(RecallOrigin.init)

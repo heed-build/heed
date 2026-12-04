@@ -385,7 +385,7 @@ extension AppView {
     /// The views that lay their own sections on the canvas, rather than being one section holding the view.
     var drawsItsOwnSections: Bool {
         switch self {
-        case .goals, .dashboard: true
+        case .goals, .dashboard, .recall: true
         default: false
         }
     }

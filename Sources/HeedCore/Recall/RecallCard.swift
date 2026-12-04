@@ -194,7 +194,7 @@ public enum CardExtraction {
     }
 
     /// What lowercase letters and digits of `text` say: how two spellings of one name or sentence compare.
-    static func key(_ text: String) -> String { text.lowercased().filter { $0.isLetter || $0.isNumber } }
+    public static func key(_ text: String) -> String { text.lowercased().filter { $0.isLetter || $0.isNumber } }
 
     /// A card's id: the same decision in a later summary of the same repo is the same card.
     static func id(text: String, scope: String?) -> String {

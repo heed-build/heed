@@ -40,7 +40,7 @@ public enum DefaultKeys {
         ("g>", "tab.move.right"), ("g<lt>", "tab.move.left"),
         // A helper on the session's PR: watch it in a split, or take it over (the band over its panes says so).
         ("gW", "helper.watch"), ("gO", "helper.takeover"),
-        ("gs", "view.sessions"), ("gF", "browse.foryou"), ("gb", "view.browse"),
+        ("gs", "view.sessions"), ("gF", "browse.foryou"), ("gb", "view.browse"), ("gr", "view.recall"),
         ("gl", "links.pick"), ("gI", "issue.add"), ("go", "overlay.item"), ("]p", "pr.next"), ("[p", "pr.prev"), (
             "gd",
             "overlay.diff"
@@ -409,6 +409,7 @@ public enum DefaultKeys {
             ("<Esc>", "overlay.close"),
         ],
     ].merging(WizardKeys.scoped) { own, _ in own }.merging(PersonaKeys.scoped) { own, _ in own }
+        .merging(RecallKeys.scoped) { own, _ in own }
         .merging(PanelKeys.scoped) { own, _ in own }.merging(SettingsKeys.scoped) { own, _ in own }
 
     /// Autopilot's Now (N): the PRs heed works on, stalled first; h l move between the helpers' live tiles above

@@ -50,6 +50,9 @@ toc:
       - file: away.md
       - file: zmx.md
       - file: filtering.md
+  - folder: recall
+    children:
+      - file: index.md
   - folder: worktrees
     children:
       - file: index.md

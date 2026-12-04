@@ -116,10 +116,12 @@ enum Shots {
         Shot(id: "concepts/mode-zoom", keys: "<C-w>z", crop: .statusBar, cropPadding: 0),
     ]
 
-    /// The landing page (docs/heed-landing.html), which draws its own window frames: no chrome here.
+    /// The landing page (docs/heed-landing-new.html). A shot of a whole window is the window as it is, with its traffic
+    /// lights and rounded corners (`WindowChrome`), and the page adds no frame of its own; a shot of one part of it
+    /// (`chrome: false`, cropped) is bare.
     static let landing: [Shot] = [
-        Shot(id: "landing/main", chrome: false),
-        Shot(id: "landing/states", chrome: false, keys: "2j"),
+        Shot(id: "landing/main"),
+        Shot(id: "landing/states", keys: "2j"),
         Shot(id: "landing/start-work", chrome: false, keys: "o" + typed("Fix broken anchors in the redirect pages")),
         Shot(
             id: "landing/agents", subject: .settings(.agents), size: CGSize(width: 1180, height: 720),
@@ -145,6 +147,11 @@ enum Shots {
         Shot(id: "landing/swarms", chrome: false, keys: "gGjVlj", prepare: { $0.loadWatchFixture() }),
         // The new landing page (docs/heed-landing-new.html): one real screenshot per act, each the fallback of a future
         // clip.
+        // Recall's Ask page, the whole window: the memory act's picture.
+        Shot(
+            id: "landing/recall",
+            prepare: { $0.showRecallForShot(.ask, question: "Why do retries stop at five minutes?") }
+        ),
         // Autopilot's Done tab: what heed took off your hands.
         Shot(id: "landing/autopilot-done", chrome: false, keys: "gwD"),
         // The goal wizard's Panel step and the Split board, lead on top.
@@ -215,7 +222,6 @@ enum Shots {
             cropPadding: 10,
             prepare: { $0.loadSessionPanelFixture(.verdict) }
         ),
-        Shot(id: "landing/t-mindmap", chrome: false, keys: "ghM", crop: .mindmapColumns, cropPadding: 0),
         Shot(id: "landing/t-standup", chrome: false, keys: "ghU", crop: .standupDetail, cropPadding: 0),
         Shot(id: "landing/t-insights", chrome: false, keys: "ghj", crop: .dashboardShipped, cropPadding: 0),
         Shot(id: "landing/t-costs", chrome: false, keys: "gh", crop: .dashboardTiles, cropPadding: 0),
@@ -244,6 +250,19 @@ enum Shots {
             cropPadding: 10,
             prepare: { $0.beginTutor(lesson: "tour", step: 3) }
         ),
+        // What shipped with Recall and the toolchain: the notes heed adds, the getting-ready card, the Runs card.
+        Shot(
+            id: "landing/t-notes", chrome: false, crop: .notesCard, cropPadding: 6,
+            prepare: { model in
+                model.howWeWork.keep(NotesFixtures.docsToolkit)
+                model.howWeWork.announce([NotesFixtures.justAdded], in: NotesFixtures.repo)
+            }
+        ),
+        Shot(
+            id: "landing/t-toolchain", chrome: false, crop: .toolchainCard, cropPadding: 6,
+            prepare: { $0.showToolchainCard("running") }
+        ),
+        Shot(id: "landing/t-runs", chrome: false, crop: .runsColumn, cropPadding: 0, prepare: withRuns()),
         Shot(id: "landing/t-repos", chrome: false, keys: "a", worktrees: .all, crop: .addRepo, cropPadding: 0),
         Shot(id: "landing/t-worktrees", chrome: false, worktrees: .all, crop: .cleanupBar, cropPadding: 6),
     ]
@@ -524,8 +543,8 @@ enum Shots {
         Shot(id: "start-work/panel", subject: .panel, size: CGSize(width: 1100, height: 820), keys: "o" + prompt),
         // Round 2: the acts' own media. The Start work panel, the Split board in its window, and Autopilot's tabs.
         Shot(id: "landing/a-start", subject: .panel, size: CGSize(width: 1100, height: 820), keys: "o" + prompt),
-        Shot(id: "landing/a-split", chrome: false, prepare: { $0.loadSplitFixture(.complex, part: "migrate") }),
-        Shot(id: "landing/a-can", chrome: false, keys: "gw", crop: .autopilotCards, cropPadding: 0),
+        Shot(id: "landing/a-split", prepare: { $0.loadSplitFixture(.complex, part: "migrate") }),
+        Shot(id: "landing/a-can", chrome: false, keys: "gwC", crop: .autopilotCards, cropPadding: 0),
         Shot(id: "landing/a-where", chrome: false, keys: "gwW", crop: .autopilotMatrix, cropPadding: 0),
         Shot(
             id: "landing/a-now",
@@ -535,7 +554,6 @@ enum Shots {
             cropPadding: 0,
             prepare: { $0.loadHelperFixture() }
         ),
-        Shot(id: "landing/m-brief", chrome: false, keys: "ghM", crop: .mindmapDetail, cropPadding: 0),
         Shot(id: "landing/t-wt", chrome: false, worktrees: .all, crop: .worktreeTable, cropPadding: 0),
         Shot(id: "landing/t-zmx", chrome: false, crop: .dialog, prepare: { $0.showFirstRun(report: firstRunReport) }),
         Shot(id: "landing/t-anywhere", subject: .panel, size: CGSize(width: 1100, height: 820), keys: "o" + prompt),

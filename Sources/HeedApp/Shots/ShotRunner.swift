@@ -132,6 +132,7 @@ enum ShotRunner {
             _ = model.handle(stroke)
         }
         // Let whatever the keys started (tasks on the main actor) finish.
+        await model.recallPending?.value
         try? await Task.sleep(for: .milliseconds(150))
         for keys in shot.then {
             for stroke in (try? KeyNotation.parse(keys)) ?? [] {

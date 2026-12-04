@@ -33,6 +33,24 @@ public actor RecallLibrary {
         return all.sorted()
     }
 
+    /// The orgs a search by `caller` consults: its own, and with `everywhere` every other one that has an index. This
+    /// is the one place the reach of a search is decided, so "Only <org>" is a list with one name in it, and nothing
+    /// else is opened, searched or read.
+    public func reachable(caller: String, everywhere: Bool) -> [String] {
+        [caller] + (everywhere ? instances().filter { $0 != caller } : [])
+    }
+
+    /// The other orgs that have public-origin rows a search by `caller` could add, for "Plus public facts from ...".
+    public func publicOrgs(for caller: String) async -> [String] {
+        var found: [String] = []
+        for other in instances() where other != caller {
+            guard let open = try? index(for: other), let count = try? await open.count(origin: .public), count > 0
+            else { continue }
+            found.append(other)
+        }
+        return found
+    }
+
     /// `text` as `caller`: its own org's rows, and with `everywhere` the other orgs' public-origin rows too, best
     /// first. An org's index that cannot be opened is skipped (and says nothing of its rows).
     public func search(_ text: String, as caller: String, everywhere: Bool, limit: Int = 20) async throws

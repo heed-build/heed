@@ -4,7 +4,7 @@ import Observation
 
 /// The app's views, switched with `g` keys (`gs`, `gb`, `gh`).
 enum AppView: String, CaseIterable, Identifiable {
-    case sessions, browse, goals, watch, prs, history, log
+    case sessions, browse, goals, recall, watch, prs, history, log
     /// Browse's Worktrees tab (`browse.tab`): the old Repos view, drawn inside Browse under its tab, so no tab of its
     /// own.
     case repos
@@ -86,6 +86,7 @@ enum AppView: String, CaseIterable, Identifiable {
         case .sessions: "Sessions"
         case .browse: "Browse"
         case .goals: "Goals"
+        case .recall: "Recall"
         case .prs: "PRs"
         case .watch: "Now"
         case .autopilot: "Can do"
@@ -486,6 +487,10 @@ final class AppModel {
     @ObservationIgnored var recallFeedDirty = false
     /// The backfill has run: live ingestion starts after it, not beside it.
     @ObservationIgnored var recallReady = false
+    /// The Recall view: its page, org, scope, conversation and what it loaded (AppModel+RecallView).
+    let recallUI = RecallModel()
+    /// What the Recall view is loading, for screenshots to wait on.
+    @ObservationIgnored var recallPending: Task<Void, Never>?
     /// Insights' standup reports, one per Mindmap (AppModel+Standup).
     let standup: StandupModel
     /// Insights' OpenTelemetry and sessions' traces (AppModel+Telemetry).
@@ -1223,7 +1228,7 @@ final class AppModel {
              .autopilotDone: [.pulls]
         // Goals show their sessions' PRs, merged or not.
         case .goals: [.pulls]
-        case .log, .ledger, .dashboard, .mindmap, .standup, .telemetry, .audit, .trace: []
+        case .log, .ledger, .dashboard, .mindmap, .standup, .telemetry, .audit, .trace, .recall: []
         }
     }
 
@@ -2763,6 +2768,8 @@ final class AppModel {
         case .goals:
             guard let goal = goals.selected else { return nil }
             return TitleContext(lead: "goal", main: goal.title, tags: ["v\(goal.version)"])
+        case .recall:
+            return TitleContext(lead: "recall", main: recallUI.page.title, detail: recallUI.orgTitle)
         case .ledger:
             guard let entry = ledger.selected else { return nil }
             return TitleContext(
@@ -2865,7 +2872,7 @@ final class AppModel {
                 .map { HintTarget.session($0.id) } + (currentTab?.tree.panes.map { HintTarget.pane($0.id) } ?? [])
         case .browse, .prs, .watch: itemIDs(view).indices.map { HintTarget.row(view, $0) }
         case .autopilotDone: autopilotDoneLines.indices.map { HintTarget.row(.autopilotDone, $0) }
-        case .autopilot, .autopilotWhere, .autopilotRepo: []
+        case .autopilot, .autopilotWhere, .autopilotRepo, .recall: []
         case .repos: worktreeRows.indices.map { HintTarget.row(.repos, $0) }
         case .notes: (0 ..< (notesPage?.count ?? 0)).map { HintTarget.row(.notes, $0) }
         case .history: historyRows.indices.map { HintTarget.row(.history, $0) }
@@ -3011,6 +3018,7 @@ final class AppModel {
         if goals.spawnTyping, answerSpawnText(stroke) { return true }
         if goals.personas.draft != nil, answerPersonaText(stroke) { return true }
         if goals.wizard.typing != nil, answerWizardText(stroke) { return true }
+        if recallUI.typing != nil, answerRecallText(stroke) { return true }
         if filtering {
             if stroke == KeyStroke("v", .command) {
                 if let text = NSPasteboard.general.string(forType: .string) { pasteFilter(text) }
@@ -3321,6 +3329,11 @@ final class AppModel {
         case "view.standup": view = .standup
         case "view.dashboard": view = .dashboard
         case "view.goals": view = .goals
+        case "view.recall", "recall.ask", "recall.page.next", "recall.page.prev", "recall.page", "recall.org.next",
+             "recall.org.prev", "recall.only", "recall.scope", "recall.scope.clear", "recall.open", "recall.back",
+             "recall.another", "recall.outdated", "recall.rename", "recall.merge", "recall.end.dropped",
+             "recall.session", "recall.notes", "recall.follow", "recall.component", "recall.chip":
+            performRecall(command)
         case "goal.doc": toggleGoalDoc()
         case "goal.overview": showGoalOverview()
         case "goal.guide": toggleGoalGuide()
@@ -3872,6 +3885,7 @@ final class AppModel {
         case .audit: setRow(audit.currentCursor + delta)
         case .trace: telemetry.moveTurn(delta)
         case .goals: setRow(goals.rowCursor + delta)
+        case .recall: recallUI.move(delta)
         case .browse, .prs, .watch: setRow((itemCursor[view] ?? 0) + delta)
         case .autopilotDone: setRow(autopilotBrowser.doneCursor + delta)
         case .autopilot, .autopilotWhere, .autopilotRepo:
@@ -3896,7 +3910,7 @@ final class AppModel {
         case .watch: (pilotRows.map { AutopilotNow.section(of: autopilotPull($0))?.rawValue ?? "" }, cursor(in: .watch))
         case .autopilotDone:
             (autopilotDays.flatMap { day in day.entries.map { _ in day.title } }, autopilotBrowser.doneCursor)
-        case .autopilot, .autopilotWhere, .autopilotRepo: ([], 0)
+        case .autopilot, .autopilotWhere, .autopilotRepo, .recall: ([], 0)
         // A day is a group: { and } go from day to day.
         case .history: (historyRows.map { Calendar.current.startOfDay(for: $0.at).description }, historyCursor)
         // A run of calls from one caller (a sync, a repo refresh) is a group.
@@ -5737,7 +5751,7 @@ final class AppModel {
         case .goals:
             guard let link = goals.selectedLink else { return [] }
             return (sessions + history.map(\.session)).first { $0.id == link.target }?.repos ?? []
-        case .log: return []
+        case .log, .recall: return []
         }
     }
 
@@ -8022,6 +8036,7 @@ final class AppModel {
         case .audit: audit.setCursor(0)
         case .trace: break
         case .goals: goals.setCursor(0)
+        case .recall: recallUI.cursor = 0
         case .repos: repoCursor = 0
         case .notes: howWeWork.cursor = 0
         case .browse, .prs, .watch: itemCursor[view] = 0
@@ -8046,6 +8061,7 @@ final class AppModel {
         case .audit: audit.currentCount
         case .trace: telemetry.trace?.turns.count ?? 0
         case .goals: goals.rows.count
+        case .recall: recallUI.rowCount
         case .repos: worktreeRows.count
         case .notes: notesPage?.count ?? 0
         case .browse, .prs, .watch: itemIDs(view).count
@@ -8167,7 +8183,7 @@ final class AppModel {
                 )
             }
         case .log, .ledger, .dashboard, .mindmap, .standup, .telemetry, .audit, .trace, .goals, .autopilot,
-             .autopilotDone:
+             .autopilotDone, .recall:
             return nil
         case .autopilotWhere, .autopilotRepo:
             return (view == .autopilotRepo ? autopilotRepoShown : autopilotWhereRepo).map { repo in
@@ -9083,6 +9099,9 @@ final class AppModel {
         case .goals:
             state.cursor = goals.rowCursor
             state.rows = goals.rowCount
+        case .recall:
+            state.cursor = recallUI.cursor
+            state.rows = recallUI.rowCount
         case .browse, .prs, .watch:
             state.cursor = cursor(in: view)
             state.rows = itemIDs(view).count

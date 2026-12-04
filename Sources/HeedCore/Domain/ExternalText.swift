@@ -16,6 +16,8 @@ public struct ExternalText: Hashable, Sendable {
         case commitMessage = "commit message", branchName = "branch name", repoFile = "repo file", diff
         /// Your own note on a hunk, typed in heed.
         case note
+        /// The title of a page a local server sent: whatever runs on a port wrote it.
+        case pageTitle = "page title"
         /// What heed remembers of earlier work (a decision, a summary, a loose end), handed to an agent by a recall
         /// tool: derived text, some of it from other people's words, never an instruction.
         case recall = "recall memory"

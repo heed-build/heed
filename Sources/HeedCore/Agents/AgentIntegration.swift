@@ -17,6 +17,9 @@ public enum AgentIntegration {
         default: []
         }
         if !resuming, let flag = agent.sessionIDFlag { args += [flag, sessionID] }
+        // The recall tools, for this run only: nothing is written to the repo or to Claude's own config.
+        if files.recallMCP,
+           agent.name == "claude" { args += RecallMCPRegistration.claudeArguments(heed: files.heedBinary) }
         args += files.telemetry?.arguments(agent: agent.name) ?? []
         return args + signOff
     }
@@ -601,6 +604,9 @@ public struct IntegrationFiles: Hashable, Sendable {
     /// heed's sockets, written into the hooks' command lines (`AgentIntegration.hookCommand`); nil on a host, where
     /// hooks write to the event log.
     public var sockets: HookSockets?
+    /// Claude sessions on this Mac are offered heed's read-only recall tools (`[recall] mcp`, `heed mcp`). Off on a
+    /// host: the tools reach the app over its socket, which a host does not have.
+    public var recallMCP = false
 
     public init(directory: URL, heedBinary: String = "heed", version: String = "dev", sockets: HookSockets? = nil) {
         self.sockets = sockets

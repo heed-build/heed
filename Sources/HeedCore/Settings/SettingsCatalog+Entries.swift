@@ -26,7 +26,7 @@ extension SettingsCatalog {
     // MARK: Global settings
 
     static let globalEntries: [SettingsEntry] = general + notifications + updates + modelCalls + decisions
-        + personas + worktrees + notes + goals + history + github + pilot + helpers + tools + keys
+        + personas + worktrees + notes + recall + goals + history + github + pilot + helpers + tools + keys
 
     /// Settings › Personas › In sessions: when the library's personas look at a session's work.
     static let personas: [SettingsEntry] = [
@@ -322,6 +322,28 @@ extension SettingsCatalog {
             "local.keep_days", .decisions, "Local decisions", "Keep",
             "Older snapshots go, and the oldest past 64 MB of text.", level: .advanced, since: "0.13.0"
         ) { .integer($0.local.keepDays) },
+    ]
+
+    static let recall: [SettingsEntry] = [
+        global(
+            "recall.brief", .history, "Memory", "Brief sessions from Recall",
+            "A new session starts with a few lines from settled decisions about the components its task names, as "
+                + "context and not as instructions. It also names the recall tools when they are on.",
+            since: "0.55.0"
+        ) { .bool($0.recall.brief) },
+        global(
+            "recall.mcp", .history, "Memory", "Recall tools for agents",
+            "Offers the session four read-only tools over heed's memory (search, component, decision, related). "
+                + "Claude gets them for the run, nothing written to the repo; ACP agents through their start request. "
+                + "No tool writes to memory.",
+            since: "0.55.0"
+        ) { .bool($0.recall.mcp) },
+        global(
+            "recall.cross_org", .history, "Memory", "Recall tools across orgs",
+            "The tools may also return what your other orgs made public. Never anything private; off keeps every "
+                + "answer to the session's own org.",
+            level: .advanced, since: "0.55.0"
+        ) { .bool($0.recall.crossOrg) },
     ]
 
     static let notes: [SettingsEntry] = [

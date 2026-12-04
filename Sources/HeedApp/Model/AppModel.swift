@@ -1492,6 +1492,7 @@ final class AppModel {
         if pilotChanged { settlePilots() }
         configureLLM()
         applyTelemetrySettings()
+        integration.recallMCP = config.recall.mcp && !isFixture && Helper.path != nil
     }
 
     /// `[tools] zmx` (a path, or a name on the search path), else zmx on the search path.
@@ -8252,7 +8253,7 @@ final class AppModel {
                     try await HostSetup.install(on: host, files: hostFiles)
                 }
                 // A persona's session or chat goes on its goal first, so it launches told about the goal.
-                let plan = await withAttachments(preparePersonaLaunch(plan))
+                let plan = await withRecallBrief(withAttachments(preparePersonaLaunch(plan)))
                 // The getting-ready card, for a local agent session in a repo with something to do: it takes over the
                 // repo's setup commands (the card runs them as its last step), and holds the agent pane back.
                 let toolchain = await prepareToolchain(for: plan)

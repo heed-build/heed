@@ -385,6 +385,9 @@ extension AppModel {
         case "search":
             let instance = found?.instance ?? memoryInstance(forSession: session)
             return await ControlReply(memory: recallSearch(words: Array(words.dropFirst()), as: instance))
+        case "stats":
+            let instance = found?.instance ?? memoryInstance(forSession: session)
+            return await ControlReply(memory: recallStats(as: instance))
         case "show":
             guard let found else { return ControlReply(memory: "nothing kept for this work yet") }
             return ControlReply(memory: MemoryQuery.show(
@@ -404,7 +407,7 @@ extension AppModel {
         }
     }
 
-    private func memoryInstance(forSession id: String) -> String {
+    func memoryInstance(forSession id: String) -> String {
         let session = sessions.first { $0.id == id } ?? history.first { $0.id == id }?.session
         return session?.repos.first.map { MindmapInstance.owner(of: $0.slug, context: mindmap.context) }
             ?? MindmapInstance.personal

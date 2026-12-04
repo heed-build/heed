@@ -265,6 +265,8 @@ public struct StartWorkPlan: Hashable, Sendable {
     public var instructions = ""
     /// The sign-off's launch arguments (`SignOff`), when it applies to the work's repo.
     public var signOff: [String] = []
+    /// What the memory tells the agent before it starts (`RecallBrief`); the app sets it just before launch.
+    public var recallBrief: String?
     /// More words for the agent's command line, from whoever asked for the session (an editor's MCP config).
     public var arguments: [String] = []
     /// The model the agent runs on (its `modelFlag`); nil: the agent's configured one, else its own default.
@@ -295,9 +297,16 @@ public struct StartWorkPlan: Hashable, Sendable {
     /// place).
     public var location: Location { chat?.location ?? repos.first?.location ?? .local }
 
+    /// The sign-off's arguments with the recall brief added to the same instructions.
+    var instructionArguments: [String] {
+        guard let recallBrief, let agent else { return signOff }
+        return AgentInstructions.adding(recallBrief, to: signOff, agent: agent.name)
+    }
+
     /// The line typed into the agent pane's shell (in its syntax), shown in sh syntax in the dialog.
     public var command: ShellCommand? {
         guard autostart, let agent else { return nil }
+        let signOff = instructionArguments
         let env = integration.map { AgentIntegration.launchEnvironment(agent: agent, files: $0) } ?? [:]
         if let promotion, let id = promotion.resuming(with: agent) {
             // Claude continues the chat's own session, told where it is now.

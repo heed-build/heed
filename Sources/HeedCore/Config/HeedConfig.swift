@@ -64,6 +64,8 @@ public struct HeedConfig: Equatable, Sendable {
     public var memory = MemorySettings()
     /// `[notes]`: "How we work here", the notes heed adds per repo from what you keep doing.
     public var notes = NotesSettings()
+    /// `[recall]`: what the memory tells agents: a brief at the start and read-only tools.
+    public var recall = RecallSettings()
     /// `[standup]`: reports on the days you choose, one per Mindmap.
     public var standup = StandupSettings()
     /// `[local]`: what heed keeps on this Mac to learn local decisions from (screen snapshots). Off by default.
@@ -137,6 +139,7 @@ public struct HeedConfig: Equatable, Sendable {
             lhs.mindmap == rhs.mindmap,
             lhs.memory == rhs.memory,
             lhs.notes == rhs.notes,
+            lhs.recall == rhs.recall,
             lhs.standup == rhs.standup,
             lhs.local == rhs.local,
             lhs.startWork == rhs.startWork,
@@ -980,6 +983,10 @@ public enum ConfigLoader {
         if let count = integer(["notes", "after_sessions"], range: NotesSettings.sessionRange) {
             config.notes.afterSessions = count
         }
+        // [recall]
+        if let flag = bool(["recall", "brief"]) { config.recall.brief = flag }
+        if let flag = bool(["recall", "mcp"]) { config.recall.mcp = flag }
+        if let flag = bool(["recall", "cross_org"]) { config.recall.crossOrg = flag }
         // [local]
         if let flag = bool(["local", "record_screens"]) { config.local.recordScreens = flag }
         if let days = integer(["local", "keep_days"], range: 1 ... 365) { config.local.keepDays = days }
@@ -1503,6 +1510,17 @@ public enum ConfigLoader {
     # shows what it noticed, and you add it.
     auto_add = true
     after_sessions = 3
+
+    [recall]
+    # What the memory tells agents. brief: a new session starts with a few lines from settled decisions about the
+    # components its task names, as context and not as instructions. mcp: heed's read-only recall tools (recall_search,
+    # recall_component, recall_decision, recall_related) are offered to the session: Claude gets them for the run
+    # (nothing is written to the repo), ACP agents through their start request. The tools only read and no tool writes to
+    # memory; they answer from the session's own org. cross_org: they may also return what your other orgs made public
+    # (never anything private).
+    brief = true
+    mcp = true
+    cross_org = false
 
     [local]
     # Screen snapshots for a local decision model to learn from: at each state an agent's hooks report (working,

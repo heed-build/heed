@@ -40,7 +40,8 @@ work anywhere while Heed runs:
 | `heed start [--agent <name>] [--dir <path>] [--focus] "<prompt>"` | Starts an agent on the prompt in `path` (here by default): as work in that worktree when Heed knows it, else as a chat in the folder, with the command line its [agent config](../agents/custom-agents.md) gives. It starts off screen; `--focus` brings Heed forward on it. A worktree that already has a session is refused with that session's id |
 | `heed send <session> "<text>"` | Hands the text to the session's agent: through its [inbox](../agents/messages.md) when it has one, else typed with Return pressed, only while the agent is idle or done and you have not just typed there; otherwise it says why and sends nothing. From a heed pane it reaches the pane's own session, the sessions on its session's goals and the sessions it started; from outside heed's panes, the sessions `heed start` started from outside |
 | `heed show [--focus] <session>` | Shows the session in Heed's window; `--focus` also brings Heed forward |
-| `heed memory show\|search\|note` | What heed's [Mindmap](../insights/mindmap.md#heed-memory) keeps about the work the calling session continues, from its own org's Mindmap only |
+| `heed mcp` | The read-only [recall tools](../insights/recall-for-agents.md) as an MCP server over stdio; heed starts it for a session, you do not |
+| `heed memory show\|search\|note\|stats` | What heed's [Mindmap](../insights/mindmap.md#heed-memory) keeps about the work the calling session continues, from its own org's Mindmap only |
 | `heed goal <command>` | The goal the calling session is on: read it, record decisions, questions and items, check criteria with evidence, propose scope changes, spawn work. See [Agents keep the goal](../goals/cli.md) |
 | `heed swarm send\|note\|answer` | A swarm's agents: messages to a task, the lead or `@all`, progress notes, answers to questions heed handed them (method `goal` too). See [Steering](../goals/swarms/steering.md) |
 
@@ -103,4 +104,5 @@ session's shell. It reads that session's own org's Mindmap only.
 | `show` | What heed keeps about the work this session continues |
 | `search <words>` | What heed remembers that mentions all the words: this org's facts and Mindmap. `--all-orgs` adds the other orgs' public facts |
 | `note <decision>` | Keep a decision on this session's campaign |
+| `stats` | How the [start brief](../insights/recall-for-agents.md#measuring-the-brief) did: cards given, cards used, extra lookups |
 

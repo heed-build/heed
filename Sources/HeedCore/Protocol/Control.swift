@@ -28,12 +28,15 @@ public enum HeedControl {
 /// - `show`: `session`, `focus`. Heed shows the session; it comes to the front only with `focus`.
 /// - `goal`: `goal` (a `heed goal` command), `session` (the calling pane's session, when there is one) and `pane`.
 ///   Answered with `goal` in the reply.
+/// - `recall`: `arguments` (the tool's name, then its arguments as JSON), `session` and `pane` (the caller's, from its
+///   token; `heed mcp`'s tool calls). Answered with `memory`. Whose memory is read is the token's session's org, never
+///   a field of the request.
 /// - `permission`: `permission` (a permission hook's ask), `session` and `pane`. Answered once you answer it in heed,
 ///   or with a pass when heed will not (`PermissionHook`). Heed first sends a line with only `received` (the ask's id)
 ///   as soon as the ask is in its queue. With `fallback` set it is a notice that the hook gave up, answered at once.
 public struct ControlRequest: Codable, Equatable, Sendable {
     public enum Method: String, Codable, Sendable {
-        case sessions, watch, start, send, show, goal, memory, permission
+        case sessions, watch, start, send, show, goal, memory, permission, recall
     }
 
     public var id: Int?
@@ -616,7 +619,7 @@ public enum ControlCommandLine {
             throw HookCommandLine.UsageError(description: GoalCommandLine.usage)
         case .memory:
             throw HookCommandLine.UsageError(description: MemoryCommandLine.usage)
-        case .permission:
+        case .permission, .recall:
             throw HookCommandLine.UsageError(description: usage)
         }
         return request

@@ -118,6 +118,7 @@ toc:
       - file: history.md
       - file: ledger.md
       - file: mindmap.md
+      - file: recall-for-agents.md
       - file: standup.md
       - file: opentelemetry.md
       - file: audit.md

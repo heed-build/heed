@@ -65,7 +65,7 @@ struct PullStateGlyph: View {
 }
 
 /// `💬 3`: the open threads, amber when changes were requested.
-private struct CommentCount: View {
+struct CommentCount: View {
     let number: Int
     var amber = false
     var size: CGFloat = 10.5
@@ -156,12 +156,10 @@ struct RepoPill: View {
 // MARK: The popovers
 
 private extension View {
-    func glanceSurface(width: CGFloat) -> some View {
+    func glanceSurface(width: CGFloat, notch: Edge?) -> some View {
         padding(10)
             .frame(width: width, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.bg2))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.hairline2))
-            .shadow(color: Theme.shadow(0.45), radius: 18)
+            .popoverBox(radius: 12, notch: notch, along: 26)
             .shotRegion(.railPopover)
     }
 }
@@ -196,6 +194,8 @@ private let glanceRows = 7
 struct GlancePullsPopover: View {
     @Environment(AppModel.self) private var model
     let session: Session
+    /// Where it points at its strip or pill: its top edge when it sits below, its bottom edge above.
+    var notch: Edge?
 
     var body: some View {
         let all = model.glancePips(of: session)
@@ -243,7 +243,7 @@ struct GlancePullsPopover: View {
                 .padding(.horizontal, 4)
             }
         }
-        .glanceSurface(width: many ? 440 : 400)
+        .glanceSurface(width: many ? 440 : 400, notch: notch)
         .axID("row-prs-popover")
     }
 
@@ -318,6 +318,8 @@ private extension PullGlance.Strip {
 struct GlanceReposPopover: View {
     @Environment(AppModel.self) private var model
     let session: Session
+    /// Where it points at its strip or pill: its top edge when it sits below, its bottom edge above.
+    var notch: Edge?
 
     var body: some View {
         let all = model.glanceRepoRows(of: session)
@@ -370,7 +372,7 @@ struct GlanceReposPopover: View {
                 .padding(.horizontal, 4)
             }
         }
-        .glanceSurface(width: 430)
+        .glanceSurface(width: 430, notch: notch)
         .axID("row-repos-popover")
     }
 

@@ -124,6 +124,9 @@ struct MainWindow: View {
         .overlayPreferenceValue(RailAnchorKey.self) { anchors in
             RailPopoverLayer(anchors: anchors)
         }
+        .overlayPreferenceValue(RowCardAnchorKey.self) { anchor in
+            RowCardLayer(anchor: anchor)
+        }
         .overlay {
             RailModalLayer()
         }

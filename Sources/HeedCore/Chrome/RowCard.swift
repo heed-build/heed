@@ -1,0 +1,156 @@
+import Foundation
+
+/// The card a resting hover on a session row opens beside the rail (board `tree-v3`): what the agent is doing, the
+/// summary, the prompt with its links as chips, the repos and every open PR. This is the card's content; the policy
+/// that decides when it shows is `RowCardPolicy`. Pure.
+public struct RowCard: Equatable, Sendable {
+    /// The characters of a prompt the card keeps: three lines of its width, links counted by their chip's words.
+    public static let promptBudget = 150
+    /// The keys the footer names, in order: (key, what it does). The view draws them while keys are shown.
+    public static let keys: [(key: String, word: String)] = [
+        ("↩", "open"), ("zP", "PRs"), ("zB", "repos"), ("p", "pin"), ("v", "select"),
+    ]
+
+    public var sessionID: String
+    public var title: String
+    public var shortID: String?
+    public var state: AgentState
+    /// `Running the test suite`, nil when the agent has no activity to name.
+    public var doing: String?
+    /// How long ago it last did anything: `2m`; nil with no doing.
+    public var doingAge: String?
+    public var summary: String?
+    public var prompt: [PromptExcerpt.Token]
+    /// The first repo by name, then how many more.
+    public var repo: String?
+    public var moreRepos: Int
+    public var pulls: [PullGlance.Pip]
+
+    public init(
+        sessionID: String, title: String, shortID: String?, state: AgentState, doing: String?, doingAge: String?,
+        summary: String?, prompt: [PromptExcerpt.Token], repo: String?, moreRepos: Int, pulls: [PullGlance.Pip]
+    ) {
+        self.sessionID = sessionID
+        self.title = title
+        self.shortID = shortID
+        self.state = state
+        self.doing = doing
+        self.doingAge = doingAge
+        self.summary = summary
+        self.prompt = prompt
+        self.repo = repo
+        self.moreRepos = moreRepos
+        self.pulls = pulls
+    }
+
+    /// The card of `session`. `summary` is the rail's lead for it; `pips` its open PRs, most urgent first.
+    public static func of(
+        _ session: Session, summary: String?, pips: [PullGlance.Pip], now: Date
+    ) -> RowCard {
+        let activity = session.activity.components(separatedBy: " · ").first?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let repos = session.involvedRepos
+        return RowCard(
+            sessionID: session.id, title: session.title, shortID: session.shortID, state: session.state.state,
+            doing: activity.isEmpty ? nil : activity.prefix(1).uppercased() + activity.dropFirst(),
+            doingAge: activity.isEmpty ? nil : age(since: session.lastActivity, now: now),
+            summary: clean(summary), prompt: excerpt(session.prompt), repo: repos.first?.name,
+            moreRepos: max(repos.count - 1, 0), pulls: pips
+        )
+    }
+
+    /// `now`, `2m`, `3h`, `4d`.
+    public static func age(since date: Date, now: Date) -> String {
+        let minutes = max(Int(now.timeIntervalSince(date) / 60), 0)
+        if minutes < 1 { return "now" }
+        if minutes < 60 { return "\(minutes)m" }
+        if minutes < 24 * 60 { return "\(minutes / 60)h" }
+        return "\(minutes / (24 * 60))d"
+    }
+
+    /// The prompt as chips and words, cut to `promptBudget` characters with an ellipsis; nothing for a blank one.
+    public static func excerpt(_ prompt: String, budget: Int = promptBudget) -> [PromptExcerpt.Token] {
+        var left = budget
+        var out: [PromptExcerpt.Token] = []
+        for token in PromptExcerpt.tokens(prompt) {
+            guard left > 0 else { break }
+            switch token {
+            case let .text(text):
+                if text.count <= left {
+                    out.append(token)
+                    left -= text.count
+                } else {
+                    let cut = String(text.prefix(left)).trimmingCharacters(in: .whitespaces)
+                    out.append(.text(cut + "…"))
+                    left = 0
+                }
+            default:
+                out.append(token)
+                left -= token.plain.count + 1
+            }
+        }
+        return out
+    }
+
+    private static func clean(_ text: String?) -> String? {
+        guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+        return text
+    }
+}
+
+/// When the row card shows and when it goes: a hover that rests on one row for `delay` opens it, moving to another
+/// row while one shows swaps at once, leaving, any key, or a modal or HINT dismiss it, and the keyboard opens it for
+/// the focused row without waiting. The clock is passed in, so a test needs no sleeping. Pure.
+public struct RowCardPolicy: Equatable, Sendable {
+    public static let delay: TimeInterval = 0.6
+
+    public private(set) var resting: (id: String, since: Date)?
+    public private(set) var shown: String?
+
+    public init() {}
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.shown == rhs.shown && lhs.resting?.id == rhs.resting?.id && lhs.resting?.since == rhs.resting?.since
+    }
+
+    /// The pointer entered `id`, or left every row (nil). Re-entering the row already resting keeps its clock.
+    public mutating func hover(_ id: String?, at now: Date) {
+        guard let id else {
+            resting = nil
+            shown = nil
+            return
+        }
+        if resting?.id != id { resting = (id, now) }
+        if shown != nil, shown != id { shown = id }
+    }
+
+    /// Any key was pressed: the card goes and the hover starts over.
+    public mutating func key() {
+        resting = nil
+        shown = nil
+    }
+
+    /// The keyboard command on the focused row: opens its card now, or closes it when it is the one showing.
+    public mutating func toggle(_ id: String) {
+        resting = nil
+        shown = shown == id ? nil : id
+    }
+
+    /// The card to draw at `now`: the resting row once it has rested `delay`, unless something modal is up.
+    @discardableResult
+    public mutating func tick(at now: Date, blocked: Bool) -> String? {
+        if blocked {
+            shown = nil
+            resting = nil
+            return nil
+        }
+        if shown == nil, let resting, now.timeIntervalSince(resting.since) >= Self.delay { shown = resting.id }
+        return shown
+    }
+
+    /// Seconds until the resting row opens, for the timer that calls `tick`; nil with nothing resting or showing.
+    public func wait(at now: Date) -> TimeInterval? {
+        guard shown == nil, let resting else { return nil }
+        return max(Self.delay - now.timeIntervalSince(resting.since), 0)
+    }
+}

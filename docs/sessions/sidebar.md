@@ -55,6 +55,12 @@ repos. A click, or `zB`, opens the repos popover: the prompt the session was giv
 repo with its state (`#1920 approved`, `3 files`, `↑2`, `clean`), most active first. With eight or more repos it gets a
 filter (`/`) and state chips (`c`), and Open all in Browse.
 
+**The row card.** Rest the pointer on a row and a card opens to the right of the sidebar, over the terminal and never over
+the list, level with the row. It names what the agent is doing and for how long, the summary and the prompt (each cut to
+three lines, the prompt's links as chips), the first repo and how many more, and every open PR with its checks bar and
+comment count. Moving the pointer off the row, any key, or a dialog, the keys view (`F`) or a popover opening closes it;
+moving to another row while a card shows swaps it at once. `zI` opens the card of the row under the cursor without waiting.
+
 **Links in a prompt.** Wherever a prompt is quoted, its links are chips. A GitHub issue or PR link is `#88 docs-toolkit`
 (with its title when it is the only thing there and heed knows it), any other site is its host and the end of its path,
 and two or more links lead as chips with `+N` for those past the second. Query strings are never shown, and a chip

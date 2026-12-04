@@ -5,12 +5,16 @@ public enum GlanceKeys {
     public static let commands: [CommandSpec] = [
         .init(
             "glance.pulls",
-            "the session's open PRs from its row: a row each with its checks and comments (again: close it)", .views
+            "the session's open PRs from its row: a row each with its checks and comments", .views
         ),
         .init(
             "glance.repos",
             "the session's other repos from its row: the prompt it was given and each repo's state (again: close it)",
             .views
+        ),
+        .init(
+            "rowcard.show",
+            "the focused session row's card: what it is doing, summary, prompt, repos and PRs", .views
         ),
         .init("glance.down", "a row's popover: the row below", .move),
         .init("glance.up", "a row's popover: the row above", .move),

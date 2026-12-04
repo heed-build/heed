@@ -486,6 +486,7 @@ enum Shots {
             id: "sessions/row-prs-many", size: CGSize(width: 1440, height: 640), crop: .sidebar,
             prepare: { $0.loadRailFixture(lists: false) }
         ),
+        Shot(id: "sessions/row-card", size: CGSize(width: 1440, height: 640), keys: "zI"),
         Shot(id: "sessions/prs-popover", size: CGSize(width: 1440, height: 640), keys: "zP"),
         Shot(
             id: "sessions/prs-popover-many", size: CGSize(width: 1440, height: 900), keys: "zP",

@@ -34,13 +34,15 @@ struct RailPopoverLayer: View {
                         if id == session.id, let anchor = anchors["glance"] {
                             let rect = proxy[anchor]
                             let below = rect.maxY < proxy.size.height * 0.55
+                            // The notch sits under the strip or pill the popover opened from.
+                            let notch: Edge = below ? .top : .bottom
                             VStack(spacing: 0) {
                                 if !below { Spacer(minLength: 0) }
                                 Group {
                                     if case .glancePulls = popover {
-                                        GlancePullsPopover(session: session)
+                                        GlancePullsPopover(session: session, notch: notch)
                                     } else {
-                                        GlanceReposPopover(session: session)
+                                        GlanceReposPopover(session: session, notch: notch)
                                     }
                                 }
                                 .padding(.top, below ? rect.maxY + 6 : 0)

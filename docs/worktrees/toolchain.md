@@ -25,9 +25,17 @@ Later worktrees of the repo skip what is done.
 
 The command and its output are behind **Show output**. The agent starts when the steps end.
 
-**A failed step never blocks the agent.** It turns amber, with **Show output** and **Retry**, the agent starts anyway,
-and it is told which step did not run (the command and how it ended, never the output), so it can say so instead of
-failing on a missing package. `r` runs the failed step again, `s` shows the output, `⎋` closes the card.
+**A failed step never blocks the agent.** The agent starts anyway and is told which step did not run (the command and
+how it ended, never the output), so it can say so instead of failing on a missing package. A strip stays over the top of
+its pane, never over the agent, saying what went wrong in plain words (`No internet connection. Packages need the
+network.`, a command not found, permission denied, a refused login, a full disk) with the first meaningful line, **Show
+output** for the rest, **Retry**, and **Continue without packages** to close it. After an offline failure heed retries
+once, quietly, when the network returns. `r` retries, `s` shows the output, `⎋` closes the strip.
+
+**Nothing waits for ever.** **Start now** (`↩`; `n` does the same) skips what is left and starts the agent, told what did
+not run. After 30 seconds without a step starting or ending the card says it is taking a while, and after 90 seconds the
+agent starts by itself. Repos with `install_per_worktree` on no longer get a setup proposal to review: the card installs
+what it detects.
 
 ![A failed step: amber, with Show output and Retry; the agent starts anyway](../images/shots/toolchain/failed.png)
 

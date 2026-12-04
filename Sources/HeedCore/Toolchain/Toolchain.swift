@@ -15,6 +15,43 @@ public struct ToolchainFailure: Hashable, Sendable {
     public var reason: String
     public var output: String
 
+    public enum Kind: Equatable, Sendable {
+        case offline, notFound, permission, auth, diskFull, other
+    }
+
+    /// What went wrong, read from the output: a failed install with no network says so instead of dumping paths.
+    public var kind: Kind {
+        let text = (output + " " + reason).lowercased()
+        func has(_ needles: [String]) -> Bool { needles.contains { text.contains($0) } }
+        if has([
+            "nodename nor servname", "could not resolve host", "network is unreachable", "eai_again", "enotfound",
+            "no such host", "temporary failure in name resolution", "nu1301", "unable to get repository signature",
+            "internet connection appears to be offline", "network connection was lost", "econnreset", "etimedout",
+            "failed to connect", "connection refused", "timed out",
+        ]) { return .offline }
+        if has(["no space left on device", "enospc", "disk full"]) { return .diskFull }
+        if has(["401 unauthorized", "403 forbidden", "authentication failed", "eauth", "e401", "bad credentials"]) {
+            return .auth
+        }
+        if has(["permission denied", "eacces", "operation not permitted"]) { return .permission }
+        if has(["command not found", "not found (set [tools]", "no such file or directory"]) { return .notFound }
+        return .other
+    }
+
+    /// The first line of the output that says something: not a blank, a banner, a stack frame or a bare path.
+    public var firstLine: String? {
+        let lines = output.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
+        let useful = lines.first { line in
+            guard line.count > 6 else { return false }
+            let lower = line.lowercased()
+            if lower.hasPrefix("at ") || lower.hasPrefix("welcome to") || lower.hasPrefix("telemetry") { return false }
+            if lower.hasPrefix("npm warn") || lower.hasPrefix("warn") { return false }
+            return line.contains(" ")
+        }
+        guard let line = useful else { return nil }
+        return line.count > 140 ? String(line.prefix(139)) + "…" : line
+    }
+
     public init(command: String, status: Int32? = nil, reason: String, output: String = "") {
         self.command = command
         self.status = status
@@ -55,9 +92,20 @@ public struct ToolchainStep: Hashable, Sendable, Identifiable {
         self.state = state
     }
 
-    /// The card's line for the step as it stands.
+    /// The card's line for the step as it stands: a failure says what went wrong in plain words.
     public var title: String {
-        switch (id, state) {
+        if case let .failed(failure) = state {
+            let what = id == .packages ? "Packages" : id == .tools ? "Tools" : "The config"
+            switch failure.kind {
+            case .offline: return id == .trust ? "No internet connection" : "No internet connection. \(what) need the network."
+            case .notFound: return "\(failure.command.split(separator: " ").first.map(String.init) ?? "A command") was not found"
+            case .permission: return "Permission denied: \(failure.command)"
+            case .auth: return "\(what) need a login: the registry refused it"
+            case .diskFull: return "The disk is full"
+            case .other: break
+            }
+        }
+        return switch (id, state) {
         case (.trust, .pending): "Trust the config"
         case (.trust, .running): "Trusting the config"
         case (.trust, .done): "Config trusted"
@@ -253,6 +301,14 @@ public struct ToolchainPlan: Equatable, Sendable {
         (claude ? ["trust the folder for Claude Code"] : []) + (mise ? ["mise trust"] : [])
     }
 
+    /// Steps that never finished (still pending or running) become skipped: the run was cut short, and the agent is
+    /// told they did not run.
+    public mutating func abandon(_ why: String = "did not finish") {
+        for index in steps.indices where !steps[index].state.isFinished {
+            steps[index].state = .skipped(why)
+        }
+    }
+
     /// The step, for updating one as the run goes.
     public func step(_ id: ToolchainStepID) -> ToolchainStep? { steps.first { $0.id == id } }
 
@@ -281,5 +337,37 @@ public struct ToolchainPlan: Equatable, Sendable {
         guard !lines.isEmpty else { return nil }
         return "Heed could not get this worktree ready: " + lines.joined(separator: "; ")
             + ". Say so if a missing tool or package gets in the way, instead of failing on it."
+    }
+}
+
+/// How long the card waits before it offers Start now, and before it starts the agent by itself. Counted from the last
+/// step to start or end, so a long install that is making progress between steps is not cut, and one that hangs is.
+public enum ToolchainWait {
+    public static let offerAfter: TimeInterval = 30
+    public static let giveUpAfter: TimeInterval = 90
+
+    public enum Stage: Equatable, Sendable {
+        case quiet, offer, giveUp
+    }
+
+    public static func stage(sinceProgress seconds: TimeInterval) -> Stage {
+        seconds >= giveUpAfter ? .giveUp : seconds >= offerAfter ? .offer : .quiet
+    }
+}
+
+/// What happens when a first run ends, however it ended: the agent always starts. The decision is a pure function so
+/// every outcome is checked: success, a failed step, a skipped one, a run cut short, a retry that passed.
+public struct ToolchainFinish: Equatable, Sendable {
+    /// The agent's pane is released. True in every outcome: nothing in the card can hold it back.
+    public var startsAgent: Bool
+    /// The card stays, as a strip over the running agent, because something did not pass or did not run.
+    public var keepsCard: Bool
+    /// Appended to the agent's prompt; nil when everything passed.
+    public var note: String?
+
+    public static func decide(plan: ToolchainPlan, cutShort: Bool) -> ToolchainFinish {
+        let note = plan.note
+        let unfinished = plan.steps.contains { $0.state.isFailed } || cutShort
+        return ToolchainFinish(startsAgent: true, keepsCard: unfinished || note != nil, note: note)
     }
 }

@@ -20,11 +20,17 @@ struct ToolchainCardView: View {
                 if run.phase == .asking { ask } else { steps }
                 Text(caption).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2).multilineTextAlignment(.center)
                     .frame(maxWidth: 400).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
+                if run.phase == .running {
+                    Button { model.performToolchain(CommandInvocation(name: "toolchain.start")) } label: {
+                        Text("Start now")
+                    }
+                    .buttonStyle(DialogButtonStyle(primary: run.slow))
+                    .padding(.top, 12)
+                }
             }
             .padding(24)
             .shotRegion(.toolchainCard)
             Spacer(minLength: 0)
-            if run.needsYou, run.phase != .asking { dismiss }
         }
         .padding(20)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -42,7 +48,9 @@ struct ToolchainCardView: View {
     private var caption: String {
         switch run.phase {
         case .asking: "Without it the agent starts with your own tools instead of the repo's."
-        case .running: "The agent starts when this is done. Later worktrees are quicker."
+        case .running:
+            run.slow ? "This is taking a while. The agent starts by itself soon; Start now skips what is left."
+                : "The agent starts when this is done. Later worktrees are quicker."
         case .finished:
             run.failed ? "A failed step never stops the session. The agent is told what did not run."
                 : "Ready."
@@ -108,6 +116,9 @@ struct ToolchainCardView: View {
                 Text(step.title).font(Theme.ui(13.5))
                 Spacer(minLength: 8)
                 trailing(step)
+            }
+            if case let .failed(failure) = step.state, !open, let line = failure.firstLine {
+                Text(line).font(Theme.mono(11)).foregroundStyle(Theme.fg3).lineLimit(2).padding(.leading, 28)
             }
             if open { output(step) }
         }
@@ -175,7 +186,7 @@ struct ToolchainCardView: View {
                 }
             }
             .frame(width: 16, height: 16)
-            Text(run.agentStarted ? "Starting the agent anyway" : "Start the agent").font(Theme.ui(13.5))
+            Text("Start the agent").font(Theme.ui(13.5))
                 .foregroundStyle(run.agentStarted || !waiting ? Theme.fg : Theme.fg2)
             Spacer()
         }
@@ -396,5 +407,77 @@ struct AddRepoToolchainRows: View {
         }
         .padding(.vertical, 7)
         .overlay(alignment: .top) { Theme.hairline.frame(height: 1) }
+    }
+}
+
+/// After a step failed or was cut short the agent runs, and this strip sits over its pane's top: what went wrong in
+/// plain words, Show output, Retry, and the way on. It never covers the agent.
+struct ToolchainStripView: View {
+    @Environment(AppModel.self) private var model
+    let run: ToolchainRun
+
+    var body: some View {
+        let problems = run.plan.steps.filter { step in
+            if case .pending = step.state { return false }
+            if case .done = step.state { return false }
+            if case .running = step.state { return false }
+            return true
+        }
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(problems) { step in
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "exclamationmark.triangle").font(.system(size: 12))
+                            .foregroundStyle(Theme.block)
+                        Text(headline(step)).font(Theme.ui(13, weight: .medium)).lineLimit(2)
+                        Spacer(minLength: 8)
+                        if case .failed = step.state {
+                            HStack(spacing: 6) {
+                                Text(run.outputOpen.contains(step.id) ? "Hide output" : "Show output")
+                                    .tap { model.toggleToolchainOutput(run.paneID, step.id) }
+                                Text("·").foregroundStyle(Theme.fg3)
+                                Text("Retry").tap { model.performToolchain(CommandInvocation(name: "toolchain.retry")) }
+                            }
+                            .font(Theme.ui(12.5)).foregroundStyle(Theme.busy)
+                        }
+                    }
+                    if case let .failed(failure) = step.state {
+                        if run.outputOpen.contains(step.id) {
+                            ScrollView {
+                                Text(failure.output.isEmpty ? failure.reason : failure.output)
+                                    .font(Theme.mono(11)).foregroundStyle(Theme.fg2).textSelection(.enabled)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .frame(maxHeight: 140)
+                        } else if let line = failure.firstLine {
+                            Text(line).font(Theme.mono(11)).foregroundStyle(Theme.fg3).lineLimit(2)
+                        }
+                    }
+                }
+            }
+            HStack(spacing: 10) {
+                Button { model.performToolchain(CommandInvocation(name: "toolchain.dismiss")) } label: {
+                    Text(continueLabel)
+                }
+                .buttonStyle(DialogButtonStyle(primary: true))
+                Text("The agent is running and was told what did not run.").font(Theme.ui(12))
+                    .foregroundStyle(Theme.fg3)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.bg2)
+        .overlay(alignment: .bottom) { Theme.hairline.frame(height: 1) }
+    }
+
+    private func headline(_ step: ToolchainStep) -> String {
+        if case let .skipped(why) = step.state { return "\(step.title): \(why)" }
+        return step.title
+    }
+
+    private var continueLabel: String {
+        run.plan.steps
+            .contains { $0.id == .packages && !$0.state.isFinished || $0.id == .packages && $0.state.isFailed }
+            ? "Continue without packages" : "Continue"
     }
 }

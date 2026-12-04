@@ -1327,7 +1327,12 @@ public enum Commands {
             .selection
         ),
         .init("toolchain.trust", "getting-ready card: trust the repo's setup and go on", .selection),
-        .init("toolchain.skip", "getting-ready card: go on without trusting, with your own tools", .selection),
+        .init(
+            "toolchain.skip",
+            "getting-ready card: skip what is left and start the agent now, told what did not run",
+            .selection
+        ),
+        .init("toolchain.start", "getting-ready card: start the agent now (when it asks: trust and go on)", .selection),
         .init("toolchain.retry", "getting-ready card: run the step that failed again", .selection),
         .init("toolchain.output", "getting-ready card: show or hide each step's command and output", .selection),
         .init("toolchain.dismiss", "getting-ready card: close it, the agent is running already", .selection),

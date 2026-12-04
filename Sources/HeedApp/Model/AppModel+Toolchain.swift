@@ -1,5 +1,6 @@
 import AppKit
 import HeedCore
+import Network
 
 /// One getting-ready card: the steps of a new session's first run, waiting behind the agent's pane.
 struct ToolchainRun: Equatable {
@@ -25,10 +26,16 @@ struct ToolchainRun: Equatable {
     var outputOpen: Set<ToolchainStepID> = []
     /// The agent's pane has started: the card is over it, and goes with Close.
     var agentStarted = false
+    /// The last time a step started or ended: the card offers Start now when this is old, and gives up on it later.
+    var lastProgress = Date()
+    /// The card has waited long enough to say so and offer Start now prominently.
+    var slow = false
+    /// The run was cut short (Start now, or the cap): what had not finished was skipped and the agent told.
+    var cutShort = false
 
-    var failed: Bool { plan.steps.contains { $0.state.isFailed } }
+    var failed: Bool { cutShort || plan.steps.contains { $0.state.isFailed } }
     /// The card has a button to press: an answer to give, or a failed step.
-    var needsYou: Bool { phase == .asking || (phase == .finished && failed) }
+    var needsYou: Bool { phase != .finished || failed }
 }
 
 /// What a repo's Toolchain page shows: the page itself and its tasks by source.
@@ -110,26 +117,70 @@ extension AppModel {
         let plan = run.plan
         let (main, worktree) = (run.main, run.worktree)
         let model = self
-        Task {
+        run.lastProgress = Date()
+        toolchainRuns[paneID] = run
+        let task = Task {
             let outcome = await ToolchainRunner.run(plan, main: main, worktree: worktree, trust: trust) { id, state in
                 await model.toolchainStepChanged(paneID, id, state)
             }
             model.toolchainFinished(paneID, outcome, trust: trust)
         }
+        toolchainTasks[paneID] = task
+        watchToolchain(paneID, trust: trust)
     }
 
     private func toolchainStepChanged(_ paneID: String, _ id: ToolchainStepID, _ state: ToolchainState) {
         toolchainRuns[paneID]?.plan.set(id, state)
+        toolchainRuns[paneID]?.lastProgress = Date()
+        toolchainRuns[paneID]?.slow = false
+    }
+
+    /// Nothing in the card waits for ever: after `ToolchainWait.offerAfter` seconds without a step starting or ending
+    /// it offers Start now prominently, and after `giveUpAfter` it starts the agent itself.
+    private func watchToolchain(_ paneID: String, trust: Bool) {
+        let model = self
+        Task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard let run = model.toolchainRuns[paneID], run.phase == .running else { return }
+                switch ToolchainWait.stage(sinceProgress: Date().timeIntervalSince(run.lastProgress)) {
+                case .quiet: break
+                case .offer: model.toolchainRuns[paneID]?.slow = true
+                case .giveUp:
+                    model.startToolchainNow(paneID, trust: trust)
+                    return
+                }
+            }
+        }
+    }
+
+    /// Start now (`toolchain.start`, ↩), and the cap: stops what is running, skips what did not finish and starts the
+    /// agent, told which steps did not run. The card stays over the agent until it is closed.
+    func startToolchainNow(_ paneID: String, trust _: Bool = false) {
+        guard var run = toolchainRuns[paneID], run.phase != .finished else { return }
+        toolchainTasks[paneID]?.cancel()
+        toolchainTasks[paneID] = nil
+        run.plan.abandon()
+        run.phase = .finished
+        run.cutShort = true
+        startToolchainAgent(&run)
+        run.agentStarted = true
+        toolchainRuns[paneID] = run
+        updateScope()
+        flash = "\(run.repo.name): started without waiting; the agent was told what did not run"
     }
 
     private func toolchainFinished(_ paneID: String, _ outcome: ToolchainRunner.Outcome, trust: Bool) {
-        guard var run = toolchainRuns[paneID] else { return }
+        // Cut short already (Start now, the cap): the agent started, and the outcome of what was cancelled is moot.
+        guard var run = toolchainRuns[paneID], run.phase != .finished else { return }
+        toolchainTasks[paneID] = nil
         run.plan = outcome.plan
         run.phase = .finished
         recordToolchain(outcome, repo: run.repo, main: run.main, asked: trust ? .trusted : .declined)
         // The agent starts whatever happened, told what did not run.
+        let finish = ToolchainFinish.decide(plan: run.plan, cutShort: run.cutShort)
         startToolchainAgent(&run)
-        if run.failed {
+        if finish.keepsCard {
             run.agentStarted = true
             toolchainRuns[paneID] = run
         } else {
@@ -138,6 +189,38 @@ extension AppModel {
             enterToolchainInsert(run)
         }
         updateScope()
+        if let failure = run.plan.steps.compactMap({ step -> ToolchainFailure? in
+            if case let .failed(failure) = step.state { failure } else { nil }
+        }).first {
+            if failure.kind == .offline {
+                flash = "\(run.repo.name): no internet connection; packages need the network (retries when it is back)"
+                retryWhenOnline(paneID)
+            } else {
+                flash = "\(run.repo.name): \(run.plan.steps.first { $0.state.isFailed }?.title ?? "a step failed")"
+            }
+        }
+    }
+
+    /// An offline failure is tried once more, quietly, when the network comes back.
+    private func retryWhenOnline(_ paneID: String) {
+        toolchainMonitor?.cancel()
+        let monitor = NWPathMonitor()
+        let model = self
+        monitor.pathUpdateHandler = { path in
+            guard path.status == .satisfied else { return }
+            monitor.cancel()
+            Task { @MainActor in
+                model.toolchainMonitor = nil
+                guard let run = model.toolchainRuns[paneID], run.phase == .finished, run.failed,
+                      run.plan.steps.contains(where: {
+                          if case let .failed(failure) = $0.state { failure.kind == .offline } else { false }
+                      })
+                else { return }
+                model.performToolchain(CommandInvocation(name: "toolchain.retry"))
+            }
+        }
+        toolchainMonitor = monitor
+        monitor.start(queue: DispatchQueue(label: "build.heed.toolchain.network"))
     }
 
     /// The agent's pane gets its command (the prompt with the note appended when a step did not pass) and starts.
@@ -208,8 +291,9 @@ extension AppModel {
             guard run.phase == .asking else { return flash = "nothing to trust: the card is not asking" }
             runToolchain(run.paneID, trust: true)
         case "toolchain.skip":
-            guard run.phase == .asking else { return flash = "nothing to skip: the card is not asking" }
-            runToolchain(run.paneID, trust: false)
+            if run.phase == .asking { runToolchain(run.paneID, trust: false) } else { startToolchainNow(run.paneID) }
+        case "toolchain.start":
+            if run.phase == .asking { runToolchain(run.paneID, trust: true) } else { startToolchainNow(run.paneID) }
         case "toolchain.retry": retryToolchain(run)
         case "toolchain.output":
             var open = run.outputOpen

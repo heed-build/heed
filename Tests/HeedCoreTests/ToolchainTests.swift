@@ -365,3 +365,139 @@ enum LiveMise {
     static let available: Bool = FileManager.default.isExecutableFile(atPath: "/opt/homebrew/bin/mise")
         || FileManager.default.isExecutableFile(atPath: "/usr/local/bin/mise")
 }
+
+struct ToolchainFinishTests {
+    private func plan(_ states: [ToolchainStepID: ToolchainState]) -> ToolchainPlan {
+        var plan = ToolchainPlan(steps: [
+            ToolchainStep(.trust, commands: ["mise trust"]), ToolchainStep(.tools, commands: ["mise install"]),
+            ToolchainStep(.packages, commands: ["dotnet restore"]),
+        ])
+        for (id, state) in states {
+            plan.set(id, state)
+        }
+        return plan
+    }
+
+    private let failure = ToolchainFailure(command: "dotnet restore", status: 1, reason: "exit 1")
+
+    @Test func successStartsTheAgentAndClosesTheCard() {
+        let done = plan([.trust: .done(nil), .tools: .done("6 of 6"), .packages: .done(nil)])
+        let finish = ToolchainFinish.decide(plan: done, cutShort: false)
+        #expect(finish == ToolchainFinish(startsAgent: true, keepsCard: false, note: nil))
+    }
+
+    @Test func aFailedStepStartsTheAgentAnywayAndTellsIt() {
+        let failed = plan([.trust: .done(nil), .tools: .done("6 of 6"), .packages: .failed(failure)])
+        let finish = ToolchainFinish.decide(plan: failed, cutShort: false)
+        #expect(finish.startsAgent)
+        #expect(finish.keepsCard)
+        #expect(finish.note?.contains("`dotnet restore` failed (exit 1)") == true)
+    }
+
+    @Test func aSkippedStepStartsTheAgentAndTellsIt() {
+        let skipped = plan([
+            .trust: .skipped("left untrusted"),
+            .tools: .skipped("its config is not trusted"),
+            .packages: .done(nil),
+        ])
+        let finish = ToolchainFinish.decide(plan: skipped, cutShort: false)
+        #expect(finish.startsAgent && finish.keepsCard)
+        #expect(finish.note?.contains("`mise install` did not run") == true)
+    }
+
+    @Test func aRunCutShortByTheTimeoutStartsTheAgentAndNamesWhatDidNotFinish() {
+        var hung = plan([.trust: .done(nil), .tools: .done("6 of 6"), .packages: .running])
+        hung.abandon()
+        let finish = ToolchainFinish.decide(plan: hung, cutShort: true)
+        #expect(finish.startsAgent && finish.keepsCard)
+        #expect(finish.note?.contains("`dotnet restore` did not run (did not finish)") == true)
+    }
+
+    @Test func aRetryThatPassesClosesTheCard() {
+        var retried = plan([.trust: .done(nil), .tools: .done("6 of 6"), .packages: .failed(failure)])
+        retried.set(.packages, .done(nil))
+        #expect(ToolchainFinish.decide(plan: retried, cutShort: false).keepsCard == false)
+    }
+
+    @Test func abandonSkipsOnlyWhatDidNotFinish() {
+        var run = plan([.trust: .done(nil), .tools: .running])
+        run.abandon()
+        #expect(run.step(.trust)?.state == .done(nil))
+        #expect(run.step(.tools)?.state == .skipped("did not finish"))
+        #expect(run.step(.packages)?.state == .skipped("did not finish"))
+    }
+
+    @Test func theWaitOffersThenGivesUp() {
+        #expect(ToolchainWait.stage(sinceProgress: 5) == .quiet)
+        #expect(ToolchainWait.stage(sinceProgress: 30) == .offer)
+        #expect(ToolchainWait.stage(sinceProgress: 90) == .giveUp)
+    }
+
+    @Test func aHungStepIsCutShortAndLaterCommandsNeverRun() async throws {
+        let log = ToolchainRunnerTests.Log()
+        let w = try TempRepo()
+        try w.write("package.json", "{}")
+        let commands = ToolchainRunner.Commands(
+            trustClaude: { _ in }, trustMise: { _ in }, miseState: { _ in .trusted },
+            miseInstall: { _ in .init(status: 0) }, tools: { _ in nil },
+            shell: { command, _ in
+                log.add(command)
+                try? await Task.sleep(for: .seconds(60))
+                return .init(status: 0)
+            }
+        )
+        let task = Task {
+            await ToolchainRunner.run(
+                ToolchainPlan(steps: [ToolchainStep(.packages, commands: ["pnpm install", "pnpm build"])]),
+                main: w.path, worktree: w.path, trust: true, commands: commands
+            ) { _, _ in }
+        }
+        try await Task.sleep(for: .milliseconds(150))
+        task.cancel()
+        let outcome = await task.value
+        #expect(log.all == ["pnpm install"])
+        #expect(outcome.plan.step(.packages)?.state != .done(nil))
+        #expect(SetupRules.proposalApplies(installPerWorktree: true) == false)
+        #expect(SetupRules.proposalApplies(installPerWorktree: false))
+    }
+}
+
+struct ToolchainFailureKindTests {
+    private func failure(_ output: String, status: Int32 = 1) -> ToolchainFailure {
+        ToolchainFailure(command: "dotnet restore", status: status, reason: "exit \(status)", output: output)
+    }
+
+    @Test func theOwnersOfflineRestoreIsRecognisedAndSaysSo() {
+        let nuget = """
+        Welcome to .NET 10!
+        /Users/x/code/wt/docs/docs.sln : error NU1301: Unable to get repository signature information for source \
+        https://api.nuget.org/v3/index.json: nodename nor servname provided, or not known (api.nuget.org:443)
+        """
+        let f = failure(nuget)
+        #expect(f.kind == .offline)
+        var step = ToolchainStep(.packages, commands: ["dotnet restore"], state: .failed(f))
+        #expect(step.title == "No internet connection. Packages need the network.")
+        #expect(f.firstLine?.contains("NU1301") == true)
+        #expect(f.firstLine?.hasPrefix("Welcome") == false)
+        step.state = .failed(failure("boom"))
+        #expect(step.title == "Packages did not install")
+    }
+
+    @Test func otherKindsGetPlainLines() {
+        #expect(failure("getaddrinfo ENOTFOUND registry.npmjs.org").kind == .offline)
+        #expect(failure("curl: (6) Could not resolve host: x").kind == .offline)
+        #expect(failure("sh: pnpm: command not found", status: 127).kind == .notFound)
+        #expect(failure("EACCES: permission denied, mkdir").kind == .permission)
+        #expect(failure("npm ERR! code E401 Unauthorized").kind == .auth)
+        #expect(failure("ENOSPC: no space left on device").kind == .diskFull)
+        #expect(failure("compile error CS1002").kind == .other)
+    }
+
+    @Test func anOfflineFailureStillStartsTheAgentAndTellsIt() {
+        var plan = ToolchainPlan(steps: [ToolchainStep(.packages, commands: ["dotnet restore"])])
+        plan.set(.packages, .failed(failure("nodename nor servname provided")))
+        let finish = ToolchainFinish.decide(plan: plan, cutShort: false)
+        #expect(finish.startsAgent && finish.keepsCard)
+        #expect(finish.note?.contains("`dotnet restore` failed") == true)
+    }
+}

@@ -737,6 +737,8 @@ final class AppModel {
     /// and their picks (AppModel+Rail).
     var railPopover: RailPopover? { didSet { if railPopover != oldValue { updateScope() } } }
     var railModal: RailModal? { didSet { if railModal != oldValue { updateScope() } } }
+    /// The picks of a row's PR and repos popovers (AppModel+Glance).
+    var glance = GlanceState()
     /// Folds the rail keeps open: `issues:<session>` is its closed issues.
     private(set) var railFolds: Set<String> = []
     func toggleRailFold(_ key: String) {
@@ -3168,6 +3170,10 @@ final class AppModel {
             typeRailFilter(stroke)
             return true
         }
+        if glance.typing, case .glanceRepos? = railPopover {
+            typeGlanceFilter(stroke)
+            return true
+        }
         if filtering {
             if stroke == KeyStroke("v", .command) {
                 if let text = NSPasteboard.general.string(forType: .string) { pasteFilter(text) }
@@ -3772,6 +3778,9 @@ final class AppModel {
              "timeline.up", "timeline.tab", "timeline.copy", "rail.pulls", "rail.issues", "popout.down",
              "popout.up", "popout.open", "popout.tab", "popout.chip", "popout.filter":
             performRail(command)
+        case "glance.pulls", "glance.repos", "glance.down", "glance.up", "glance.open", "glance.chip", "glance.act",
+             "glance.browse", "glance.filter":
+            performGlance(command)
         case "notices.log", "notices.filter", "notices.copy", "notices.clear", "notices.dismiss", "notices.details",
              "notices.row", "notices.toggle", "notices.fix", "notices.retry", "notices.diagnose", "notices.shell",
              "notices.items":

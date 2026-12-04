@@ -391,7 +391,8 @@ struct SessionRow: View {
             // A title reads from its start; a worktree name keeps both ends (`fix-…-redirects`).
             // A name heed just gave it gets a blue dot until the cursor has been on it; the title keeps one weight and
             // colour.
-            Text(showsTitle ? session.title : session.worktreeName)
+            // A title that is still the prompt reads its links as chips do: `#88 docs-toolkit`, not the address.
+            Text(showsTitle ? PromptExcerpt.line(session.title) : session.worktreeName)
                 .font(Theme.ui(13.5, weight: .regular))
                 .foregroundStyle(Theme.fg)
                 .lineLimit(light == .none ? 1 : 2)
@@ -450,19 +451,23 @@ struct SessionRow: View {
         }
     }
 
-    /// Its repo's tile and name, a dot, and the one phrase: what it wants, what heed does, what it is doing.
+    /// Its repo's tile and name, then what its PRs are doing as pips or counts, the other repos as a pill, and the few
+    /// words that have no glyph (`SessionRowText.note`). No sentence says what a lit row, a PR or a helper already
+    /// shows.
     @ViewBuilder private var phraseLine: some View {
-        let phrase = SessionRowText.phrase(.init(
+        let note = SessionRowText.note(.init(
             state: session.state.state, unheard: session.unheard != nil, agentless: agentless,
             activity: session.activity, reason: session.state.reason, stalledRounds: stalledRounds, heedLabel: label,
             closeReason: closeReason, readyToMerge: readyToMerge, helperOnIt: helperOnIt
         ))
-        if hasPlace || phrase != nil {
-            HStack(spacing: 6) {
+        let strip = session.chat == nil ? PullGlance.strip(model.glancePips(of: session)) : .empty
+        if hasPlace || note != nil || strip != .empty {
+            HStack(spacing: 8) {
                 place
-                if hasPlace, phrase != nil { Text("·").foregroundStyle(Theme.fg4) }
-                if let phrase {
-                    Text(phrase.text).foregroundStyle(Self.color(phrase.tone)).lineLimit(1).truncationMode(.tail)
+                if strip != .empty { PullStrip(session: session, strip: strip) }
+                if extraRepos > 0 { RepoPill(session: session) }
+                if let note {
+                    Text(note.text).foregroundStyle(Self.color(note.tone)).lineLimit(1).truncationMode(.tail)
                 }
             }
             // Room for the id chip at the right.
@@ -487,7 +492,7 @@ struct SessionRow: View {
 
     /// Where it works, on the second line only, never before the title: its best repo's tile and name
     /// (`Session.placeRepo`), a chat's folder. Under its own repo's header the repo is not said again, and a session in
-    /// more repos says only a quiet `+N`.
+    /// more repos has a pill of their tiles (`RepoPill`).
     private var extraRepos: Int { session.chat == nil ? max(session.involvedRepos.count - 1, 0) : 0 }
     private var hasPlace: Bool { session.chat != nil || (session.placeRepo != nil && !hidesRepo) || extraRepos > 0 }
 
@@ -498,18 +503,8 @@ struct SessionRow: View {
             HStack(spacing: 5) {
                 OrgTile(org: repo.org, color: repo.color, size: 14)
                 Text(repo.name).lineLimit(1).truncationMode(.middle)
-                more
             }
             .layoutPriority(1)
-        } else {
-            more
-        }
-    }
-
-    @ViewBuilder private var more: some View {
-        if extraRepos > 0 {
-            Text("+\(extraRepos)").font(Theme.mono(10.5)).foregroundStyle(Theme.fg4).fixedSize()
-                .help(session.involvedRepos.dropFirst().map(\.name).joined(separator: ", "))
         }
     }
 

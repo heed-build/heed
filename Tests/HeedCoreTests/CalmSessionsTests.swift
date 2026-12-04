@@ -259,3 +259,25 @@ struct CalmSessionsTests {
         #expect(pipeline.queueNew() == 0)
     }
 }
+
+/// A row's second line has no sentences for what a glyph, a colour or the PR pips already say.
+struct RowNoteTests {
+    @Test("A needs-you row, a PR, a helper or the agent's own activity leave no sentence")
+    func noSentences() {
+        #expect(SessionRowText.note(.init(state: .blocked, activity: "wants to run dotnet publish")) == nil)
+        #expect(SessionRowText.note(.init(state: .asking, activity: "3 questions waiting")) == nil)
+        #expect(SessionRowText.note(.init(state: .working, heedLabel: "getting it green")) == nil)
+        #expect(SessionRowText.note(.init(state: .working, activity: "writing tests")) == nil)
+        #expect(SessionRowText.note(.init(state: .done, readyToMerge: true, helperOnIt: true)) == nil)
+        #expect(SessionRowText.note(.init(state: .blocked, stalledRounds: 3)) == nil)
+    }
+
+    @Test("What has no glyph of its own keeps its words")
+    func keptWords() {
+        #expect(SessionRowText.note(.init(state: .done, closeReason: "merged")) == .init("merged", .done))
+        #expect(SessionRowText.note(.init(state: .working, unheard: true)) == .init("can't hear it", .quiet))
+        #expect(SessionRowText.note(.init(state: .idle, agentless: true)) == .init("agent not running", .quiet))
+        #expect(SessionRowText.note(.init(state: .limited)) == .init("rate limited", .blocked))
+        #expect(SessionRowText.note(.init(state: .working, stalledRounds: 3)) == .init("stalled after 3 rounds", .bad))
+    }
+}

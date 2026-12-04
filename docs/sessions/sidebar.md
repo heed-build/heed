@@ -25,18 +25,40 @@ alone); Can close says `merged`.
 Each row has one shape: the session's state glyph, its title (`zt` shows worktree names instead; hover for the other) and,
 at the end, a pin and how long it has been since you touched it, in quiet grey: colour on a row means state, so only a
 row that waits on you takes its state's colour on the age. A title heed just renamed has a small blue dot until the cursor
-has been on it. A second line shows only when there is something to say: the session's repo (its tile and name; `+2` for
-the others it touches), then one phrase for what it is doing or wants (`getting it green`, `writing tests`, `stalled
-after 3 rounds`, `wants to run dotnet publish`). A session with no repo record still shows the best it has: the repo of a PR it
+has been on it. A second line shows only when there is something to say, and it says it without sentences: the session's repo (its tile and
+name), then its open PRs at a glance, then a pill for the other repos it touches. Words stay only where nothing else says
+it: `stalled after 3 rounds`, `can't hear it`, `agent not running`, `rate limited`, and why a session can close. A session with no repo record still shows the best it has: the repo of a PR it
 tracks, else its worktree's folder. Grouped by repo, the second line leaves out the repo its header names. The cursor's
 row has the same lines as any row; what the rows leave out is under the [inspector](inspector.md)'s summary. Pin keys
 (`'1`) and the numbers that count rows from the cursor show while keys do (`F`).
 
 **A session that waits on you lights up.** A blocked session (its agent asks for a permission) shows a raised hand in amber,
-its row tints amber with a soft edge, its phrase says what it wants and its age says how long it has waited
-(`waiting 2 h`). A session that asks you something shows the violet question mark and tints violet. Nothing moves or
-pulses. The pane header of its agent carries the same hand and the same words. Heed does not repeat the agent's prompt: you
-answer it where it is, in the agent's own prompt in the terminal, and `gy` still lists every ask in one place.
+its row tints amber with a soft edge and its age says how long it has waited (`waiting 2 h`). A session that asks you
+something shows the violet question mark and tints violet. The glyph and the colour say it, so the row carries no
+sentence about what it asks or wants. Nothing moves or pulses. The pane header of its agent carries the same hand and the
+same words, and the right rail has the question. Heed does not repeat the agent's prompt: you answer it where it is, in
+the agent's own prompt in the terminal, and `gy` still lists every ask in one place.
+
+**PRs at a glance.** The second line draws the session's open PRs with no words. With up to three open PRs each has a pip
+in its most urgent state: a red cross for failing checks, a ring for checks running, a green merge glyph for ready to
+merge, and a quiet check for the rest. A comment count follows the pip when threads are open, in amber when changes were
+requested, and a small bolt on the pip means heed is working on that PR now. From four open PRs the pips become counts by
+state, in the order running, failing, comments, ready, with zero counts left out. Merged and closed PRs never show.
+Hovering names the states. A click, or `zP`, opens the PR popover: a row for each PR with its state glyph, number, title,
+a short checks bar and its comment count; on the row under the cursor the glyph of the autopilot button (`a` runs it:
+Make it green or Get it merged, as the PR's card does). With many PRs the popover has state chips with the same counts
+that filter the list (`c` cycles them), most urgent first, a fade, and Open all in Browse. `↩` reads the PR, `b` opens its
+repo in Browse.
+
+**Other repos.** A session in more than one repo shows a pill of their tiles and how many there are; hovering names the
+repos. A click, or `zB`, opens the repos popover: the prompt the session was given on one line, then a row for each other
+repo with its state (`#1920 approved`, `3 files`, `↑2`, `clean`), most active first. With eight or more repos it gets a
+filter (`/`) and state chips (`c`), and Open all in Browse.
+
+**Links in a prompt.** Wherever a prompt is quoted, its links are chips. A GitHub issue or PR link is `#88 docs-toolkit`
+(with its title when it is the only thing there and heed knows it), any other site is its host and the end of its path,
+and two or more links lead as chips with `+N` for those past the second. Query strings are never shown, and a chip
+opens its page.
 
 ![One session row: its state glyph and title, how long ago you touched it, then its repo and what heed is doing about its PR](../images/shots/sessions/row.png)
 
@@ -111,9 +133,9 @@ A swarm's question notifies as an agent asking does ([Notifications](../outside-
 ## Watching
 
 A session is in Watching while heed is doing something about one of its PRs: feedback sent and not yet addressed, get
-it green on `auto` with checks failing or threads open, or merging on and the PR on its way. Its row is a single line,
-with what heed is doing in place of the agent's line (`getting it green · 2 checks failing`, `getting it merged · next
-run`); the cursor row shows everything. The agent's spinner still shows while it works on what heed sent.
+it green on `auto` with checks failing or threads open, or merging on and the PR on its way. A small bolt on that PR's pip
+says so, and hovering the pips names it; the cursor row shows everything. The agent's spinner still shows while it works
+on what heed sent.
 
 ![Watching and Stalled in the sidebar](../images/shots/sessions/watching.png)
 
@@ -121,8 +143,8 @@ run`); the cursor row shows everything. The agent's spinner still shows while it
 stays there until heed next does something on one of its PRs (sends feedback, updates the branch, merges). So a session
 you keep working in, that has PRs in flight, stays where you work. Its PRs still show their state on the row.
 
-**Pinned sessions stay pinned.** Heed's line shows under the agent's whenever heed is getting one of its PRs green
-or merged, or one is stalled, typed in or not.
+**Pinned sessions stay pinned.** The bolt shows on a PR's pip whenever heed is getting it green or merged, and a
+stalled one still says so, typed in or not.
 
 **Needs you comes first.** An agent that asks or is blocked is in Needs you, whatever heed is doing. And a session you park (`zz`) stays in Parked while heed works on its PRs.
 

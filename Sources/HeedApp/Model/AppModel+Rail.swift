@@ -7,6 +7,9 @@ import HeedCore
 enum RailPopover: Equatable {
     case pill(RailPillKind)
     case ports
+    /// A session row's PR and repos popovers (AppModel+Glance), for the session whose row opened it.
+    case glancePulls(String)
+    case glanceRepos(String)
 }
 
 enum RailModal: Equatable {
@@ -46,6 +49,8 @@ extension AppModel {
         switch railPopover {
         case .pill: return "railpill"
         case .ports: return "railports"
+        case .glancePulls: return "glancepulls"
+        case .glanceRepos: return "glancerepos"
         case nil: return nil
         }
     }
@@ -55,6 +60,10 @@ extension AppModel {
     func closeRail() -> Bool {
         if railPopout.typing {
             railPopout.typing = false
+            return true
+        }
+        if glance.typing {
+            glance.typing = false
             return true
         }
         if railModal != nil {

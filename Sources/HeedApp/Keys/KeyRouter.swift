@@ -80,7 +80,8 @@ final class KeyRouter {
 
     private static let log = Logger(subsystem: "build.heed.app", category: "keys")
 
-    /// True when the key is swallowed. Routes the key, then enforces the rule behind it: only INSERT sends keys to a terminal. A key the app left
+    /// True when the key is swallowed. Routes the key, then enforces the rule behind it: only INSERT sends keys to a
+    /// terminal. A key the app left
     /// unused goes on to the first responder, and when that is a terminal outside INSERT (a terminal that kept the
     /// keyboard through a click) the key is swallowed, and the terminal lets go.
     private func deliver(_ event: NSEvent, _ stroke: KeyStroke) -> Bool {

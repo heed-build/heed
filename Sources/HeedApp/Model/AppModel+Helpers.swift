@@ -380,7 +380,9 @@ extension AppModel {
         }
         do {
             let info = try await client.initialize(clientVersion: appVersion)
-            let session = try await client.newSession(cwd: worktree)
+            let session = try await client.newSession(
+                cwd: worktree, mcpServers: recallACPServers(session: sessionID, trusted: trusted)
+            )
             helpers.sessionIDs[id] = session
             _ = helpers.apply(id, .ready(note: "\(info.name ?? adapter.title) started in \(worktree)"), at: Clock.now)
         } catch let ACPError.rpc(_, message) where message.localizedCaseInsensitiveContains("auth") {
@@ -777,7 +779,9 @@ extension AppModel {
         }
         do {
             _ = try await client.initialize(clientVersion: appVersion)
-            let session = try await client.newSession(cwd: worktree)
+            let session = try await client.newSession(
+                cwd: worktree, mcpServers: recallACPServers(session: sessionID)
+            )
             helpers.sessionIDs[id] = session
             // The part's model, where the adapter takes one as a session config option (claude's does); else the
             // agent's default, and the feed says so.

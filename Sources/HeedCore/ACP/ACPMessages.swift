@@ -42,8 +42,12 @@ public enum ACP {
     /// `.claude/settings.json`, `.claude/settings.local.json`, `.mcp.json` and CLAUDE.md are not read: their hooks,
     /// allow rules, MCP servers and default mode are the repo's and the user's, not heed's), settings given here
     /// instead with no allow rules and no hooks, and no bypass mode. Other adapters ignore `_meta`.
-    public static func newSessionParams(cwd: String, locked: Bool = false) -> JSONValue {
-        guard locked else { return ["cwd": .string(cwd), "mcpServers": []] }
+    /// `mcpServers`: stdio servers the agent starts for this session (`RecallMCPRegistration.acpServer`); a locked
+    /// session never gets one, whatever is passed.
+    public static func newSessionParams(cwd: String, locked: Bool = false, mcpServers: [JSONValue] = [])
+        -> JSONValue
+    {
+        guard locked else { return ["cwd": .string(cwd), "mcpServers": .array(mcpServers)] }
         return [
             "cwd": .string(cwd), "mcpServers": [],
             "_meta": ["claudeCode": ["options": [

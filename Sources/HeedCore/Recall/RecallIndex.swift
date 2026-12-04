@@ -94,6 +94,7 @@ public actor RecallIndex {
         END;
         """),
         SQLiteMigration(sql: RecallCardSchema.sql),
+        SQLiteMigration(sql: RecallLogSchema.sql),
     ]
 
     // MARK: Visibility

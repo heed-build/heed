@@ -84,9 +84,12 @@ public actor ACPClient {
     }
 
     /// `session/new` in `cwd`: the session's id.
-    public func newSession(cwd: String, locked: Bool = false, timeout: Duration = .seconds(60)) async throws -> String {
+    public func newSession(
+        cwd: String, locked: Bool = false, mcpServers: [JSONValue] = [], timeout: Duration = .seconds(60)
+    ) async throws -> String {
         let result = try await request(
-            ACP.Method.sessionNew, ACP.newSessionParams(cwd: cwd, locked: locked), timeout: timeout
+            ACP.Method.sessionNew, ACP.newSessionParams(cwd: cwd, locked: locked, mcpServers: mcpServers),
+            timeout: timeout
         )
         guard let id = result["sessionId"]?.string else { throw ACPError.badResponse(ACP.Method.sessionNew) }
         return id

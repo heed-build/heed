@@ -429,6 +429,17 @@ setup_reminder = true
 auto_add = true
 after_sessions = 3
 
+[recall]
+# What the memory tells agents. brief: a new session starts with a few lines from settled decisions about the
+# components its task names, as context and not as instructions. mcp: heed's read-only recall tools (recall_search,
+# recall_component, recall_decision, recall_related) are offered to the session: Claude gets them for the run
+# (nothing is written to the repo), ACP agents through their start request. The tools only read and no tool writes to
+# memory; they answer from the session's own org. cross_org: they may also return what your other orgs made public
+# (never anything private).
+brief = true
+mcp = true
+cross_org = false
+
 [local]
 # Screen snapshots for a local decision model to learn from: at each state an agent's hooks report (working,
 # asking, blocked, idle, done), the cleaned last 30 lines of its pane, the agent and the state; now and then one

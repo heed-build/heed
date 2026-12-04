@@ -9,13 +9,14 @@ import Foundation
 /// - `note <text>`: a decision proposed on the session's campaign (its source is this session); it is told to
 ///   sessions once you keep it in the Mindmap.
 public enum MemoryCommandLine {
-    public static let verbs = ["show", "search", "note"]
+    public static let verbs = ["show", "search", "note", "stats"]
 
     public static let usage = """
     usage: heed memory show                what heed keeps about the work this session continues
            heed memory search <words>      what heed remembers that mentions all of the words (--all-orgs: and what
                                            other orgs made public)
            heed memory note <decision>     propose a decision on this session's campaign, for the user to keep
+           heed memory stats               how the start brief did: cards given, cards used, extra lookups
     Run it from a heed session's shell: it reads that session's own Mindmap (its org's, or personal).
     """
 
@@ -29,7 +30,7 @@ public enum MemoryCommandLine {
         guard let session = environment[HeedEnvironment.sessionID], !session.isEmpty else {
             throw UsageError(description: "heed memory: run it from a heed session's shell (no HEED_SESSION_ID)")
         }
-        if verb != "show", words.count < 2 { throw UsageError(description: usage) }
+        if verb != "show", verb != "stats", words.count < 2 { throw UsageError(description: usage) }
         let pane = environment[HeedEnvironment.pane].flatMap { $0.isEmpty ? nil : $0 }
         let token = environment[HeedEnvironment.token].flatMap { $0.isEmpty ? nil : $0 }
         return ControlRequest(method: .memory, session: session, arguments: words, pane: pane, token: token)

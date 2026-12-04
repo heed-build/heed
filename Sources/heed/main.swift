@@ -52,6 +52,32 @@ if arguments.first == "goal" || arguments.first == "swarm" {
     exit(result.code)
 }
 
+// `heed mcp`: heed's read-only recall tools as an MCP server over stdio. Heed starts it for a session (claude
+// --mcp-config, ACP session/new); each tool call goes to the app over the control socket with the pane's token, and
+// the app answers for the org that token names. Nothing here reads memory or chooses an org.
+if arguments.first == "mcp" {
+    if arguments.count > 1 {
+        print(RecallMCPCommandLine.usage)
+        exit(arguments.dropFirst().allSatisfy { ["-h", "--help", "help"].contains($0) } ? 0 : 2)
+    }
+    let server = RecallMCPServer { tool, input in
+        guard let request = RecallMCPCommandLine.request(tool: tool, arguments: input, environment: environment) else {
+            return .failure("heed mcp: run it from a heed session (no HEED_SESSION_ID)")
+        }
+        do {
+            let client = try ControlClient(deadline: .after(.seconds(20), on: ContinuousClock()))
+            return try RecallMCPCommandLine.result(client.call(request))
+        } catch {
+            return .failure("heed is not answering: \(error)")
+        }
+    }
+    while let line = readLine(strippingNewline: true) {
+        guard !line.isEmpty, let answer = server.handle(line) else { continue }
+        guard emit(Data((answer + "\n").utf8), to: .standardOutput) else { exit(0) }
+    }
+    exit(0)
+}
+
 // `heed memory show|search|note`: what heed's Mindmap keeps about the work this session continues.
 if arguments.first == "memory" {
     if arguments.count < 2 || ["-h", "--help", "help"].contains(arguments[1]) {
@@ -95,7 +121,7 @@ if let verb = arguments.first, ControlCommandLine.verbs.contains(verb) {
             while true {
                 guard try emit(ControlCoding.line(client.next()), to: .standardOutput) else { exit(0) }
             }
-        case .start, .send, .show, .goal, .memory, .permission:
+        case .start, .send, .show, .goal, .memory, .permission, .recall:
             print(reply.session ?? "")
         }
         exit(0)

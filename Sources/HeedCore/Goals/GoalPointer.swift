@@ -40,6 +40,31 @@ public enum AgentInstructions {
     }
 }
 
+public extension AgentInstructions {
+    /// `arguments` (already carrying launch instructions, or none) with `text` added to the same instructions: one
+    /// `--append-system-prompt` or `developer_instructions` per command line is all an agent reads, so a second flag
+    /// would replace the first. `text` has no quote, backslash or newline (`MemoryBrief.plain`).
+    static func adding(_ text: String, to arguments: [String], agent: String) -> [String] {
+        guard !text.isEmpty else { return arguments }
+        var arguments = arguments
+        switch agent {
+        case "claude":
+            if let at = arguments.firstIndex(of: "--append-system-prompt"), arguments.indices.contains(at + 1) {
+                arguments[at + 1] += " " + text
+                return arguments
+            }
+        case "codex":
+            let key = "developer_instructions="
+            if let at = arguments.firstIndex(where: { $0.hasPrefix(key) && $0.hasSuffix("\"") }) {
+                arguments[at] = String(arguments[at].dropLast()) + " " + text + "\""
+                return arguments
+            }
+        default: return arguments
+        }
+        return arguments + Self.arguments(agent: agent, [text])
+    }
+}
+
 /// How an agent on a goal is told so at launch and resume. Claude loads heed's plugin (`--plugin-dir`), whose
 /// `heed-goal` skill says how to keep the goal and finds it with `heed goal show`, so it needs no pointer text. Codex
 /// takes no per-session plugin (plugins are installed), so it gets the pointer and the same guidance as instructions

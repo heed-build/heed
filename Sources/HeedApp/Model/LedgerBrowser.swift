@@ -28,6 +28,8 @@ final class LedgerBrowser {
     @ObservationIgnored private var loading: Set<String> = []
     /// Told when the entries change, so History and the Mindmap can narrow by `component:`.
     @ObservationIgnored var onChange: (() -> Void)?
+    /// Told with the recent versions each time they are read, so the recall index can take the new ones.
+    @ObservationIgnored var onVersions: (([LedgerVersion]) -> Void)?
 
     /// What each entry's work affects, by session id.
     var components: [String: [String]] {
@@ -62,6 +64,7 @@ final class LedgerBrowser {
         if let counts = try? await log.ledgerVersionCounts() { self.counts = counts }
         if let recent = try? await log.ledgerVersions(since: Clock.now.addingTimeInterval(-30 * 86400)) {
             self.recent = recent
+            onVersions?(recent)
         }
         if let id = selected?.id { await loadVersions(id, force: true) }
     }

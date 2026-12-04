@@ -88,9 +88,14 @@ another's. The brief a session is told mentions `heed memory`; claude sessions o
 
 ```sh
 heed memory show                    # the campaign this work continues: what it is for, decisions, what is open
-heed memory search toc order        # decisions, follow-ups and campaigns that mention every word
+heed memory search toc order        # what heed remembers that mentions every word
+heed memory search --all-orgs toc   # and what other orgs made public
 heed memory note "Cache the toc"    # a decision proposed on the campaign, for you to keep
 ```
+
+`search` reads heed's full-text index of what it keeps: every version of a ledger entry, the timeline, the text of PRs and issues, and what you said to personas and helpers. Each org has its own index file, and every fact in it carries an origin, `private` or `public`, worked out from the visibility of the repos it is about. It is `public` only when every repo is public; a private or unknown repo, or a chat with no repo, makes it `private`. A repo that goes from public to private hides its facts from other orgs at once; one that goes from private to public changes only the facts indexed afterwards. The first time heed indexes what it already keeps, it asks GitHub about each repo (cached, a few at a time) and leaves any repo that does not answer private.
+
+A search from a session reads that session's org in full. With `--all-orgs` it adds other orgs' public facts and nothing else of theirs: the filter is part of the query, so private text is never read, whatever asks. Which org is asking comes from the session, never from the command.
 
 A note is a proposal. The campaign shows the note under **Proposed by agents**, and heed tells no session about it (not in its brief, not by `heed memory show` or `search`) until you keep it with `y` on the campaign (`N` drops it). Then the note is one of the campaign's decisions like any other. heed keeps the decisions it reads from your work's summaries as before.
 

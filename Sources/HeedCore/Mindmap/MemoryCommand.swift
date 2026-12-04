@@ -4,7 +4,8 @@ import Foundation
 /// that session's own org (or personal) Mindmap and never another.
 ///
 /// - `show`: the session's campaign: what it is for, its synopsis, the decisions that stand, what is open, its PRs.
-/// - `search <words>`: campaigns, decisions and open follow-ups that mention every word, in this Mindmap only.
+/// - `search <words>`: what the recall index and this Mindmap hold that mentions every word, from this org only;
+///   `--all-orgs` adds the other orgs' public-origin facts and nothing else of theirs.
 /// - `note <text>`: a decision proposed on the session's campaign (its source is this session); it is told to
 ///   sessions once you keep it in the Mindmap.
 public enum MemoryCommandLine {
@@ -12,7 +13,8 @@ public enum MemoryCommandLine {
 
     public static let usage = """
     usage: heed memory show                what heed keeps about the work this session continues
-           heed memory search <words>      decisions, follow-ups and campaigns that mention all of the words
+           heed memory search <words>      what heed remembers that mentions all of the words (--all-orgs: and what
+                                           other orgs made public)
            heed memory note <decision>     propose a decision on this session's campaign, for the user to keep
     Run it from a heed session's shell: it reads that session's own Mindmap (its org's, or personal).
     """
@@ -71,6 +73,13 @@ public enum MemoryQuery {
 
     /// Campaigns, decisions and open follow-ups that mention every word, newest first.
     public static func search(_ text: String, in tree: MindmapTree, ledger _: [String: LedgerEntry]) -> String {
+        let lines = searchLines(text, in: tree)
+        guard !lines.isEmpty else { return "nothing in this Mindmap mentions \(text)" }
+        return lines.joined(separator: "\n")
+    }
+
+    /// The lines `search` prints, at most `maxResults`; none when nothing matches.
+    public static func searchLines(_ text: String, in tree: MindmapTree) -> [String] {
         let words = text.lowercased().split(separator: " ").map(String.init)
         func matches(_ value: String) -> Bool {
             let lower = value.lowercased()
@@ -92,8 +101,7 @@ public enum MemoryQuery {
                 lines.append("open: \(item.text) [\(place)]")
             }
         }
-        guard !lines.isEmpty else { return "nothing in this Mindmap mentions \(text)" }
-        return lines.prefix(maxResults).joined(separator: "\n")
+        return Array(lines.prefix(maxResults))
     }
 
     /// `note`: the decision proposed on the campaign, its source the session. It is told to no session until the

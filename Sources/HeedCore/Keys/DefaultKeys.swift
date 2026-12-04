@@ -54,7 +54,10 @@ public enum DefaultKeys {
             "gp",
             "worktree.menu"
         ),
-        ("zP", "glance.pulls"), ("zB", "glance.repos"), ("gV", "rail.timeline"), ("gQ", "rail.pulls"), ("gi", "rail.issues"), ("gx", "rail.ports"), ("zy", "rail.pill"),
+        ("zP", "glance.pulls"), ("zB", "glance.repos"), ("gV", "rail.timeline"), ("gQ", "rail.pulls"), (
+            "gi",
+            "rail.issues"
+        ), ("gx", "rail.ports"), ("zy", "rail.pill"),
         ("zi", "inspector.toggle"), ("zs", "sidebar.toggle"), ("zt", "sidebar.titles"),
         // The pilot, the same keys everywhere: the PR under the cursor, the open PR, or the session's PRs.
         ("z?", "pilot.why"), ("zv", "pilot.reviewers"), ("gv", "pilot.run"), ("zx", "pilot.run.stop"),

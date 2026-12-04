@@ -165,7 +165,7 @@ This page is generated from the code (`mise run shots`).
 | `overlay.item` | `go` | open the PR or issue under the cursor; in Sessions, the session's PR (toggle) |
 | `overlay.diff` | `gd` | diff overlay: commits, staged, unstaged |
 | `overlay.help` | `?`, `<D-/>`, `?` (VISUAL), `<D-/>` (VISUAL), `<D-/>` (INSERT), `<D-/>` (COMMAND) | keys & states |
-| `overlay.close` | `<Esc>`, `<Esc>` (approvals), `<Esc>` (diff), `<Esc>` (glancepulls), `<Esc>` (glancerepos), `<Esc>` (issue), `<Esc>` (pr), `<Esc>` (railpill), `<Esc>` (railpopout), `<Esc>` (railports), `<Esc>` (railtimeline) | close overlay |
+| `overlay.close` | `<Esc>`, `<Esc>` (approvals), `<Esc>` (diff), `<Esc>` (glancepulls), `<Esc>` (glancerepos), `<Esc>` (issue), `<Esc>` (pr), `<Esc>` (railpill), `<Esc>` (railpopout), `<Esc>` (railports), `<Esc>` (railtimeline), `<Esc>` (sessionsmenu) | close overlay |
 | `approvals.open` | `gy`, `gy` (approvals) | what agents ask permission for, from every session, oldest first (toggle) |
 | `pr.next` | `]p`, `l` (pr), `<Right>` (pr) | next PR of this session |
 | `pr.prev` | `[p`, `h` (pr), `<Left>` (pr) | previous PR of this session |
@@ -187,10 +187,10 @@ This page is generated from the code (`mise run shots`).
 | `inspector.copy` `<path>` |  | copy a path to the pasteboard |
 | `sidebar.toggle` | `zs` | collapse / expand the sessions sidebar |
 | `sidebar.titles` | `zt` | show session titles / worktree names in the sidebar rows |
-| `sessions.group` `[status|repo|none]` | `zG` (sessions), `zG` (sessionshelper), `zG` (sessionshelpers), `zG` (sessionspanel), `zG` (sessionspanelchat), `zG` (sessionspanelpr), `zG` (sessionspromote), `zG` (sessionsside), `zG` (sessionstoolchain) | group the sessions by status, repo or not at all (no argument: the next) |
-| `sessions.sort` `[attention|touched|idle|started|size]` | `T` (sessions), `T` (sessionshelper), `T` (sessionshelpers), `T` (sessionspanel), `T` (sessionspanelchat), `T` (sessionspanelpr), `T` (sessionspromote), `T` (sessionsside), `T` (sessionstoolchain) | sort the sessions: attention, you recent first, idle longest, started, size (no argument: next) |
-| `sessions.rows` `[one|two]` | `zR` (sessions), `zR` (sessionshelper), `zR` (sessionshelpers), `zR` (sessionspanel), `zR` (sessionspanelchat), `zR` (sessionspanelpr), `zR` (sessionspromote), `zR` (sessionsside), `zR` (sessionstoolchain) | one line or two per session in the sidebar |
-| `sessions.fold` | `za` (sessions), `za` (sessionshelper), `za` (sessionshelpers), `za` (sessionspanel), `za` (sessionspanelchat), `za` (sessionspanelpr), `za` (sessionspromote), `za` (sessionsside), `za` (sessionstoolchain) | fold or open the sidebar's group under the cursor (not Pinned or Needs you) |
+| `sessions.group` `[status|repo|goal|none]` | `zG` (sessions), `zG` (sessionshelper), `zG` (sessionshelpers), `zG` (sessionspanel), `zG` (sessionspanelchat), `zG` (sessionspanelpr), `zG` (sessionspromote), `zG` (sessionsside), `zG` (sessionstoolchain) | group the sessions by status, repo, goal or not at all (no argument: the next) |
+| `sessions.sort` `[status|touched|idle|newest|name|size]` | `T` (sessions), `T` (sessionshelper), `T` (sessionshelpers), `T` (sessionspanel), `T` (sessionspanelchat), `T` (sessionspanelpr), `T` (sessionspromote), `T` (sessionsside), `T` (sessionstoolchain) | sort the sessions: status, you recent first, idle longest, newest, name, size (no argument: next) |
+| `sessions.rows` `[quiet|dense]` | `zR` (sessions), `zR` (sessionshelper), `zR` (sessionshelpers), `zR` (sessionspanel), `zR` (sessionspanelchat), `zR` (sessionspanelpr), `zR` (sessionspromote), `zR` (sessionsside), `zR` (sessionstoolchain) | quiet (two lines) or dense (one line) rows in the sidebar |
+| `sessions.fold` | `za` (sessions), `za` (sessionshelper), `za` (sessionshelpers), `za` (sessionspanel), `za` (sessionspanelchat), `za` (sessionspanelpr), `za` (sessionspromote), `za` (sessionsside), `za` (sessionstoolchain) | fold or open the sidebar's group under the cursor |
 | `sessions.close.ready` | `X` (sessions), `X` (sessionshelpers), `X` (sessionspanel), `X` (sessionspanelchat), `X` (sessionspanelpr), `X` (sessionspromote), `X` (sessionsside), `X` (sessionstoolchain) | close every session in Can close (its PRs merged or closed, nothing left open), after asking |
 | `config.edit` |  | open config.toml in $EDITOR |
 | `tutor` `[lesson]` | `<D-T>`, `<D-T>` (INSERT) | the tutor: pick a lesson, or start one by name (tour, sessions, prs…) |
@@ -256,6 +256,8 @@ This page is generated from the code (`mise run shots`).
 | `glance.pulls` | `zP`, `zP` (glancepulls) | the session's open PRs from its row: a row each with its checks and comments |
 | `glance.repos` | `zB`, `zB` (glancerepos) | the session's other repos from its row: the prompt it was given and each repo's state (again: close it) |
 | `rowcard.show` | `zI` | the focused session row's card: what it is doing, summary, prompt, repos and PRs |
+| `sessions.menu` `<group|sort|view>` |  | open the Group, Sort or View choices under the sessions filter (again: close them) |
+| `sessions.reverse` | `r` (sessionsmenu) | turn the sessions' sort order round |
 
 ## Modes
 
@@ -752,3 +754,4 @@ This page is generated from the code (`mise run shots`).
 | `glance.act` | `a` (glancepulls) | the PRs popover: Make it green or Get it merged on the PR under the cursor |
 | `glance.browse` | `b` (glancepulls), `b` (glancerepos) | a row's popover: the PR's or the repo's page in Browse |
 | `glance.filter` | `/` (glancerepos) | the repos popover: type a filter |
+| `sessions.menu.pick` `<1-4>` | `1` (sessionsmenu), `2` (sessionsmenu), `3` (sessionsmenu), `4` (sessionsmenu) | the open choices: take the numbered one |

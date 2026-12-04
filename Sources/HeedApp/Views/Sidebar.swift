@@ -45,7 +45,9 @@ struct Sidebar: View {
             }
             .font(Theme.ui(12))
             .padding(.horizontal, 16)
-            .frame(height: 40)
+            .frame(height: 28)
+            // The text sits a little above the card's edge, so the space under it matches the 10 pt between islands.
+            .padding(.bottom, 3)
         }
         .frame(width: width)
     }

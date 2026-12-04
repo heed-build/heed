@@ -143,6 +143,14 @@ Every card carries an origin, `private` or `public`, from the repos it came from
 
 **Loose ends** are the ledger's follow-ups, review threads left open and the "later" you wrote. Each has a state (open, tackled, dropped) and an age. A later session closes one when it names a PR the loose end is about, or covers most of its words in a component it touches. The Never tackled list shows the open ones oldest first, with the sessions and merged PRs in their components since.
 
+### How cards get in
+
+- **With each summary.** The decisions already on record for the components the work touches go into the call that writes the summary (as "Known decisions"), so a card can say which one it replaces. The call's answer is remembered when the version is written. When the gate says nothing changed, no version is written and nothing is asked or remembered. Known decisions are never evidence: a quote found only there is dropped.
+- **From GitHub.** PR and issue text reaches the search index as it changes. A merged PR settles the cards of the session behind it and adds to the components its files imply. A review thread left open becomes a loose end, and one that was resolved closes it.
+- **The timeline** reaches the index about a minute after it happens.
+- **Old entries.** After launch, with model calls on, heed gives entries written before cards existed their cards: at most 3 calls every 5 minutes, at most 30 a launch, newest first, from the entry's own words (the session record is mostly gone, so these cards carry agent trust at most). The first refusal, such as a daily cap, stops it until the next launch. A repo whose visibility GitHub has not answered stays private.
+- Persona and helper talks are not stored anywhere yet, so they are not indexed.
+
 ## The agent's own summary
 
 This is off by default. With `summary_sign_off` on, heed asks the agent at launch to end its final message with one line that starts with `heed-summary:`. When the session's last message has that line, it becomes the summary, marked "the agent's own sign-off". It becomes the **what**; the model writes the rest (why, how, affects, and the decisions and follow-ups when included). With nothing of the summary included, heed calls no model at all. The sign-off works with model calls off too.

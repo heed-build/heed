@@ -288,17 +288,29 @@ public enum Ledger {
         public var basis: SummaryBasis?
         /// `[summary.prompts]`.
         public var prompts: [SummaryField: String]
+        /// The decisions already on record for the components it touches ("Known decisions"), so a card can say
+        /// which one it replaces. They ride in the call that is made anyway.
+        public var decisions: [RecallCard]
 
         public init(
             reason: Prompt? = nil, candidates: [ComponentCandidate] = [], vocabulary: [String] = [],
-            basis: SummaryBasis? = nil, prompts: [SummaryField: String] = [:]
+            basis: SummaryBasis? = nil, prompts: [SummaryField: String] = [:], decisions: [RecallCard] = []
         ) {
             self.reason = reason
             self.candidates = candidates
             self.vocabulary = vocabulary
             self.basis = basis
             self.prompts = prompts
+            self.decisions = decisions
         }
+    }
+
+    /// What one summary write produced: the entry, and what the same call said of decisions (`decision_cards`) with
+    /// the record those decisions are checked against. Nothing is called a second time for the cards.
+    public struct Written: Sendable {
+        public var entry: LedgerEntry
+        public var drafts: [DecisionDraft] = []
+        public var evidence = RecallEvidence()
     }
 
     /// The model's part, written into `entry`: what, why, how, affects (the `summary` part), the decisions and the
@@ -310,6 +322,18 @@ public enum Ledger {
         summarizer: Summarizer, instructions: String, context: Context = Context(), signedOff: String? = nil,
         now: Date
     ) async -> LedgerEntry {
+        await written(
+            entry, inputs: inputs, include: include, trigger: trigger, summarizer: summarizer,
+            instructions: instructions, context: context, signedOff: signedOff, now: now
+        ).entry
+    }
+
+    /// `write`, with the call's decision cards and the evidence they are checked against.
+    public static func written(
+        _ entry: LedgerEntry, inputs: SummaryInputs, include: Set<LedgerPart>, trigger: LedgerTrigger,
+        summarizer: Summarizer, instructions: String, context: Context = Context(), signedOff: String? = nil,
+        now: Date
+    ) async -> Written {
         var entry = entry
         func stamp() {
             entry.trigger = trigger.title
@@ -325,14 +349,15 @@ public enum Ledger {
             guard !include.isDisjoint(with: [.summary, .decisions, .followUps]) else {
                 entry.decisions = []
                 entry.followUps = []
-                return entry
+                return Written(entry: entry)
             }
         }
         var inputs = inputs
         inputs.sections += StructuredSummary.sections(
             reason: context.reason, candidates: context.candidates, vocabulary: context.vocabulary,
-            last: entry
+            last: entry, decisions: context.decisions
         )
+        var drafts: [DecisionDraft] = []
         var extra = instructions
         if let signedOff {
             extra += (extra.isEmpty ? "" : "\n") + "The agent summarized the work itself: \"\(signedOff)\". "
@@ -358,10 +383,11 @@ public enum Ledger {
             entry.followUps = include.contains(.followUps) ? written.followUps : []
             entry.source = signedOff == nil ? .model : .signOff
             stamp()
+            drafts = written.cards
         } catch {
             entry.failure = "\(error)"
         }
-        return entry
+        return Written(entry: entry, drafts: drafts, evidence: RecallEvidence(inputs: inputs))
     }
 
     private static func nonEmpty(_ text: String?) -> String? {

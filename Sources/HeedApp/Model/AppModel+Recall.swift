@@ -4,7 +4,7 @@ import HeedCore
 /// The recall index (HeedCore/Recall): at launch what heed already keeps goes in once, with each row's origin seeded
 /// from its repos' visibility; afterwards new ledger versions follow. `heed memory search` reads it.
 extension AppModel {
-    private var recallRouting: RecallRouting { RecallRouting(context: mindmap.context) }
+    var recallRouting: RecallRouting { RecallRouting(context: mindmap.context) }
 
     func startRecall(log: EventLog?) {
         guard !isFixture, let log else { return }
@@ -16,12 +16,12 @@ extension AppModel {
             let domain = currentDomain
             let issues = github.issues
             let details = Array(pullDetails.values)
-            let documents: [RecallDocument] = await Task.detached(priority: .utility) {
+            let (documents, timelineEnd): ([RecallDocument], Date) = await Task.detached(priority: .utility) {
                 var documents = await ((try? log.ledgerVersions(since: .distantPast)) ?? []).map(RecallDocuments.of)
                 let events = await (try? log.events(kinds: Timeline.kinds, limit: 20000)) ?? []
                 documents += Timeline.items(from: events, domain: domain).map(RecallDocuments.of)
                 documents += issues.map(RecallDocuments.of) + details.map(RecallDocuments.of)
-                return documents
+                return (documents, events.map(\.at).max() ?? Date())
             }.value
             do {
                 let count = try await recall.backfill(
@@ -32,6 +32,11 @@ extension AppModel {
             } catch {
                 NSLog("heed: recall backfill failed: \(error)")
             }
+            // Live from here: the timeline and the GitHub sync follow, and old entries get their cards.
+            recallReady = true
+            noticeRecallFeed()
+            startRecallTimeline(log: log, since: timelineEnd)
+            startRecallCardBackfill()
         }
     }
 

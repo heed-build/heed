@@ -127,6 +127,10 @@ public struct RecallEvidence: Equatable, Sendable {
 
     public var pieces: [Piece]
 
+    /// Sections of a call's input that heed derived from earlier model output, not from the session: a quote found
+    /// there would be a decision vouching for itself.
+    static let derivedSections: Set<String> = ["Known decisions", "Known component names", "Components", "Last written"]
+
     public init(_ pieces: [Piece] = []) { self.pieces = pieces }
 
     /// The evidence in a summary's inputs: other people's text (every fenced part) is third-party, the reason the work
@@ -150,9 +154,7 @@ public struct RecallEvidence: Equatable, Sendable {
         for line in inputs.timeline {
             add(line, plain: .agent)
         }
-        for section in inputs
-            .sections
-        {
+        for section in inputs.sections where !Self.derivedSections.contains(section.name) {
             add(section.body, plain: section.name == "Why it was started" ? .you : .agent)
         }
         if let git = inputs.git { pieces.append(Piece(git, .agent)) }

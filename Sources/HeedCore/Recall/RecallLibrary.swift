@@ -108,8 +108,10 @@ public struct RecallRouting: Sendable {
 
     public init(context: MindmapInstance.Context = .init()) { self.context = context }
 
-    public func instance(of document: RecallDocument) -> String {
-        guard let first = document.repos.first else { return MindmapInstance.personal }
+    public func instance(of document: RecallDocument) -> String { instance(ofRepos: document.repos) }
+
+    public func instance(ofRepos repos: [String]) -> String {
+        guard let first = repos.first else { return MindmapInstance.personal }
         return MindmapInstance.owner(of: first, context: context)
     }
 }

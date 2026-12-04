@@ -94,14 +94,11 @@ struct MainWindow: View {
                         } else {
                             Sidebar(width: geometry.size.width < 1000 ? 260 : 330).section().shotRegion(.sidebar)
                         }
-                        Group {
-                            if let ask = model.askSelected {
-                                AskDetail(ask: ask).frame(maxWidth: .infinity).shotRegion(.center)
-                            } else {
-                                CenterArea().shotRegion(.center)
-                            }
+                        if let ask = model.askSelected {
+                            AskDetail(ask: ask).frame(maxWidth: .infinity).shotRegion(.center).section()
+                        } else {
+                            CenterColumn()
                         }
-                        .section()
                         // The inspector gives way first on narrow windows; `zi` hides it outright.
                         if model.inspectorVisible, geometry.size.width >= 1180 {
                             Inspector().section().shotRegion(.inspector)
@@ -1017,7 +1014,9 @@ struct AgentImportView: View {
     }
 }
 
-/// `!`: the session's tasks, pinned and discovered (mise, make, package.json), narrowed by typing; ↩ runs one in a tab.
+/// `!`: Run a task. A palette over the session that says where a run goes (the agent's working folder, this Mac or a
+/// host), then what the repo defines with a chip for its source, then the built-in commands. ↩ runs the task in the
+/// Runs card, ⇧↩ in a terminal tab; a launch configuration heed cannot run opens VS Code.
 struct TaskPickerView: View {
     @Environment(AppModel.self) private var model
     let state: AppModel.TaskPickerState
@@ -1025,79 +1024,137 @@ struct TaskPickerView: View {
     var body: some View {
         let picker = state.picker
         let matches = picker.matches
+        let cursorTask = matches.indices.contains(picker.cursor) ? matches[picker.cursor] : nil
         ZStack {
             Theme.scrim.opacity(0.5).onTapGesture { model.cancelTaskPicker() }
             VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Run a task").font(Theme.ui(15, weight: .semibold))
-                    Text("Pinned in config, and found in the worktree: mise tasks, make targets, package.json scripts. "
-                        + "Each runs in a tab of its own.")
-                        .font(Theme.ui(12)).foregroundStyle(Theme.fg3)
-                }
-                .padding(18)
-                HStack(spacing: 6) {
-                    Image(systemName: "magnifyingglass").font(.system(size: 11)).foregroundStyle(Theme.fg3)
-                    CaretText(input: picker.input).font(Theme.mono(12.5))
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(Theme.fg3)
+                    if picker.query.isEmpty {
+                        Text("Run a task").font(Theme.ui(14)).foregroundStyle(Theme.fg3)
+                    } else {
+                        CaretText(input: picker.input).font(Theme.mono(13))
+                    }
                     Spacer()
-                    Text(state.loading ? "reading…" : "\(matches.count) of \(picker.items.count)")
-                        .font(Theme.mono(11)).foregroundStyle(Theme.fg3)
+                    if state.loading { Text("reading…").font(Theme.mono(11)).foregroundStyle(Theme.fg3) }
                 }
-                .padding(.horizontal, 18)
-                .padding(.vertical, 8)
-                .overlay(alignment: .top) { Theme.line.frame(height: 1) }
-                .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
+                .padding(.horizontal, 14)
+                .frame(height: 44)
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.bg3))
+                .padding(10)
+                HStack(spacing: 8) {
+                    Image(systemName: "folder").font(.system(size: 11)).foregroundStyle(Theme.fg3)
+                    Text(state.folder).font(Theme.mono(12)).foregroundStyle(Theme.fg2)
+                        .lineLimit(1).truncationMode(.head)
+                    Text("·").foregroundStyle(Theme.fg3)
+                    Text(state.place).font(Theme.ui(12)).foregroundStyle(Theme.fg2).lineLimit(1)
+                    Spacer()
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 8)
                 ScrollViewReader { proxy in
                     ListScroll {
                         ListStack(alignment: .leading, spacing: 0) {
                             ForEach(Array(matches.enumerated()), id: \.offset) { index, task in
-                                HStack(spacing: 10) {
-                                    Highlighted(text: task.name, query: picker.query)
-                                        .font(Theme.mono(12.5, weight: .semibold)).lineLimit(1).fixedSize()
-                                    Text(task.detail ?? task.command).font(Theme.ui(12)).foregroundStyle(Theme.fg2)
-                                        .lineLimit(1).truncationMode(.tail)
-                                    Spacer(minLength: 8)
-                                    Text(task.source.rawValue).font(Theme.mono(11)).foregroundStyle(Theme.fg3)
-                                        .padding(.horizontal, 5)
-                                        .background(RoundedRectangle(cornerRadius: 4).fill(Theme.chip))
+                                if let heading = TaskPalette.heading(
+                                    for: task,
+                                    after: index > 0 ? matches[index - 1] : nil
+                                ) {
+                                    Text(heading).font(Theme.ui(12, weight: .medium)).foregroundStyle(Theme.fg2)
+                                        .padding(.horizontal, 20).padding(.top, index == 0 ? 2 : 12).padding(.bottom, 6)
                                 }
-                                .padding(.horizontal, 18)
-                                .padding(.vertical, 8)
-                                .background(index == picker.cursor ? Theme.bg3 : .clear)
-                                .overlay(alignment: .leading) {
-                                    if index == picker.cursor { Theme.block.frame(width: 2) }
-                                }
-                                .contentShape(Rectangle())
-                                .tap { model.pickTask(task) }
-                                .id(index)
+                                row(task, index: index, query: picker.query, selected: index == picker.cursor)
+                                    .id(index)
                             }
                         }
                     }
                     .onChange(of: picker.cursor) { proxy.scrollTo(picker.cursor) }
                 }
-                .frame(maxHeight: 380)
+                .frame(maxHeight: 420)
                 if matches.isEmpty, !state.loading {
                     Text(picker.items.isEmpty ? "No tasks here." : "No task matches.")
                         .font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
-                        .padding(.horizontal, 18).padding(.vertical, 10)
+                        .padding(.horizontal, 20).padding(.vertical, 10)
                 }
                 ForEach(state.notes, id: \.self) { note in
                     Text(note).font(Theme.ui(12)).foregroundStyle(Theme.block)
-                        .padding(.horizontal, 18).padding(.vertical, 6)
+                        .padding(.horizontal, 20).padding(.vertical, 6)
                 }
-                HStack {
-                    Text("⌃n ⌃p move · ↩ run · ⌃r read again · ⎋ cancel").font(Theme.ui(11.5))
-                        .foregroundStyle(Theme.fg3)
+                HStack(spacing: 16) {
+                    if cursorTask?.opensInEditor == true {
+                        hint("↩", "open in VS Code")
+                    } else {
+                        hint("↩", "run in Runs")
+                        hint("⇧↩", "in a terminal tab")
+                    }
+                    hint("⌃r", "read again")
                     Spacer()
+                    hint("esc", "")
                 }
-                .padding(14)
-                .overlay(alignment: .top) { Theme.line.frame(height: 1) }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
             }
             .frame(width: 640)
             .fixedSize(horizontal: false, vertical: true)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Theme.bg2))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.line))
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.bg2))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.line))
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .shadow(color: Theme.shadow(0.5), radius: 30).shotRegion(.picker)
+        }
+    }
+
+    private func hint(_ key: String, _ label: String) -> some View {
+        HStack(spacing: 5) {
+            Text(key).font(Theme.mono(11.5))
+            if !label.isEmpty { Text(label).font(Theme.ui(11.5)) }
+        }
+        .foregroundStyle(Theme.fg3)
+    }
+
+    private func row(_ task: TaskSpec, index _: Int, query: String, selected: Bool) -> some View {
+        let last = model.lastRun(of: task)
+        return HStack(spacing: 12) {
+            Text(task.chipName).font(Theme.mono(11.5, weight: .medium)).foregroundStyle(task.source.chipColor)
+                .lineLimit(1).fixedSize()
+                .padding(.horizontal, 8).padding(.vertical, 3)
+                .background(RoundedRectangle(cornerRadius: 6).fill(task.source.chipColor.opacity(0.16)))
+                .frame(width: 76, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                Highlighted(text: task.name, query: query).font(Theme.ui(13.5, weight: .medium)).lineLimit(1)
+                if let detail = task.detail { Text(detail).font(Theme.ui(12)).foregroundStyle(Theme.fg3).lineLimit(1) }
+            }
+            Spacer(minLength: 8)
+            if task.opensInEditor {
+                Text("Open in VS Code").font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
+            } else if let last {
+                Text(last).font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(selected ? Theme.bg3 : .clear))
+        .padding(.horizontal, 8)
+        .contentShape(Rectangle())
+        .tap { model.pickTask(task) }
+    }
+}
+
+extension TaskSpec {
+    /// The chip's words: the source, or the package manager for package.json's scripts.
+    var chipName: String {
+        source == .packageJSON ? (command.split(separator: " ").first.map(String.init) ?? "npm") : source.rawValue
+    }
+}
+
+extension TaskSource {
+    /// The chip's colour: one per source family, in the palette's own hues.
+    var chipColor: Color {
+        switch self {
+        case .mise, .dotnet: Theme.ask
+        case .make, .cargo, .just: Theme.block
+        case .packageJSON, .deno, .go: Theme.done
+        case .vscode, .taskfile: Theme.busy
+        case .config: Theme.fg2
         }
     }
 }

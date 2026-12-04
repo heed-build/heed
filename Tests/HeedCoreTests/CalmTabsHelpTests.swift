@@ -93,6 +93,7 @@ struct HelpSheetTests {
         #expect(HelpSheet.Tab(mode: .command, filtering: false) == .command)
         #expect(HelpSheet.Tab(name: .ask) == .ask)
         #expect(HelpSheet.Tab(name: .zoom) == .zoom)
+        #expect(HelpSheet.Tab(name: .run) == .run)
         #expect(HelpSheet.Tab.allCases.map(\.rawValue) == ModeName.allCases.map(\.rawValue))
     }
 
@@ -106,6 +107,20 @@ struct HelpSheetTests {
         #expect(zoom.map(\.title) == ["In ZOOM"])
         #expect(zoom[0].rows.compactMap(\.runs).contains("pane.zoom"))
         #expect(!HelpSheet.Tab.ask.blurb.isEmpty && !HelpSheet.Tab.zoom.blurb.isEmpty)
+    }
+
+    @Test("RUN lists the keys of the Runs card, every one a command with a key in RUN's scope")
+    func runTab() {
+        let run = HelpSheet.sections(query(.run))
+        #expect(run.map(\.title) == ["In RUN"])
+        let commands = run[0].rows.flatMap(\.keys).compactMap { key -> String? in
+            if case let .command(name) = key { name } else { nil }
+        }
+        let bound = Set(DefaultKeys.scoped["sessionsruns"]?.map(\.1) ?? [])
+        for name in commands where name.hasPrefix("taskrun.") {
+            #expect(bound.contains(name), "\(name) has no key in RUN")
+        }
+        #expect(!HelpSheet.Tab.run.blurb.isEmpty)
     }
 
     @Test("INSERT names the configured escape chord once, and not twice when it is the default one")

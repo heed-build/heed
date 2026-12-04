@@ -2,10 +2,10 @@
 /// view you are in first, then Move, Views, Panes and tabs and Modes, and the legend of the glyphs. Rows name
 /// commands, not keys: the app asks the live keymap which key runs each, so a rebound key shows as bound.
 public enum HelpSheet {
-    /// A mode's tab. FILTER, ASK and ZOOM are NORMAL underneath but read as modes of their own, as their pills do
+    /// A mode's tab. FILTER, ASK, RUN and ZOOM are NORMAL underneath but read as modes of their own, as their pills do
     /// (`ModeName`).
     public enum Tab: String, CaseIterable, Sendable {
-        case normal, insert, visual, command, hint, filter, ask, zoom
+        case normal, insert, visual, command, hint, filter, ask, run, zoom
 
         public var title: String { rawValue.capitalized }
         public var pill: String { rawValue.uppercased() }
@@ -30,6 +30,7 @@ public enum HelpSheet {
             case .hint: "Letters over everything you can reach, and every action's key beside it."
             case .filter: "Typing narrows the list in this view."
             case .ask: "Answer what an agent or a swarm asks, in place, without going to its session."
+            case .run: "The Runs card under the agent has the keys: its output, run again, stop."
             case .zoom: "One pane or one thread fills the window; the rest of heed waits behind it."
             }
         }
@@ -142,6 +143,20 @@ public enum HelpSheet {
                 Row("Yes · no", [.command("goal.ask.yes"), .command("goal.ask.no")]),
                 Row("Read its plan or goal", [.command("open.reader")]),
                 Row("Back to the sessions", [.command("asks.leave")]),
+            ])]
+        case .run:
+            return [Section(title: "In RUN", chip: nil, column: 0, rows: [
+                Row("Send the output to the agent", [.command("taskrun.send")]),
+                Row("Run again", [.command("taskrun.again")]),
+                Row("Stop", [.command("taskrun.stop")]),
+                Row("Copy the output", [.command("taskrun.copy")]),
+                Row("Open full width", [.command("taskrun.zoom")]),
+                Row("Next · previous run", [.command("taskrun.next"), .command("taskrun.prev")]),
+                Row("Close this tab", [.command("taskrun.close")]),
+                Row("Close the finished", [.command("taskrun.close.finished")]),
+                Row("Close all", [.command("taskrun.close.all")]),
+                Row("Type into the run", [.command("mode.insert")]),
+                Row("Back to the agent", [.command("taskrun.leave")]),
             ])]
         case .zoom:
             return [Section(title: "In ZOOM", chip: nil, column: 0, rows: [

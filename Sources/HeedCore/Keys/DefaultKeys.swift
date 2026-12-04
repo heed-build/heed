@@ -98,6 +98,12 @@ public enum DefaultKeys {
     public static let scoped: [String: [(String, String)]] = [
         // ↩ on a session types into its agent; go, gB and gl still read or open its PRs and issues.
         "sessions": sessions,
+        // The Runs card under the agent has the keys (⌃w j onto it): RUN, a named state over NORMAL. Only its own keys
+        // sit here, not Sessions'. Zoom is `zo`, as in a helper's split: a bare `z` would hide every `zz`, `zi` and the
+        // like,
+        // and a view's key may not be the start of NORMAL's.
+        // `x` closes the run's tab where it closes the session in NORMAL; the RUN pill tells them apart.
+        "sessionsruns": runs,
         "sessionshelper": laid(helper, over: sessions),
         // gW with more than one helper on the session's PRs: their list over the helper line. j k move, ↩ watches
         // the row, gO takes it over, x takes a finished one off the line, ⎋ (or gW) closes it.
@@ -389,6 +395,13 @@ public enum DefaultKeys {
             "sessions.rows"
         ),
         ("R", "session.rename"), ("K", "session.kind"), ("X", "sessions.close.ready"), ("t", "session.trace"),
+    ]
+
+    /// The Runs card (RUN): send the output to the agent, run again, stop, copy, zoom, the tabs, close, back.
+    static let runs: [(String, String)] = [
+        ("a", "taskrun.send"), ("r", "taskrun.again"), ("s", "taskrun.stop"), ("y", "taskrun.copy"),
+        ("zo", "taskrun.zoom"), ("gt", "taskrun.next"), ("gT", "taskrun.prev"), ("x", "taskrun.close"),
+        ("X", "taskrun.close.finished"), ("<C-x>", "taskrun.close.all"), ("<Esc>", "taskrun.leave"),
     ]
 
     /// A helper's split: steering, pausing, stopping, zooming and closing it; its permission asks; its close-out.

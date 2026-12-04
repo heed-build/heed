@@ -1,31 +1,34 @@
 /// The name the status card, the help dialog and the Keys page give the state the keys are in. Five are the keymap's
-/// own `Mode`s; the other three are NORMAL underneath, named because they read as modes of their own:
+/// own `Mode`s; the other four are NORMAL underneath, named because they read as modes of their own:
 ///
 /// - FILTER: the `/` line is open.
 /// - ASK: one of Needs you's asks is open in place of a session, and its keys (a number picks an option, `i` types
 ///   an answer) answer it.
+/// - RUN: the Runs card under the agent's has the keys (`⌃w j` onto it): send its output to the agent, run again, stop.
 /// - ZOOM: one pane or one thread fills the window (`⌃w z`, a PR or an issue read in full).
 ///
 /// They are derived, not stored: every key keeps the keymap and scope it had (`asks` and `swarmask` scopes, the
 /// readers' `pr` and `issue`), so nothing that is bound changes. A name that is not a `Mode` only ever names NORMAL:
 /// in INSERT the keys go to the terminal, in COMMAND, VISUAL and HINT the mode is what you are doing.
 public enum ModeName: String, CaseIterable, Sendable {
-    case normal, insert, visual, command, hint, filter, ask, zoom
+    case normal, insert, visual, command, hint, filter, ask, run, zoom
 
     public var pill: String { rawValue.uppercased() }
     public var title: String { rawValue.capitalized }
 
-    /// What is on now. In order: the `/` line, a thread read in full, an ask open in place, a pane filling its tab.
-    /// `thread` wins over `asking` because a reader opens over an ask (`↩`), and `asking` over `paneZoomed` because
-    /// an ask takes the place of the panes.
+    /// What is on now. In order: the `/` line, a thread read in full, an ask open in place, the Runs card, a pane
+    /// filling its tab. `thread` wins over `asking` because a reader opens over an ask (`↩`), and `asking` over
+    /// `paneZoomed` because an ask takes the place of the panes. `running` (the Runs card has the keys) wins over
+    /// `paneZoomed`: the card sits under the agent's pane, and zooming it keeps the name.
     public init(
-        mode: Mode, filtering: Bool = false, thread: Bool = false, asking: Bool = false, paneZoomed: Bool = false
+        mode: Mode, filtering: Bool = false, thread: Bool = false, asking: Bool = false, running: Bool = false,
+        paneZoomed: Bool = false
     ) {
         guard mode == .normal else {
             self = ModeName(rawValue: mode.rawValue) ?? .normal
             return
         }
-        self = filtering ? .filter : thread ? .zoom : asking ? .ask : paneZoomed ? .zoom : .normal
+        self = filtering ? .filter : thread ? .zoom : asking ? .ask : running ? .run : paneZoomed ? .zoom : .normal
     }
 
     /// The keymap mode this name sits on.
@@ -35,7 +38,7 @@ public enum ModeName: String, CaseIterable, Sendable {
         case .visual: .visual
         case .command: .command
         case .hint: .hint
-        case .normal, .filter, .ask, .zoom: .normal
+        case .normal, .filter, .ask, .run, .zoom: .normal
         }
     }
 }

@@ -74,7 +74,7 @@ runs), and no session is touched: they reopen on the next launch. The same goes 
 
 New sessions open with the agent alone; set `shell_split = true` under `[sessions]` for a shell beside it.
 
-## Task tabs
+## Tasks and the Runs card
 
 Pinned tasks open as tabs in new sessions, one each, running their command. The tab's glyph shows the last run: done
 when it passed, a red square when it failed.
@@ -84,8 +84,9 @@ when it passed, a red square when it failed.
 test = "dotnet test"
 ```
 
-`!` (`:task.run`) runs any task of the session's worktree in a new tab of the same kind. The picker lists the pinned
-tasks, then what heed finds in the worktree, each marked with where it comes from:
+`!` (`:task.run`) opens **Run a task**: a palette over the session's worktree. Under the search field it shows the
+agent's working folder and where it is, this Mac or a host, so you know where a run goes. The pinned tasks and what heed
+finds in the worktree come first, each with a chip for where it comes from:
 
 - **mise**: the repo's own tasks from `mise tasks ls`, not global or hidden ones, run with `mise run`. A mise config
   that is not trusted yet offers none, and the picker says so.
@@ -108,11 +109,58 @@ any source), the picker also offers the toolchain's own command, marked built in
 `Cargo.toml`, `go test ./...` and `go build ./...` with a `go.mod`, `dotnet test` and `dotnet build` with a solution or
 project file.
 
-![!: the session's tasks, pinned and found in its worktree](../images/shots/sessions/task-picker.png)
+![!: the session's tasks, pinned and found in its worktree, then the built-in commands](../images/shots/sessions/task-picker.png)
 
-Type to narrow the list, `↩` runs the task under the cursor. What a worktree offers is read the first time the picker
-opens on it; `⌃r` in the picker (`:task.refresh`) reads it again, after a branch added a target or you trusted a mise
-config. `:task.run <name>` runs one by name without the picker.
+Type to narrow the list. `↩` runs the task under the cursor in the **Runs card**, `⇧↩` (`:task.run.tab`) opens it in a
+terminal tab of its own instead, where it stays beside the agent's tabs. A launch configuration heed cannot run says
+**Open in VS Code** and `↩` opens the worktree there. A task that ran in the card says how it went (`passed · 2 m
+ago`). What a worktree offers is read the first time the palette opens on it; `⌃r` (`:task.refresh`) reads it again,
+after a branch added a target or you trusted a mise config. `:task.run <name>` runs one by name without the palette.
+
+### The Runs card
+
+A run opens its own card under the agent's, with a gap between them like every other section; the agent stays in view
+above. The card opens on the first run without taking the keys from the agent, and closes with its last tab. It runs
+in the session's worktree with its mise environment, so the output is the real output and you can type into it; a
+session on a host runs it on the host.
+
+![The Runs card: test running, lint and docs passed](../images/shots/sessions/runs-card.png)
+
+- **One tab per task.** Running a task again reuses its tab and replaces the output. A task that is still running
+  focuses its tab instead of starting a second copy. A different task opens a new tab. The tab's glyph is the status:
+  a spinner, a check, a red square.
+- **The strip** names the command, the worktree and where it runs, the time and the exit status. **Stop** is there
+  while it runs; **Send to agent** and **Run again** once it ended. `⋯` lists the same actions with their keys, and
+  closing tabs.
+- **Send to agent** types the run's output into the agent's prompt, fenced as output and without pressing return, so
+  you read it and send it.
+
+`⌃w j` from the agent's pane goes down onto the Runs card, and the pill reads **RUN**. RUN is NORMAL with a name, like
+ZOOM and ASK: every key keeps its keymap, and the card's own keys sit in front of it.
+
+![⌃w j: RUN, with its two keys on the status card](../images/shots/sessions/runs-mode.png)
+
+| Key | Does |
+| --- | --- |
+| `a` | send the open run's output to the agent |
+| `r` | run again, in the same tab |
+| `s` | stop |
+| `y` | copy the output |
+| `zo` | open full width, and back |
+| `gt`, `gT` | next and previous tab |
+| `x` | close the tab |
+| `X` | close every tab that has finished |
+| `⌃x` | close all |
+| `i` | type into the run; `⌃\` goes back |
+| `⎋`, `⌃w k` | back to the agent |
+
+`F` shows the keys on the buttons. `x` closes the session in the list in NORMAL and the run's tab in RUN; the pill
+tells them apart.
+Runs are not kept across launches: a run's output is not state.
+
+![F in RUN: every key beside its button](../images/shots/sessions/runs-keys.png)
+
+![The ⋯ menu: the same actions with their keys](../images/shots/sessions/runs-menu.png)
 
 ## Zoom
 

@@ -97,8 +97,20 @@ This page is generated from the code (`mise run shots`).
 | `tab.move.left` | `g<lt>` | move the tab left |
 | `tab.move.right` | `g>` | move the tab right |
 | `tab.go` `<n>` |  | go to tab n |
-| `task.run` `[name]` | `!` | run a task in a tab of its own: pinned, mise, make, package.json (no name: pick one) |
+| `task.run` `[name]` | `!` | run a task in the Runs card under the agent: pinned, mise, make, package.json, and more (no name: pick one) |
 | `task.refresh` |  | read the session's tasks again (mise, make, package.json) |
+| `task.run.tab` `[name]` |  | run a task in a terminal tab of its own, instead of the Runs card (no name: pick one) |
+| `taskrun.send` | `a` (sessionsruns) | Runs: send the open run's output to the agent, typed without sending it |
+| `taskrun.again` | `r` (sessionsruns) | Runs: run the open task again, in the same tab |
+| `taskrun.stop` | `s` (sessionsruns) | Runs: stop the open run (⌃c in its terminal) |
+| `taskrun.copy` | `y` (sessionsruns) | Runs: copy the open run's output |
+| `taskrun.zoom` | `zo` (sessionsruns) | Runs: the card fills the column, or goes back under the agent |
+| `taskrun.next` | `gt` (sessionsruns) | Runs: the next run's tab |
+| `taskrun.prev` | `gT` (sessionsruns) | Runs: the previous run's tab |
+| `taskrun.close` | `x` (sessionsruns) | Runs: close the open tab (stops its run) |
+| `taskrun.close.finished` | `X` (sessionsruns) | Runs: close every tab whose run has ended |
+| `taskrun.close.all` | `<C-x>` (sessionsruns) | Runs: close every tab, stopping what runs |
+| `taskrun.leave` | `<Esc>` (sessionsruns) | Runs: back to the agent's pane |
 
 ## Views & overlays
 

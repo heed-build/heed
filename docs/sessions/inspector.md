@@ -51,13 +51,12 @@ At the top, scrolling:
   caret opens the **quick settings** under the card: the level with the same glyphs, whether it applies to this repo or all of
   them, the max rounds, and **More in Settings**. `⎋` closes it.
 
-A session with **four or more** PRs shows only what needs you as full cards: one that fails a check, one with changes
-requested or review threads open (a PR with nothing yet to know is a full card too, with its retry). A green,
-approved, running or waiting one is a line: its number, its title and a word (`approved`, `green`, `running`,
-`draft`, `waiting for review`). Merged and closed ones fold into a count (`3 merged`) that opens on a click. The header
-counts them: `7  1 failing · 1 review · 2 green · 3 merged`.
+Every open PR is a full card, however many the session tracks, most urgent first: failing a check, changes requested or
+review threads open, then running and waiting, then green and approved (a PR with nothing yet to know is a full card too,
+with its retry). From **four or more** tracked PRs, the merged and closed ones fold into a count (`3 merged`) that opens
+on a click. The header counts them: `7  1 failing · 1 review · 2 green · 3 merged`.
 
-![A session with seven PRs: the failing one and the one in review are full cards, two green ones are a line each, three merged ones are a count; below, the Helpers card](../images/shots/sessions/many-pulls.png)
+![A session with seven PRs: the four open ones are full cards, most urgent first, and three merged ones are a count; below, the Helpers card](../images/shots/sessions/many-pulls.png)
 
 ![The inspector's Pull requests section: three PR cards in a well, the open one with its check bar, its review row and Make it green, the merged one dimmed to its title](../images/shots/sessions/inspector-prs.png)
 

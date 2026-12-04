@@ -168,6 +168,7 @@ struct MainWindow: View {
         .overlay(alignment: .bottomTrailing) {
             if let popover = model.statusPopover {
                 ZStack(alignment: .bottomTrailing) {
+                    // hover-exempt: a backdrop, not a control
                     Color.clear.contentShape(Rectangle()).onTapGesture { model.statusPopover = nil }
                     switch popover {
                     case .log: NoticeLogPopover().padding(.trailing, 12)

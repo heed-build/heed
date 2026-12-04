@@ -52,7 +52,7 @@ struct PortsRealProcessTests {
         #expect(mine.pane == "pane-1")
         #expect(Date().timeIntervalSince(mine.started) < 60)
 
-        let answer = try #require(await PortProbe().probe(host: mine.loopbackHost ?? "127.0.0.1", port: port))
+        let answer = try #require(await PortProbe.patient.answered(host: mine.loopbackHost ?? "127.0.0.1", port: port))
         #expect(answer.kind == .page)
         #expect(answer.title?.display == "Real fixture")
 

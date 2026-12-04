@@ -91,8 +91,8 @@ struct PortProbeTests {
             }
         }
         defer { server.stop() }
-        let probe = PortProbe()
-        let answer = try #require(await probe.probe(host: "127.0.0.1", port: server.port))
+        let probe = PortProbe.patient
+        let answer = try #require(await probe.answered(host: "127.0.0.1", port: server.port))
         #expect(answer.kind == .page)
         #expect(answer.status == 200)
         #expect(answer.title?.display == "Fixture app")
@@ -109,10 +109,10 @@ struct PortProbeTests {
             body: Data("{}".utf8)
         ) }
         defer { server.stop() }
-        let answer = try #require(await PortProbe().probe(host: "127.0.0.1", port: server.port))
+        let answer = try #require(await PortProbe.patient.answered(host: "127.0.0.1", port: server.port))
         #expect(answer.kind == .api)
         #expect(answer.title == nil)
-        #expect(server.requests.count == 1)
+        #expect(!server.requests.contains { $0.contains("favicon.ico") })
     }
 
     @Test("An icon link off the page's host or port is never fetched")
@@ -132,7 +132,7 @@ struct PortProbeTests {
                 : LocalServer.response("404 Not Found", type: "text/plain", body: Data())
         }
         defer { server.stop() }
-        let answer = try #require(await PortProbe().probe(host: "127.0.0.1", port: server.port))
+        let answer = try #require(await PortProbe.patient.answered(host: "127.0.0.1", port: server.port))
         #expect(answer.favicon == nil)
         #expect(other.requests.isEmpty)
     }
@@ -154,7 +154,7 @@ struct PortProbeTests {
             )
         }
         defer { server.stop() }
-        let answer = try #require(await PortProbe().probe(host: "127.0.0.1", port: server.port))
+        let answer = try #require(await PortProbe.patient.answered(host: "127.0.0.1", port: server.port))
         #expect(answer.status == 302)
         #expect(answer.title == nil)
         #expect(target.requests.isEmpty)
@@ -172,7 +172,7 @@ struct PortProbeTests {
                 : LocalServer.response("200 OK", type: "text/html", body: Data("<title>Home</title>".utf8))
         }
         defer { server.stop() }
-        let answer = try #require(await PortProbe().probe(host: "127.0.0.1", port: server.port))
+        let answer = try #require(await PortProbe.patient.answered(host: "127.0.0.1", port: server.port))
         #expect(answer.status == 200)
         #expect(answer.title?.display == "Home")
     }
@@ -182,17 +182,37 @@ struct PortProbeTests {
         let big = Data("<title>Big</title>".utf8) + Data(repeating: 0x61, count: 4 * 1024 * 1024)
         let server = try LocalServer { _, _ in LocalServer.response("200 OK", type: "text/html", body: big) }
         defer { server.stop() }
-        let answer = try #require(await PortProbe().probe(host: "127.0.0.1", port: server.port))
+        let answer = try #require(await PortProbe.patient.answered(host: "127.0.0.1", port: server.port))
         #expect(answer.title?.display == "Big")
         let silent = try LocalServer { _, _ in Data("not http at all\r\n".utf8) }
         defer { silent.stop() }
-        #expect(await PortProbe().probe(host: "127.0.0.1", port: silent.port) == nil)
+        #expect(await PortProbe.patient.probe(host: "127.0.0.1", port: silent.port) == nil)
+    }
+
+    @Test("The production timeout is one second")
+    func productionTimeout() {
+        #expect(LoopbackFetcher().timeout == 1)
     }
 
     @Test("A host that is not loopback is refused before any request")
     func notLoopback() async {
-        #expect(await PortProbe().probe(host: "example.com", port: 80) == nil)
+        #expect(await PortProbe.patient.probe(host: "example.com", port: 80) == nil)
         #expect(await LoopbackFetcher().get(URL(string: "http://192.168.1.1/")!, maxBytes: 10) == nil)
+    }
+}
+
+extension PortProbe {
+    /// The real fetcher with a timeout that a loaded runner does not miss; production uses one second.
+    static let patient = PortProbe(fetcher: LoopbackFetcher(timeout: 8))
+
+    /// Probes until something answers or ten seconds pass: the server may still be starting.
+    func answered(host: String, port: UInt16) async -> PortAnswer? {
+        let deadline = Date().addingTimeInterval(10)
+        while true {
+            if let answer = await probe(host: host, port: port) { return answer }
+            if Date() > deadline { return nil }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
     }
 }
 

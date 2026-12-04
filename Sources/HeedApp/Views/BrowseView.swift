@@ -26,6 +26,8 @@ struct BrowseView: View {
         let railWidth = CGFloat(layout == .wide ? BrowseLayout.fullRail : layout == .half ? BrowseLayout.iconRail : 0)
         let pushed = layout != .wide && browse.reading && item != nil && picked.count < 2
         let worktrees = model.view == .repos
+        let autopilotTab = model.view.isAutopilotTab
+        let autopilotQuery = model.view == .watch || model.view == .autopilotDone
         HStack(alignment: .top, spacing: Theme.gap) {
             if layout.hasRail {
                 BrowseRail(compact: layout != .wide).frame(width: railWidth).section().shotRegion(.browseRail)
@@ -33,9 +35,17 @@ struct BrowseView: View {
             VStack(spacing: 0) {
                 // The repo's header (its tabs, how it stands, its actions): over the lists of a repo, and over the
                 // Worktrees tab for any scope. Not over a reader pushed full width, which has its own bar.
-                if worktrees || browse.query.listsOneRepo, !pushed { BrowseRepoHeader(compact: layout != .wide) }
+                if worktrees || autopilotTab || (browse.query.listsOneRepo && !autopilotQuery), !pushed {
+                    BrowseRepoHeader(compact: layout != .wide)
+                }
                 if worktrees {
                     ReposView()
+                } else if autopilotTab {
+                    autopilotContent
+                } else if model.view == .watch {
+                    WatchView()
+                } else if model.view == .autopilotDone {
+                    AutopilotDoneView()
                 } else {
                     listAndReader(
                         layout: layout, width: width - railWidth, rows: rows, cursor: cursor, picked: picked,
@@ -47,6 +57,15 @@ struct BrowseView: View {
             .section()
         }
         .overlay { if layout == .third, browse.jumpSheet { BrowseJumpSheet() } }
+    }
+
+    /// Autopilot's tab: a repo's rows, the Where matrix at every checkout, or what heed can do in full.
+    @ViewBuilder private var autopilotContent: some View {
+        switch model.view {
+        case .autopilotRepo: AutopilotRepoTabView()
+        case .autopilot: AutopilotCanDoView()
+        default: AutopilotMatrixView()
+        }
     }
 
     private func listAndReader(
@@ -282,6 +301,8 @@ struct BrowseRail: View {
                 header("For you") { KeyCap(text: model.keyText(for: "browse.foryou")) }
                 ForEach(BrowseForYou.Kind.allCases) { kind in forYouRow(kind) }
                     .padding(.bottom, 8)
+                header("Autopilot") { EmptyView() }
+                AutopilotRailSection(compact: compact)
                 header("Queries") {
                     if browse.newCount > 0 {
                         Text("\(browse.newCount) NEW").font(Theme.mono(9.5)).foregroundStyle(Theme.fg3)

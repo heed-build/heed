@@ -311,7 +311,7 @@ struct AutopilotTests {
     }
 
     @Test func tabsKeepTheirKeysInEveryView() {
-        for scope in AutopilotTabs.panes.map(\.pane) {
+        for scope in AutopilotTabs.panes.map(\.pane) + ["autopilotrepo"] {
             let bound = Dictionary((DefaultKeys.scoped[scope] ?? []).map { ($0.0, $0.1) }) { first, _ in first }
             for (key, command) in AutopilotTabs.keys {
                 #expect(bound[key] == command, "\(scope) \(key)")

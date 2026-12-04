@@ -57,7 +57,7 @@ This page is generated from the code (`mise run shots`).
 | `session.reconnect` | `gk` (sessions), `gk` (sessionshelper), `gk` (sessionshelpers), `gk` (sessionsoffer), `gk` (sessionspanel), `gk` (sessionspanelchat), `gk` (sessionspanelpr), `gk` (sessionspromote) | restart the agent of a session heed can't hear (its pane has no token it can check): the pane's process ends and the agent resumes in a new terminal |
 | `view.insights` | `gh` | Insights: the dashboard first, then History, the ledger, the Mindmap and standups |
 | `view.history` |  | Insights, as view.insights does (the name it had before) |
-| `view.autopilot` | `gw` | Autopilot: what heed can do on its own (Can do first), where it is on, what it does now, what it did |
+| `view.autopilot` | `gw` | Autopilot: Browse's tab for the repo (Where at every checkout), what heed does on its own there |
 | `goal.jump` | `'g` | go to the session's goal; in Goals, to the goal of the session under the cursor |
 | `trace.turn.next` | `j` (trace), `<Down>` (trace) | trace: the next turn |
 | `trace.turn.prev` | `k` (trace), `<Up>` (trace) | trace: the previous turn |
@@ -121,10 +121,11 @@ This page is generated from the code (`mise run shots`).
 | `view.browse` | `gb` | browse: the issues and PRs of an org or a repo, searched on GitHub, the thread beside them |
 | `view.prs` |  | pull requests |
 | `view.watch` |  | Autopilot, as view.autopilot does (the view was Watch before) |
-| `autopilot.cando` | `C` (autopilot), `C` (done), `C` (watch), `C` (watchhelper), `C` (where) | Autopilot's Can do: a card per thing heed can do on its own |
-| `autopilot.where` | `W` (autopilot), `W` (done), `W` (watch), `W` (watchhelper), `W` (where) | Autopilot's Where: each repo, and which capabilities are on there |
-| `autopilot.now` | `N` (autopilot), `N` (done), `N` (watch), `N` (watchhelper), `N` (where) | Autopilot's Now: stalled PRs first, then what each capability is working on |
-| `autopilot.done` | `D` (autopilot), `D` (done), `D` (watch), `D` (watchhelper), `D` (where) | Autopilot's Done: what heed did on its own, by day |
+| `autopilot.cando` | `C` (autopilot), `C` (autopilotrepo), `C` (done), `C` (watch), `C` (watchhelper), `C` (where) | What heed can do: a card per thing it can do on its own, with what each does |
+| `autopilot.where` | `W` (autopilot), `W` (autopilotrepo), `W` (done), `W` (watch), `W` (watchhelper), `W` (where) | Autopilot's tab at every checkout: each repo, and which capabilities are on there |
+| `autopilot.now` | `N` (autopilot), `N` (autopilotrepo), `N` (done), `N` (watch), `N` (watchhelper), `N` (where) | Running now: the PRs heed is working on, in Browse's list with the run beside it |
+| `autopilot.stalled` | `T` (autopilot), `T` (autopilotrepo), `T` (done), `T` (watch), `T` (watchhelper), `T` (where) | Stalled: the PRs heed stopped on, and why |
+| `autopilot.done` | `D` (autopilot), `D` (autopilotrepo), `D` (done), `D` (watch), `D` (watchhelper), `D` (where) | Autopilot's Done: what heed did on its own, by day |
 | `view.log` |  | the call log: every command and GitHub call heed made, how long it took, how it ended |
 | `view.timeline` |  | Insights' History with every event as its own line (what the timeline was) |
 | `view.dashboard` |  | Insights' dashboard: what the work amounted to over a range |
@@ -240,13 +241,13 @@ This page is generated from the code (`mise run shots`).
 
 | Command | Keys | Does |
 |---|---|---|
-| `autopilot.move` `<h|j|k|l>` | `h` (autopilot), `j` (autopilot), `k` (autopilot), `l` (autopilot), `<Left>` (autopilot), `<Down>` (autopilot), `<Up>` (autopilot), `<Right>` (autopilot), `h` (where), `j` (where), `k` (where), `l` (where), `<Left>` (where), `<Down>` (where), `<Up>` (where), `<Right>` (where) | Autopilot: move between cards (Can do) or cells (Where) |
-| `autopilot.on` `[capability] [repo]` | `y` (autopilot), `y` (where) | Autopilot: turn the capability on here (the repo in Where; its default on Can do) |
-| `autopilot.ask` | `a` (where) | Autopilot: have the capability ask you first here |
-| `autopilot.off` | `x` (autopilot), `x` (where) | Autopilot: turn the capability off here |
-| `autopilot.everywhere` | `Y` (autopilot) | Autopilot: turn the capability on in every repo |
-| `autopilot.open` | `<CR>` (autopilot), `<CR>` (done), `<CR>` (watch), `<CR>` (watchhelper), `<CR>` (where) | Autopilot: what the card did (Can do), the repo's worktrees (Where), read the PR (Now and Done) |
-| `autopilot.settings` | `S` (autopilot), `S` (where) | Autopilot: open the Settings page of the capability |
+| `autopilot.move` `<h|j|k|l>` | `h` (autopilot), `j` (autopilot), `k` (autopilot), `l` (autopilot), `<Left>` (autopilot), `<Down>` (autopilot), `<Up>` (autopilot), `<Right>` (autopilot), `j` (autopilotrepo), `k` (autopilotrepo), `<Down>` (autopilotrepo), `<Up>` (autopilotrepo), `h` (where), `j` (where), `k` (where), `l` (where), `<Left>` (where), `<Down>` (where), `<Up>` (where), `<Right>` (where) | Autopilot: move between cards (Can do) or cells (Where) |
+| `autopilot.on` `[capability] [repo]` | `y` (autopilot), `y` (autopilotrepo), `y` (where) | Autopilot: turn the capability on here (the repo in Where; its default on Can do) |
+| `autopilot.ask` | `a` (autopilotrepo), `a` (where) | Autopilot: have the capability ask you first here |
+| `autopilot.off` | `x` (autopilot), `x` (autopilotrepo), `x` (where) | Autopilot: turn the capability off here |
+| `autopilot.everywhere` | `Y` (autopilot), `Y` (autopilotrepo) | Autopilot: turn the capability on in every repo |
+| `autopilot.open` | `<CR>` (autopilot), `<CR>` (autopilotrepo), `<CR>` (done), `<CR>` (watch), `<CR>` (watchhelper), `<CR>` (where) | Autopilot: what the card did (Can do), the repo's worktrees (Where), read the PR (Now and Done) |
+| `autopilot.settings` | `S` (autopilot), `S` (autopilotrepo), `S` (where) | Autopilot: open the Settings page of the capability |
 | `autopilot.what` `[capability]` | `t` (done) | Done: every capability, or the next one (or one by name) |
 | `autopilot.repo` `[repo]` | `r` (done) | Done: every repo, or the next one (or one by name) |
 | `approvals.next` | `j` (approvals), `<Down>` (approvals) | approvals: the next request |

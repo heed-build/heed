@@ -70,20 +70,41 @@ public enum AutopilotNow {
 
     /// Now's tab count: what is running or stalled (not what is merely watched or left alone).
     public static func activeCount(_ pulls: [AutopilotPull]) -> Int {
-        pulls.count { pull in
-            guard let section = section(of: pull) else { return false }
-            switch section {
-            case .stalled, .copilot: return true
-            case .unwatched: return false
-            case .green:
-                switch pull.status {
-                case .feeding, .failing, .changes, .conflicted: return true
-                default: return false
-                }
-            case .merge: return true
+        pulls.count(where: isActive)
+    }
+
+    /// heed is working on it or stopped on it.
+    public static func isActive(_ pull: AutopilotPull) -> Bool {
+        guard let section = section(of: pull) else { return false }
+        switch section {
+        case .stalled, .copilot: return true
+        case .unwatched: return false
+        case .green:
+            switch pull.status {
+            case .feeding, .failing, .changes, .conflicted: return true
+            default: return false
+            }
+        case .merge: return true
+        }
+    }
+
+    /// The rail's Autopilot queries over Now's PRs (the `autopilot:` facet): Running now is what heed works on, Stalled
+    /// what it stopped on.
+    public enum Facet: String, CaseIterable, Hashable, Sendable {
+        case running, stalled
+
+        public var title: String { self == .running ? "Running now" : "Stalled" }
+
+        public func matches(_ pull: AutopilotPull) -> Bool {
+            switch self {
+            case .running: isActive(pull) && section(of: pull) != .stalled
+            case .stalled: section(of: pull) == .stalled
             }
         }
     }
+
+    /// How many PRs a facet holds.
+    public static func count(_ facet: Facet, _ pulls: [AutopilotPull]) -> Int { pulls.count(where: facet.matches) }
 
     /// Why a stalled PR stopped, in one line.
     public static func why(_ status: PilotStatus) -> String {

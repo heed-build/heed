@@ -43,8 +43,8 @@ public extension Tutor {
         ) { start, now, _ in now.panes > start.panes },
         TutorStep(
             "Views",
-            say: "Each view is g and a letter: {view.browse} Browse, {view.goals} Goals, {view.autopilot} Autopilot. Visit two, then {view.sessions} comes home.",
-            keys: ["{view.autopilot}", "{view.browse}", "{view.sessions}"], target: "viewTabs",
+            say: "Each view is g and a letter: {view.browse} Browse, {view.goals} Goals, {view.insights} Insights. Visit two, then {view.sessions} comes home.",
+            keys: ["{view.insights}", "{view.browse}", "{view.sessions}"], target: "viewTabs",
             doneLine: "Views stay where you left them: switching back finds the same row."
         ) { _, now, seen in Set(seen.map(\.view)).count >= 3 && now.view == "sessions" },
         TutorStep(
@@ -168,10 +168,17 @@ public extension Tutor {
         // Kept as "watch": progress saved under the name the lesson had when the view was Watch.
         TutorLesson(id: "watch", title: "Autopilot", minutes: 4, world: .mondayMorning, steps: [
             TutorStep(
+                "Where it is on",
+                say: "{view.autopilot} opens Autopilot, a tab of the repo in Browse: each capability with its level, "
+                    + "and at All checkouts every repo laid against them. The bolt is heed doing it on its own.",
+                keys: ["{view.autopilot}"], target: "autopilotMatrix",
+                doneLine: "A click on a level changes it; y a x do the same from the keys. The buttons on a PR always work."
+            ) { _, now, _ in now.view == "where" || now.view == "autopilotrepo" },
+            TutorStep(
                 "What heed can do",
-                say: "{view.autopilot} opens Autopilot on Can do: a card for each thing heed does on its own, how much "
+                say: "{autopilot.cando} shows what heed can do: a card for each thing it does on its own, how much "
                     + "of it is on, and what it did this week.",
-                keys: ["{view.autopilot}"], target: "autopilotCards",
+                keys: ["{autopilot.cando}"], target: "autopilotCards",
                 doneLine: "Nothing here is new machinery: each card is a setting you already had, with its numbers."
             ) { _, now, _ in now.view == "autopilot" },
             TutorStep(
@@ -182,16 +189,11 @@ public extension Tutor {
                 doneLine: "y turns it on where it would help most, Y everywhere. Settings stays the long way round."
             ) { start, now, _ in now.view == "autopilot" && now.cursor != start.cursor },
             TutorStep(
-                "Where it is on",
-                say: "{autopilot.where} lays every repo against each capability: on, asks you first, or off.",
-                keys: ["{autopilot.where}"], target: "autopilotMatrix",
-                doneLine: "h j k l move over the cells; y a x turn the one under the cursor on, to ask first, or off."
-            ) { _, now, _ in now.view == "where" },
-            TutorStep(
                 "What it is doing",
-                say: "{autopilot.now} shows Now: the PRs heed stopped on first, then each capability's work.",
+                say: "{autopilot.now} runs Running now, a Browse query: the PRs heed works on, the helper's run beside each. "
+                    + "{autopilot.stalled} is the PRs it stopped on.",
                 keys: ["{autopilot.now}"], target: "list",
-                doneLine: "On the right, the merge queues, cleanup, summaries and goal asks, then everything heed did."
+                doneLine: "Nothing picked shows the merge queues, cleanup, summaries and goal asks, then everything heed did."
             ) { _, now, _ in now.view == "watch" },
             TutorStep(
                 "Why it is not green",

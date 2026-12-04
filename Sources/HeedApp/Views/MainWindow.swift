@@ -21,23 +21,8 @@ struct MainWindow: View {
             BrowseView()
         case .prs:
             PullRequestsView()
-        case .watch:
-            WatchView()
-        case .autopilot:
-            VStack(spacing: Theme.gap) {
-                AutopilotPaneBar()
-                AutopilotCanDoView()
-            }
-        case .autopilotWhere:
-            VStack(spacing: Theme.gap) {
-                AutopilotPaneBar()
-                AutopilotWhereView()
-            }
-        case .autopilotDone:
-            VStack(spacing: Theme.gap) {
-                AutopilotPaneBar()
-                AutopilotDoneView()
-            }
+        case .watch, .autopilot, .autopilotWhere, .autopilotRepo, .autopilotDone:
+            BrowseView()
         case .log:
             VStack(spacing: 0) {
                 HistoryPaneBar().shotRegion(.historyPaneBar)
@@ -103,8 +88,9 @@ struct MainWindow: View {
                         if model.inspectorVisible, geometry.size.width >= 1180 {
                             Inspector().section().shotRegion(.inspector)
                         }
-                    case .browse, .repos:
-                        // Browse draws its own two sections: the rail and the repo's lists.
+                    case .browse, .repos, .watch, .autopilot, .autopilotWhere, .autopilotRepo, .autopilotDone:
+                        // Browse draws its own two sections: the rail and the repo's lists, Autopilot's tab or one of
+                        // its queries.
                         otherView
                     default:
                         // Goals, Autopilot and the dashboard draw their own sections on the canvas.
@@ -501,13 +487,17 @@ struct StatusBar: View {
             let goals = model.goals
             return "\(goals.rowCount == 0 ? 0 : goals.rowCursor + 1)/\(goals.rowCount)"
         case .autopilot:
-            return model.autopilotBrowser.capability.title
+            return "Autopilot · what heed can do · \(model.autopilotBrowser.capability.title)"
+        case .autopilotRepo:
+            let repo = model.autopilotRepoShown?.name ?? "no repo"
+            return "\(repo) · Autopilot · \(model.autopilotBrowser.repoCapability.title.lowercased())"
         case .autopilotWhere:
-            let repo = model.autopilotWhereRepo?.name ?? "no repo"
-            return "\(repo) · \(model.autopilotBrowser.whereCapability.title.lowercased())"
+            let repo = model.autopilotWhereRepo?.name ?? "default"
+            return "All checkouts · Autopilot · \(repo) · \(model.autopilotBrowser.whereCapability.title.lowercased())"
         case .autopilotDone:
             let lines = model.autopilotDoneLines
-            return "\(lines.isEmpty ? 0 : model.autopilotBrowser.doneCursor + 1)/\(lines.count)"
+            return "Browse · Autopilot · Done this week · "
+                + "\(lines.isEmpty ? 0 : model.autopilotBrowser.doneCursor + 1)/\(lines.count)"
         case .sessions: return "\(model.list.ordered.isEmpty ? 0 : model.cursor + 1) of \(model.list.ordered.count)"
         }
     }

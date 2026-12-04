@@ -1,20 +1,28 @@
 import Foundation
 
-/// The two tabs of a repo in Browse: its issues and pull requests (GitHub's), and its worktrees (this Mac's and the
-/// hosts'). The Worktrees tab is the old Repos view.
+/// The tabs of a repo in Browse: its issues and pull requests (GitHub's), its worktrees (this Mac's and the hosts';
+/// the old Repos view) and Autopilot (what heed does on its own there; at the all-checkouts scope, the Where matrix).
 public enum BrowseTab: String, CaseIterable, Hashable, Sendable {
     case issues
     case worktrees
+    case autopilot
 
     public var title: String {
         switch self {
         case .issues: "Issues & PRs"
         case .worktrees: "Worktrees"
+        case .autopilot: "Autopilot"
         }
     }
 
-    /// The other tab: what ⇥ switches to.
-    public var other: BrowseTab { self == .issues ? .worktrees : .issues }
+    /// The next tab: what ⇥ switches to, round to the first.
+    public var other: BrowseTab {
+        switch self {
+        case .issues: .worktrees
+        case .worktrees: .autopilot
+        case .autopilot: .issues
+        }
+    }
 }
 
 public extension RepoFilter {

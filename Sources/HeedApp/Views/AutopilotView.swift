@@ -66,43 +66,6 @@ struct CoverageDot: View {
     }
 }
 
-/// Above every Autopilot view: a segmented control with a tab per view (its key, shown by F, and what is in it), and
-/// on the right what heed took off your hands this week.
-struct AutopilotPaneBar: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        let pane = model.view.rawValue
-        let counts = model.autopilotTabCounts
-        let strip = AutopilotTabs.strip(done: counts.done)
-        HStack(spacing: 14) {
-            CalmTabs(
-                tabs: AutopilotTabs.tabs(counts: counts).map { tab in
-                    CalmTabs.Tab(
-                        id: tab.pane, title: tab.title, count: tab.count, key: model.keyText(
-                            for: tab.command,
-                            in: pane
-                        ),
-                        help: Commands.spec(tab.command)?.summary ?? tab.title
-                    )
-                },
-                active: pane
-            ) { id in
-                if let tab = AutopilotTabs.tabs(counts: counts).first(where: { $0.pane == id }) {
-                    model.showHistoryPane(tab.pane, command: tab.command)
-                }
-            }
-            .shotRegion(.autopilotBar)
-            Spacer(minLength: 12)
-            (Text(strip.lead).foregroundColor(Theme.fg3) + Text(strip.figure).foregroundColor(Theme.done).bold()
-                + Text(strip.tail).foregroundColor(Theme.fg3))
-                .font(Theme.ui(12.5))
-                .lineLimit(1)
-        }
-        .padding(.horizontal, 8)
-    }
-}
-
 // MARK: Can do
 
 /// `gw`, `C`: a tile per thing heed can do, and the picked one's explanation beside them.
@@ -114,7 +77,7 @@ struct AutopilotCanDoView: View {
         let week = AutopilotDone.counts(model.autopilotWeek)
         let nudges = model.autopilotNudges
         GeometryReader { geometry in
-            HStack(spacing: Theme.gap) {
+            HStack(spacing: 0) {
                 ListScroll {
                     LazyVGrid(
                         columns: Array(
@@ -134,11 +97,11 @@ struct AutopilotCanDoView: View {
                     }
                     .padding(Theme.inset - 2)
                 }
-                .section()
                 .shotRegion(.autopilotCards)
+                Theme.line.frame(width: 1)
                 CapabilityDetail(capability: picked, nudge: AutopilotNudges.best(picked, in: nudges))
                     .frame(width: geometry.size.width >= 1300 ? 440 : max(340, geometry.size.width * 0.34))
-                    .section()
+                    .background(Theme.bg2)
                     .shotRegion(.autopilotDetail)
             }
         }
@@ -346,168 +309,6 @@ struct AutopilotButton: View {
     }
 }
 
-// MARK: Where
-
-/// `W`: repos by capability, each cell on, asking first or off, and what would help each repo most.
-struct AutopilotWhereView: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        let repos = model.autopilotRepos
-        let browser = model.autopilotBrowser
-        let nudges = model.autopilotNudges
-        let week = model.autopilotWeek
-        VStack(spacing: Theme.gap) {
-            ListScroll {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(alignment: .firstTextBaseline, spacing: 14) {
-                        Text("Which repos let heed help").font(Theme.ui(17, weight: .semibold))
-                        Spacer(minLength: 8)
-                        HStack(spacing: 6) {
-                            CoverageDot(state: .on)
-                            Text("on")
-                            CoverageDot(state: .ask)
-                            Text("asks you first")
-                            CoverageDot(state: .off)
-                            Text("off · counts are this week")
-                        }
-                        .font(Theme.ui(12)).foregroundStyle(Theme.fg3)
-                    }
-                    if repos.isEmpty {
-                        Text("No repos yet: a repo shows here once heed knows it (gr adds one).")
-                            .font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
-                    } else {
-                        matrix(repos: repos, browser: browser, nudges: nudges, week: week)
-                            .shotRegion(.autopilotMatrix)
-                    }
-                }
-                .padding(Theme.inset + 4)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .section()
-            if !repos.isEmpty, let repo = model.autopilotWhereRepo {
-                WhereFooter(repo: repo, capability: browser.whereCapability, nudges: nudges)
-                    .shotRegion(.autopilotFooter)
-            }
-        }
-    }
-
-    private func matrix(
-        repos: [Repo], browser: AutopilotBrowser, nudges: [AutopilotNudge], week: [AutopilotEntry]
-    ) -> some View {
-        let columns = AutopilotBrowser.whereColumns
-        return VStack(spacing: 2) {
-            HStack(spacing: 0) {
-                Text("Repo").frame(width: 190, alignment: .leading)
-                ForEach(columns) { capability in
-                    HStack(spacing: 5) {
-                        Image(systemName: capability.symbol).font(.system(size: 9.5, weight: .semibold))
-                            .foregroundStyle(capability.tint)
-                        Text(capability.title)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                Text("Could help").frame(width: 230, alignment: .leading)
-            }
-            .font(Theme.ui(12, weight: .medium)).foregroundStyle(Theme.fg3)
-            .padding(.horizontal, 10)
-            .frame(height: 30)
-            ForEach(Array(repos.enumerated()), id: \.element.slug) { row, repo in
-                let counts = AutopilotDone.counts(week.filter { $0.repo == repo.slug })
-                HStack(spacing: 0) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        RepoChip(repo: repo)
-                        Text(model.autopilotRepoLine(repo)).font(Theme.mono(10.5)).foregroundStyle(Theme.fg3)
-                    }
-                    .frame(width: 190, alignment: .leading)
-                    ForEach(Array(columns.enumerated()), id: \.element) { column, capability in
-                        let cell = model.autopilotCell(capability, repo: repo)
-                        let picked = row == browser.row && column == browser.column
-                        WhereCell(cell: cell, count: counts[capability] ?? 0, global: capability.scope == .everywhere)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 6)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(picked ? Theme.raised2 : .clear))
-                            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .strokeBorder(picked ? Theme.fg4 : .clear, lineWidth: 1.5))
-                            .contentShape(Rectangle())
-                            .tap { model.clickAutopilotCell(row: row, column: column) }
-                    }
-                    Text(AutopilotNudges.couldHelp(repo.slug, in: nudges)?.short ?? "")
-                        .font(Theme.ui(12)).foregroundStyle(Theme.block)
-                        .lineLimit(2)
-                        .frame(width: 230, alignment: .leading)
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(row == browser.row ? Theme.raised : .clear))
-            }
-        }
-    }
-}
-
-private struct WhereCell: View {
-    let cell: AutopilotCell
-    let count: Int
-    let global: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 5) {
-                CoverageDot(state: cell.state)
-                Text(cell.value).foregroundStyle(color)
-            }
-            .font(Theme.mono(11.5))
-            if let note = cell.note ?? (count > 0 ? "\(count) this week" : nil) {
-                Text(note).font(Theme.mono(10.5)).foregroundStyle(cell.warning ? Theme.err : Theme.fg3)
-                    .lineLimit(1)
-            }
-        }
-        .opacity(global && cell.state != .off ? 0.85 : 1)
-    }
-
-    private var color: Color {
-        switch cell.state {
-        case .on: Theme.done
-        case .ask: Theme.block
-        case .off: Theme.fg3
-        }
-    }
-}
-
-/// What the cell under the cursor means, and the keys that change it.
-private struct WhereFooter: View {
-    @Environment(AppModel.self) private var model
-    let repo: Repo
-    let capability: Capability
-    let nudges: [AutopilotNudge]
-
-    var body: some View {
-        let cell = model.autopilotCell(capability, repo: repo)
-        let place = capability.scope == .perRepo ? " in \(repo.name)" : ""
-        let word = cell.state == .on ? "is on (\(cell.value))" : cell.state == .ask ? "asks first" : "is off"
-        let nudge = nudges.first { $0.capability == capability && ($0.repo == repo.slug || $0.repo == nil) }
-        HStack(alignment: .center, spacing: 16) {
-            CapabilityTile(capability: capability, size: 40)
-            VStack(alignment: .leading, spacing: 3) {
-                (Text("\(capability.title)\(place)").bold() + Text(" \(word)."))
-                    .font(Theme.ui(14))
-                Text(nudge?.text ?? capability.sentence).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 12)
-            if cell.state != .on { AutopilotButton("Turn on", "autopilot.on", scope: "where", primary: true) }
-            if cell.state != .ask { AutopilotButton("Ask me first", "autopilot.ask", scope: "where") }
-            if cell.state != .off { AutopilotButton("Turn off", "autopilot.off", scope: "where") }
-            AutopilotButton("What it does", "autopilot.cando", [capability.rawValue], scope: "where")
-        }
-        .padding(Theme.inset + 2)
-        .section()
-    }
-}
-
 // MARK: Done
 
 /// `D`: what heed did on its own this week, by day, narrowed by capability and repo.
@@ -518,52 +319,54 @@ struct AutopilotDoneView: View {
         let week = model.autopilotWeek
         let days = model.autopilotDays
         let cursor = model.autopilotBrowser.doneCursor
-        // Sized to what it is given: a day list taller than the window must not grow the row (shots draw it
-        // unscrolled).
-        GeometryReader { geometry in
-            HStack(spacing: Theme.gap) {
-                DoneRail(week: week).frame(width: 230).frame(height: geometry.size.height, alignment: .top)
-                    .section()
-                    .shotRegion(.autopilotRail)
-                if days.isEmpty {
-                    EmptyState(
-                        title: "Nothing done on its own yet",
-                        detail: "What heed sends, fixes, merges, asks and names on your behalf shows here by day. "
-                            + "Can do turns a capability on.",
-                        actions: [.init("Can do", "autopilot.cando")]
-                    )
-                    .section()
-                } else {
-                    ScrollViewReader { _ in
-                        ListScroll {
-                            VStack(alignment: .leading, spacing: 4) {
-                                let starts = dayStarts(days)
-                                ForEach(Array(days.enumerated()), id: \.element.id) { index, day in
-                                    HStack(spacing: 8) {
-                                        Text(day.title).font(Theme.ui(12, weight: .medium)).foregroundStyle(Theme.fg2)
-                                        Text(day.totals).font(Theme.ui(12)).foregroundStyle(Theme.fg4)
-                                    }
-                                    .padding(.horizontal, 10)
-                                    .padding(.top, index == 0 ? 0 : 14)
-                                    .padding(.bottom, 4)
-                                    ForEach(Array(day.entries.enumerated()), id: \.element.id) { offset, entry in
-                                        let line = starts[index] + offset
-                                        DoneRow(entry: entry, selected: line == cursor)
-                                            .id(entry.id)
-                                            .tap { model.clickRow(.autopilotDone, line) }
+        VStack(spacing: 0) {
+            AutopilotQueryBar(shown: model.autopilotDoneLines.count, of: week.count, facet: nil, done: true)
+            // Sized to what it is given: a day list taller than the window must not grow the row (shots draw it
+            // unscrolled).
+            GeometryReader { geometry in
+                HStack(spacing: 0) {
+                    DoneRail(week: week).frame(width: 230).frame(height: geometry.size.height, alignment: .top)
+                        .shotRegion(.autopilotRail)
+                    Theme.line.frame(width: 1)
+                    if days.isEmpty {
+                        EmptyState(
+                            title: "Nothing done on its own yet",
+                            detail: "What heed sends, fixes, merges, asks and names on your behalf shows here by day. "
+                                + "A repo's Autopilot tab turns a capability on.",
+                            actions: [.init("Where it is on", "autopilot.where")]
+                        )
+                    } else {
+                        ScrollViewReader { _ in
+                            ListScroll {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    let starts = dayStarts(days)
+                                    ForEach(Array(days.enumerated()), id: \.element.id) { index, day in
+                                        HStack(spacing: 8) {
+                                            Text(day.title).font(Theme.ui(12, weight: .medium))
+                                                .foregroundStyle(Theme.fg2)
+                                            Text(day.totals).font(Theme.ui(12)).foregroundStyle(Theme.fg4)
+                                        }
+                                        .padding(.horizontal, 10)
+                                        .padding(.top, index == 0 ? 0 : 14)
+                                        .padding(.bottom, 4)
+                                        ForEach(Array(day.entries.enumerated()), id: \.element.id) { offset, entry in
+                                            let line = starts[index] + offset
+                                            DoneRow(entry: entry, selected: line == cursor)
+                                                .id(entry.id)
+                                                .tap { model.clickRow(.autopilotDone, line) }
+                                        }
                                     }
                                 }
+                                .padding(Theme.inset)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             }
-                            .padding(Theme.inset)
-                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
+                        .frame(height: geometry.size.height, alignment: .top)
+                        .shotRegion(.autopilotDone)
                     }
-                    .frame(height: geometry.size.height, alignment: .top)
-                    .section()
-                    .shotRegion(.autopilotDone)
                 }
+                .frame(width: geometry.size.width, height: geometry.size.height)
             }
-            .frame(width: geometry.size.width, height: geometry.size.height)
         }
     }
 

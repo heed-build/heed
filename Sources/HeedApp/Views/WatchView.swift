@@ -64,9 +64,10 @@ struct PilotMark: View {
     }
 }
 
-/// Autopilot's Now (`N`, the view that was Watch): the PRs heed works on, by card (stalled first, with why and the
-/// key out; then green, merge, Copilot, and the ones not watched), the PR under the cursor's detail, and on the right
-/// what the other capabilities are doing now and the pilot's activity.
+/// Running now and Stalled (`N`, the rail's Autopilot queries): the PRs heed works on or stopped on as an ordinary
+/// Browse
+/// list under the `autopilot:` facet, and the one under the cursor beside it: the helper's run on it, then where it
+/// stands, why, its items and everything the pilot did about it.
 struct WatchView: View {
     @Environment(AppModel.self) private var model
 
@@ -75,10 +76,10 @@ struct WatchView: View {
         let cursor = model.cursor(in: .watch)
         let picked = model.pickedIDs(.watch)
         let sections = rows.map { AutopilotNow.section(of: model.autopilotPull($0)) }
-        VStack(spacing: Theme.gap) {
-            AutopilotPaneBar()
+        VStack(spacing: 0) {
+            AutopilotQueryBar(shown: rows.count, of: model.allPilotRows.count, facet: model.autopilotBrowser.nowFacet)
             // The helpers at work, live, above the PRs; ↩ on a tile opens it in a split in the PRs' place.
-            if !model.helpers.active.isEmpty { HelperTiles().section() }
+            if !model.helpers.active.isEmpty { HelperTiles() }
             if let helper = model.visibleHelper {
                 HelperSplit(helper: helper)
             } else {
@@ -90,74 +91,64 @@ struct WatchView: View {
     private func prs(
         rows: [AppModel.PilotRow], cursor: Int, picked: Set<String>, sections: [AutopilotNow.Section?]
     ) -> some View {
-        Group {
-            GeometryReader { geometry in
-                HStack(spacing: Theme.gap) {
-                    VStack(spacing: 0) {
-                        HStack(spacing: 8) {
-                            Text(summary(rows)).font(Theme.ui(12)).foregroundStyle(Theme.fg3)
-                            Spacer()
-                            FilterPill(view: .watch)
-                        }
-                        .padding(.horizontal, 16)
-                        .frame(height: 36)
-                        SyncBanner(status: model.github.status, syncedAt: model.githubNow.syncedAt)
-                        ListBody(
-                            count: rows.count,
-                            cursor: cursor,
-                            ids: rows.map(\.id),
-                            empty: model.filter(for: .watch).isEmpty
-                                ? "Nothing in flight. A session's PR shows here once it is open on the session's "
-                                + "branch (\(model.keyText(for: "pr.track")) tracks one by hand); heed then follows its "
-                                + "checks and reviews. \(model.keyText(for: "pilot.watch")) stops or starts watching one."
-                                : "Nothing matches /\(model.filter(for: .watch)).",
-                            hintView: .watch
-                        ) { index in
-                            VStack(alignment: .leading, spacing: 0) {
-                                if let section = sections[index], index == 0 || sections[index - 1] != section {
-                                    NowCardHeader(section: section, count: sections.count { $0 == section })
-                                        .padding(.top, index == 0 ? 10 : 16)
-                                }
-                                PilotRowView(
-                                    row: rows[index], section: sections[index], index: index, cursor: cursor,
-                                    isPicked: picked.contains(rows[index].id)
-                                )
-                                .shotRegion(sections[index] == .stalled ? .autopilotStalled : nil)
+        GeometryReader { geometry in
+            HStack(alignment: .top, spacing: 0) {
+                VStack(spacing: 0) {
+                    SyncBanner(status: model.github.status, syncedAt: model.githubNow.syncedAt)
+                    ListBody(
+                        count: rows.count,
+                        cursor: cursor,
+                        ids: rows.map(\.id),
+                        empty: emptyText,
+                        hintView: .watch
+                    ) { index in
+                        VStack(alignment: .leading, spacing: 0) {
+                            if let section = sections[index], index == 0 || sections[index - 1] != section {
+                                NowCardHeader(section: section, count: sections.count { $0 == section })
+                                    .padding(.top, index == 0 ? 10 : 16)
                             }
+                            PilotRowView(
+                                row: rows[index], section: sections[index], index: index, cursor: cursor,
+                                isPicked: picked.contains(rows[index].id)
+                            )
+                            .shotRegion(sections[index] == .stalled ? .autopilotStalled : nil)
                         }
-                    }
-                    .frame(width: geometry.size.width >= 1100 ? 460 : geometry.size.width * 0.45)
-                    .frame(height: geometry.size.height, alignment: .top)
-                    .section()
-                    .shotRegion(.autopilotNow)
-                    Group {
-                        if let repo = model.mergeQueueShown {
-                            MergeQueueView(repo: repo).shotRegion(.pilotDetail)
-                        } else if rows.indices.contains(cursor) {
-                            PilotDetail(row: rows[cursor]).shotRegion(.pilotDetail)
-                        } else {
-                            Spacer()
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: geometry.size.height, alignment: .top)
-                    .section()
-                    if model.inspectorVisible, geometry.size.width >= 1240 {
-                        PilotActivity().frame(height: geometry.size.height, alignment: .top).section()
-                            .shotRegion(.pilotActivity)
                     }
                 }
-                // Sized to what it is given: a list taller than the window must not grow the row (shots draw it
-                // unscrolled).
-                .frame(width: geometry.size.width, height: geometry.size.height)
+                .frame(width: (geometry.size.width * 0.5).rounded())
+                .frame(height: geometry.size.height, alignment: .top)
+                .shotRegion(.autopilotNow)
+                Theme.line.frame(width: 1)
+                Group {
+                    if let repo = model.mergeQueueShown {
+                        MergeQueueView(repo: repo).shotRegion(.pilotDetail)
+                    } else if rows.indices.contains(cursor) {
+                        PilotDetail(row: rows[cursor]).shotRegion(.pilotDetail)
+                    } else {
+                        // Nothing picked: what the capabilities that are not about one PR are doing.
+                        PilotActivity().shotRegion(.pilotActivity)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: geometry.size.height, alignment: .top)
+                .background(Theme.bg2)
             }
+            // Sized to what it is given: a list taller than the window must not grow the row (shots draw it
+            // unscrolled).
+            .frame(width: geometry.size.width, height: geometry.size.height)
         }
     }
 
-    private func summary(_ rows: [AppModel.PilotRow]) -> String {
-        let watched = rows.count { $0.status != .unwatched }
-        let stalled = rows.count { AutopilotNow.section(of: model.autopilotPull($0)) == .stalled }
-        return "\(watched) watched" + (stalled > 0 ? " · \(stalled) stalled" : "")
+    private var emptyText: String {
+        if !model.filter(for: .watch).isEmpty { return "Nothing matches /\(model.filter(for: .watch))." }
+        switch model.autopilotBrowser.nowFacet {
+        case .running?: return "Nothing is running. heed starts on a PR when a check fails or a review comment arrives."
+        case .stalled?: return "Nothing has stalled."
+        case nil:
+            return "Nothing in flight. A session's PR shows here once it is open on the session's branch "
+                + "(\(model.keyText(for: "pr.track")) tracks one by hand); heed then follows its checks and reviews. "
+                + "\(model.keyText(for: "pilot.watch")) stops or starts watching one."
+        }
     }
 }
 
@@ -190,7 +181,7 @@ private struct NowCardHeader: View {
     }
 }
 
-private struct PilotRowView: View {
+struct PilotRowView: View {
     @Environment(AppModel.self) private var model
     let row: AppModel.PilotRow
     let section: AutopilotNow.Section?
@@ -277,7 +268,7 @@ struct RoundPips: View {
 }
 
 /// The selected PR: where it stands, why, its items, and everything the pilot did about it.
-private struct PilotDetail: View {
+struct PilotDetail: View {
     @Environment(AppModel.self) private var model
     let row: AppModel.PilotRow
 
@@ -286,6 +277,10 @@ private struct PilotDetail: View {
         let timeline = model.pilotTimeline(row.ref)
         ListScroll {
             VStack(alignment: .leading, spacing: 16) {
+                // The helper's run on it, when one is: its round, its steps, Stop.
+                if let run = model.helpers.runs.first(where: { $0.ref == row.ref && $0.phase.isLive }) {
+                    AutopilotRunCard(run: run, ref: row.ref)
+                }
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 8) {
                         RepoChip(repo: row.ref.repo)
@@ -390,7 +385,7 @@ private struct PilotDetail: View {
 
 /// Now's right column: what the capabilities that are not about one PR are doing (merge queues, cleanup,
 /// goal asks), then everything the pilot did lately, across PRs.
-private struct PilotActivity: View {
+struct PilotActivity: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {

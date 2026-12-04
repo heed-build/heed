@@ -124,7 +124,7 @@ public enum Commands {
         .init("view.history", "Insights, as view.insights does (the name it had before)", .move),
         .init(
             "view.autopilot",
-            "Autopilot: what heed can do on its own (Can do first), where it is on, what it does now, what it did",
+            "Autopilot: Browse's tab for the repo (Where at every checkout), what heed does on its own there",
             .move
         ),
         .init("goal.jump", "go to the session's goal; in Goals, to the goal of the session under the cursor", .move),
@@ -187,11 +187,17 @@ public enum Commands {
         ),
         .init("view.prs", "pull requests", .views),
         .init("view.watch", "Autopilot, as view.autopilot does (the view was Watch before)", .views),
-        .init("autopilot.cando", "Autopilot's Can do: a card per thing heed can do on its own", .views),
-        .init("autopilot.where", "Autopilot's Where: each repo, and which capabilities are on there", .views),
         .init(
-            "autopilot.now", "Autopilot's Now: stalled PRs first, then what each capability is working on", .views
+            "autopilot.cando", "What heed can do: a card per thing it can do on its own, with what each does", .views
         ),
+        .init(
+            "autopilot.where", "Autopilot's tab at every checkout: each repo, and which capabilities are on there",
+            .views
+        ),
+        .init(
+            "autopilot.now", "Running now: the PRs heed is working on, in Browse's list with the run beside it", .views
+        ),
+        .init("autopilot.stalled", "Stalled: the PRs heed stopped on, and why", .views),
         .init("autopilot.done", "Autopilot's Done: what heed did on its own, by day", .views),
         .init(
             "autopilot.move", "Autopilot: move between cards (Can do) or cells (Where)", .selection,

@@ -16,10 +16,11 @@ struct BrowseRepoHeaderTests {
         Session(id: id, title: "t", repos: [repo], branch: "b", agent: "claude", state: ObservedState(state))
     }
 
-    @Test func theTabsSwitchBetweenTheTwoAndNameThemAsTheHeaderDoes() {
+    @Test func theTabsGoRoundInOrderAndNameThemAsTheHeaderDoes() {
         #expect(BrowseTab.issues.other == .worktrees)
-        #expect(BrowseTab.worktrees.other == .issues)
-        #expect(BrowseTab.allCases.map(\.title) == ["Issues & PRs", "Worktrees"])
+        #expect(BrowseTab.worktrees.other == .autopilot)
+        #expect(BrowseTab.autopilot.other == .issues)
+        #expect(BrowseTab.allCases.map(\.title) == ["Issues & PRs", "Worktrees", "Autopilot"])
     }
 
     @Test func aRepoScopeListsItsWorktreesAnOrgScopeItsOrgsAndAllCheckoutsEvery() {

@@ -8,22 +8,26 @@ Autopilot gets PRs green, merges them by your rules, answers permission asks wit
 
 ![Autopilot: the PRs heed is working on, and what it did this week](../images/shots/landing/green.png)
 
-`gw` opens **Autopilot**. It is the one place that shows what heed can do on your behalf, where each capability is on and
-where not, what heed is doing about it right now, and what heed has done. Autopilot has four views, each with its key, the same in all
-four:
+Autopilot is a tab of each repo in Browse, next to **Issues & PRs** and **Worktrees**. `gw` opens it on the repo Browse is on, and
+on the matrix of every repo when Browse is on All checkouts. There is no separate Autopilot view in the top bar. What heed is working
+on, what it stopped on and what it did this week are queries in Browse's rail, under **Autopilot**.
 
-| View | Key | Count on its tab |
+| Where | Key | What it shows |
 |---|---|---|
-| **Can do** | `C` | (where `gw` lands) |
-| **Where** | `W` | capabilities off somewhere |
-| **Now** | `N` | PRs heed is working on or stopped on |
-| **Done** | `D` | what heed did this week |
+| **A repo's tab** | `gw` | a row per capability: its level, what it did here this week, and whether this repo overrides the default |
+| **All checkouts** | `W` | the Where matrix: repos down, capabilities across, one glyph a cell, a Default row on top |
+| **What heed can do** | `C` | a card per capability, with what it does and never does |
+| **Running now** | `N` | the PRs heed is working on, the helper's run beside the PR |
+| **Stalled** | `T` | the PRs heed stopped on, and why |
+| **Done this week** | `D` | what heed did, by day |
 
-The strip's right side says how much heed took off your hands this week. It is the same number as Done's tab.
+The glyph is the level, not a gate: a **bolt** means heed does it on its own, a **pointer** means it waits for you to click. The buttons on a
+PR (Make it green, Get it merged) always work, whatever the level.
 
-![Autopilot's tab strip, and what heed did this week](../images/shots/autopilot/tabs.png)
+![A repo's Autopilot tab, with Browse's tabs over it](../images/shots/autopilot/tabs.png)
 
-`view.watch` and `:watch`, from when Autopilot was the Watch view, open Autopilot too.
+`view.watch` and `:watch`, from when Autopilot was the Watch view, open the tab too. Settings › Autopilot stays the page for the defaults
+(and links here); a repo's own levels are set on its tab.
 
 ## In this section
 
@@ -32,7 +36,19 @@ The strip's right side says how much heed took off your hands this week. It is t
 - [Approvals](approvals.md) (`gy`): one place to answer what every agent asks permission for.
 - [Helpers](helpers.md): agents heed starts for one PR, in a split beside your session.
 
-## Can do
+## A repo's tab
+
+Each capability is a row: its icon and name, one sentence, what it did in this repo this week, and its levels, **Off**, **Ask** and **Auto**
+(Merge, Copilot, Reviewers, Goals and Summaries have no ask-first, so no **Ask**). The chosen level is lifted; Auto carries the bolt, Ask and
+Off the pointer. A click on a level sets it, and heed writes config.toml as Settings does (`[repos."acme/docs-website"] green = "auto"`).
+A row that says **override** has a level of its own, different from the default; a row that says **inherited · off** follows the default.
+Cleanup, Goals and Summaries are set once for every repo, so their rows say the same wherever you look.
+
+On the right, **Running now** lists the PRs heed works on in this repo (with Stop while a helper is on one) and **Done here this week** the
+last four things it did, with a link to the rest. `j` `k` move over the rows, `y` `a` `x` set the one under the cursor to Auto, Ask or Off,
+`Y` turns it on in every repo, `↩` shows what it did here (Done, narrowed to the capability and the repo) and `S` opens its Settings page.
+
+## What heed can do (`C`)
 
 A tile for each thing heed does on its own once the capability is on. Each tile has its icon and name, one sentence, and one
 line of state: where it is on (`on in 2 of 5 repos · 2 ask`, or for Summaries `on · 4 triggers`, from `[summary] when`) and
@@ -67,22 +83,23 @@ ask-first (Merge, Copilot, Reviewers, Goals) says so instead of writing anything
 
 ![The Cleanup card's detail](../images/shots/autopilot/can-do-cleanup.png)
 
-## Where
+## All checkouts
 
-Every repo against each capability: on (●), asks you first (◐) or off (○). Under each mark, the cell says what the capability did in that repo this week, or why it cannot work there. An example is *auto-merge off on GitHub* for a repo set to `merge = "auto"` that does not allow auto-merge. The
-last column is the strongest thing heed saw that would help that repo.
+At All checkouts the tab is the **Where** matrix: every repo down the side, each capability across, and one glyph in each cell (bolt for
+Auto, a bright pointer for Ask, a dim one for Off). The **Default for every repo** row on top sets what a repo inherits. A click on a cell
+moves it to the next level (Off, Ask, Auto, round to Off); `h` `j` `k` `l` move the cursor, and `y` `a` `x` set the cell under it. A merge
+that GitHub refuses to auto-merge shows as asking, with the reason on hover. `↩` opens the repo's tab, and `M` sets up merging there.
+**What heed can do** stays below the matrix as the explainer, and *Show all* (`C`) opens it in full.
 
-![Where it's on, in a capability's detail: docs-toolkit and editor-rules on, ingest and markgraph asking first, docs-website off](../images/shots/autopilot/can-do-where.png)
+![Where: every repo against each capability, and the Default row on top](../images/shots/autopilot/where.png)
 
-![Where: every repo against each capability, each cell on, ask first or off, and the strongest help heed saw for each repo on the right](../images/shots/autopilot/where.png)
+![The matrix's cells, from What heed can do's detail](../images/shots/autopilot/can-do-where.png)
 
-`h` `j` `k` `l` move over the cells, and the footer explains the cell under the cursor. `y` turns the capability on, `a` makes it ask
-first, `x` turns it off, and `C` shows its card. `↩` opens the repo in [Repos](../worktrees/repos.md), and `M` sets up merging
-in that repo. Cleanup, Goals and Summaries are set once for every repo, so their cells show the same value on every row.
+## Running now and Stalled
 
-![The footer for markgraph's merge cell](../images/shots/autopilot/where-merge.png)
-
-## Now
+Running now (`N`) and Stalled (`T`) are Browse queries over the PRs heed follows, shown by an `autopilot` chip (its ✕ goes back to Issues &
+PRs). The list is on the left and the PR under the cursor on the right: the helper's run on it (its round, its latest steps, Stop), then
+where the PR stands. With nothing picked, the right side shows what the capabilities that are not about one PR are doing.
 
 On top, the **helpers at work**: a live tile per [helper](helpers.md), each in its own worktree beside your
 sessions. A tile says what the helper is doing (*Getting #2841 green*) and shows its repo, agent and age. It also shows what the helper does now, its plan as pips,
@@ -96,24 +113,23 @@ to the PRs.
 
 ![A helper opened from its tile](../images/shots/autopilot/now-helper-open.png)
 
-Under the tiles, Now shows what the pilot is doing, by card. **Stalled** comes first (heed stopped and says why, with the key out: `zr` one more round),
-then **Green** (PRs being fixed, with the rounds used so far), **Merge** (PRs with merging on, with what the next run of
-their queue does), **Copilot** (PRs Copilot was asked about) and **Not watched**. Merged and closed PRs move to Done.
+Under the tiles, the list shows what the pilot is doing, by card: **Green** (PRs being fixed, with the rounds used so far), **Merge**
+(PRs with merging on, with what the next run of their queue does) and **Copilot** (PRs Copilot was asked about). **Stalled** is the other
+query: heed stopped there and says why, with the key out (`zr` one more round). Merged and closed PRs move to Done.
 
 ![Now's list: 6 watched and 1 stalled, markgraph #418 stalled first with zr one more round, then the Green card with two PRs and the start of the Merge card](../images/shots/autopilot/now-list.png)
 
 ![Now: the PRs by card, the PR under the cursor, and what else is running](../images/shots/autopilot/now.png)
 
-The middle shows the PR under the cursor: its green checklist, merge rules, items and timeline, described in
-[Get it green and merged](green-and-merged.md). The right side (`zi` hides it) shows the merge queues with their next run, what cleanup
-would remove next, heed's goal asks, and the pilot's activity across PRs.
+The PR under the cursor shows its green checklist, merge rules, items and timeline, described in
+[Get it green and merged](green-and-merged.md).
 
 The [pilot keys](green-and-merged.md#keys) work on the PR under the cursor. `↩` reads the PR, `A` asks Copilot about it, `R` runs its
 merge queue and `gM` shows the queue.
 
-## Done
+## Done this week
 
-Done lists what heed did on its own, by day, newest first. Each day says how many things heed did, how many PRs it merged and how many items
+Done this week (`D`) lists what heed did on its own, by day, newest first. Each day says how many things heed did, how many PRs it merged and how many items
 an agent's push fixed. Each line is an outcome with its capability's icon, and its repo and PR on the right.
 
 ![Done: what heed did today and yesterday, one line each with its capability icon, and its repo and PR on the right](../images/shots/autopilot/done.png)

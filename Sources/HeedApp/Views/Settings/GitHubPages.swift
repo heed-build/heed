@@ -97,6 +97,20 @@ struct PilotPage: View {
     }
 
     private func footer(orgs: Int, repos: Int, tab: SettingsTab) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            overrides(orgs: orgs, repos: repos, tab: tab)
+            // The defaults live here; what each repo does is its Autopilot tab in Browse.
+            HStack(spacing: 6) {
+                Text("These are the defaults. What heed does in each repo is its Autopilot tab in Browse.")
+                    .font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                Text("Open Autopilot").font(Theme.ui(12, weight: .medium)).foregroundStyle(Theme.busy)
+                    .contentShape(Rectangle())
+                    .tap { model.perform(CommandInvocation(name: "view.autopilot")) }
+            }
+        }
+    }
+
+    private func overrides(orgs: Int, repos: Int, tab: SettingsTab) -> some View {
         HStack(spacing: 6) {
             Text(orgs + repos == 0
                 ? "No org or repo overrides these."

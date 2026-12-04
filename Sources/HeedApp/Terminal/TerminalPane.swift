@@ -19,8 +19,13 @@ struct TerminalPane: NSViewRepresentable {
     }
 
     func updateNSView(_ host: NSView, context _: Context) {
-        guard isFocused else { return }
         let view = (host as? PaneHost)?.terminal ?? host
+        guard isFocused else {
+            // The mode left INSERT (or the pane lost focus): the terminal gives up the keyboard, so no key reaches it
+            // and its cursor stops drawing as focused.
+            if let window = view.window, window.firstResponder === view { window.makeFirstResponder(nil) }
+            return
+        }
         if let window = view.window {
             if window.firstResponder !== view { window.makeFirstResponder(view) }
         } else {

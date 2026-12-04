@@ -484,8 +484,7 @@ struct CalmToggleStyle: ToggleStyle {
             .frame(width: 38, height: 22)
             .animation(.easeOut(duration: 0.12), value: on)
         }
-        .buttonStyle(.plain)
-        .pointerStyle(.link)
+        .buttonStyle(HoverButtonStyle(radius: 11))
         .accessibilityValue(on ? "on" : "off")
     }
 }
@@ -513,7 +512,7 @@ struct SettingsSelect<Items: View>: View {
             label
         } else {
             Menu { items() } label: { label }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                .menuStyle(.button).buttonStyle(HoverButtonStyle()).menuIndicator(.hidden).fixedSize()
         }
     }
 

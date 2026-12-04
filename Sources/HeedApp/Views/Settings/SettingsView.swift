@@ -211,6 +211,7 @@ struct SettingsView: View {
         .overlay {
             if let draft = model.configure {
                 ZStack {
+                    // hover-exempt: shield: nothing behind the sheet takes a click
                     Theme.bg.opacity(0.78).contentShape(Rectangle()).onTapGesture {}
                     ConfigureView(draft: draft).padding(24)
                 }

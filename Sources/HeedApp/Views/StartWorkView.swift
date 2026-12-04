@@ -22,6 +22,7 @@ struct StartWorkView: View {
                 ZStack {
                     // A click on the backdrop cancels, as a click away from the floating panel does.
                     Theme.scrim.opacity(0.55)
+                        // hover-exempt: backdrop: a click away cancels
                         .onTapGesture { model.cancelStartWork() }
                     // Up to the design's 780pt wide, never wider than the window; the prompt grows with what is typed
                     // up to a cap and scrolls past it, and the whole dialog scrolls only if the window is very short.
@@ -33,6 +34,7 @@ struct StartWorkView: View {
                             .padding(.vertical, 24)
                             .frame(maxWidth: .infinity, minHeight: geometry.size.height)
                             .contentShape(Rectangle())
+                            // hover-exempt: backdrop: a click away cancels
                             .onTapGesture { model.cancelStartWork() }
                     }
                     .scrollIndicators(.never)
@@ -70,6 +72,7 @@ struct StartWorkView: View {
         )
         // A click on the dialog where nothing answers it stays in the dialog: it never reaches the backdrop.
         .contentShape(Rectangle())
+        // hover-exempt: shield: keeps a click in the dialog
         .onTapGesture {}
         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous)
             .strokeBorder(Theme.hairline2))
@@ -124,6 +127,7 @@ struct StartWorkView: View {
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
             .strokeBorder(active ? Theme.fg4 : Theme.hairline, lineWidth: active ? 1.5 : 1))
         .contentShape(Rectangle())
+        // hover-exempt: text field: a click starts typing
         .onTapGesture { model.clickStartWork { $0.focus(field: .prompt, edit: true) } }
     }
 
@@ -181,6 +185,7 @@ struct StartWorkView: View {
         .overlay(alignment: .top) { Theme.hairline.frame(height: 1) }
         // A click on the section, not on one of its chips: that field has focus.
         .contentShape(Rectangle())
+        // hover-exempt: section background: a click focuses its field
         .onTapGesture { model.clickStartWork { $0.focus(field: field) } }
     }
 
@@ -320,6 +325,7 @@ struct StartWorkView: View {
                         lineWidth: form.field == .worktree ? 1.5 : 1
                     ))
                 .contentShape(Rectangle())
+                // hover-exempt: text field: a click starts typing
                 .onTapGesture { model.clickStartWork { $0.focus(field: .worktree, edit: true) } }
                 if let primary = form.selectedRecords.first {
                     choice("from origin/\(form.plan.base(for: primary))", selected: false, focused: false)
@@ -376,6 +382,7 @@ struct StartWorkView: View {
                     lineWidth: form.field == .worktree ? 1.5 : 1
                 ))
             .contentShape(Rectangle())
+            // hover-exempt: text field: a click starts typing
             .onTapGesture { model.clickStartWork { $0.focus(field: .worktree, edit: true) } }
             if let plan {
                 Text(picked ? "The agent works in this folder with its normal permissions; heed never removes it."
@@ -445,6 +452,7 @@ struct StartWorkView: View {
                             }
                         }
                         .contentShape(Rectangle())
+                        // hover-exempt: field: a click focuses the model field
                         .onTapGesture { model.clickStartWork { $0.focus(field: .model, edit: true) } }
                     }
                     if !efforts.isEmpty {

@@ -235,6 +235,7 @@ private struct PersonaFile: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
                         .contentShape(Rectangle())
+                        // hover-exempt: text: double-click edits in place, the text keeps the text cursor
                         .onTapGesture(count: 2) { model.editPersona() }
                 }
             }

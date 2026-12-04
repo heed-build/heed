@@ -531,6 +531,7 @@ private struct PaneView: View {
             if let hint = model.hintLabel(for: .pane(pane.id)) { HintBadge(label: hint).padding(30) }
         }
         .contentShape(Rectangle())
+        // hover-exempt: the terminal surface: a click focuses the pane, the terminal sets its own cursor
         .onTapGesture { model.clickedPane(pane.id) }
     }
 
@@ -656,8 +657,7 @@ private struct PaneToolButton: View {
             .contentShape(Rectangle())
             .opacity(tool.enabled ? 1 : 0.4)
             .onHover { hovering = $0 }
-            .pointerStyle(tool.enabled ? .link : nil)
-            .onTapGesture { if tool.enabled { model.clickHint(CommandInvocation(name: tool.command)) } }
+            .tap(hover: false, enabled: tool.enabled) { model.clickHint(CommandInvocation(name: tool.command)) }
             .help("\(tool.title) (\(model.keyText(for: tool.command)))")
             .accessibilityLabel(tool.title)
             .accessibilityAddTraits(.isButton)

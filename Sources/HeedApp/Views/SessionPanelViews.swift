@@ -499,6 +499,7 @@ private struct PanelChat: View {
         .background(RoundedRectangle(cornerRadius: 5).fill(Theme.bg2))
         .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(typing == nil ? Theme.line : Theme.paneActive))
         .contentShape(Rectangle())
+        // hover-exempt: text field: a click starts typing
         .onTapGesture { if typing == nil { model.perform(CommandInvocation(name: "panel.say")) } }
     }
 }

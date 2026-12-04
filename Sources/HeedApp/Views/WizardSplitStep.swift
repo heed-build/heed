@@ -477,6 +477,7 @@ private struct SteerBox: View {
         .background(RoundedRectangle(cornerRadius: 5).fill(Theme.bg2))
         .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(mine ? Theme.paneActive : Theme.line))
         .contentShape(Rectangle())
+        // hover-exempt: text field: a click starts typing
         .onTapGesture { if !mine { model.perform(CommandInvocation(name: "split.note")) } }
     }
 }
@@ -677,6 +678,7 @@ private struct DefineInput: View {
         .background(RoundedRectangle(cornerRadius: 5).fill(Theme.bg3))
         .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(mine ? Theme.paneActive : Theme.line))
         .contentShape(Rectangle())
+        // hover-exempt: text field: a click starts typing
         .onTapGesture { if !mine { model.perform(CommandInvocation(name: "define.answer")) } }
     }
 }

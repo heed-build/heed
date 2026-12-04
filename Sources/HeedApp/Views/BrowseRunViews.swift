@@ -245,10 +245,9 @@ struct BrowseFeedRow: View {
                 Text("Opened").font(Theme.ui(14.5))
                 if let number = line.number {
                     Text(verbatim: "PR #\(number)").font(Theme.ui(14.5, weight: .semibold)).foregroundStyle(Theme.busy)
-                        .onTapGesture {
+                        .tap {
                             if let url = line.link.flatMap(URL.init(string:)) { NSWorkspace.shared.open(url) }
                         }
-                        .clickable()
                 } else {
                     Text("a pull request").font(Theme.ui(14.5))
                 }

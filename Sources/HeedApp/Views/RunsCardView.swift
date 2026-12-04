@@ -105,6 +105,7 @@ struct RunsCard: View {
         // One terminal per tab, kept under the tab's pane: switching tabs shows another, none restarts.
         .id(run.id)
         .contentShape(Rectangle())
+        // hover-exempt: the terminal surface: a click focuses the pane, the terminal sets its own cursor
         .onTapGesture { model.clickedRun(run.id) }
     }
 
@@ -138,7 +139,7 @@ struct RunsCard: View {
         .padding(.horizontal, 16)
         .frame(height: 26)
         .contentShape(Rectangle())
-        .onTapGesture {
+        .tap(enabled: enabled) {
             guard enabled else { return }
             model.runsMenuOpen = false
             model.clickHint(CommandInvocation(name: command))

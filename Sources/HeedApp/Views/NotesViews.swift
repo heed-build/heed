@@ -278,6 +278,7 @@ struct NoteSheetView: View {
     var body: some View {
         if let sheet = model.howWeWork.sheet {
             ZStack {
+                // hover-exempt: backdrop: a click away dismisses
                 Theme.veil.ignoresSafeArea().onTapGesture { model.perform(CommandInvocation(name: "notes.sheet.done")) }
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Note · \(sheet.repo.split(separator: "/").last.map(String.init) ?? sheet.repo)")

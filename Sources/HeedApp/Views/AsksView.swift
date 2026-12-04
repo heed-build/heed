@@ -20,7 +20,7 @@ struct AskRows: View {
             ForEach(asks) { ask in
                 AskRow(ask: ask, isCursor: model.askFocus == ask.id)
                     .contentShape(Rectangle())
-                    .onTapGesture { model.clickAsk(ask.id) }
+                    .tap(radius: 10) { model.clickAsk(ask.id) }
                     .id("ask:\(ask.id)")
             }
         }

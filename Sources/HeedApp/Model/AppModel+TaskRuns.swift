@@ -153,7 +153,7 @@ extension AppModel {
         startRun(task, in: sessionID, directory: directory, location: location)
     }
 
-    private func openInEditor(directory: String, location: Location) {
+    func openInEditor(directory: String, location: Location) {
         guard location.isLocal else { return flash = "open it in VS Code on \(location.hostName ?? "the host")" }
         guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.microsoft.VSCode") else {
             return flash = "VS Code is not installed"

@@ -7,7 +7,7 @@ description: "The inspector: what the selected session is about, its PRs and iss
 The inspector, on the right of the Sessions view, shows the selected session's surroundings. The top part scrolls; the
 parts at the bottom stay put, each kept small, and each shows only when it has something to say.
 
-![The inspector: summary and goal, PRs and issues, then loose ends, agent events and the worktree at the bottom](../images/shots/sessions/inspector.png)
+![The inspector: summary and goal, PRs and issues, then loose ends and agent events at the bottom](../images/shots/sessions/inspector.png)
 
 At the top, scrolling:
 
@@ -82,8 +82,9 @@ At the bottom, anchored:
   the header for the rest: the agent's model and what it used, as far as its [hooks](../agents/hooks.md#model-and-usage)
   tell (`claude · model-a · 12.3k in / 4.1k out · ≈$0.42 · ctx 38%`), its subagents, and the latest states, newest
   first.
-- **The worktree**: its path with `↑` (commits not pushed), `↓` (behind) and `~` (files not committed). Click to copy
-  the path; right-click to open a shell in a pane beside the agent or in a new tab.
+
+The worktree is not in the inspector: it is on the [status card](index.md#the-worktree-and-the-diff), with its path,
+what is ahead and behind, and a menu.
 
 ## Links
 

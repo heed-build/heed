@@ -372,7 +372,7 @@ final class AppModel {
 
     // Filtering (`/`): typed in the status bar while `filtering`, one filter per view; each view shows its own as a
     // pill.
-    private(set) var filtering = false
+    private(set) var filtering = false { didSet { if filtering != oldValue { noticeBarChanged() } } }
     private(set) var filters: [AppView: String] = [:] {
         didSet {
             if filters[.sessions] != oldValue[.sessions] { rebuildList() }
@@ -595,7 +595,7 @@ final class AppModel {
     /// Scoped key bindings follow what has focus: the diff, the PR overlay or reader, else the view (Goals'
     /// Unassigned pane has its own: y n m i answer there).
     func updateScope() {
-        let scope = howWeWork
+        let scope = statusPopover == .log ? "statuslog" : statusPopover == .worktree ? "statusworktree" : howWeWork
             .sheet != nil ? "notesedit" : overlay == .approvals ? "approvals" : overlay == .diff ? "diff" :
             issueReader !=
             nil ? "issue"
@@ -709,7 +709,24 @@ final class AppModel {
     /// While ⇥ / ↓ cycle the command line's matches: the line they were matched against, and the one taken.
     private var completionAnchor: String?
     private(set) var completionIndex: Int?
-    var flash: String?
+    /// Every transient message the app showed (AppModel+Status): the card shows the newest, the log lists them all.
+    var notices = NoticeLog()
+    /// Bumped when the message on the card runs out, so the card redraws without anything else changing.
+    var noticeClock = Date()
+    @ObservationIgnored var noticeTimer: Task<Void, Never>?
+    /// The popover the status card opened over the window, if one is open: the message log or the worktree menu.
+    var statusPopover: StatusPopover? { didSet { if statusPopover != oldValue { updateScope() } } }
+    /// The words the status card shows now. Setting it posts a message (severity and source inferred from the words;
+    /// `post` says them); setting nil takes the card's message off it (an error stays until ⎋ or the log).
+    var flash: String? {
+        get { currentNotice?.text }
+        set {
+            if let newValue { post(newValue) } else { clearFlash() }
+        }
+    }
+
+    var noticeFilter = NoticeFilter.all
+    var worktreeMenuCursor = 0
 
     /// Shows `message` in the status bar, for the model's extensions.
     func say(_ message: String) { flash = message }
@@ -3121,13 +3138,14 @@ final class AppModel {
             // A ⌘ shortcut Heed does not bind is the app menu's, as in any Mac app: ⌘W closes the window, ⌘Q quits,
             // ⌘H hides, ⌘M minimises.
             if keys.count == 1, keys[0].modifiers.contains(.command) { return false }
-            flash = "\(KeyNotation.format(keys)) is not bound"
+            post("\(KeyNotation.format(keys)) is not bound", severity: .info, source: "keys")
         }
         if engine.mode != before { modeChanged(from: before) }
         return true
     }
 
     private func modeChanged(from previous: Mode) {
+        defer { noticeBarChanged() }
         if previous == .command {
             commandText = ""
             completionAnchor = nil
@@ -3644,6 +3662,11 @@ final class AppModel {
         case "diff.ask.now": askAboutHunk()
         case "diff.copy": copyDiffLocation()
         case "diff.edit": openDiffFile()
+        case "notices.log", "notices.filter", "notices.copy", "notices.clear", "notices.dismiss":
+            performNotices(command)
+        case "worktree.menu", "worktree.reveal", "worktree.copy", "worktree.shell", "worktree.editor",
+             "worktree.update", "worktree.push", "worktree.row", "worktree.run":
+            performWorktree(command)
         case "overlay.close":
             // ⎋ over selected lines drops the selection first, as it leaves VISUAL anywhere else.
             if overlay == .diff, mode == .visual {
@@ -3840,6 +3863,12 @@ final class AppModel {
             reader = nil
         } else if overlay != nil {
             overlay = nil
+        } else if statusPopover != nil {
+            statusPopover = nil
+        } else {
+            // Nothing left to close: ⎋ takes an error off the status card (the log keeps it).
+            notices.dismiss(errors: true, now: Date())
+            noticeClock = Date()
         }
         // Never a view change: views are places of their own, not layers over Sessions.
     }

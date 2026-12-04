@@ -50,7 +50,7 @@ public enum DefaultKeys {
             "gC",
             "cleanup.run"
         ),
-        ("gy", "approvals.open"), ("gX", "refresh.pulls"),
+        ("gy", "approvals.open"), ("gX", "refresh.pulls"), ("gm", "notices.log"), ("gp", "worktree.menu"),
         ("zi", "inspector.toggle"), ("zs", "sidebar.toggle"), ("zt", "sidebar.titles"),
         // The pilot, the same keys everywhere: the PR under the cursor, the open PR, or the session's PRs.
         ("z?", "pilot.why"), ("zv", "pilot.reviewers"), ("gv", "pilot.run"), ("zx", "pilot.run.stop"),
@@ -412,7 +412,7 @@ public enum DefaultKeys {
     ].merging(WizardKeys.scoped) { own, _ in own }.merging(PersonaKeys.scoped) { own, _ in own }
         .merging(RecallKeys.scoped) { own, _ in own }
         .merging(PanelKeys.scoped) { own, _ in own }.merging(HelperKeys.scoped) { own, _ in own }
-        .merging(SettingsKeys.scoped) { own, _ in own }
+        .merging(SettingsKeys.scoped) { own, _ in own }.merging(StatusKeys.scoped) { own, _ in own }
 
     /// Autopilot's Now (N): the PRs heed works on, stalled first; h l move between the helpers' live tiles above
     /// them (↩ opens one in a split, j k go back to the PRs). A asks Copilot (C is Can do, as in every Autopilot

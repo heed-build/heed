@@ -442,6 +442,44 @@ public enum Git {
         return result?.succeeded ?? false
     }
 
+    /// What the worktree menu's two actions answer: it worked, or why git said no (its own words, one line).
+    public enum Outcome: Equatable, Sendable {
+        case done(String)
+        case refused(String)
+    }
+
+    /// Brings a worktree to its upstream by a fast-forward and nothing else: a branch that has diverged is refused, not
+    /// merged, and local changes git cannot carry over stop it. The user asked for it (the worktree menu).
+    public static func updateFromUpstream(at path: String, on location: Location = .local) async -> Outcome {
+        _ = try? await ProcessRunner.run(
+            on: location, "git", ["-C", path, "fetch"], timeout: .seconds(60), caller: "git.update"
+        )
+        guard let result = try? await ProcessRunner.run(
+            on: location, "git", WorktreeMenu.updateArguments(path: path), timeout: .seconds(60), caller: "git.update"
+        ) else { return .refused("git did not answer") }
+        return result.succeeded ? .done("up to date with its upstream") : .refused(oneLine(
+            result.stderr,
+            "could not fast-forward"
+        ))
+    }
+
+    /// Pushes the branch to its own name on `origin`, never forced; the first push sets its upstream.
+    public static func pushOwnBranch(
+        at path: String, branch: String, hasUpstream: Bool, on location: Location = .local
+    ) async -> Outcome {
+        guard let result = try? await ProcessRunner.run(
+            on: location, "git", WorktreeMenu.pushArguments(path: path, branch: branch, hasUpstream: hasUpstream),
+            timeout: .seconds(120), caller: "git.push"
+        ) else { return .refused("git did not answer") }
+        return result.succeeded ? .done("pushed \(branch)") : .refused(oneLine(result.stderr, "could not push"))
+    }
+
+    /// The last line git wrote that says something, for a message that has room for one.
+    static func oneLine(_ text: String, _ fallback: String) -> String {
+        text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+            .last { !$0.isEmpty && !$0.hasPrefix("hint:") } ?? fallback
+    }
+
     /// A worktree brought back for a reopened session, and what it was made from.
     public struct Restored: Sendable {
         public var worktree: Worktree

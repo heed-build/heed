@@ -256,7 +256,6 @@ struct Inspector: View {
                 }
             }
             anchoredSection { AgentEventsLine(session: session) }
-            worktreeLines(session)
         }
         .background(Theme.bg)
         .overlay(alignment: .top) { Theme.line.frame(height: 1) }
@@ -293,47 +292,6 @@ struct Inspector: View {
             [.header(other.title), .item(MenuItem(
                 "Go to it", CommandInvocation(name: "session.open", arguments: [other.title])
             ))]
-        }
-    }
-
-    /// Where it works, at the very bottom: a click copies the path; right-click opens a shell there.
-    @ViewBuilder private func worktreeLines(_ session: Session) -> some View {
-        let worktrees = Self.unique(model.worktrees.filter { session.owns($0) })
-        if !worktrees.isEmpty {
-            VStack(alignment: .leading, spacing: 4) {
-                ForEach(worktrees) { worktree in
-                    HStack(spacing: 6) {
-                        Image(systemName: "folder").font(.system(size: 10)).foregroundStyle(Theme.fg3)
-                        Text(Paths.abbreviate(worktree.path)).font(Theme.mono(11)).foregroundStyle(Theme.fg2)
-                            .lineLimit(1).truncationMode(.head)
-                            .layoutPriority(1)
-                        Spacer(minLength: 4)
-                        if let status = worktree.status {
-                            // Just the counts: the branch is the session's, its upstream is in the tooltip.
-                            Text("↑\(status.ahead) ↓\(status.behind) ~\(status.changedFiles + status.untrackedFiles)")
-                                .font(Theme.mono(10.5)).foregroundStyle(Theme.fg3).fixedSize()
-                        }
-                    }
-                    .contentShape(Rectangle())
-                    .tap { model.copyPath(worktree.path) }
-                    .help(
-                        "\(worktree.path)\(worktree.status?.upstream.map { "\n↥ \($0)" } ?? "")\n"
-                            + "Click copies it; right-click opens a shell there"
-                    )
-                    .rightClickMenu { model.rightClickNamed() } _: {
-                        [
-                            .header(Paths.abbreviate(worktree.path)),
-                            .item(MenuItem("Shell in a pane beside", CommandInvocation(name: "pane.split.right"))),
-                            .item(MenuItem("Shell in a new tab", CommandInvocation(name: "tab.new"))),
-                            .item(MenuItem(
-                                "Copy the path", CommandInvocation(name: "inspector.copy", arguments: [worktree.path])
-                            )),
-                        ]
-                    }
-                }
-            }
-            .padding(.horizontal, 16).padding(.vertical, 9)
-            .overlay(alignment: .top) { Theme.line.frame(height: 1) }
         }
     }
 
@@ -402,12 +360,6 @@ struct Inspector: View {
         case let .issue(ref): ContextMenus.issue(ref)
         case .repo: []
         }
-    }
-
-    /// Worktrees once per place (path and host), the first listed kept.
-    static func unique(_ worktrees: [Worktree]) -> [Worktree] {
-        var seen: Set<String> = []
-        return worktrees.filter { seen.insert("\($0.location.label)\u{0}\($0.path)").inserted }
     }
 
     /// No PR and no issue yet: what comes next. A pushed branch offers the compare page that opens a PR.

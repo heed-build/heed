@@ -77,6 +77,7 @@ This page is generated from the code (`mise run shots`).
 | `side.move` `<1|-1>` | `j` (sessionsside), `k` (sessionsside), `<Down>` (sessionsside), `<Up>` (sessionsside) | the helper's pane: the loose end below (1) or above (-1) |
 | `settings.row` `<1|-1>` | `j` (settings), `k` (settings) | Settings: the ring moves to the row below (1) or above (-1) |
 | `settings.row.edge` `<first|last>` | `gg` (settings), `G` (settings) | Settings: the ring moves to the first (first) or last (last) row |
+| `worktree.row` `<1|-1>` | `j` (statusworktree), `k` (statusworktree), `<Down>` (statusworktree), `<Up>` (statusworktree) | the worktree menu: the entry below (1) or above (-1) |
 
 ## Panes & tabs
 
@@ -232,6 +233,8 @@ This page is generated from the code (`mise run shots`).
 | `settings.search` | `/` (settings) | Settings: type in the search field (FILTER); what it holds stays |
 | `settings.keys` | `F` (settings) | Settings: show the keys, or hide them again |
 | `settings.close` | `<Esc>` (settings) | Settings: clear the search, or else close the window |
+| `notices.log` | `gm`, `gm` (statuslog), `<Esc>` (statuslog) | the message log: everything the status card said this session, with its source and age (again: close it) |
+| `worktree.menu` | `gp`, `gp` (statusworktree), `<Esc>` (statusworktree) | the status card's worktree menu: reveal, copy the path, a shell, the editor, update, push |
 
 ## Modes
 
@@ -688,3 +691,14 @@ This page is generated from the code (`mise run shots`).
 | `side.close` | `<Esc>` (sessionsside) | the helper's pane: back from the review, then close the pane without sending |
 | `settings.change` `<1|-1>` | `h` (settings), `l` (settings) | Settings: on the row with the ring, the next (1) or previous (-1) choice, or one step of a number |
 | `settings.toggle` | `<CR>` (settings), `<Space>` (settings) | Settings: on the row with the ring, switch it, or take a choice's next option |
+| `notices.filter` | `<Tab>` (statuslog) | the message log: all, errors only or warnings only |
+| `notices.copy` | `y` (statuslog) | the message log: copy every message |
+| `notices.clear` | `x` (statuslog) | the message log: clear it, and the counts on the status card |
+| `notices.dismiss` |  | take the status card's message off it (an error stays until you do) |
+| `worktree.reveal` | `r` (statusworktree) | show the session's worktree in Finder |
+| `worktree.copy` | `y` (statusworktree) | copy the session's worktree path |
+| `worktree.shell` | `s` (statusworktree) | open a shell in the session's worktree, in a new tab |
+| `worktree.editor` | `e` (statusworktree) | open the session's worktree in your editor |
+| `worktree.update` | `U` (statusworktree) | fast-forward the session's worktree to its upstream (asks first; a branch that has diverged is left alone) |
+| `worktree.push` | `P` (statusworktree) | push the session's own branch to its remote, never forced (asks first) |
+| `worktree.run` | `<CR>` (statusworktree) | the worktree menu: run the entry under the cursor |

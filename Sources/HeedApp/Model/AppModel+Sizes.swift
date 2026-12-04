@@ -17,13 +17,14 @@ extension AppModel {
         }
     }
 
-    func refreshWorktrees(of session: Session, now: Date = Date()) {
+    func refreshWorktrees(of session: Session, now: Date = Date(), force: Bool = false) {
         let measured = sessionWorktreePaths
         for repo in session.repos {
             // Every clone of the repo on the session's machine: a listing replaces what was known there.
             let clones = repos.filter { $0.repo == repo && $0.location.hostName == session.host }
             let key = "\(repo.slug)@\(session.host ?? "")"
-            guard !clones.isEmpty, now.timeIntervalSince(sizeRefreshedAt[key] ?? .distantPast) > 60 else { continue }
+            guard !clones.isEmpty,
+                  force || now.timeIntervalSince(sizeRefreshedAt[key] ?? .distantPast) > 60 else { continue }
             sizeRefreshedAt[key] = now
             Task {
                 var listed: [Worktree] = []

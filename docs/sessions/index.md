@@ -33,10 +33,53 @@ which worktrees it holds.
 
 The status card is a rounded bar with the mode as a coloured pill on the left (NORMAL, INSERT, VISUAL, COMMAND, HINT,
 FILTER), then what you are looking at: the session's repo, branch and PR, or the item under the cursor. On the right it
-shows at most two hints (`F keys`, `? help` in NORMAL) and the cursor's position in the list. A state that owns its keys,
-such as a confirmation, a picker or a VISUAL selection, shows its own line there instead.
+shows the session's worktree and diff, at most two hints (`F keys`, `? help` in NORMAL) and the cursor's position in
+the list. A state that owns its keys, such as a confirmation, a picker or a VISUAL selection, shows its own line there
+instead.
 
-![The status card: the mode, what you are looking at, and two hints](../images/shots/sessions/anatomy-status-bar.png)
+![The status card: the mode, what you are looking at, the worktree, the diff and two hints](../images/shots/sessions/anatomy-status-bar.png)
+
+### Messages
+
+Whatever heed says to you (a key that is not bound, a config problem, a failed sync) shows as a pill beside the crumb,
+and then folds into a count on the right. Three kinds:
+
+- **Info** is grey and goes after about three seconds.
+- **A warning** is amber and goes after about six.
+- **An error** is red and stays until you clear it: `⎋`, a click on the pill, or Clear in the message log.
+
+![An info message on the status card: b is not bound](../images/shots/sessions/status-notice-info.png)
+
+![A warning on the status card, from mise](../images/shots/sessions/status-notice-warning.png)
+
+![An error on the status card, with the counts of errors and warnings](../images/shots/sessions/status-notice-error.png)
+
+Once a message goes, the card keeps only counts: how many errors and warnings this session has had.
+
+![The status card, quiet, with one error and two warnings counted](../images/shots/sessions/status-counts.png)
+
+While another mode owns the bar (HINT, COMMAND and the `/` line), a message waits, and shows after.
+
+![HINT owns the bar: the counts stay, the message waits](../images/shots/sessions/status-notice-waiting.png)
+
+Click a count, or press `gm`, to open the message log: this session's messages, newest first, each with where it came
+from and how long ago. `⇥` switches between All, Errors and Warnings, `y` copies every message, `x` clears the log and
+the counts, and `⎋` closes it.
+
+![The message log: five messages with their sources and ages, and the All, Errors and Warnings tabs](../images/shots/sessions/status-log.png)
+
+### The worktree and the diff
+
+Before the hints, the card names where the session works: its worktree's path, cut from the left to fit, with `↑` for
+commits not pushed and `↓` for commits behind its upstream. Next to it, the diff: how many files the session changed
+against its base, and the lines added and removed. A click on the diff (or `gd`) opens it.
+
+A click on the worktree, or `gp`, opens its menu: reveal it in Finder (`r`), copy its path (`y`), open a shell in it
+(`s`, a new tab), open it in VS Code (`e`), update it (`U`) and push it (`P`). The last two only do what is safe:
+an update is a fast-forward to the upstream and nothing else (a branch that has diverged is left alone), and a push
+sends the session's own branch, never forced, never the repo's default branch. Each asks first.
+
+![The worktree menu over the status card](../images/shots/sessions/status-worktree-menu.png)
 
 Across the top, the title bar names the five views as quiet tabs, with no key caps; `F` shows them. On the right, one
 amber pill says what is waiting on you (`1 blocked · 1 asking`), and a click goes to the next one.

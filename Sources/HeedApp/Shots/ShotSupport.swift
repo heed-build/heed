@@ -66,6 +66,7 @@ enum ShotRegion: String, CaseIterable {
     case sessionRow, sessionFoot, prRow, inspectorPR, inspectorIssues, approvalRow
     case startWorkChips, startWorkPrompt, splitPart, pilotChecklist, diffNote
     case contextMenu, menuBarMenu, notificationBanner, hostStrip
+    case noticeLog, worktreeMenu
 }
 
 struct ShotRegionKey: PreferenceKey {

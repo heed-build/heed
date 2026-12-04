@@ -44,7 +44,12 @@ struct Inspector: View {
                                 }
                                 Spacer()
                                 if !pulls.isEmpty || !issues.isEmpty { refreshAll }
-                                KeyCap(text: "gB")
+                                if !pulls.isEmpty {
+                                    RailGlyphButton(
+                                        symbol: "arrow.up.forward.square", command: "rail.pulls",
+                                        help: "Every pull request in a popout"
+                                    )
+                                }
                             }
                             .padding(.horizontal, 8)
                             if let triage, !triage.summary.isEmpty {
@@ -65,14 +70,10 @@ struct Inspector: View {
                         }
                         .shotRegion(.inspectorPR)
                         if !issues.isEmpty {
-                            section {
-                                SectionHeader(title: "Issues")
-                                ForEach(issues, id: \.self) { link in linkRow(link, session: session) }
-                            }
-                            .shotRegion(.inspectorIssues)
+                            section(inset: 8) { issuesSection(issues, session: session) }
+                                .shotRegion(.inspectorIssues)
                         }
-                        // One card for every helper: a row each, a count, one button. The pane has the detail.
-                        HelpersCard(session: session)
+                        learned(session)
                         if !session.notes.isEmpty {
                             // Notes on its diff before it has a PR: the PR overlay's last tab sends them.
                             section {
@@ -98,41 +99,37 @@ struct Inspector: View {
                     }
                 }
                 .frame(maxHeight: .infinity, alignment: .top)
-                anchored(session)
+                RailDock(session: session)
             }
             Spacer(minLength: 0)
         }
     }
 
-    /// What the session is about, where its work sits in the Mindmap, and its goal as a pill.
+    /// What the session is about in three lines, pills that open the rest, and its goal as one crumb line.
     @ViewBuilder private func summary(_ session: Session) -> some View {
-        HStack {
+        HStack(spacing: 8) {
             SectionHeader(title: "Summary")
-            Spacer()
-            SummaryStepper(session: session)
+            Spacer(minLength: 4)
+            RailVersionPill(session: session)
             CollapseButton(systemImage: "sidebar.right", key: "zi") { model.toggleInspector() }
         }
-        SummaryPanelView(session: session)
-        if let campaign = model.placement(of: session).flatMap({ SessionCampaign.of(entry: session.id, in: $0.tree) }) {
-            HStack(spacing: 6) {
-                Text(campaign.title).font(Theme.ui(11.5)).foregroundStyle(Theme.fg2).lineLimit(1)
-                if let stage = campaign.stage {
-                    Text(stage.rawValue).font(Theme.mono(10.5)).foregroundStyle(Sidebar.tint(stage))
-                }
-            }
-            .help("Its campaign in the Mindmap")
-        }
-        SessionFacts(session: session)
+        RailSummaryView(session: session)
+        crumb(session)
+    }
+
+    /// The goal and the campaign's stage on one line: `(5.6) Anchors survive page moves  building`.
+    @ViewBuilder private func crumb(_ session: Session) -> some View {
+        let campaign = model.placement(of: session).flatMap { SessionCampaign.of(entry: session.id, in: $0.tree) }
         if let goal = model.goals.bySession[session.id] {
             let target = CommandTarget.session(session.id)
             HStack(spacing: 7) {
-                ScoreRing(score: goal.score, size: 18)
-                Text(goal.title).font(Theme.ui(12, weight: .medium)).foregroundStyle(Theme.fg).lineLimit(1)
+                ScoreRing(score: goal.score, size: 16)
+                Text(goal.title).font(Theme.ui(12, weight: .medium)).foregroundStyle(Theme.fg2).lineLimit(1)
+                if let stage = campaign?.stage {
+                    Text(stage.rawValue).font(Theme.mono(10.5)).foregroundStyle(Sidebar.tint(stage))
+                }
                 Spacer(minLength: 0)
-                Text("goal").font(Theme.mono(10)).foregroundStyle(Theme.fg3)
             }
-            .padding(.horizontal, 8).padding(.vertical, 5)
-            .background(RoundedRectangle(cornerRadius: 7).fill(Theme.bg3))
             .contentShape(Rectangle())
             .clickRuns(CommandInvocation(name: "goal.jump", target: target))
             .help("Its goal: click to go there")
@@ -145,6 +142,14 @@ struct Inspector: View {
                 ]
             }
             .shotRegion(.inspectorGoal)
+        } else if let campaign {
+            HStack(spacing: 6) {
+                Text(campaign.title).font(Theme.ui(12)).foregroundStyle(Theme.fg2).lineLimit(1)
+                if let stage = campaign.stage {
+                    Text(stage.rawValue).font(Theme.mono(10.5)).foregroundStyle(Sidebar.tint(stage))
+                }
+            }
+            .help("Its campaign in the Mindmap")
         }
     }
 
@@ -227,38 +232,88 @@ struct Inspector: View {
             .rightClickMenu { model.rightClickNamed() } _: { menu(for: link) }
     }
 
-    /// Learned decisions, overlapping sessions, the agent's events and the worktree: each only when it has
-    /// something, each capped small so together they never crowd out the PRs.
-    @ViewBuilder private func anchored(_ session: Session) -> some View {
+    /// What was learned around the session's work and who else is in the same files: each only when it has something,
+    /// each capped small. They scroll with the rest; the dock under them is what stays.
+    @ViewBuilder private func learned(_ session: Session) -> some View {
         let decisions = model.learnedDecisions(of: session)
         let overlaps = model.overlaps(of: session)
-        VStack(alignment: .leading, spacing: 0) {
-            if !decisions.isEmpty {
-                anchoredSection {
-                    HStack {
-                        SectionHeader(title: "Learned decisions")
-                        Spacer()
-                        Text("\(decisions.count)").font(Theme.mono(10.5)).foregroundStyle(Theme.fg3)
-                    }
-                    CappedScroll(cap: Self.lines(3)) {
-                        ForEach(Array(decisions.enumerated()), id: \.offset) { _, decision in decisionRow(decision) }
-                    }
+        if !decisions.isEmpty {
+            section {
+                HStack {
+                    SectionHeader(title: "Learned decisions")
+                    Spacer()
+                    Text("\(decisions.count)").font(Theme.mono(10.5)).foregroundStyle(Theme.fg3)
+                }
+                CappedScroll(cap: Self.lines(3)) {
+                    ForEach(Array(decisions.enumerated()), id: \.offset) { _, decision in decisionRow(decision) }
                 }
             }
-            if !overlaps.isEmpty {
-                anchoredSection {
-                    SectionHeader(title: "Overlapping sessions")
-                    CappedScroll(cap: Self.lines(3)) {
-                        ForEach(overlaps, id: \.session.id) { overlap in
-                            overlapRow(overlap.session, files: overlap.files)
-                        }
-                    }
-                }
-            }
-            anchoredSection { AgentEventsLine(session: session) }
         }
-        .background(Theme.bg)
-        .overlay(alignment: .top) { Theme.line.frame(height: 1) }
+        if !overlaps.isEmpty {
+            section {
+                SectionHeader(title: "Overlapping sessions")
+                CappedScroll(cap: Self.lines(3)) {
+                    ForEach(overlaps, id: \.session.id) { overlap in
+                        overlapRow(overlap.session, files: overlap.files)
+                    }
+                }
+            }
+        }
+    }
+
+    /// Issues, the same way as the PRs: from four, the open ones as a line each and the closed ones folded into a
+    /// count.
+    @ViewBuilder private func issuesSection(_ issues: [SessionLink], session: Session) -> some View {
+        let refs = issues.compactMap { if case let .issue(ref) = $0 { ref } else { nil } }
+        let many = PullTriage.isMany(refs.count)
+        let fold = RailLists.issueFold(refs) { model.issueInfo[$0] }
+        let open = model.railFolds.contains("issues:\(session.id)")
+        HStack(spacing: 8) {
+            Text("Issues").font(Theme.ui(13, weight: .semibold)).foregroundStyle(Theme.fg)
+            Text(many ? "\(refs.count) · \(fold.open.count) open" : "\(refs.count)").font(Theme.ui(12))
+                .foregroundStyle(Theme.fg3)
+            Spacer()
+            if many {
+                RailGlyphButton(
+                    symbol: "arrow.up.forward.square", command: "rail.issues", help: "Every issue in a popout"
+                )
+            }
+        }
+        .padding(.horizontal, 8)
+        if many {
+            VStack(spacing: 0) {
+                ForEach(fold.open.prefix(RailLists.issueLines), id: \.self) { ref in
+                    linkRow(.issue(ref), session: session)
+                }
+                if fold.open.count > RailLists.issueLines {
+                    foldRow("\(fold.open.count - RailLists.issueLines) more open", open: false) {
+                        model.perform(CommandInvocation(name: "rail.issues"))
+                    }
+                }
+                if !fold.closed.isEmpty {
+                    foldRow("\(fold.closed.count) closed", open: open) { model.toggleRailFold("issues:\(session.id)") }
+                    if open { ForEach(fold.closed, id: \.self) { ref in linkRow(.issue(ref), session: session) } }
+                }
+            }
+            .padding(.horizontal, 4)
+        } else {
+            VStack(spacing: 0) {
+                ForEach(issues, id: \.self) { link in linkRow(link, session: session) }
+            }
+            .padding(.horizontal, 8)
+        }
+    }
+
+    private func foldRow(_ title: String, open: Bool, _ action: @escaping () -> Void) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: open ? "chevron.down" : "chevron.right").font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(Theme.fg3).frame(width: 12)
+            Text(title).font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 10).frame(height: 30)
+        .contentShape(Rectangle())
+        .tap(action)
     }
 
     /// The height of `count` one-line rows in the anchored boxes.
@@ -293,14 +348,6 @@ struct Inspector: View {
                 "Go to it", CommandInvocation(name: "session.open", arguments: [other.title])
             ))]
         }
-    }
-
-    private func anchoredSection(@ViewBuilder _ content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 6) { content() }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 9)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(alignment: .top) { Theme.line.frame(height: 1) }
     }
 
     /// A chat: its folder where a session's worktree would be, and its agent's events. No links: it has no branch for a
@@ -816,7 +863,33 @@ private struct ContentHeight: PreferenceKey {
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
-/// The agent's latest event on one line; a click opens the rest (up to eight).
+/// The docked footer of the rail: Helpers (two rows), Ports (chips) and Agent events. It never scrolls away: what
+/// scrolls is above it.
+struct RailDock: View {
+    @Environment(AppModel.self) private var model
+    let session: Session
+
+    var body: some View {
+        let ports = model.railPorts
+        VStack(alignment: .leading, spacing: 10) {
+            HelpersCard(session: session, docked: true)
+            if !ports.isEmpty { RailPortsRow(ports: ports) }
+            AgentEventsLine(session: session)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.bg)
+        .overlay(alignment: .top) { Theme.line.frame(height: 1) }
+        .shotRegion(.railDock)
+        .onAppear { model.railDockShown(session) }
+        .onChange(of: session.id) { model.railDockShown(session) }
+        .onDisappear { model.railDockShown(nil) }
+    }
+}
+
+/// The agent's latest event on one line: `Events  ◌ working  2 subagents · 10:38`; a click opens the rest (up to
+/// eight).
 private struct AgentEventsLine: View {
     @Environment(AppModel.self) private var model
     let session: Session
@@ -824,54 +897,64 @@ private struct AgentEventsLine: View {
 
     var body: some View {
         let log = model.events[session.id] ?? []
-        VStack(alignment: .leading, spacing: 5) {
-            let subagents = model.liveSubagents(of: session)
-            HStack {
-                SectionHeader(title: "Agent events")
+        let subagents = model.liveSubagents(of: session)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Text("Events").font(Theme.ui(11.5)).foregroundStyle(Theme.fg3).frame(width: 46, alignment: .leading)
+                if let first = log.first {
+                    StateGlyph(state: first.state)
+                    Text(first.state.rawValue).font(Theme.mono(11)).foregroundStyle(Theme.fg)
+                    Text(first.reason ?? "").font(Theme.mono(11)).foregroundStyle(Theme.fg3).lineLimit(1)
+                        .truncationMode(.tail)
+                } else {
+                    StateGlyph(state: session.state.state, guessed: session.state.source == .guessed)
+                    Text(session.state.state.rawValue).font(Theme.mono(11)).foregroundStyle(Theme.fg)
+                    Text(session.state.reason ?? (session.state.source == .guessed ? "not reported yet" : ""))
+                        .font(Theme.mono(11)).foregroundStyle(Theme.fg3).lineLimit(1)
+                }
+                Spacer(minLength: 4)
                 if !subagents.isEmpty {
-                    Text("· \(subagents.count) subagent\(subagents.count == 1 ? "" : "s")")
-                        .font(Theme.mono(10.5)).foregroundStyle(Theme.fg3)
+                    Text("\(subagents.count) subagent\(subagents.count == 1 ? "" : "s")")
+                        .font(Theme.mono(11)).foregroundStyle(Theme.fg3)
                         .help(subagents.map { $0.type ?? "subagent" }.joined(separator: ", "))
                 }
-                Spacer()
-                if log.count > 1 {
-                    Text("\(log.count) \(open ? "▾" : "▸")").font(Theme.mono(10.5)).foregroundStyle(Theme.fg3)
+                if let first = log.first {
+                    Text(first.at, format: .dateTime.hour().minute()).font(Theme.mono(11)).foregroundStyle(Theme.fg3)
+                }
+                if log.count > 1 || session.usage != nil {
+                    Image(systemName: open ? "chevron.down" : "chevron.right").font(.system(size: 8, weight: .semibold))
+                        .foregroundStyle(Theme.fg3)
                 }
             }
             .contentShape(Rectangle())
             .tap { open.toggle() }
+            .help(open ? "Fold the agent's events" : "The agent's latest events and what it used")
             if open {
-                UsageLine(session: session)
-                ForEach(subagents) { subagent in
-                    HStack(spacing: 8) {
-                        StateGlyph(state: .working)
-                        Text(subagent.type ?? "subagent").foregroundStyle(Theme.fg).lineLimit(1)
-                        Spacer(minLength: 4)
-                        Text(Ages.short(subagent.startedAt)).foregroundStyle(Theme.fg3)
+                CappedScroll(cap: 150) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        UsageLine(session: session)
+                        ForEach(subagents) { subagent in
+                            HStack(spacing: 8) {
+                                StateGlyph(state: .working)
+                                Text(subagent.type ?? "subagent").foregroundStyle(Theme.fg).lineLimit(1)
+                                Spacer(minLength: 4)
+                                Text(Ages.short(subagent.startedAt)).foregroundStyle(Theme.fg3)
+                            }
+                            .font(Theme.mono(11))
+                        }
+                        ForEach(Array(log.dropFirst().prefix(7).enumerated()), id: \.offset) { _, event in
+                            HStack(spacing: 8) {
+                                StateGlyph(state: event.state)
+                                Text(event.state.rawValue).foregroundStyle(Theme.fg)
+                                Text(event.reason ?? "").foregroundStyle(Theme.fg3).lineLimit(1).truncationMode(.tail)
+                                Spacer(minLength: 4)
+                                Text(event.at, format: .dateTime.hour().minute()).foregroundStyle(Theme.fg3)
+                            }
+                            .font(Theme.mono(11))
+                        }
                     }
-                    .font(Theme.mono(11))
                 }
-            }
-            if let first = log.first {
-                ForEach(Array(log.prefix(open ? 8 : 1).enumerated()), id: \.offset) { _, event in
-                    HStack(spacing: 8) {
-                        StateGlyph(state: event.state)
-                        Text(event.state.rawValue).foregroundStyle(Theme.fg)
-                        Text(event.reason ?? "").foregroundStyle(Theme.fg3).lineLimit(1).truncationMode(.tail)
-                        Spacer(minLength: 4)
-                        Text(event.at, format: .dateTime.hour().minute()).foregroundStyle(Theme.fg3)
-                    }
-                    .font(Theme.mono(11))
-                }
-                .id(first.at)
-            } else {
-                HStack(spacing: 8) {
-                    StateGlyph(state: session.state.state, guessed: session.state.source == .guessed)
-                    Text(session.state.state.rawValue).foregroundStyle(Theme.fg)
-                    Text(session.state.reason ?? (session.state.source == .guessed ? "not reported yet" : ""))
-                        .foregroundStyle(Theme.fg3).lineLimit(1)
-                }
-                .font(Theme.mono(11))
+                .padding(.leading, 54)
             }
         }
     }

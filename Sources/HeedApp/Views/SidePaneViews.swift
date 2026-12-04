@@ -8,11 +8,15 @@ import SwiftUI
 struct HelpersCard: View {
     @Environment(AppModel.self) private var model
     let session: Session
+    /// In the rail's dock: no card, the label on the left and two rows at most (the pane has the rest).
+    var docked = false
 
     var body: some View {
         let rows = model.helperRows(for: session)
         Group {
-            if !rows.isEmpty {
+            if !rows.isEmpty, docked {
+                dockedRows(Array(rows.prefix(RailLayout.helperRows)), more: rows.count - RailLayout.helperRows)
+            } else if !rows.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Text("Helpers").font(Theme.ui(13.5, weight: .semibold)).foregroundStyle(Theme.fg)
@@ -44,6 +48,22 @@ struct HelpersCard: View {
         .onChange(of: session.id) { model.sideHelper.menuOpen = false }
     }
 
+    private func dockedRows(_ rows: [HelperRow], more: Int) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Text("Helpers").font(Theme.ui(11.5)).foregroundStyle(Theme.fg3).frame(width: 46, alignment: .leading)
+                .padding(.top, 8)
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(rows, id: \.id) { row in HelperRowView(row: row, session: session) }
+                if more > 0 {
+                    Text("\(more) more in the helper menu").font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
+                        .clickRuns(CommandInvocation(name: "helpers.menu"))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .shotRegion(.helpersCard)
+    }
+
     private func menu(shown: [SideHelper]) -> some View {
         let lines = HelperCard.menu(shown: shown, hidden: model.sideHelper.hidden(for: session.id))
         return VStack(alignment: .leading, spacing: 0) {
@@ -65,7 +85,7 @@ struct HelpersCard: View {
     }
 }
 
-private struct HelperRowView: View {
+struct HelperRowView: View {
     @Environment(AppModel.self) private var model
     let row: HelperRow
     let session: Session

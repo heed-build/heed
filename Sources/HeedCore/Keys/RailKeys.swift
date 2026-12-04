@@ -1,0 +1,67 @@
+/// The right rail's popovers and popouts: the Summary's pills, the Ports popover, the timeline and the Pull requests
+/// and Issues popout. `Commands.all` and `DefaultKeys.scoped` take them in.
+public enum RailKeys {
+    public static let commands: [CommandSpec] = [
+        .init(
+            "rail.pill",
+            "the Summary's pills: open Why, Affects, How or the repos beside it; with none open, the first; again, the next",
+            .views, arguments: "[why|affects|how|repos]"
+        ),
+        .init("rail.pill.prev", "a Summary popover: the pill before it", .selection),
+        .init(
+            "rail.ports",
+            "the rail's Ports popover: each port's process, pid, status and age (again: close it)",
+            .views
+        ),
+        .init("rail.port.down", "the Ports popover: the port below", .move),
+        .init("rail.port.up", "the Ports popover: the port above", .move),
+        .init("rail.port.open", "the Ports popover: open the port under the cursor in the default browser", .selection),
+        .init("rail.port.copy", "the Ports popover: copy the address of the port under the cursor", .selection),
+        .init(
+            "rail.timeline",
+            "the timeline: the session's spine of events and each version of its summary (again: close it)", .views
+        ),
+        .init("timeline.older", "the timeline: the version before the one shown", .move),
+        .init("timeline.newer", "the timeline: the version after the one shown", .move),
+        .init("timeline.down", "the timeline: the event below on the spine", .move),
+        .init("timeline.up", "the timeline: the event above on the spine", .move),
+        .init("timeline.tab", "the timeline: Summary, Commits, then PRs", .selection),
+        .init("timeline.copy", "the timeline: copy the version shown as text", .selection),
+        .init("rail.pulls", "the Pull requests popout: every PR the session tracks, grouped (again: close it)", .views),
+        .init("rail.issues", "the Issues popout: every issue the session links, grouped (again: close it)", .views),
+        .init("popout.down", "the Pull requests and Issues popout: the row below", .move),
+        .init("popout.up", "the Pull requests and Issues popout: the row above", .move),
+        .init("popout.open", "the Pull requests and Issues popout: open the row under the cursor", .selection),
+        .init("popout.tab", "the Pull requests and Issues popout: the other tab", .selection),
+        .init("popout.chip", "the Pull requests and Issues popout: the next state chip", .selection),
+        .init("popout.filter", "the Pull requests and Issues popout: type a filter", .selection),
+    ]
+
+    public static let scopes = ["railpill", "railports", "railtimeline", "railpopout"]
+
+    public static let scoped: [String: [(String, String)]] = [
+        // A Summary popover: ⇥ or l the next pill, h the one before, ⎋ or the key again closes.
+        "railpill": [
+            ("<Tab>", "rail.pill"), ("l", "rail.pill"), ("h", "rail.pill.prev"), ("zy", "rail.pill"),
+            ("<Esc>", "overlay.close"),
+        ],
+        "railports": [
+            ("j", "rail.port.down"), ("k", "rail.port.up"), ("<Down>", "rail.port.down"), ("<Up>", "rail.port.up"),
+            ("<CR>", "rail.port.open"), ("y", "rail.port.copy"), ("gx", "rail.ports"),
+            ("<Esc>", "overlay.close"),
+        ],
+        // The timeline (gV): h l between versions, j k down the spine, ⇥ the tab, y copies.
+        "railtimeline": [
+            ("h", "timeline.older"), ("l", "timeline.newer"), ("<Left>", "timeline.older"),
+            ("<Right>", "timeline.newer"), ("j", "timeline.down"), ("k", "timeline.up"), ("<Down>", "timeline.down"),
+            ("<Up>", "timeline.up"), ("<Tab>", "timeline.tab"), ("y", "timeline.copy"), ("gV", "rail.timeline"),
+            ("<Esc>", "overlay.close"),
+        ],
+        // The popout (gQ, gi): j k move, ↩ opens, / filters, c the state chip, ⇥ the tab, r reads every PR again.
+        "railpopout": [
+            ("j", "popout.down"), ("k", "popout.up"), ("<Down>", "popout.down"), ("<Up>", "popout.up"),
+            ("<CR>", "popout.open"), ("/", "popout.filter"), ("c", "popout.chip"), ("<Tab>", "popout.tab"),
+            ("r", "refresh.pulls"), ("<Esc>", "overlay.close"),
+        ],
+    ]
+}

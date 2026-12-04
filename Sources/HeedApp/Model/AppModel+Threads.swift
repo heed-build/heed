@@ -57,6 +57,8 @@ extension AppModel {
         } else {
             threads[key] = .loaded(fetched)
         }
+        // A review you wrote is a signal for how you work (never what others wrote there).
+        noteReviews(in: fetched)
     }
 
     /// The thread as it is since `updatedAt`, for a summary: the one kept when it is that recent, else the one a

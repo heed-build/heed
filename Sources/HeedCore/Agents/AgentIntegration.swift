@@ -85,7 +85,8 @@ public enum AgentIntegration {
             var kinds: [HookMessage.Kind] = modelOnly(input) + [.state(.idle, reason: input["source"] as? String)]
             if let id = input["session_id"] as? String { kinds.insert(.agentSession(id: id, agent: "codex"), at: 0) }
             return kinds
-        case "UserPromptSubmit": return modelOnly(input) + [.state(.working, reason: "prompt")]
+        case "UserPromptSubmit":
+            return modelOnly(input) + [.state(.working, reason: "prompt")] + promptKinds(input)
         case "PreToolUse": return [.state(.working, reason: tool.map { describe(tool: $0, input: input) })]
         case "PostToolUse":
             return [.state(.working, reason: tool.map { describe(tool: $0, input: input) })] + created(input)
@@ -466,7 +467,7 @@ public enum AgentIntegration {
             if let id = input["session_id"] as? String { kinds.insert(.agentSession(id: id, agent: "claude"), at: 0) }
             return kinds
         case "UserPromptSubmit":
-            return [.state(.working, reason: "prompt")]
+            return [.state(.working, reason: "prompt")] + promptKinds(input)
         case "PreToolUse":
             if tool == "AskUserQuestion" {
                 let count = ((input["tool_input"] as? [String: Any])?["questions"] as? [Any])?.count
@@ -477,6 +478,7 @@ public enum AgentIntegration {
             return [.state(.working, reason: tool.map { describe(tool: $0, input: input) })]
         case "PostToolUse":
             return [.state(.working, reason: tool)] + created(input) + toolCall(input)
+                + NoteSources.answers(input).map { .answered(question: $0.question, answer: $0.answer) }
         case "PostToolUseFailure":
             // You stopped the call: not the agent failing, so it does not count toward being stuck.
             guard input["is_interrupt"] as? Bool == true else { return toolCall(input) }
@@ -558,7 +560,7 @@ public enum AgentIntegration {
         return kinds.compactMap { kind in
             switch kind {
             case let .state(state, reason): .subagentState(state, reason: reason, id: id, type: type)
-            case .guess, .atPrompt, .subagentsEnded, .agentSession, .lastMessage: nil
+            case .guess, .atPrompt, .subagentsEnded, .agentSession, .lastMessage, .prompt, .answered: nil
             default: kind
             }
         }
@@ -570,6 +572,11 @@ public enum AgentIntegration {
             tool: input["tool_name"] as? String, command: PullCreation.command(input["tool_input"]),
             output: PullCreation.text(input["tool_response"])
         ).map { .prAdd(url: $0) }
+    }
+
+    /// What you typed, for "How we work here" (`NoteSources.prompt`).
+    static func promptKinds(_ input: [String: Any]) -> [HookMessage.Kind] {
+        NoteSources.prompt(input).map { [.prompt($0)] } ?? []
     }
 
     /// The tool call a `PostToolUse` hook reports, short (`ToolCall`).

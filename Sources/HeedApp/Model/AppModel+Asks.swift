@@ -37,7 +37,8 @@ extension AppModel {
             mode: mode, filtering: filtering, thread: reader != nil || issueReader != nil,
             asking: clear && askSelected != nil,
             running: clear && runsFocused,
-            paneZoomed: clear && view == .sessions && currentTab?.zoomed == true
+            paneZoomed: clear && view == .sessions && currentTab?.zoomed == true,
+            typingNote: howWeWork.sheet?.typing == true
         )
     }
 

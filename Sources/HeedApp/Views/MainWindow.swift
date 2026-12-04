@@ -10,7 +10,7 @@ struct MainWindow: View {
     @ViewBuilder private var otherView: some View {
         switch model.view {
         case .sessions: EmptyView()
-        case .repos:
+        case .repos, .notes:
             BrowseView()
         case .history:
             VStack(spacing: 0) {
@@ -88,7 +88,7 @@ struct MainWindow: View {
                         if model.inspectorVisible, geometry.size.width >= 1180 {
                             Inspector().section().shotRegion(.inspector)
                         }
-                    case .browse, .repos, .watch, .autopilot, .autopilotWhere, .autopilotRepo, .autopilotDone:
+                    case .browse, .repos, .notes, .watch, .autopilot, .autopilotWhere, .autopilotRepo, .autopilotDone:
                         // Browse draws its own two sections: the rail and the repo's lists, Autopilot's tab or one of
                         // its queries.
                         otherView
@@ -457,6 +457,7 @@ struct StatusBar: View {
             let count = model.itemIDs(model.view).count
             return "\(count == 0 ? 0 : model.cursor(in: model.view) + 1)/\(count)"
         case .repos: return "\(model.worktreeRows.isEmpty ? 0 : model.repoCursor + 1)/\(model.worktreeRows.count)"
+        case .notes: return "\((model.notesPage?.count ?? 0) == 0 ? 0 : model.howWeWork.cursor + 1)/\(model.notesPage?.count ?? 0)"
         case .history: return "\(model.historyRows.isEmpty ? 0 : model.historyCursor + 1)/\(model.historyRows.count)"
         case .log: return "\(model.callLog.rows.isEmpty ? 0 : model.callLog.cursor + 1)/\(model.callLog.rows.count)"
         case .ledger:
@@ -546,6 +547,9 @@ struct StatusBar: View {
     /// The line a state that owns its keys shows instead of the card's two hints; nil is the ordinary case.
     private var specialStrip: String? {
         switch model.mode {
+        case .normal where model.howWeWork.sheet?.typing == true: "type the note · ↩ done · ⎋ stop typing"
+        case .normal where model.howWeWork.sheet != nil:
+            "i type · e every agent · c Claude only · + repos · x remove · ↩ or ⎋ done"
         case let .normal where model.confirmation.map { !$0.alternatives.isEmpty } == true:
             "y or ↩ \(model.confirmation?.accept.lowercased() ?? "confirm") · "
                 + (model.confirmation?.alternatives ?? []).map { "\($0.key) \($0.label.lowercased())" }

@@ -429,8 +429,8 @@ This page is generated from the code (`mise run shots`).
 | `items.add` | `a` (issue) | add the picked items to the current session |
 | `browse.open` | `<CR>` (browse), `<CR>` (browsebulk) | Browse: load the item under the cursor into the reader now |
 | `browse.scope` | `<D-k>` (browse), `gj` (browse), `<D-k>` (browsebulk), `gj` (browsebulk) | Browse: jump to an org or a repo (type to find it) |
-| `browse.scope.next` | `]o` (browse), `]o` (browsebulk), `]o` (repos) | Browse: the next scope in the rail |
-| `browse.scope.prev` | `[o` (browse), `[o` (browsebulk), `[o` (repos) | Browse: the previous scope in the rail |
+| `browse.scope.next` | `]o` (browse), `]o` (browsebulk), `]o` (notes), `]o` (repos) | Browse: the next scope in the rail |
+| `browse.scope.prev` | `[o` (browse), `[o` (browsebulk), `[o` (notes), `[o` (repos) | Browse: the previous scope in the rail |
 | `browse.foryou` `[waiting|new|review|assigned|mentioned|mine]` | `gF` | Browse: For you, the work that comes to you (waiting, new, review, assigned, mentioned, mine); no argument: the next |
 | `browse.seen.all` | `Z` (browse), `Z` (browsebulk) | Browse, in For you: done with everything new, nothing new until it changes |
 | `browse.scope.toggle` | `za` (browse), `za` (browsebulk) | Browse: open or close the repos under the current org in the rail |
@@ -538,7 +538,26 @@ This page is generated from the code (`mise run shots`).
 | `diff.edit` | `e` (diff) | open the file in the editor |
 | `repo.add` `[path]` | `+` (browse), `+` (browsebulk), `a` (repos) | add or clone a repo: the dialog, or the repo at a path added (kept in repo_paths outside the roots) |
 | `repo.reveal` | `<D-o>` (browse), `<D-o>` (browsebulk), `<D-o>` (repos) | show the repo's folder in Finder |
-| `browse.tab` `[issues|worktrees]` | `<Tab>` (browse), `<S-Tab>` (browse), `<Tab>` (browsebulk), `<S-Tab>` (browsebulk), `<Tab>` (repos), `<S-Tab>` (repos) | Browse: between a repo's Issues & PRs and its Worktrees (or one by name) |
+| `browse.tab` `[issues|worktrees|notes]` | `<Tab>` (browse), `<S-Tab>` (browse), `<Tab>` (browsebulk), `<S-Tab>` (browsebulk), `<Tab>` (notes), `<S-Tab>` (notes), `<Tab>` (repos), `<S-Tab>` (repos) | Browse: between a repo's Issues & PRs, its Worktrees and How we work (or one by name) |
+| `notes.open` | `zn` (sessions), `zn` (sessionshelper), `zn` (sessionshelpers), `zn` (sessionsoffer), `zn` (sessionspanel), `zn` (sessionspanelchat), `zn` (sessionspanelpr), `zn` (sessionspromote), `zn` (sessionstoolchain) | open How we work for the repo (the session's, or the one Browse is on) |
+| `notes.add` | `a` (notes) | How we work: write a note for the repo's agents |
+| `notes.edit` | `e` (notes), `<CR>` (notes) | How we work: edit the note under the cursor (↩ on a noticed one adds it now) |
+| `notes.toggle` | `<Space>` (notes) | How we work: switch the note under the cursor on or off |
+| `notes.addnow` | `A` (notes) | How we work: add what heed noticed now, without waiting for the count |
+| `notes.remove` | `dd` (notes) | How we work: remove the note under the cursor (asks first) |
+| `notes.more` | `+` (notes) | How we work: add notes after one more session |
+| `notes.fewer` | `-` (notes) | How we work: add notes after one session fewer |
+| `notes.auto` | `t` (notes) | How we work: heed adds notes by itself, on or off |
+| `notes.card.edit` | `ze` (sessions), `ze` (sessionshelper), `ze` (sessionshelpers), `ze` (sessionsoffer), `ze` (sessionspanel), `ze` (sessionspanelchat), `ze` (sessionspanelpr), `ze` (sessionspromote), `ze` (sessionstoolchain) | the note heed just added for you (right rail): edit it |
+| `notes.card.undo` | `zu` (sessions), `zu` (sessionshelper), `zu` (sessionshelpers), `zu` (sessionsoffer), `zu` (sessionspanel), `zu` (sessionspanelchat), `zu` (sessionspanelpr), `zu` (sessionspromote), `zu` (sessionstoolchain) | the note heed just added for you (right rail): remove it |
+| `notes.card.dismiss` | `zN` (sessions), `zN` (sessionshelper), `zN` (sessionshelpers), `zN` (sessionsoffer), `zN` (sessionspanel), `zN` (sessionspanelchat), `zN` (sessionspanelpr), `zN` (sessionspromote), `zN` (sessionstoolchain) | the note heed just added for you (right rail): keep it, hide the card |
+| `notes.sheet.done` | `<CR>` (notesedit), `<Esc>` (notesedit) | a note's sheet: save and close |
+| `notes.sheet.edit` | `i` (notesedit) | a note's sheet: type the sentence (INSERT) |
+| `notes.sheet.every` | `e` (notesedit) | a note's sheet: every agent reads it |
+| `notes.sheet.claude` | `c` (notesedit) | a note's sheet: only Claude reads it |
+| `notes.sheet.repos` | `+` (notesedit) | a note's sheet: list the org's other repos to read it in |
+| `notes.sheet.repo` `<n>` | `1` (notesedit), `2` (notesedit), `3` (notesedit), `4` (notesedit), `5` (notesedit), `6` (notesedit), `7` (notesedit), `8` (notesedit), `9` (notesedit) | a note's sheet: read it in the listed repo with this number (or not) |
+| `notes.sheet.remove` | `x` (notesedit) | a note's sheet: remove the note (asks first) |
 | `repo.scan` | `r` (repos) | refresh: rescan the repo roots |
 | `worktree.new` | `o` (repos) | start work in the repo under the cursor |
 | `setup.review` | `S` (repos) | the setup heed detected for the repo's new worktrees: approve, edit or never |

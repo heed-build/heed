@@ -98,10 +98,11 @@ struct AutopilotRepoTabTests {
         #expect(AutopilotRepoTab.level(of: AutopilotCell(.ask, "ask"), .green) == .ask)
     }
 
-    @Test func theTabFollowsTheOtherTwoRoundTheCircle() {
+    @Test func theTabFollowsTheOthersRoundTheCircle() {
         #expect(BrowseTab.issues.other == .worktrees)
         #expect(BrowseTab.worktrees.other == .autopilot)
-        #expect(BrowseTab.autopilot.other == .issues)
+        #expect(BrowseTab.autopilot.other == .notes)
+        #expect(BrowseTab.notes.other == .issues)
         #expect(BrowseTab.autopilot.title == "Autopilot")
     }
 

@@ -41,16 +41,20 @@ extension AppModel {
         browseOpenedQuery(query: true)
     }
 
-    /// The tab of the repo Browse is on (`browse.tab`, ⇥): Issues & PRs, or Worktrees. With an argument (`issues`,
-    /// `worktrees`) it goes there; without, to the other.
+    /// The tab of the repo Browse is on (`browse.tab`, ⇥): Issues & PRs, Worktrees, or How we work. With an argument
+    /// (`issues`, `worktrees`, `notes`) it goes there; without, to the next.
     func openBrowseTab(_ argument: String?) {
-        let current: BrowseTab = view == .repos ? .worktrees : view.isAutopilotTab ? .autopilot : .issues
-        let next = argument.flatMap { BrowseTab(rawValue: $0) } ?? current.other
-        guard view == .browse || view == .repos || view.isAutopilot else { view = .browse; return }
+        let current: BrowseTab = view == .repos ? .worktrees : view == .notes ? .notes
+            : view.isAutopilotTab ? .autopilot : .issues
+        var next = argument.flatMap { BrowseTab(rawValue: $0) } ?? current.other
+        // How we work is kept per repo: without a repo in Browse's scope the cycle goes past it.
+        if argument == nil, next == .notes, notesRepo == nil { next = next.other }
+        guard view == .browse || view == .repos || view == .notes || view.isAutopilot else { view = .browse; return }
         switch next {
         case .worktrees:
             pickWorktreeScope(browse.scope)
             view = .repos
+        case .notes: showNotes(of: nil)
         case .issues: view = .browse
         case .autopilot: performAutopilot(CommandInvocation(name: "view.autopilot"))
         }

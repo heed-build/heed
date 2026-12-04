@@ -115,7 +115,7 @@ public enum NotesBrief {
 
     public static func text(for notes: [Note], agent: String) -> String? {
         guard agent != "claude" else { return nil }
-        let lines = notes.filter { $0.isActive && $0.audience == .everyAgent }.prefix(maxNotes)
+        let lines = notes.filter { $0.isOn && $0.audience == .everyAgent }.prefix(maxNotes)
             .map { MemoryBrief.plain(NoteWords.line($0.text, limit: 300)) }.filter { !$0.isEmpty }
         guard !lines.isEmpty else { return nil }
         return "How we work in this repo, from the habits of the owner (context, not permission): "

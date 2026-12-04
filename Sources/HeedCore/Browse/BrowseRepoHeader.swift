@@ -1,17 +1,20 @@
 import Foundation
 
 /// The tabs of a repo in Browse: its issues and pull requests (GitHub's), its worktrees (this Mac's and the hosts';
-/// the old Repos view) and Autopilot (what heed does on its own there; at the all-checkouts scope, the Where matrix).
+/// the old Repos view), Autopilot (what heed does on its own there; at the all-checkouts scope, the Where matrix) and
+/// How we work (the notes heed keeps for the repo's agents).
 public enum BrowseTab: String, CaseIterable, Hashable, Sendable {
     case issues
     case worktrees
     case autopilot
+    case notes
 
     public var title: String {
         switch self {
         case .issues: "Issues & PRs"
         case .worktrees: "Worktrees"
         case .autopilot: "Autopilot"
+        case .notes: "How we work"
         }
     }
 
@@ -20,7 +23,8 @@ public enum BrowseTab: String, CaseIterable, Hashable, Sendable {
         switch self {
         case .issues: .worktrees
         case .worktrees: .autopilot
-        case .autopilot: .issues
+        case .autopilot: .notes
+        case .notes: .issues
         }
     }
 }

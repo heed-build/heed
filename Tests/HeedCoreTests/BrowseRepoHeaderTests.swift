@@ -19,8 +19,9 @@ struct BrowseRepoHeaderTests {
     @Test func theTabsGoRoundInOrderAndNameThemAsTheHeaderDoes() {
         #expect(BrowseTab.issues.other == .worktrees)
         #expect(BrowseTab.worktrees.other == .autopilot)
-        #expect(BrowseTab.autopilot.other == .issues)
-        #expect(BrowseTab.allCases.map(\.title) == ["Issues & PRs", "Worktrees", "Autopilot"])
+        #expect(BrowseTab.autopilot.other == .notes)
+        #expect(BrowseTab.notes.other == .issues)
+        #expect(BrowseTab.allCases.map(\.title) == ["Issues & PRs", "Worktrees", "Autopilot", "How we work"])
     }
 
     @Test func aRepoScopeListsItsWorktreesAnOrgScopeItsOrgsAndAllCheckoutsEvery() {

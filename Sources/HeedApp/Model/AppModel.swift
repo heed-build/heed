@@ -8,6 +8,9 @@ enum AppView: String, CaseIterable, Identifiable {
     /// Browse's Worktrees tab (`browse.tab`): the old Repos view, drawn inside Browse under its tab, so no tab of its
     /// own.
     case repos
+    /// Browse's How we work tab (`browse.tab notes`): the repo's notes for its agents, drawn inside Browse under its
+    /// tab, so no tab of its own.
+    case notes
     /// Insights' ledger (`history.ledger`): under Insights' tab, with History.
     case ledger
     /// Insights' dashboard (`history.dashboard`): where Insights' tab (`gh`) opens.
@@ -41,7 +44,7 @@ enum AppView: String, CaseIterable, Identifiable {
             .filter {
                 ![
                     .log, .ledger, .dashboard, .mindmap, .standup, .telemetry, .audit, .trace, .prs, .autopilot,
-                    .autopilotWhere, .autopilotRepo, .autopilotDone, .repos, .watch,
+                    .autopilotWhere, .autopilotRepo, .autopilotDone, .repos, .notes, .watch,
                 ]
                 .contains($0)
             }
@@ -51,7 +54,7 @@ enum AppView: String, CaseIterable, Identifiable {
     var tab: AppView {
         if HistoryPaneTabs.contains(rawValue) { return .history }
         if self == .trace { return .sessions }
-        if self == .repos { return .browse }
+        if self == .repos || self == .notes { return .browse }
         if isAutopilot { return .browse }
         return self
     }
@@ -90,6 +93,7 @@ enum AppView: String, CaseIterable, Identifiable {
         case .autopilotRepo: "Autopilot"
         case .autopilotDone: "Done"
         case .repos: "Worktrees"
+        case .notes: "How we work"
         case .history: "History"
         case .log: "Calls"
         case .ledger: "Ledger"
@@ -117,7 +121,7 @@ enum AppView: String, CaseIterable, Identifiable {
         case .autopilotRepo: "view.autopilot"
         case .watch: "autopilot.now"
         case .autopilotDone: "autopilot.done"
-        case .repos: "browse.tab"
+        case .repos, .notes: "browse.tab"
         default: "view.\(rawValue)"
         }
     }
@@ -317,6 +321,8 @@ final class AppModel {
     let isFixture: Bool
     /// Browse: the cached items, the rail and the query (AppModel+Browse).
     let browse: BrowseModel
+    /// "How we work here": each repo's notes, the tab's cursor, the edit sheet, the rail's card (AppModel+Notes).
+    var howWeWork = NotesModel()
     /// The helpers heed runs on your behalf over ACP, and what their splits show (AppModel+Helpers).
     let helpers = HelpersModel()
     /// Personas in sessions: offers, looks, held PRs and the popover.
@@ -580,7 +586,10 @@ final class AppModel {
     /// Scoped key bindings follow what has focus: the diff, the PR overlay or reader, else the view (Goals'
     /// Unassigned pane has its own: y n m i answer there).
     func updateScope() {
-        let scope = overlay == .approvals ? "approvals" : overlay == .diff ? "diff" : issueReader != nil ? "issue"
+        let scope = howWeWork
+            .sheet != nil ? "notesedit" : overlay == .approvals ? "approvals" : overlay == .diff ? "diff" :
+            issueReader !=
+            nil ? "issue"
             : (overlay == .pr || reader != nil) ? "pr" : view == .goals ? goals.scope
             : askQuestion != nil ? "swarmask"
             : askSelected != nil ? "asks"
@@ -802,6 +811,11 @@ final class AppModel {
         keyProblems = built.problems
         agentPresence.tracking = !isFixture
         if isFixture {
+            // Notes written in a fixture go to a folder of their own, never to yours.
+            howWeWork = NotesModel(book: NotesBook(
+                root: FileManager.default.temporaryDirectory
+                    .appendingPathComponent("heed-fixture-notes-" + UUID().uuidString)
+            ))
             browse.adoptFixtures()
             config.hosts = Fixtures.hosts
             config.pilot = Fixtures.pilotRules
@@ -911,6 +925,7 @@ final class AppModel {
         startMindmap()
         startRecall(log: log)
         startStandup()
+        refreshNoteBriefs()
         // What Attention kept is not read any more: removed once, off the main actor.
         if !isFixture {
             Task.detached(priority: .utility) {
@@ -1204,7 +1219,7 @@ final class AppModel {
         // Browse asks GitHub for its own searches, on demand; the sync's poll does not touch them.
         case .browse: []
         // Sessions show their PRs' state; Repos and History their PR numbers.
-        case .sessions, .prs, .watch, .repos, .history, .autopilot, .autopilotWhere, .autopilotRepo,
+        case .sessions, .prs, .watch, .repos, .notes, .history, .autopilot, .autopilotWhere, .autopilotRepo,
              .autopilotDone: [.pulls]
         // Goals show their sessions' PRs, merged or not.
         case .goals: [.pulls]
@@ -1679,6 +1694,7 @@ final class AppModel {
         }
         guard let kind = throughSubagents(message, session: session) else { return }
         noteAgent(kind, pane: message.pane, session: session)
+        noteOwnerHook(kind, session: session)
         switch kind {
         case .state, .guess, .atPrompt:
             guard let turn = HookRouter.session(
@@ -1761,7 +1777,7 @@ final class AppModel {
         case let .lastMessage(text):
             guard text != session.lastMessage else { return }
             session.lastMessage = text
-        case .subagent, .subagentState, .subagentsEnded, .toolCall, .inbox, .origin:
+        case .subagent, .subagentState, .subagentsEnded, .toolCall, .inbox, .origin, .prompt, .answered:
             return
         }
         commit(.sessionUpserted(session))
@@ -2549,7 +2565,7 @@ final class AppModel {
             || hostRootsChooser != nil || awaySummary != nil || runReader != nil || pilotExplain != nil
             || overlay != nil || filtering || tutor != nil || repoSetup != nil || nudge != nil || addRepoDialog != nil
             || browse.palette != nil || browse.builder != nil || browse.orgBuilder != nil || browse.runs.input != nil
-            || browse.bulk != nil
+            || browse.bulk != nil || howWeWork.sheet != nil
     }
 
     /// After you added or checked a host: asks where its projects are, once, when config does not say. While you are
@@ -2703,6 +2719,8 @@ final class AppModel {
             guard worktreeRows.indices.contains(repoCursor) else { return nil }
             let worktree = worktreeRows[repoCursor]
             return TitleContext(lead: worktree.repo.name, main: worktree.branch ?? "detached \(worktree.head)")
+        case .notes:
+            return notesRepo.map { TitleContext(lead: $0.name, main: "how we work") }
         case .history:
             guard let entry = selectedHistory else { return nil }
             return TitleContext(
@@ -2849,6 +2867,7 @@ final class AppModel {
         case .autopilotDone: autopilotDoneLines.indices.map { HintTarget.row(.autopilotDone, $0) }
         case .autopilot, .autopilotWhere, .autopilotRepo: []
         case .repos: worktreeRows.indices.map { HintTarget.row(.repos, $0) }
+        case .notes: (0 ..< (notesPage?.count ?? 0)).map { HintTarget.row(.notes, $0) }
         case .history: historyRows.indices.map { HintTarget.row(.history, $0) }
         case .log: callLog.rows.indices.map { HintTarget.row(.log, $0) }
         case .ledger: ledger.rows.indices.map { HintTarget.row(.ledger, $0) }
@@ -3016,6 +3035,10 @@ final class AppModel {
             typeBrowseInput(stroke)
             return true
         }
+        if howWeWork.sheet != nil {
+            answerNoteSheet(stroke)
+            return true
+        }
         let before = engine.mode
         let outcome = engine.handle(stroke)
         switch outcome {
@@ -3071,6 +3094,7 @@ final class AppModel {
         if mode == .visual {
             visualAnchor = switch view {
             case .repos: repoCursor
+            case .notes: howWeWork.cursor
             case .browse, .prs, .watch: itemCursor[view] ?? 0
             default: nil
             }
@@ -3243,6 +3267,11 @@ final class AppModel {
             if command.arguments.isEmpty { openAddRepo() } else { addRepo(command.arguments.joined(separator: " ")) }
         case "repo.reveal": revealRepo()
         case "browse.tab": openBrowseTab(command.arguments.first)
+        case "notes.open", "notes.add", "notes.edit", "notes.toggle", "notes.addnow", "notes.remove", "notes.more",
+             "notes.fewer", "notes.auto", "notes.card.edit", "notes.card.undo", "notes.card.dismiss",
+             "notes.sheet.done", "notes.sheet.edit", "notes.sheet.every", "notes.sheet.claude", "notes.sheet.repos",
+             "notes.sheet.repo", "notes.sheet.remove":
+            performNotes(command)
         case "cleanup.rules": perform(CommandInvocation(name: "settings.open", arguments: ["worktrees"]))
         // From the bottom of the agent's tab, `pane.down` goes on to the Runs card; any move off the card goes back.
         case "pane.left": leaveRuns(); updateTab { $0.focus(.left) }
@@ -3719,6 +3748,7 @@ final class AppModel {
         if list == .goals { return goals.point(to: id) }
         let ids: [String] = switch list {
         case .repos: worktreeRows.map(\.id)
+        case .notes: notesPage.map { $0.rows.map(\.id) + $0.noticed.map(\.id) } ?? []
         case .history: historyRows.map(\.id)
         case .log: callLog.rows.map { String($0.id) }
         case .ledger: ledger.rows.map(\.id)
@@ -3831,6 +3861,7 @@ final class AppModel {
         if view == .sessions, moveAsk(by: delta) { return }
         switch view {
         case .repos: setRow(repoCursor + delta)
+        case .notes: setRow(howWeWork.cursor + delta)
         case .history: setRow(historyCursor + delta)
         case .log: setRow(callLog.cursor + delta)
         case .ledger: setRow(ledger.cursor + delta)
@@ -3858,6 +3889,7 @@ final class AppModel {
         switch view {
         case .sessions: (list.ordered.map { sessionGroup($0).rawValue }, cursor)
         case .repos: (worktreeRows.map(\.repo.slug), repoCursor)
+        case .notes: ([], howWeWork.cursor)
         case .browse: (browse.rows.map(\.repo.slug), cursor(in: .browse))
         case .prs: (pullRows.map(\.ref.repo.slug), cursor(in: .prs))
         // Now's cards are its groups.
@@ -3935,6 +3967,8 @@ final class AppModel {
             autopilotBrowser.setRepoRow(index)
         } else if view == .autopilot {
             autopilotBrowser.setCard(index)
+        } else if view == .notes {
+            moveNotesCursor(index)
         } else if view == .repos {
             let count = worktreeRows.count
             guard count > 0 else { return }
@@ -3963,11 +3997,17 @@ final class AppModel {
         if settings.memoryBriefs != briefs { settings.memoryBriefs = briefs }
     }
 
+    /// What sessions are told from the repo's "How we work here" notes, by repo (`AppModel+Notes`).
+    func setNoteBriefs(_ briefs: [String: String]) {
+        if settings.noteBriefs != briefs { settings.noteBriefs = briefs }
+    }
+
     func applyGoalPointers() {
         let pointers = config.goals.tellAgents ? GoalPointer.bySession(goals.snapshot, files: goals.files) : [:]
         if settings.goalPointers != pointers { settings.goalPointers = pointers }
         let plugin = config.goals.tellAgents ? integration.plugin : nil
         if settings.goalPlugin != plugin { settings.goalPlugin = plugin }
+        setNoteBriefs(howWeWork.briefs)
         applyGoalBriefs()
     }
 
@@ -4671,6 +4711,9 @@ final class AppModel {
             // f moves the cursor there; F also opens it.
             engine.enter(.normal)
             switch view {
+            case .notes:
+                moveNotesCursor(index)
+                if thenInsert { perform(CommandInvocation(name: "notes.edit")) }
             case .repos:
                 repoCursor = index
                 if thenInsert { openSelected() }
@@ -5658,6 +5701,7 @@ final class AppModel {
         let index = cursor(in: view)
         switch view {
         case .sessions: return currentSession?.involvedRepos ?? []
+        case .notes: return notesRepo.map { [$0] } ?? []
         case .repos:
             // The worktree's, else the repo Browse is on.
             if worktreeRows.indices.contains(repoCursor) { return [worktreeRows[repoCursor].repo] }
@@ -7979,6 +8023,7 @@ final class AppModel {
         case .trace: break
         case .goals: goals.setCursor(0)
         case .repos: repoCursor = 0
+        case .notes: howWeWork.cursor = 0
         case .browse, .prs, .watch: itemCursor[view] = 0
         case .autopilot: autopilotBrowser.setCard(0)
         case .autopilotWhere: autopilotBrowser.setRow(0, rows: autopilotRowCount)
@@ -8002,6 +8047,7 @@ final class AppModel {
         case .trace: telemetry.trace?.turns.count ?? 0
         case .goals: goals.rows.count
         case .repos: worktreeRows.count
+        case .notes: notesPage?.count ?? 0
         case .browse, .prs, .watch: itemIDs(view).count
         case .autopilot: Capability.allCases.count
         case .autopilotWhere: autopilotRowCount
@@ -8105,6 +8151,8 @@ final class AppModel {
                     repos: session.repos.map { StartContext.id($0, session.location) }, label: session.worktreeName
                 )
             }
+        case .notes:
+            return notesRepo.map { StartContext(repos: [StartContext.id($0, .local)], label: "how we work") }
         case .repos:
             guard worktreeRows.indices.contains(repoCursor) else { return nil }
             let row = worktreeRows[repoCursor]
@@ -8267,6 +8315,9 @@ final class AppModel {
                 var runSettings = self.settings
                 if toolchain != nil, let record = plan.repos.first { runSettings.setup.repos[record.repo.slug] = [] }
                 let changes = try await StartWork.execute(plan, settings: runSettings, hosts: hosts)
+                // How we work here goes into each worktree before its agent starts, so Claude reads it from turn one.
+                await deliverHowWeWork(forNew: changes, plan: plan)
+                if plan.promotion != nil { rememberHeedTyped(plan.prompt, forNew: changes) }
                 let trusted = await trustScratchChat(for: plan, changes: changes)
                 for case let .layoutChanged(_, layout) in changes {
                     for pane in layout.tabs.flatMap(\.tree.panes) where pane.command != nil {
@@ -8381,6 +8432,7 @@ final class AppModel {
             prs: session.trackedPRs.filter { github.pull($0).map { $0.state == .open } ?? true }, base: base,
             instructions: repo.map { config.pilot.resolve($0).startInstructions } ?? ""
         )
+        howWeWork.skipNextPrompt(session: session.id)
         // A new id of its own: the old agent's may still be taken (handing back to an agent the session had before).
         let agentSession = UUID().uuidString.lowercased()
         let command = agent.launchCommand(
@@ -8995,6 +9047,9 @@ final class AppModel {
         case .sessions:
             state.cursor = cursor
             state.rows = list.ordered.count
+        case .notes:
+            state.cursor = howWeWork.cursor
+            state.rows = notesPage?.count ?? 0
         case .repos:
             state.cursor = repoCursor
             state.rows = worktreeRows.count

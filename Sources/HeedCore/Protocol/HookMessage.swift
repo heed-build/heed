@@ -59,6 +59,11 @@ public struct HookMessage: Codable, Equatable, Sendable {
         /// A tool call brought GitHub content in (`OriginNote`), with the note heed gave Claude's auto mode about
         /// where it came from, or none when heed did not know enough yet. Never changes the session's state.
         case origin(OriginReport)
+        /// What you typed to the agent (`UserPromptSubmit`), for the notes heed keeps about how you work. The app drops
+        /// what heed typed itself.
+        case prompt(String)
+        /// What you answered to a question the agent asked (Claude's `AskUserQuestion`).
+        case answered(question: String, answer: String)
     }
 
     public var session: String

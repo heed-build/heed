@@ -46,13 +46,19 @@ public struct Note: Identifiable, Hashable, Sendable, Codable {
     public var why: String
     /// Set when you removed it: kept, so heed does not add the same pattern again.
     public var removedAt: Date?
+    /// Set when you switched it off: the note stays on the page, and no agent reads it.
+    public var pausedAt: Date?
 
     public var isActive: Bool { removedAt == nil }
+    /// Whether agents read it: not removed, not switched off.
+    public var isOn: Bool { removedAt == nil && pausedAt == nil }
 
     public init(
         id: String = UUID().uuidString, text: String, repos: [String], audience: Audience = .everyAgent,
-        origin: Origin, addedAt: Date, sessions: [String] = [], why: String = "", removedAt: Date? = nil
+        origin: Origin, addedAt: Date, sessions: [String] = [], why: String = "", removedAt: Date? = nil,
+        pausedAt: Date? = nil
     ) {
+        self.pausedAt = pausedAt
         self.id = id
         self.text = text
         self.repos = repos

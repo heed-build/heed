@@ -580,6 +580,7 @@ final class AppModel {
             : askSelected != nil ? "asks"
             : runsFocused ? "sessionsruns"
             : view == .sessions && goalPromotion != nil ? "sessionspromote"
+            : toolchainScope != nil ? "sessionstoolchain"
             : view == .browse && pickedIDs(.browse).count >= 2 ? "browsebulk"
             : panelPopoverScope ?? helperScope ?? panelOfferScope ?? view.rawValue
         let adjusted = scope == "goals" && goals.focus == .goals && pageShows ? "goalpage" : scope
@@ -3661,6 +3662,9 @@ final class AppModel {
             performSettingsKey(command)
         case "settings.configure": openConfigure()
         case "welcome": showFirstRun()
+        case "repo.toolchain": openToolchain(command.arguments.first)
+        case "toolchain.trust", "toolchain.skip", "toolchain.retry", "toolchain.output", "toolchain.dismiss":
+            performToolchain(command)
         case "setup.review": reviewSetup()
         case "repo.setup": openRepoSetup(command.arguments.first)
         case "setup.approve": approveSetup()
@@ -4137,6 +4141,20 @@ final class AppModel {
     /// found something. Detected after each repo scan (local repos) and when work starts.
     private(set) var setupProposals: [String: SetupProposal] = [:]
 
+    // Toolchain (`AppModel+Toolchain`): extensions hold no state, so it is declared here.
+    /// The getting-ready cards, by the pane that waits behind each.
+    var toolchainRuns: [String: ToolchainRun] = [:]
+    /// The plan each card's agent starts from, with the prompt it was given.
+    @ObservationIgnored var toolchainStart: [String: StartWorkPlan] = [:]
+    /// What heed kept of each repo's toolchain, by main checkout path; loaded on first use.
+    @ObservationIgnored var toolchainStoreLoaded: ToolchainStore?
+    /// First-run work started from Add repo, by main checkout path: a session started meanwhile waits for it.
+    @ObservationIgnored var toolchainAddTasks: [String: Task<Void, Never>] = [:]
+    /// The repo whose Toolchain page Browse's Worktrees tab shows instead of its list.
+    var toolchainPageRepo: Repo?
+    /// What the page shows, by repo slug.
+    var toolchainPages: [String: ToolchainPageState] = [:]
+
     /// Looks at each repo's main checkout for what to propose, for repos whose setup is not configured.
     private func detectSetup(_ records: [RepoRecord]) async {
         let unset = records.filter { settings.setup.commands(for: $0.repo) == nil }
@@ -4360,81 +4378,6 @@ final class AppModel {
         }
         settingsPage = page
         return true
-    }
-
-    /// What to trust before the first agent starts in a repo: Claude Code's folder trust for its main checkout, and
-    /// mise's for a config that sets `[env]`. Asked once per repo, local repos only.
-    struct TrustOffer {
-        var record: RepoRecord
-        var claude: Bool
-        var mise: Bool
-        /// What trusting turns on, read off the main actor.
-        var preview = TrustPreview()
-    }
-
-    /// Repos whose trust was offered already, by main checkout path.
-    private var trustOffered: Set<String> {
-        get { Set(UserDefaults.standard.stringArray(forKey: "trustOffered") ?? []) }
-        set { if !isFixture { UserDefaults.standard.set(newValue.sorted(), forKey: "trustOffered") } }
-    }
-
-    private func trustOffer(for plan: StartWorkPlan) async -> TrustOffer? {
-        guard settings.offerTrust, plan.agent != nil, let record = plan.repos.first, record.location.isLocal,
-              !trustOffered.contains(record.path), record.path != NSHomeDirectory()
-        else { return nil }
-        let path = record.path
-        let claude = plan.agent?.name == "claude"
-            ? await Task.detached { !ClaudeTrust.isTrusted(path) }.value : false
-        let mise = await MiseTrust.needsTrust(path)
-        guard claude || mise else { return nil }
-        let preview = await Task.detached { TrustPreview.read(root: path, claude: claude, mise: mise) }.value
-        return TrustOffer(record: record, claude: claude, mise: mise, preview: preview)
-    }
-
-    /// Asks once; `then` runs whatever the answer.
-    private func offerTrust(_ offer: TrustOffer, then next: @escaping @MainActor () -> Void) {
-        let name = offer.record.repo.slug
-        var lines: [String] = []
-        if offer.claude {
-            lines.append("Claude Code will otherwise ask in every new worktree")
-            lines.append("Sets hasTrustDialogAccepted for \(Paths.abbreviate(offer.record.path)) in ~/.claude.json")
-            lines += offer.preview.claudeLines
-        }
-        if offer.mise {
-            lines.append("mise trust for its config, which sets [env]")
-            lines += offer.preview.miseLines
-        }
-        if let unreadable = offer.preview.unreadableLine { lines.append(unreadable) }
-        lines.append("Asked once per repo; [worktrees] offer_trust = false stops asking")
-        let path = offer.record.path
-        trustOffered.insert(path)
-        ask(Confirmation(
-            title: "Trust \(name) for agents?", lines: lines, accept: "Trust", cancel: "Not now", destructive: false,
-            action: { [weak self] in
-                Task { @MainActor in
-                    var problems: [String] = []
-                    if offer.claude {
-                        do {
-                            try await Task.detached { try ClaudeTrust.trust(path) }.value
-                            self?.recordTrustGrant(.claudeTrust, path: path, repo: name)
-                        } catch {
-                            problems.append("\(error)")
-                        }
-                    }
-                    if offer.mise {
-                        do {
-                            try await MiseTrust.trust(path)
-                            self?.recordTrustGrant(.miseTrust, path: path, repo: name)
-                        } catch {
-                            problems.append("mise trust: \(error)")
-                        }
-                    }
-                    self?.flash = problems.first ?? "trusted \(name)"
-                    next()
-                }
-            },
-            onCancel: { next() }
-        ))
     }
 
     // MARK: Confirmation
@@ -8289,17 +8232,12 @@ final class AppModel {
             startWorkSession?.launch()
             return launch(plan, hostFiles: hostFiles)
         }
+        // Trust is no longer a question before the start: it is the first step of the getting-ready card, once the
+        // worktree exists (`AppModel+Toolchain`). The session still marks the start as waiting, so a second ↩ does not
+        // start twice.
         guard let start = startWorkSession?.awaitTrust() else { return }
-        Task {
-            // Answered either way (a replaced question counts as Not now), the start goes on: unless it is no longer
-            // the one waiting, as when the dialog was closed meanwhile.
-            let go: @MainActor () -> Void = { [weak self] in
-                guard let self, startWorkSession?.trustAnswered(start) == true else { return }
-                launch(plan, hostFiles: hostFiles)
-            }
-            guard let offer = await trustOffer(for: plan) else { return go() }
-            offerTrust(offer, then: go)
-        }
+        guard startWorkSession?.trustAnswered(start) == true else { return }
+        launch(plan, hostFiles: hostFiles)
     }
 
     /// Makes the plan's worktrees and session, set up and with their panes started.
@@ -8315,10 +8253,16 @@ final class AppModel {
                 }
                 // A persona's session or chat goes on its goal first, so it launches told about the goal.
                 let plan = await withAttachments(preparePersonaLaunch(plan))
-                let changes = try await StartWork.execute(plan, settings: self.settings, hosts: hosts)
+                // The getting-ready card, for a local agent session in a repo with something to do: it takes over the
+                // repo's setup commands (the card runs them as its last step), and holds the agent pane back.
+                let toolchain = await prepareToolchain(for: plan)
+                var runSettings = self.settings
+                if toolchain != nil, let record = plan.repos.first { runSettings.setup.repos[record.repo.slug] = [] }
+                let changes = try await StartWork.execute(plan, settings: runSettings, hosts: hosts)
                 let trusted = await trustScratchChat(for: plan, changes: changes)
                 for case let .layoutChanged(_, layout) in changes {
                     for pane in layout.tabs.flatMap(\.tree.panes) where pane.command != nil {
+                        if toolchain != nil, pane.role == .agent { continue }
                         TerminalSurfaces.shared.autostartPanes.insert(pane.id)
                     }
                 }
@@ -8338,7 +8282,11 @@ final class AppModel {
                 if let tab = currentTab, let agent = tab.tree.panes.first(where: { $0.role == .agent }) {
                     focusPane(agent.id)
                 }
-                enterInsert()
+                if let toolchain {
+                    beginToolchain(toolchain, for: plan, changes: changes)
+                } else {
+                    enterInsert()
+                }
                 flash = ["started \(plan.chat == nil ? plan.name : plan.title)", trusted].compactMap(\.self)
                     .joined(separator: " · ")
                 if let promotion = plan.promotion { finishPromotion(promotion, into: plan) }

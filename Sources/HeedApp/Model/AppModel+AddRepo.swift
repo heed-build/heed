@@ -164,6 +164,7 @@ extension AppModel {
             return
         }
         let then = form.then
+        let toolchain = form.toolchain
         if isFixture || tutor != nil {
             // The fake world clones nothing: a cloned repo just appears under the root.
             var added: [Repo] = []
@@ -181,10 +182,12 @@ extension AppModel {
             addRepoDialog = nil
             return afterAdding(added, then: then)
         }
-        Task { await addTargets(targets, root: form.root, then: then) }
+        Task { await addTargets(targets, root: form.root, then: then, toolchain: toolchain) }
     }
 
-    private func addTargets(_ targets: [AddRepoForm.Target], root: String, then: AfterAdd) async {
+    private func addTargets(
+        _ targets: [AddRepoForm.Target], root: String, then: AfterAdd, toolchain: ToolchainSwitches
+    ) async {
         var added: [Repo] = []
         for (index, target) in targets.enumerated() {
             let counter = targets.count > 1 ? " (\(index + 1) of \(targets.count))" : ""
@@ -214,6 +217,7 @@ extension AppModel {
             }
         }
         addRepoDialog = nil
+        getRepoReady(added, switches: toolchain)
         afterAdding(added, then: then)
     }
 

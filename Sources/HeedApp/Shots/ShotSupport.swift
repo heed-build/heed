@@ -22,7 +22,7 @@ enum ShotRegion: String, CaseIterable {
     case sidebar, rail, center, tabStrip, paneHeader, panes, inspector, needsYou
     case dialog, confirm, picker, leaderHints, commandLine, filterPill, help
     case tutorBanner, tutorCard, tutorReminder, inferenceReminder, nudgePill
-    case worktreeTable, repoHeader, cleanupBar, setupBanner, addRepo
+    case worktreeTable, repoHeader, cleanupBar, setupBanner, addRepo, toolchainCard, toolchainPage, addRepoToolchain
     case list, syncBanner, runs, runsColumn
     case helperSplit, helperCloseOut, helperTiles, helperLine, helperList
     case resumeBanner, unheardBanner, quickSettings, promotion, panelLine, panelPopover

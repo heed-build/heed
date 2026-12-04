@@ -1276,6 +1276,16 @@ public enum Commands {
             "the setup heed detected for the repo's new worktrees: approve, edit or never",
             .selection
         ),
+        .init(
+            "repo.toolchain",
+            "the repo's Toolchain page: what heed found and how it gets a worktree ready",
+            .selection
+        ),
+        .init("toolchain.trust", "getting-ready card: trust the repo's setup and go on", .selection),
+        .init("toolchain.skip", "getting-ready card: go on without trusting, with your own tools", .selection),
+        .init("toolchain.retry", "getting-ready card: run the step that failed again", .selection),
+        .init("toolchain.output", "getting-ready card: show or hide each step's command and output", .selection),
+        .init("toolchain.dismiss", "getting-ready card: close it, the agent is running already", .selection),
         .init("setup.approve", "approve the detected setup for the repo's new worktrees", .selection),
         .init("setup.never", "no setup for the repo's new worktrees, and no more proposals", .selection),
         .init("setup.edit", "edit the repo's setup commands (Settings, Orgs & repos)", .selection),

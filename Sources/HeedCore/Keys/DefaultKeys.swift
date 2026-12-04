@@ -120,9 +120,18 @@ public enum DefaultKeys {
             ],
             over: sessions
         ),
+        // The getting-ready card while it asks or shows a failed step: y trusts and goes on, n goes on without, r runs
+        // the failed step again, s shows what ran, ⎋ closes it.
+        "sessionstoolchain": laid(
+            [
+                ("y", "toolchain.trust"), ("<CR>", "toolchain.trust"), ("n", "toolchain.skip"),
+                ("r", "toolchain.retry"), ("s", "toolchain.output"), ("<Esc>", "toolchain.dismiss"),
+            ],
+            over: sessions
+        ),
         "repos": [
             ("o", "worktree.new"), ("r", "repo.scan"), ("dd", "select.remove"),
-            ("<CR>", "select.open"), ("S", "setup.review"), ("M", "repo.setup"),
+            ("<CR>", "select.open"), ("S", "setup.review"), ("M", "repo.setup"), ("T", "repo.toolchain"),
             // Worktrees, the second tab of a repo in Browse: ⇥ goes back to its issues, a adds or clones a repo, ]o and
             // [o move the rail's scope as in the issues.
             ("<Tab>", "browse.tab"), ("<S-Tab>", "browse.tab"), ("a", "repo.add"), ("<D-o>", "repo.reveal"),

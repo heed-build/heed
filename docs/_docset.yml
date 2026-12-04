@@ -55,6 +55,7 @@ toc:
       - file: index.md
       - file: repos.md
       - file: setup.md
+      - file: toolchain.md
       - file: importing.md
       - file: removing.md
       - file: cleanup.md

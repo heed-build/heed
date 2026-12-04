@@ -359,6 +359,12 @@ extension SettingsCatalog {
             since: "0.10.0"
         ) { .bool($0.work.offerTrust) },
         global(
+            "worktrees.install_per_worktree", .worktrees, "Worktrees", "Install packages in each new worktree",
+            "Runs the repo's package install (pnpm install, dotnet restore) in a new worktree before its agent starts. "
+                + "Tools install once per repo, in the main checkout; dependencies are not shared, so these do not.",
+            since: "0.55.0"
+        ) { .bool($0.work.installPerWorktree) },
+        global(
             "worktrees.after_add", .worktrees, "Worktrees", "After adding a repo",
             "What Add or clone does once a repo is added or cloned: Repo setup (get it merged and get it green), "
                 + "Start work in it, or nothing more. The dialog's \"then\" starts on this.",

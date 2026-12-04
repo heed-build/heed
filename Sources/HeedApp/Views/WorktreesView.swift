@@ -9,11 +9,15 @@ struct ReposView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if let (record, proposal) = setupUnderCursor {
+            if model.toolchainPageRepo == nil, let (record, proposal) = setupUnderCursor {
                 SetupBanner(record: record, proposal: proposal).shotRegion(.setupBanner)
             }
-            table.shotRegion(.worktreeTable)
-            CleanupBar(plan: model.sweepPlan).shotRegion(.cleanupBar)
+            if let repo = model.toolchainPageRepo {
+                ToolchainPageView(repo: repo)
+            } else {
+                table.shotRegion(.worktreeTable)
+                CleanupBar(plan: model.sweepPlan).shotRegion(.cleanupBar)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.bg)

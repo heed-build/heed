@@ -19,6 +19,9 @@ public struct WorkSettings: Hashable, Sendable, Codable {
     /// Offer to trust a repo for agents (Claude Code, mise) the first time one starts there (`[worktrees]
     /// offer_trust`).
     public var offerTrust = true
+    /// Install a worktree's packages (`pnpm install`, `dotnet restore`) when it is made, as the getting-ready card's
+    /// last step (`[worktrees] install_per_worktree`). Tools are installed once per repo, not per worktree.
+    public var installPerWorktree = true
     /// What heed does with a repo once Add or clone added or cloned it (`[worktrees] after_add`): Repo setup, Start
     /// work, or nothing more.
     public var afterAdd: AfterAdd = .default

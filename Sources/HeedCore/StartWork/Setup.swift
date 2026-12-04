@@ -65,6 +65,13 @@ public enum SetupDetection {
         if let mise = miseFiles.first(where: present.contains) {
             return SetupProposal(commands: ["mise install"], reasons: [mise])
         }
+        return packages(files: files)
+    }
+
+    /// The package installs a checkout's lockfiles and solution call for, whether or not it uses mise: what each new
+    /// worktree needs of its own, since dependencies are not shared between worktrees.
+    public static func packages(files: [String]) -> SetupProposal {
+        let present = Set(files)
         var commands: [String] = []
         var reasons: [String] = []
         for (file, command) in lockfiles where present.contains(file) && !commands.contains(command) {

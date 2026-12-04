@@ -60,6 +60,14 @@ repo gets here:
 
 ![acme/an typed, two repos picked](../images/shots/worktrees/add-repo-picked.png)
 
+Under the list, **Get it ready** holds three switches, on by default: trust the folder for Claude Code, trust the repo's
+mise config (only what it asks for: `[env]` and hooks), and install its tools now (`mise install`, once, in the main
+checkout). `⌃1` `⌃2` `⌃3` turn each off. They run once the repo is here, and a session started meanwhile waits for them.
+Turn them off and the first session asks instead, in its [getting-ready card](toolchain.md#the-first-session). The
+repo's [Toolchain page](toolchain.md#the-repos-page) shows where each stands.
+
+![Get it ready: the three switches under the list](../images/shots/toolchain/add-repo.png)
+
 The footer picks the root to clone into (one of `repo_roots`, `⌃r` cycles them) and what happens after (`⌃t`). `⌘↩`
 (or `↩`) clones each picked repo that is not on this Mac with `gh repo clone` into the root, adds the ones that are, then
 goes to the first in the rail and does the **then**:

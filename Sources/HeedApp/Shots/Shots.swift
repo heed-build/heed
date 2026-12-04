@@ -11,7 +11,7 @@ enum Shots {
         github + browse +
         worktrees
         + diff + history + goals + log + keyboard + outside + configuration + personaShots + settingsCrops +
-        modelCards +
+        modelCards + toolchain +
         elements
 
     /// Types a sentence (spaces become <Space>).

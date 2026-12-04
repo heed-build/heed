@@ -494,16 +494,25 @@ private struct PaneView: View {
             if let host = pane.location.hostName { RemotePaneStrip(host: host, path: pane.directory) }
             header(active: active)
 
-            // The tutor's agents are scripted too: no shell, so nothing typed there reaches a real one.
-            if ShotMode.active || model.tutor != nil {
-                FakeTerminal(pane: pane)
+            // The getting-ready card stands in for the agent's pane until its steps end; after a failed step it stays
+            // over the agent, which has started.
+            if let run = model.toolchainRuns[pane.id], !run.agentStarted {
+                ToolchainCardView(run: run)
             } else {
-                TerminalPane(
-                    pane: pane,
-                    sessionID: model.currentSession?.id ?? "",
-                    isFocused: active && model.mode == .insert,
-                    focusRequest: model.terminalFocusRequest
-                )
+                ZStack {
+                    // The tutor's agents are scripted too: no shell, so nothing typed there reaches a real one.
+                    if ShotMode.active || model.tutor != nil {
+                        FakeTerminal(pane: pane)
+                    } else {
+                        TerminalPane(
+                            pane: pane,
+                            sessionID: model.currentSession?.id ?? "",
+                            isFocused: active && model.mode == .insert,
+                            focusRequest: model.terminalFocusRequest
+                        )
+                    }
+                    if let run = model.toolchainRuns[pane.id] { ToolchainCardView(run: run) }
+                }
             }
         }
         .background(Theme.pane)
@@ -539,7 +548,9 @@ private struct PaneView: View {
             glyph
             Text(pane.title).font(Theme.mono(12, weight: .medium)).foregroundStyle(active ? Theme.fg : Theme.fg2)
             if let detail { Text("· \(detail)").foregroundStyle(Theme.fg3) }
-            if pane.role == .agent, let session = model.currentSession {
+            if pane.role == .agent, let run = model.toolchainRuns[pane.id], run.phase != .finished {
+                Text("· getting ready").foregroundStyle(Theme.busy)
+            } else if pane.role == .agent, let session = model.currentSession {
                 // Waiting on you: the hand (or the question mark) is the glyph above, and the words say what it wants.
                 // The prompt itself is in the terminal below; heed answers nothing for you.
                 if SessionRowText.light(state: session.state.state, unheard: session.unheard != nil) != .none {

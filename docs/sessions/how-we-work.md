@@ -10,7 +10,7 @@ reviews, or a prompt you keep typing. Notes are not permissions: they never allo
 
 ## The repo's How we work tab
 
-Browse has a third tab on a repo, next to Issues & PRs and Worktrees (`⇥` goes to it, so does `:notes`).
+Browse has a fourth tab on a repo, after Issues & PRs, Worktrees and Autopilot (`⇥` goes round the tabs and reaches it, so does `:notes`).
 
 ![How we work in a repo: the setting, the notes, what is noticed, and what agents read](../images/shots/sessions/how-we-work.png)
 

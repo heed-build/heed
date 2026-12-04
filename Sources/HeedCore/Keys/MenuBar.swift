@@ -462,7 +462,7 @@ public enum MenuBar {
                 view("Stalled", "autopilot.stalled", "watch"),
                 view("Done this week", "autopilot.done", "done"),
                 view("Worktrees (Browse's second tab)", "browse.tab", "repos"),
-                view("How we work (Browse's third tab)", "notes.open", "notes"),
+                view("How we work (Browse's fourth tab)", "notes.open", "notes"),
                 view("Insights", "view.insights", "dashboard"),
                 view("History", "history.list", "history"),
                 view("Ledger", "view.ledger", "ledger"),

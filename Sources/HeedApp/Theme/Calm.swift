@@ -289,9 +289,17 @@ struct CalmButtonStyle: ButtonStyle {
                         .strokeBorder(Theme.hairline2, lineWidth: 1)
                 }
             }
+            .heedHover(radius: Theme.Radius.control, wash: wash, enabled: enabled)
             .opacity(!enabled ? 0.45 : configuration.isPressed ? 0.75 : 1)
-            .contentShape(Rectangle())
-            .pointerStyle(enabled ? .link : nil)
+    }
+
+    /// The wash over the button's own fill: dark on the light primary, light on the others.
+    private var wash: Color {
+        switch kind {
+        case .primary: Theme.ink.opacity(0.12)
+        case .blue, .green: Theme.onAccent.opacity(0.14)
+        case .secondary, .quiet: Theme.fg.opacity(0.09)
+        }
     }
 
     private var foreground: Color {
@@ -327,7 +335,7 @@ extension View {
             .overlay(shape.strokeBorder(Theme.hairline2, lineWidth: 1))
             .contentShape(Rectangle())
             .fixedSize()
-            .pointerStyle(.link)
+            .heedHover(radius: Theme.Radius.control)
     }
 }
 
@@ -444,7 +452,7 @@ struct CalmMenuPill<Items: View>: View {
             // The button style keeps the whole label ("Group status" and the chevron after it); the borderless menu
             // style flattens it to its first text and image.
             Menu { items() } label: { pill }
-                .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+                .menuStyle(.button).buttonStyle(HoverButtonStyle(radius: 8)).menuIndicator(.hidden).fixedSize()
         }
     }
 

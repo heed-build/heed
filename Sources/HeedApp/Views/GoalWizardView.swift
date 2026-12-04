@@ -276,6 +276,7 @@ private struct WizardInput: View {
         .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg2))
         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(typing == nil ? Theme.line : Theme.paneActive))
         .contentShape(Rectangle())
+        // hover-exempt: text field: a click starts typing, the field keeps the text cursor
         .onTapGesture { if typing == nil { model.perform(CommandInvocation(name: "wizard.answer")) } }
     }
 }

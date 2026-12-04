@@ -1400,9 +1400,9 @@ private struct Stepper: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Text("−").font(Theme.mono(12)).foregroundStyle(Theme.fg2).clickable().onTapGesture { step(-1) }
+            Text("−").font(Theme.mono(12)).foregroundStyle(Theme.fg2).tap { step(-1) }
             Text(text).font(Theme.mono(11.5)).foregroundStyle(Theme.fg)
-            Text("+").font(Theme.mono(12)).foregroundStyle(Theme.fg2).clickable().onTapGesture { step(1) }
+            Text("+").font(Theme.mono(12)).foregroundStyle(Theme.fg2).tap { step(1) }
         }
         .padding(.horizontal, 7).padding(.vertical, 2)
         .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.line))

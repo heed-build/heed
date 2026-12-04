@@ -17,6 +17,7 @@ struct GoalsView: View {
             }
             if let goal = goals.wizard.tldr {
                 Theme.scrim.opacity(0.55).ignoresSafeArea()
+                    // hover-exempt: backdrop: a click away dismisses
                     .onTapGesture { model.perform(CommandInvocation(name: "goal.tldr")) }
                 WizardTLDRView(goal: goal).padding(.horizontal, 32).padding(.top, 60)
             }
@@ -429,8 +430,8 @@ private struct GoalDocPane: View {
                     Spacer(minLength: 12)
                     if goals.draft != nil {
                         KeyHint(keys: "<Esc>", label: "save", color: Theme.fg2)
-                        Text("Cancel").font(Theme.ui(12)).foregroundStyle(Theme.fg2).clickable()
-                            .onTapGesture { model.endGoalEditing() }
+                        Text("Cancel").font(Theme.ui(12)).foregroundStyle(Theme.fg2)
+                            .tap { model.endGoalEditing() }
                     } else {
                         KeyHint("goal.edit", scope: goals.scope, label: "edit", color: Theme.fg2)
                         KeyHint("goal.doc", scope: goals.scope, label: "overview", color: Theme.fg2)

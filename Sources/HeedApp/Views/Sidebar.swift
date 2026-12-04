@@ -67,7 +67,7 @@ struct Sidebar: View {
                     }
                 }
             } label: { plus }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                .menuStyle(.button).buttonStyle(HoverButtonStyle()).menuIndicator(.hidden).fixedSize()
                 .help("New session or chat")
                 .axID("sessions-new")
         }
@@ -178,7 +178,7 @@ struct Sidebar: View {
         )
         .axID("session-row-\(index + 1)")
         .contentShape(Rectangle())
-        .onTapGesture { model.clickSession(session.id) }
+        .tap(hover: false) { model.clickSession(session.id) }
         .simultaneousGesture(TapGesture(count: 2).onEnded {
             model.clickSession(session.id, insert: true)
         })
@@ -681,7 +681,7 @@ struct SessionRail: View {
                         }
                         .help(session.title)
                         .contentShape(Rectangle())
-                        .onTapGesture { model.clickSession(session.id) }
+                        .tap(hover: false) { model.clickSession(session.id) }
                         .simultaneousGesture(TapGesture(count: 2).onEnded {
                             model.clickSession(session.id, insert: true)
                         })

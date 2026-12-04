@@ -170,6 +170,7 @@ struct KeyHint<Label: View>: View {
             label
         }
         .clickable()
+        // hover-exempt: wears `clickable` just above: the shared affordance
         .onTapGesture { run() }
         .help(help)
     }
@@ -230,6 +231,7 @@ private struct ClickRuns: ViewModifier {
     func body(content: Content) -> some View {
         content
             .clickable()
+            // hover-exempt: wears `clickable` just above: the shared affordance
             .onTapGesture { model.clickHint(invocation) }
             .help(Clicks.help(invocation))
     }
@@ -243,51 +245,56 @@ extension View {
 extension View {
     /// A click target: runs `action` on a tap, and says it can with the pointing hand and a faint wash under the
     /// pointer. Use it where `.onTapGesture` would stand for a button, a row or a chip; not on a backdrop or a field.
-    func tap(_ action: @escaping () -> Void) -> some View { modifier(Tappable(action: action)) }
+    /// `hover: false` keeps the hand and drops the wash, for a row that draws its own hover; `enabled: false` is
+    /// inert (no hand, no wash, no action) and the caller dims it.
+    func tap(radius: CGFloat = 4, hover: Bool = true, enabled: Bool = true, _ action: @escaping () -> Void)
+        -> some View
+    {
+        modifier(Tappable(action: action, radius: radius, hover: hover, enabled: enabled))
+    }
 
     /// A list row: a strong fill while it is the selected one, a lighter one under the pointer, and the pointing
     /// hand, so a row reads as something to click before it is clicked.
     func rowHover(selected: Bool) -> some View { modifier(RowHover(selected: selected)) }
 }
 
-/// A button with no chrome of its own that still reads as one: a faint wash under the pointer, dimmed while pressed,
-/// and the pointing hand.
+/// A button with no chrome of its own that still reads as one: the shared hover wash, dimmed while pressed or
+/// disabled, and the pointing hand. Every glyph button, close x and menu trigger uses it (`heedHover`).
 struct HoverButtonStyle: ButtonStyle {
+    var radius: CGFloat = 5
+
     func makeBody(configuration: Configuration) -> some View {
-        Hovering(configuration: configuration)
+        Dimmed(configuration: configuration, radius: radius)
     }
 
-    private struct Hovering: View {
+    private struct Dimmed: View {
         let configuration: ButtonStyleConfiguration
-        @State private var hovering = false
+        let radius: CGFloat
         @Environment(\.isEnabled) private var enabled
 
         var body: some View {
             configuration.label
-                .contentShape(Rectangle())
-                .overlay(
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(Theme.fg.opacity(enabled && hovering ? 0.08 : 0)).allowsHitTesting(false)
-                )
-                .opacity(configuration.isPressed ? 0.6 : 1)
-                .onHover { hovering = $0 }
-                .pointerStyle(enabled ? .link : nil)
+                .heedHover(radius: radius)
+                .opacity(!enabled ? 0.45 : configuration.isPressed ? 0.6 : 1)
         }
     }
 }
 
 private struct Tappable: ViewModifier {
     let action: () -> Void
-    @State private var hovering = false
+    var radius: CGFloat
+    var hover: Bool
+    var enabled: Bool
 
     func body(content: Content) -> some View {
-        content
-            .contentShape(Rectangle())
-            .overlay(RoundedRectangle(cornerRadius: 4).fill(Theme.fg.opacity(hovering ? 0.08 : 0))
-                .allowsHitTesting(false))
-            .onHover { hovering = $0 }
-            .pointerStyle(.link)
-            .onTapGesture(perform: action)
+        if hover {
+            // hover-exempt: inside `tap`, the shared affordance itself
+            content.heedHover(radius: radius, enabled: enabled).onTapGesture { if enabled { action() } }
+        } else {
+            content.contentShape(Rectangle()).pointerStyle(enabled ? .link : nil)
+                // hover-exempt: inside `tap`, the shared affordance itself
+                .onTapGesture { if enabled { action() } }
+        }
     }
 }
 
@@ -304,15 +311,7 @@ private struct RowHover: ViewModifier {
 }
 
 private struct Clickable: ViewModifier {
-    @State private var hovering = false
-
-    func body(content: Content) -> some View {
-        content
-            .background(RoundedRectangle(cornerRadius: 5).fill(hovering ? Theme.selected : .clear).padding(-3))
-            .contentShape(Rectangle())
-            .onHover { hovering = $0 }
-            .pointerStyle(.link)
-    }
+    func body(content: Content) -> some View { content.heedHover(radius: 5, outset: 3) }
 }
 
 /// A form's note on one field, drawn under that field: what is wrong (red), what is being checked, or that it is fine.
@@ -366,6 +365,7 @@ struct ConfirmHint: View {
         }
         .opacity(blocking == nil ? 1 : 0.5)
         .clickable()
+        // hover-exempt: wears `clickable` just above: the shared affordance
         .onTapGesture { model.press(strokes) }
         .help(blocking.map { "Not yet: \($0.text)" } ?? "Press \(KeyCapText.of(strokes))")
         .accessibilityAddTraits(.isButton)
@@ -721,7 +721,7 @@ struct DropdownMenu<Items: View>: View {
             chip
         } else {
             Menu { items() } label: { chip }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                .menuStyle(.button).buttonStyle(HoverButtonStyle(radius: 7)).menuIndicator(.hidden).fixedSize()
         }
     }
 }

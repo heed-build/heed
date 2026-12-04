@@ -230,7 +230,7 @@ private struct BindingsTableView: View {
                 .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised))
                 .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.hairline))
             }
-            .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+            .menuStyle(.button).buttonStyle(HoverButtonStyle()).menuIndicator(.hidden).fixedSize()
             Text(BindingsTable.count(shown: shown, of: all.count)).font(Theme.ui(12)).foregroundStyle(Theme.fg3)
         }
     }

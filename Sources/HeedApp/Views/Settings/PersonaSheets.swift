@@ -114,6 +114,7 @@ private struct DescribeField: View {
         .background(RoundedRectangle(cornerRadius: 5).fill(Theme.bg))
         .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(focused ? Theme.paneActive : Theme.keyCapBorder))
         .contentShape(Rectangle())
+        // hover-exempt: text field: a click starts typing
         .onTapGesture { if describing == nil { model.perform(CommandInvocation(name: "personas.describe")) } }
         .onChange(of: describing != nil, initial: true) { _, on in focused = on }
     }
@@ -415,6 +416,7 @@ private struct AnswerField: View {
         .background(RoundedRectangle(cornerRadius: 5).fill(Theme.bg))
         .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(focused ? Theme.paneActive : Theme.keyCapBorder))
         .contentShape(Rectangle())
+        // hover-exempt: text field: a click starts typing
         .onTapGesture { if answering == nil { model.perform(CommandInvocation(name: "personas.answer")) } }
         .onChange(of: answering != nil, initial: true) { _, on in focused = on }
     }

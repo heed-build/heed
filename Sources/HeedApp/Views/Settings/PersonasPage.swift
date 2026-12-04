@@ -687,6 +687,7 @@ struct PersonaSheetBackdrop<Sheet: View>: View {
 
     var body: some View {
         ZStack {
+            // hover-exempt: shield: nothing behind the sheet takes a click
             Theme.bg.opacity(0.82).contentShape(Rectangle()).onTapGesture {}
             sheet.padding(28)
         }

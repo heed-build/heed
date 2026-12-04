@@ -205,7 +205,7 @@ struct DecisionsPage: View {
                     Text(Paths.tilde(model.goals.files.rules.path))
                         .font(Theme.mono(12)).foregroundStyle(Theme.busy).lineLimit(1).truncationMode(.head)
                         .frame(maxWidth: 260, alignment: .trailing)
-                        .clickable().onTapGesture { model.openAttachRules() }
+                        .tap { model.openAttachRules() }
                         .help("Open attach.rules in your editor")
                 }
             }

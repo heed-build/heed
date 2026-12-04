@@ -239,6 +239,7 @@ private struct TalkStage: View {
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(typing == nil ? Theme.line : Theme.paneActive))
         .padding(.horizontal, 12).padding(.vertical, 10)
         .contentShape(Rectangle())
+        // hover-exempt: text field: a click starts typing
         .onTapGesture { if typing == nil { model.perform(CommandInvocation(name: "side.type")) } }
     }
 
@@ -320,7 +321,7 @@ private struct LooseEndRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(current ? Theme.selected : .clear))
         .contentShape(Rectangle())
-        .onTapGesture { model.sideHelper.edit { $0.cursor = index } }
+        .tap(radius: 10) { model.sideHelper.edit { $0.cursor = index } }
         .overlay(alignment: .bottom) { if index < talk.items.count - 1 { Theme.hairline.frame(height: 1) } }
     }
 

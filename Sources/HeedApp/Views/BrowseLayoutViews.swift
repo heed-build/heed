@@ -161,6 +161,7 @@ struct BrowseJumpSheet: View {
         ZStack(alignment: .topLeading) {
             Theme.scrim.opacity(0.55)
                 .contentShape(Rectangle())
+                // hover-exempt: backdrop: a click away dismisses
                 .onTapGesture { model.browse.jumpSheet = false }
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 10) {
@@ -170,7 +171,7 @@ struct BrowseJumpSheet: View {
                 }
                 .padding(.horizontal, 16).padding(.vertical, 14)
                 .contentShape(Rectangle())
-                .onTapGesture {
+                .tap {
                     model.browse.jumpSheet = false
                     model.perform(CommandInvocation(name: "browse.scope"))
                 }
@@ -215,7 +216,7 @@ struct BrowseJumpSheet: View {
             Image(systemName: entry.expanded ? "chevron.down" : "chevron.right")
                 .font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.fg3).frame(width: 24, height: 24)
                 .contentShape(Rectangle())
-                .onTapGesture { model.browse.toggleExpansion(of: org) }
+                .tap { model.browse.toggleExpansion(of: org) }
         } else if !entry.indent {
             Color.clear.frame(width: 24, height: 1)
         }
@@ -238,7 +239,7 @@ struct BrowseJumpSheet: View {
         .background(active ? Theme.bg3 : .clear)
         .overlay(alignment: .leading) { if active { Theme.fg.frame(width: 2) } }
         .contentShape(Rectangle())
-        .onTapGesture {
+        .tap(radius: 0) {
             model.browse.jumpSheet = false
             go()
         }
@@ -322,7 +323,7 @@ struct ShotSafeMenu<Label: View, Content: View>: View {
             label
         } else {
             Menu { content } label: { label }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                .menuStyle(.button).buttonStyle(HoverButtonStyle()).menuIndicator(.hidden).fixedSize()
         }
     }
 }

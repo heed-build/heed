@@ -752,6 +752,7 @@ extension CommandLineView {
         // A click takes it, as ⇥ to it would; a double-click runs it, as ↩.
         .contentShape(Rectangle())
         .pointerStyle(.link)
+        // hover-exempt: double-click runs; the single click is `tap` just below
         .onTapGesture(count: 2) { model.clickCompletion(match, run: true) }
         .tap { model.clickCompletion(match) }
     }
@@ -799,7 +800,7 @@ struct ConfirmationView: View {
                         .padding(.vertical, 7)
                         .background(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line))
                         .contentShape(Rectangle())
-                        .onTapGesture { model.cancelConfirmation() }
+                        .tap { model.cancelConfirmation() }
                     }
                     ForEach(confirmation.alternatives, id: \.key) { alternative in
                         HStack(spacing: 6) {
@@ -992,7 +993,7 @@ struct AgentImportView: View {
                                 .padding(.vertical, 9)
                                 .background(index == picker.cursor ? Theme.bg3 : .clear)
                                 .contentShape(Rectangle())
-                                .onTapGesture { model.pickAgentImport(session) }
+                                .tap(radius: 0) { model.pickAgentImport(session) }
                                 .id(index)
                             }
                         }
@@ -1035,6 +1036,7 @@ struct TaskPickerView: View {
         let matches = picker.matches
         let cursorTask = matches.indices.contains(picker.cursor) ? matches[picker.cursor] : nil
         ZStack {
+            // hover-exempt: backdrop: a click away dismisses
             Theme.scrim.opacity(0.5).onTapGesture { model.cancelTaskPicker() }
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
@@ -1520,6 +1522,7 @@ struct HostRootsView: View {
     var body: some View {
         ZStack {
             Theme.scrim.opacity(0.5)
+                // hover-exempt: backdrop: a click away dismisses
                 .onTapGesture { model.cancelHostRootsChooser() }
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -1675,6 +1678,7 @@ struct LinkPickerView: View {
     var body: some View {
         ZStack {
             Theme.scrim.opacity(0.5)
+                // hover-exempt: backdrop: a click away dismisses
                 .onTapGesture { model.cancelLinkPicker() }
             VStack(alignment: .leading, spacing: 0) {
                 Text(picker.title).font(Theme.ui(15, weight: .semibold)).padding(18)

@@ -355,6 +355,7 @@ struct RecallAskBox: View {
                     lineWidth: ui.typing != nil ? 1.5 : 1
                 ))
             .contentShape(Rectangle())
+            // hover-exempt: text field: a click starts typing
             .onTapGesture { if ui.typing == nil { model.perform(CommandInvocation(name: "recall.ask")) } }
             if !large {
                 Text(onlyLine(ui)).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)

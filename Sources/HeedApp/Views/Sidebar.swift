@@ -84,7 +84,10 @@ struct Sidebar: View {
     private var controls: some View { SessionsControls() }
 
     private func sessionList(_ list: SessionList) -> some View {
-        VStack(spacing: 0) {
+        // Select mode: the picks, read once for the whole list.
+        let selecting = model.sessionSelectActive
+        let picks = selecting ? Set(model.selectedSessionIDs) : []
+        return VStack(spacing: 0) {
             ScrollViewReader { proxy in
                 ListScroll {
                     ListStack(alignment: .leading, spacing: 0) {
@@ -96,7 +99,13 @@ struct Sidebar: View {
                                 groupHeader(section, first: index == 0 && asks.isEmpty)
                                 if !section.collapsed {
                                     ForEach(section.sessions) { session in
-                                        sessionRows(session, in: section, list: list)
+                                        sessionRows(
+                                            session,
+                                            in: section,
+                                            list: list,
+                                            selecting: selecting,
+                                            picks: picks
+                                        )
                                     }
                                 }
                             }
@@ -118,7 +127,9 @@ struct Sidebar: View {
     }
 
     @ViewBuilder
-    private func sessionRows(_ session: Session, in section: SessionList.Section, list: SessionList) -> some View {
+    private func sessionRows(
+        _ session: Session, in section: SessionList.Section, list: SessionList, selecting: Bool, picks: Set<String>
+    ) -> some View {
         let index = list.index(of: session.id) ?? 0
         let group = list.groups[session.id] ?? .working
         SessionRow(
@@ -142,7 +153,8 @@ struct Sidebar: View {
             quiet: group == .parked && section.group != .parked && section.header != .canClose,
             // Under its repo's header, the repo is not said again.
             hidesRepo: section.header == .repo(session.placeRepo ?? Repo(org: "", name: "")),
-            helperOnIt: model.sessionHelper(for: session) != nil
+            helperOnIt: model.sessionHelper(for: session) != nil,
+            picked: selecting ? picks.contains(session.id) : nil
         )
         .axID("session-row-\(index + 1)")
         .contentShape(Rectangle())
@@ -298,6 +310,9 @@ struct SessionRow: View {
     var hidesRepo = false
     /// A helper works on one of its PRs.
     var helperOnIt = false
+    /// Select mode: nil when it is off, else whether this row is picked. The glyph column shows a box, and a picked
+    /// row tints amber.
+    var picked: Bool?
 
     private var light: SessionRowText.Light {
         SessionRowText.light(state: session.state.state, unheard: session.unheard != nil)
@@ -316,12 +331,16 @@ struct SessionRow: View {
                     .padding(.top, 1)
             }
             // Unheard: the state is the last one heed heard, so it draws as a guess.
-            StateGlyph(
-                state: session.state.state, guessed: session.state.source == .guessed || session.unheard != nil
-            )
-            .shadow(color: glow, radius: 4)
-            .frame(width: 14)
-            .padding(.top, 3)
+            if let picked {
+                SelectBox(on: picked).frame(width: 14).padding(.top, 2)
+            } else {
+                StateGlyph(
+                    state: session.state.state, guessed: session.state.source == .guessed || session.unheard != nil
+                )
+                .shadow(color: glow, radius: 4)
+                .frame(width: 14)
+                .padding(.top, 3)
+            }
             VStack(alignment: .leading, spacing: 4) {
                 titleLine
                 if !folded { phraseLine }
@@ -333,6 +352,16 @@ struct SessionRow: View {
         .frame(height: folded ? 28 : nil)
         .opacity(quiet && !isCursor ? 0.6 : 1)
         .litRow(light, selected: isCursor)
+        .background {
+            if picked == true {
+                RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.block.opacity(0.13))
+            }
+        }
+        .overlay {
+            if picked == true {
+                RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.block.opacity(0.4))
+            }
+        }
         // A session on a host gets a rail in the host's colour: dashed while the link is down, dimmed when offline.
         .overlay(alignment: .leading) {
             if let host = session.host {
@@ -510,6 +539,26 @@ struct SessionRow: View {
 
 /// What a session's row no longer carries, quietly, under the inspector's summary: every repo (the worktrees' first,
 /// then those of PRs it opened elsewhere), what kind of work it is, how big it got, and commits or files not yet in.
+/// The check in the glyph column in select mode: an amber box with a check when picked, an outline when not.
+struct SelectBox: View {
+    let on: Bool
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 4, style: .continuous)
+            .fill(on ? Theme.block : .clear)
+            .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(
+                on ? .clear : Theme.fg4,
+                lineWidth: 1.2
+            ))
+            .overlay {
+                if on {
+                    Image(systemName: "checkmark").font(.system(size: 9, weight: .heavy)).foregroundStyle(Theme.ink)
+                }
+            }
+            .frame(width: 14, height: 14)
+    }
+}
+
 struct SessionFacts: View {
     @Environment(AppModel.self) private var model
     let session: Session
@@ -684,6 +733,8 @@ struct SessionRail: View {
 
     var body: some View {
         let list = model.list
+        let selecting = model.sessionSelectActive
+        let picks = selecting ? Set(model.selectedSessionIDs) : []
         VStack(spacing: 0) {
             CollapseButton(systemImage: "sidebar.left", key: model.keyText(for: "sidebar.toggle")) {
                 model.toggleSidebar()
@@ -699,7 +750,11 @@ struct SessionRail: View {
                                 .foregroundStyle(isCursor ? Theme.ink : Theme.fg3)
                                 .padding(.horizontal, 4)
                                 .background(RoundedRectangle(cornerRadius: 4).fill(isCursor ? Theme.inverse : .clear))
-                            StateGlyph(state: session.state.state, guessed: session.state.source == .guessed)
+                            if selecting {
+                                SelectBox(on: picks.contains(session.id))
+                            } else {
+                                StateGlyph(state: session.state.state, guessed: session.state.source == .guessed)
+                            }
                             if let pin = list.pinIndex(of: session.id) {
                                 Text("'\(pin + 1)").font(Theme.mono(9)).foregroundStyle(Theme.fg3)
                             }

@@ -28,8 +28,8 @@ This page is generated from the code (`mise run shots`).
 | `asks.focus` `[text]` | `gN` | Needs you's asks that are not sessions (a goal's, a swarm's): the first, then the next, or the one with the text in it |
 | `asks.leave` | `<Esc>` (asks), `<Esc>` (swarmask) | back from an ask to the session under the cursor |
 | `asks.none` | `x` (asks), `zz` (asks), `gP` (asks), `gL` (asks), `x` (swarmask), `zz` (swarmask), `gP` (swarmask), `gL` (swarmask) | nothing: a key that acts on a session, while an ask is chosen |
-| `session.park` | `zz` | park session |
-| `session.close` | `x` | close session, keep worktree |
+| `session.park` | `zz`, `zz` (VISUAL) | park session |
+| `session.close` | `x`, `x` (VISUAL) | close session, keep worktree |
 | `session.delete` | `dd` (sessions), `dd` (sessionshelper), `dd` (sessionshelpers), `dd` (sessionspanel), `dd` (sessionspanelchat), `dd` (sessionspanelpr), `dd` (sessionspromote), `dd` (sessionsside), `dd` (sessionstoolchain) | delete session and its worktrees (asks first) |
 | `session.import` `[path]` | `Iw` (sessions), `Iw` (sessionshelper), `Iw` (sessionshelpers), `Iw` (sessionspanel), `Iw` (sessionspanelchat), `Iw` (sessionspanelpr), `Iw` (sessionspromote), `Iw` (sessionsside), `Iw` (sessionstoolchain) | import a worktree Heed does not manage yet as a session |
 | `session.import.path` | `Ip` (sessions), `Ip` (sessionshelper), `Ip` (sessionshelpers), `Ip` (sessionspanel), `Ip` (sessionspanelchat), `Ip` (sessionspanelpr), `Ip` (sessionspromote), `Ip` (sessionsside), `Ip` (sessionstoolchain) | import the worktree at a path (any repo, anywhere) |

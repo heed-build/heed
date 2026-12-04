@@ -43,4 +43,19 @@ struct VisualSelectGuardTests {
         )
         #expect(VisualSelectGuard.hint(view: "repos", selected: 2, open: nil, copy: nil) == nil)
     }
+
+    @Test func theSessionsStatusLineNamesWhatActsAndEsc() {
+        #expect(
+            VisualSelectGuard.hint(
+                view: "sessions",
+                selected: 2,
+                open: nil,
+                copy: nil,
+                pin: "m",
+                park: "zz",
+                close: "x"
+            )
+                == "2 selected · space toggle · m pin · zz park · x close · ⎋ cancel"
+        )
+    }
 }

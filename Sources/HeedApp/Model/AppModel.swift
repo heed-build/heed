@@ -436,6 +436,8 @@ final class AppModel {
     /// VISUAL selection in the Repos table: worktree ids toggled with space, plus the range from the anchor.
     private(set) var toggledRows: Set<String> = []
     private var visualAnchor: Int?
+    /// VISUAL on the Sessions list: the sessions picked, by id (HeedCore's `SessionSelection`).
+    var sessionSelection = SessionSelection()
 
     // Keys and modes
     private(set) var engine: ModeEngine
@@ -2038,6 +2040,7 @@ final class AppModel {
             cursor = min(cursor, max(list.ordered.count - 1, 0))
         }
         heldSession = currentSession?.id
+        sessionSelection.reconcile(with: list.ordered.map(\.id))
         publishControl()
         if !replacingDomain { noteOtherNeeds() }
     }
@@ -3246,6 +3249,13 @@ final class AppModel {
         return true
     }
 
+    /// Back to NORMAL from VISUAL, as ⎋ does.
+    func leaveVisual() {
+        guard mode == .visual else { return }
+        engine.enter(.normal)
+        modeChanged(from: .visual)
+    }
+
     private func modeChanged(from previous: Mode) {
         defer { noticeBarChanged() }
         if previous == .command {
@@ -3265,9 +3275,13 @@ final class AppModel {
             }
             toggledRows = []
             visualAnchor = nil
+            sessionSelection.end()
             diffCursor.clearSelection()
         }
         if mode == .visual, overlay == .diff, diffCursor.selection == nil { diffCursor.startSelection() }
+        if mode == .visual, view == .sessions, overlay == nil {
+            sessionSelection.begin(on: currentSession?.id)
+        }
         if mode == .visual {
             visualAnchor = switch view {
             case .repos: repoCursor
@@ -3391,11 +3405,17 @@ final class AppModel {
         case "asks.focus": focusAsks(matching: command.arguments.joined(separator: " "))
         case "asks.leave": askFocus = nil
         case "asks.none": say("that key acts on a session: ⎋ goes back to them")
+        case "session.pin" where sessionSelectActive: pinSelectedSessions()
         case "session.pin": togglePin()
         case "session.rename", "session.autoname": renameSession(command)
         case "session.kind": changeKind(command)
         case "sessions.close.ready": confirmCloseReady()
+        case "session.park" where mode == .visual && !sessionSelectActive,
+             "session.close" where mode == .visual && !sessionSelectActive:
+            say("\(command.name == "session.close" ? "x" : "zz") acts on sessions: select them on the Sessions list")
+        case "session.park" where sessionSelectActive: parkSelectedSessions()
         case "session.park": updateCurrent { $0.parked.toggle() }
+        case "session.close" where sessionSelectActive: confirmCloseSelectedSessions()
         case "session.close": confirmClose()
         case "session.delete": confirmDelete()
         case "session.import.path": openPathImport()
@@ -4966,7 +4986,7 @@ final class AppModel {
     }
 
     /// A session to History, its panes closed; its worktree stays.
-    private func closeSession(_ id: String, outcome: Outcome? = nil, note: String? = nil) {
+    func closeSession(_ id: String, outcome: Outcome? = nil, note: String? = nil) {
         guard var session = sessions.first(where: { $0.id == id }) else { return }
         let minutes = Int(Date().timeIntervalSince(session.createdAt) / 60)
         if let note { session.record(note) }
@@ -5035,6 +5055,10 @@ final class AppModel {
     // MARK: Repos view
 
     private func toggleRow() {
+        if sessionSelectActive {
+            if let id = currentSession?.id { toggleSessionPick(id, cursorBefore: id) }
+            return
+        }
         if [.browse, .prs, .watch].contains(view) {
             let ids = itemIDs(view)
             let index = itemCursor[view] ?? 0
@@ -5738,6 +5762,7 @@ final class AppModel {
 
     /// VISUAL `m` in Repos: pins the sessions on the selected worktrees; when all are pinned already, unpins them.
     private func pinSelected() {
+        if sessionSelectActive { return pinSelectedSessions() }
         switch VisualSelectGuard.decide(command: "select.pin", view: view.rawValue) {
         case .run: break
         case .openOnGitHub:
@@ -9944,8 +9969,16 @@ final class AppModel {
     /// A click on a session in the sidebar or the rail selects it; a double-click also types into its agent pane.
     func clickSession(_ id: String, insert: Bool = false) {
         guard clicksReachLists else { return }
+        // A double-click's second half would undo the pick its first half made.
+        if insert, sessionSelectActive { return }
         clickedOutsideTerminal()
+        let before = currentSession?.id
         select(sessionID: id)
+        // In select mode a click picks or drops the row, and nothing else (no typing into its agent).
+        if sessionSelectActive {
+            toggleSessionPick(id, cursorBefore: before)
+            return
+        }
         if insert { typeIntoAgent() }
     }
 

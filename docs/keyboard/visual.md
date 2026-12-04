@@ -21,3 +21,21 @@ on all of them at once.
 
 In Browse, `space` picks items without VISUAL, for
 [starting a session](../start-work/from-github.md) from several at once.
+
+## On the Sessions list
+
+`v` on a session starts with that row picked. Rows tint amber and show a check where the state glyph sits, in the
+quiet and the dense list alike, and the Group, Sort and View buttons become a bar: how many are selected, and Pin,
+Park and Close. `j` and `k` extend from where you started; `space` or a click picks a row or drops it. To pick rows
+that are not next to each other, press `space` on the first to drop it, move, and `space` on each.
+
+| Key | |
+|---|---|
+| `m` | Pin the selected, or unpin them when all are pinned |
+| `zz` | Park them, or bring them back when all are parked |
+| `x` | Close them: one question for all, then each goes to History with its worktree kept |
+| `⎋` | Leave; the status bar says so |
+
+Closing asks first, as it does for one session, and cancelling keeps the selection. The selection follows sessions,
+not rows: when the list rebuilds, picked sessions stay picked, and one that is gone, folded away or filtered out is
+dropped. The row card does not open while you select.

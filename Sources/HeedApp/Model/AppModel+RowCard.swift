@@ -7,7 +7,8 @@ extension AppModel {
     /// Something modal is up, or HINT: no card.
     private var rowCardBlocked: Bool {
         view != .sessions || mode == .hint || overlay != nil || railModal != nil || railPopover != nil
-            || confirmation != nil || startWork != nil || filtering || reader != nil || issueReader != nil
+            || confirmation != nil || sessionSelectActive || startWork != nil || filtering || reader != nil ||
+            issueReader != nil
     }
 
     /// The pointer entered a session's row, or left them all (nil).

@@ -683,6 +683,12 @@ struct StatusBar: View {
         case .normal where model.goals.draft != nil: "edit GOAL.md · ⎋ or ⌘S save as a new version"
         case .normal where model.goals.spawnTyping: "type the reviewer's instructions · ⌘↩ spawn · ⎋ cancel"
         case .normal where model.goals.personas.draft != nil: "edit the persona's file · ⎋ or ⌘S save"
+        case .visual where model.sessionSelectActive:
+            VisualSelectGuard.hint(
+                view: "sessions", selected: model.selectedSessionIDs.count, open: nil, copy: nil,
+                pin: model.keyText(for: "select.pin"), park: model.keyText(for: "session.park"),
+                close: model.keyText(for: "session.close")
+            ) ?? ""
         case .visual where model.view == .watch || model.view == .prs:
             "\(model.pickedIDs(model.view).count) selected · \(model.keyText(for: "pilot.pause")) pause or resume · space toggle · ⎋ cancel"
         case .visual where model.overlay == .diff:

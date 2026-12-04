@@ -86,8 +86,10 @@ public enum DefaultKeys {
     public static let visual: [(String, String)] = [
         ("j", "row.next"), ("k", "row.prev"), ("gg", "row.first"), ("G", "row.last"),
         ("<Space>", "select.toggle"), ("d", "select.remove"), ("m", "select.pin"), ("y", "select.copy"),
-        ("o", "select.open"), ("zp", "pilot.pause"), ("<Esc>", "mode.normal"), ("?", "overlay.help"),
-        ("<D-/>", "overlay.help"),
+        ("o", "select.open"), ("zp", "pilot.pause"),
+        // On the Sessions list: close and park what is selected, as they do in NORMAL (`m` pins, above).
+        ("x", "session.close"), ("zz", "session.park"),
+        ("<Esc>", "mode.normal"), ("?", "overlay.help"), ("<D-/>", "overlay.help"),
     ]
 
     public static let insert: [(String, String)] = [

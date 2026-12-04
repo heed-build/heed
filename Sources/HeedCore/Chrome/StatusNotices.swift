@@ -52,6 +52,8 @@ public struct StatusNotice: Identifiable, Equatable, Sendable {
     public var shownAt: Date?
     /// Cleared from the card (by a click, a key, Clear); the log still has it.
     public var dismissed = false
+    /// The failure behind it, told in full in the message log; the status card shows `text` and a Details link.
+    public var diagnostic: Diagnostic?
 }
 
 /// What the message log lists.
@@ -90,23 +92,41 @@ public struct NoticeLog: Equatable, Sendable {
     /// again (its time moves up, it shows again), so a loop that says one thing does not fill the log.
     @discardableResult
     public mutating func post(
-        _ text: String, severity: NoticeSeverity? = nil, source: String? = nil, at now: Date = Date()
+        _ text: String, severity: NoticeSeverity? = nil, source: String? = nil, diagnostic: Diagnostic? = nil,
+        at now: Date = Date()
     ) -> StatusNotice {
         let severity = severity ?? NoticeSeverity.infer(text)
         let source = source ?? NoticeSource.infer(text)
         if var last = notices.last, last.text == text, last.source == source, last.severity == severity {
             last.at = now
+            last.diagnostic = diagnostic
             last.shownAt = nil
             last.dismissed = false
             notices[notices.count - 1] = last
             return last
         }
-        let notice = StatusNotice(id: nextID, severity: severity, source: source, text: text, at: now)
+        let notice = StatusNotice(
+            id: nextID, severity: severity, source: source, text: text, at: now, diagnostic: diagnostic
+        )
         nextID += 1
         notices.append(notice)
         if notices.count > Self.capacity { notices.removeFirst(notices.count - Self.capacity) }
         return notice
     }
+
+    /// A failure: its summary on the card (with Details), the whole entry in the log. An error unless said otherwise.
+    @discardableResult
+    public mutating func post(
+        _ diagnostic: Diagnostic, severity: NoticeSeverity = .error, source: String, at now: Date = Date()
+    ) -> StatusNotice {
+        post(diagnostic.summary, severity: severity, source: source, diagnostic: diagnostic, at: now)
+    }
+
+    /// A notice by its id.
+    public func notice(_ id: Int) -> StatusNotice? { notices.first { $0.id == id } }
+
+    /// The newest failure still in the log, for Details on the card.
+    public var newestDiagnostic: StatusNotice? { notices.last { $0.diagnostic != nil } }
 
     /// The newest message, when it is still on the card: not dismissed, shown and not yet past its lifetime (an older
     /// one never comes back when a newer one goes). nil while

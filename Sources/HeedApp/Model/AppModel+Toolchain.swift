@@ -189,15 +189,26 @@ extension AppModel {
             enterToolchainInsert(run)
         }
         updateScope()
-        if let failure = run.plan.steps.compactMap({ step -> ToolchainFailure? in
-            if case let .failed(failure) = step.state { failure } else { nil }
-        }).first {
-            if failure.kind == .offline {
-                flash = "\(run.repo.name): no internet connection; packages need the network (retries when it is back)"
-                retryWhenOnline(paneID)
-            } else {
-                flash = "\(run.repo.name): \(run.plan.steps.first { $0.state.isFailed }?.title ?? "a step failed")"
-            }
+        postToolchainFailures(run)
+        if run.plan.steps
+            .contains(where: { if case let .failed(failure) = $0.state { failure.kind == .offline } else { false } })
+        {
+            retryWhenOnline(paneID)
+        }
+    }
+
+    /// Each failed step goes to the message log as a diagnostic: a short line on the card with Details, and in the log
+    /// the command, its output and Retry. The agent was told what did not run; this is for you.
+    func postToolchainFailures(_ run: ToolchainRun) {
+        for step in run.plan.steps {
+            guard case let .failed(failure) = step.state else { continue }
+            post(
+                Diagnostic.toolchain(
+                    step: step, failure: failure, repo: run.repo.name,
+                    worktree: step.id == .packages ? run.worktree : run.main, paneID: run.paneID
+                ),
+                severity: .warn, source: "toolchain"
+            )
         }
     }
 
@@ -317,6 +328,12 @@ extension AppModel {
         toolchainRuns[paneID] = run
     }
 
+    /// Runs a pane's failed steps again (the message log's Retry).
+    func retryToolchain(paneID: String) {
+        guard let run = toolchainRuns[paneID] else { return say("that first run is gone") }
+        retryToolchain(run)
+    }
+
     /// Runs the failed steps again; the agent already started, so what it was told stays, and the card says what
     /// became of the retry.
     private func retryToolchain(_ run: ToolchainRun) {
@@ -346,7 +363,14 @@ extension AppModel {
             model.toolchainRuns[paneID] = after
             model.recordToolchain(outcome, repo: after.repo, main: after.main, asked: .trusted)
             model.updateScope()
-            if !after.failed { model.flash = "\(after.repo.name): the step passed; the agent was told it did not run" }
+            if after.failed {
+                model.postToolchainFailures(after)
+            } else {
+                model.post(
+                    "\(after.repo.name): the step passed; the agent was told it did not run", severity: .info,
+                    source: "toolchain"
+                )
+            }
         }
     }
 

@@ -1,5 +1,5 @@
 ---
-description: What heed does to get a repo's worktrees ready for an agent: trust once, install tools once, install packages in each worktree, and the card that shows it.
+description: What heed does to get a repo's worktrees ready for an agent, namely trust once, install tools once, install packages in each worktree, and the card that shows it.
 ---
 
 # Toolchain

@@ -64,7 +64,7 @@
   category `perf`: `commit`, `rebuildList`, `readScreens`, `audit.refilter`, `domain.flush`, the rescan's `repos.walk`, `repos.records`, `repos.worktrees`,
   `repos.status`, `repos.lastCommits`, `repos.archives`, `repos.hosts`,
   `github.trackedPulls`, `refresh.tracked`, `telemetry.costs`, the recall wiring (`recall.remember`, `recall.feed`, `recall.apply`, `recall.timeline`,
-  `recall.cardBackfill`), and startup: up to the cached domain drawn (`start.toCache`, inside it `start.callLog`,
+  `recall.cardBackfill`), the ports finder (`ports.scan`, `ports.probe`), and startup: up to the cached domain drawn (`start.toCache`, inside it `start.callLog`,
   `start.loadDomain`, `start.openLog`, `start.adopt`, `start.replace`), and up to the panes' terminals made
   (`start.toPanes`, inside it also `start.detectTools`, `start.llm`, `start.telemetry`, `start.livePanes`). Add one with `let perf = Perf.begin("name")` and `defer { perf.end() }`; while
   nothing records, it costs one `isEnabled` check.

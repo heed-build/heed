@@ -173,19 +173,13 @@ struct Inspector: View {
         PullTriage.of(links.compactMap { if case let .pull(ref) = $0 { ref } else { nil } }) { model.github.pull($0) }
     }
 
-    /// A session with many PRs: what needs you as full cards, green and approved ones as a line each, merged ones
-    /// folded into a count that opens.
+    /// A session with many tracked PRs: every open one a full card, most urgent first, merged ones folded into a
+    /// count that opens.
     @ViewBuilder private func triaged(_ triage: PullTriage, pulls _: [SessionLink], session: Session) -> some View {
         let open = model.sideHelper.mergedOpen.contains(session.id)
         VStack(spacing: 6) {
-            ForEach(Array(triage.needsYou.enumerated()), id: \.offset) { _, item in
+            ForEach(Array(triage.open.enumerated()), id: \.offset) { _, item in
                 linkRow(.pull(item.ref), session: session)
-            }
-            if !triage.quiet.isEmpty {
-                VStack(spacing: 0) {
-                    ForEach(triage.quiet, id: \.ref) { quiet in quietLine(quiet, session: session) }
-                }
-                .padding(.horizontal, 4)
             }
             if !triage.finished.isEmpty {
                 HStack(spacing: 8) {
@@ -205,22 +199,6 @@ struct Inspector: View {
         }
         .sunkenWell(inset: 6)
         .shotRegion(.pullTriage)
-    }
-
-    /// Green, approved, running or waiting: `#1920  Redirects for moved pages  approved`.
-    private func quietLine(_ quiet: PullTriage.Quiet, session _: Session) -> some View {
-        HStack(spacing: 10) {
-            Circle().fill(quiet.running ? Theme.busy : Theme.done).frame(width: 7, height: 7)
-            Text(verbatim: "#\(quiet.ref.number)").font(Theme.mono(11.5)).foregroundStyle(Theme.fg3).fixedSize()
-            Text(quiet.title).font(Theme.ui(12.5)).foregroundStyle(Theme.fg).lineLimit(1).truncationMode(.tail)
-            Spacer(minLength: 6)
-            Text(quiet.word).font(Theme.ui(12)).foregroundStyle(Theme.fg3).lineLimit(1).fixedSize()
-        }
-        .padding(.horizontal, 6).frame(height: 32)
-        .contentShape(Rectangle())
-        .tap { model.open(.pull(quiet.ref), browser: true) }
-        .help("\(quiet.ref.url)\nClick opens it on GitHub; right-click for more")
-        .rightClickMenu { model.rightClickNamed() } _: { menu(for: .pull(quiet.ref)) }
     }
 
     /// A PR or an issue: a click opens it on GitHub; the right-click menu does the rest.

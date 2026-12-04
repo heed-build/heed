@@ -1192,12 +1192,21 @@ enum Shots {
     static let diff: [Shot] = [
         Shot(id: "diff/overlay", keys: "gd"),
         Shot(id: "diff/split", keys: "gdt"),
-        // Lines selected, as a drag over them or `v` selects them: the footer's actions say they act on the lines.
+        // Lines selected, as a drag over them or `v` selects them.
         Shot(id: "diff/select", keys: "gdjjvjj"),
-        // `a` on a line: the comment box under it, a note being typed.
+        // Lines selected and `a`: the composer under the last of them, naming the range.
+        Shot(id: "diff/range", keys: "gdjjvja" + typed(noteText)),
+        // `a` on a line: the composer under it, a note being typed.
         Shot(id: "diff/note", keys: "gdjja" + typed(noteText)),
-        // Queued: the hunk's header counts it, and it joins the PR's feedback.
+        // Added to the batch: a card under the line, the header counts it and offers to send it.
         Shot(id: "diff/note-queued", keys: "gdjja" + typed(noteText) + "<CR>"),
+        // The scope menu: the worktree, each pull request the session opened, all of them.
+        Shot(id: "diff/scope-menu", keys: "gdp"),
+        // A click on the scope bar runs `diff.scope`; the command line runs the same invocation.
+        Shot(id: "diff/scope-staged", keys: "gd" + typed(":diff.scope staged") + "<CR>"),
+        // A pull request's diff (`gh pr diff`), and the composer offering a PR comment.
+        Shot(id: "diff/pull", keys: "gd]s"),
+        Shot(id: "diff/pull-comment", keys: "gd]sjja<Tab>" + typed(noteText)),
         Shot(id: "github/feedback-note", keys: "gdjja" + typed(noteText) + "<CR><Esc>go"),
     ]
 

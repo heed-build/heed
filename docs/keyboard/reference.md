@@ -544,9 +544,17 @@ This page is generated from the code (`mise run shots`).
 | `diff.file.prev` | `[f` (diff) | previous file |
 | `diff.scope.next` | `<Tab>` (diff) | next scope: all, committed, staged, unstaged |
 | `diff.scope.prev` | `<S-Tab>` (diff) | previous scope |
+| `diff.scope` `all|committed|staged|unstaged` |  | show one scope: all, committed, staged or unstaged (a click on the scope bar) |
+| `diff.source` `worktree|pulls|owner/repo#N` |  | show the worktree, a pull request (acme/docs#12) or all the session's open PRs (pulls) |
+| `diff.source.next` | `]s` (diff) | next source: the worktree, each open PR, all of them |
+| `diff.source.prev` | `[s` (diff) | previous source |
+| `diff.source.menu` | `p` (diff) | open the scope menu: the worktree and the session's PRs |
+| `diff.send` | `s` (diff) | send the notes in the batch to the agent, as one message |
+| `diff.note.edit` `id` |  | edit a queued note (its id) |
+| `diff.note.remove` `id` |  | remove a queued note (its id) |
 | `diff.commit` `[sha|all]` | `c` (diff) | show one commit (cycles; a sha shows that one, all the whole branch) |
 | `diff.split` | `t` (diff) | unified / split |
-| `diff.ask` | `a` (diff), `<CR>` (diff) | queue feedback on this hunk (or the selected lines) |
+| `diff.ask` | `a` (diff), `<CR>` (diff) | write a note on this line (or the selected lines): add it to the batch or send it |
 | `diff.ask.now` | `A` (diff) | ask the agent about this hunk (or the selected lines) now |
 | `diff.copy` | `y` (diff) | copy path:line (path:first-last for selected lines) |
 | `diff.edit` | `e` (diff) | open the file in the editor |

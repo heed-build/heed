@@ -13,7 +13,7 @@ happens for, and what heed did.
 ## The pipeline
 
 Every unresolved review thread, failing check and merge conflict becomes an item, and so does every note you write
-on a hunk in the [diff overlay](../diff/reviewing.md#notes-on-a-hunk) (`a`). Items move through:
+on a hunk in the [diff overlay](../diff/reviewing.md#notes-on-lines) (`a`). Items move through:
 
 **New** → **Queued** → **Sent** → **Addressed** → **Resolved**
 

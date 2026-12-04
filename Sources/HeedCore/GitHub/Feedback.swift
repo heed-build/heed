@@ -270,6 +270,8 @@ public struct FeedbackItem: Identifiable, Hashable, Sendable, Codable {
     public var copilotAskedAt: Date?
     /// For a note: the hunk it is on, as diff lines (`+`, `-`, or a space first), at most `noteHunkLimit` of them.
     public var hunk: [String]?
+    /// For a note over several lines: the last line of the range (`line` is the first). Nil is one line.
+    public var lineEnd: Int?
 
     public init(id: String, kind: Kind, text: ExternalText, status: Status = .new) {
         self.id = id
@@ -307,13 +309,14 @@ public struct FeedbackItem: Identifiable, Hashable, Sendable, Codable {
     /// A note on a hunk, queued: the comment, where it is, and the hunk's lines around `focus` (an index into
     /// `lines`; nil is the hunk's start).
     public static func note(
-        _ comment: String, path: String, line: Int, repo: Repo?, lines: [DiffLine], focus: Int? = nil,
-        id: String = "note:" + UUID().uuidString.lowercased()
+        _ comment: String, path: String, line: Int, lineEnd: Int? = nil, repo: Repo?, lines: [DiffLine],
+        focus: Int? = nil, id: String = "note:" + UUID().uuidString.lowercased()
     ) -> FeedbackItem {
         var item = FeedbackItem(
             id: id, kind: .note(path: path, line: line, repo: repo),
             text: comment.trimmingCharacters(in: .whitespacesAndNewlines), status: .queued
         )
+        if let lineEnd, lineEnd > line { item.lineEnd = lineEnd }
         let limit = noteHunkLimit
         var start = 0
         if lines.count > limit, let focus {
@@ -332,7 +335,13 @@ public struct FeedbackItem: Identifiable, Hashable, Sendable, Codable {
     /// Where a note is: `src/RedirectFile.cs:88`.
     public var noteLocation: String? {
         guard case let .note(path, line, _) = kind else { return nil }
-        return "\(path):\(line)"
+        return "\(path):\(lineSpan(line))"
+    }
+
+    /// `88`, or `88-91` for a note over several lines.
+    private func lineSpan(_ line: Int) -> String {
+        guard let lineEnd, lineEnd > line else { return "\(line)" }
+        return "\(line)-\(lineEnd)"
     }
 
     /// One line of the prompt: `RedirectFile.cs:88 Anchor lookup is case sensitive…` or `lint: docs/redirects.md:41
@@ -345,7 +354,7 @@ public struct FeedbackItem: Identifiable, Hashable, Sendable, Codable {
             // Your words in full, then the hunk they are about (the session's own diff).
             let hunk = hunk ?? []
             let quoted: Prompt = hunk.isEmpty ? "" : "\n```diff\n\(owner: hunk.joined(separator: "\n"))\n```"
-            return "\(name: path):\(line) (you): \(owner: text.display)" + quoted
+            return "\(name: path):\(owner: lineSpan(line)) (you): \(owner: text.display)" + quoted
         case let .check(name):
             return "check \(name: name) failed: \(short)"
                 + (logPath.map { " (the failed log is in \(owner: $0))" } ?? "")

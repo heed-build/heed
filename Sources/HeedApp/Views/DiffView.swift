@@ -12,51 +12,144 @@ struct DiffOverlayView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            HStack(spacing: 0) {
-                Theme.scrim.opacity(0.45).frame(width: min(280, geometry.size.width * 0.2))
-                VStack(spacing: 0) {
-                    header
-                    HStack(spacing: 0) {
-                        if geometry.size.width >= 900 { sidebar.shotRegion(.diffFiles) }
-                        content
-                    }
-                    footer
-                }
-                .background(Theme.bg)
+            ZStack {
+                // Over the session, which stays where it was: a click on it closes the modal.
+                Theme.scrim.opacity(0.45)
+                    .contentShape(Rectangle())
+                    // hover-exempt: a backdrop that dismisses, not a button
+                    .onTapGesture { model.perform(CommandInvocation(name: "overlay.close")) }
+                card(width: geometry.size.width)
+                    .padding(.horizontal, max(16, geometry.size.width * 0.09))
+                    .padding(.vertical, 10)
             }
         }
     }
 
+    private func card(width: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            VStack(spacing: 0) {
+                header
+                HStack(spacing: 0) {
+                    if width >= 900 { sidebar.shotRegion(.diffFiles) }
+                    content
+                }
+            }
+            if model.diffSourceMenu {
+                // Anywhere else in the modal closes the menu, as ⎋ does.
+                Color.clear.contentShape(Rectangle())
+                    // hover-exempt: a backdrop that dismisses, not a button
+                    .onTapGesture { model.perform(CommandInvocation(name: "diff.source.menu")) }
+                sourceMenu.padding(.leading, 112).padding(.top, 50)
+            }
+        }
+        .background(Theme.bg)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous).strokeBorder(Theme.hairline2))
+        .shadow(color: Theme.shadow(0.5), radius: 24)
+    }
+
     private var header: some View {
         HStack(spacing: 12) {
-            SectionHeader(title: "Changes")
+            Text("Changes").font(Theme.ui(17, weight: .semibold)).foregroundStyle(Theme.fg)
+            sourceButton
             HStack(spacing: 0) {
                 ForEach(DiffScope.cycle, id: \.self) { scope in
-                    segment(scope.title, on: model.diffScope == scope)
+                    segment(scope.title, on: model.diffSource == .worktree && model.diffScope == scope)
+                        .clickRuns(CommandInvocation(name: "diff.scope", arguments: [scope.argument]))
                 }
-                if case let .commit(sha) = model.diffScope { segment(sha, on: true) }
+                if case let .commit(sha) = model.diffScope, model.diffSource == .worktree {
+                    segment(sha, on: true)
+                }
             }
-            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Theme.line))
-            .clipShape(RoundedRectangle(cornerRadius: 5))
-            KeyHint("diff.scope.next", scope: "diff", label: "scope")
+            .padding(3)
+            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.raised))
+            .axID("diff-scope")
             if model.diffLoading { Text("loading…").foregroundStyle(Theme.fg3) }
             Spacer()
-            // The view you are not in switches to it, as t does.
-            HStack(spacing: 0) {
-                segment("Unified", on: !model.diffSplit).clickRuns(model.diffSplit ? splitToggle : nil)
-                segment("Split", on: model.diffSplit).clickRuns(model.diffSplit ? nil : splitToggle)
+            let queued = model.queuedNoteCount
+            if queued > 0 {
+                HStack(spacing: 5) {
+                    Image(systemName: "text.bubble").font(.system(size: 11))
+                    Text("\(queued) note\(queued == 1 ? "" : "s")").font(Theme.ui(12, weight: .medium))
+                }
+                .foregroundStyle(Theme.block)
+                .padding(.horizontal, 9)
+                .frame(height: 26)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.block.opacity(0.16)))
+                Text("Send \(queued) to the agent").calmButtonLabel(.primary)
+                    .clickRuns(CommandInvocation(name: "diff.send"))
+                    .axID("diff-send")
             }
-            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Theme.line))
-            .clipShape(RoundedRectangle(cornerRadius: 5))
-            KeyHint("diff.split", scope: "diff") { EmptyView() }
-            KeyHint("overlay.diff") { EmptyView() }
-            Text("or").foregroundStyle(Theme.fg3)
-            KeyHint("overlay.close", scope: "diff") { EmptyView() }
+            Image(systemName: "xmark").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.fg2)
+                .frame(width: 30, height: 30)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised))
+                .clickRuns(CommandInvocation(name: "overlay.close"))
+                .axID("diff-close")
         }
         .font(Theme.ui(12))
         .padding(.horizontal, 20)
-        .frame(height: 52)
+        .frame(height: 56)
         .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
+    }
+
+    /// The scope menu's button: what the modal shows now, and a caret.
+    private var sourceButton: some View {
+        let title = switch model.diffSource {
+        case .worktree: "Worktree"
+        case let .pull(ref): "Pull request #\(ref.number)"
+        case .allPulls: "All open PRs"
+        }
+        return HStack(spacing: 8) {
+            Text(title).font(Theme.ui(12.5, weight: .medium)).foregroundStyle(Theme.fg)
+            Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.fg2)
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 30)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .fill(model.diffSourceMenu ? Theme.raised2 : Theme.raised))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.hairline2))
+        .fixedSize()
+        .clickRuns(CommandInvocation(name: "diff.source.menu"))
+        .axID("diff-source")
+    }
+
+    /// The worktree, each open pull request the session opened, all of them: what the diff, the files and the notes
+    /// follow.
+    private var sourceMenu: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("This session").font(Theme.ui(11.5, weight: .medium)).foregroundStyle(Theme.fg3)
+                .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 8)
+            ForEach(model.diffSourceOptions) { option in
+                let on = option.source == model.diffSource
+                HStack(spacing: 12) {
+                    Image(systemName: option.source.isWorktree ? "folder" : "arrow.triangle.pull")
+                        .font(.system(size: 13)).foregroundStyle(Theme.fg2).frame(width: 18)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(option.title).font(Theme.ui(13, weight: .medium)).foregroundStyle(Theme.fg)
+                        Text(option.detail).font(Theme.ui(11.5)).foregroundStyle(Theme.fg3).lineLimit(1)
+                    }
+                    Spacer(minLength: 12)
+                    if !option.status.isEmpty {
+                        Text(option.status).font(Theme.ui(11.5))
+                            .foregroundStyle(option.statusIsProblem ? Theme.err : Theme.fg2)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(on ? Theme.raised2 : .clear))
+                .padding(.horizontal, 6)
+                .clickRuns(CommandInvocation(name: "diff.source", arguments: [option.source.argument]))
+            }
+            Text("A comment on a PR can go to the agent or to GitHub.")
+                .font(Theme.ui(11.5)).foregroundStyle(Theme.fg2)
+                .padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 12)
+        }
+        .frame(width: 460)
+        .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(Theme.bg2))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(Theme.hairline2))
+        .shadow(color: Theme.shadow(0.5), radius: 18)
+        .axID("diff-source-menu")
     }
 
     private var splitToggle: CommandInvocation { CommandInvocation(name: "diff.split") }
@@ -64,30 +157,36 @@ struct DiffOverlayView: View {
     private func segment(_ label: String, on: Bool) -> some View {
         Text(label)
             .font(Theme.ui(12, weight: on ? .semibold : .regular))
-            .foregroundStyle(on ? Theme.ink : Theme.fg2)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(on ? Theme.inverse : .clear)
+            .foregroundStyle(on ? Theme.fg : Theme.fg2)
+            .padding(.horizontal, 12)
+            .frame(height: 24)
+            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(on ? Theme.raised2 : .clear))
             .fixedSize()
     }
 
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 0) {
+            if model.diffSource == .worktree {
+                HStack(spacing: 6) {
+                    SectionHeader(title: "Commits")
+                    KeyHint("diff.commit", scope: "diff") { EmptyView() }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                // A click shows that commit alone, or the whole branch again.
+                commitRow("all", "\(model.diffCommits.count) commits vs base", on: !isCommitScope)
+                    .clickRuns(isCommitScope ? CommandInvocation(name: "diff.commit", arguments: ["all"]) : nil)
+                ForEach(model.diffCommits) { commit in
+                    let on = model.diffScope == .commit(commit.sha)
+                    commitRow(commit.sha, commit.subject, on: on)
+                        .clickRuns(on ? nil : CommandInvocation(name: "diff.commit", arguments: [commit.sha]))
+                }
+            }
             HStack(spacing: 6) {
-                SectionHeader(title: "Commits")
-                KeyHint("diff.commit", scope: "diff") { EmptyView() }
+                SectionHeader(title: "Files")
+                Text("· \(model.diffFiles.count)").font(Theme.ui(10.5, weight: .semibold)).foregroundStyle(Theme.fg3)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            // A click shows that commit alone, or the whole branch again.
-            commitRow("all", "\(model.diffCommits.count) commits vs base", on: !isCommitScope)
-                .clickRuns(isCommitScope ? CommandInvocation(name: "diff.commit", arguments: ["all"]) : nil)
-            ForEach(model.diffCommits) { commit in
-                let on = model.diffScope == .commit(commit.sha)
-                commitRow(commit.sha, commit.subject, on: on)
-                    .clickRuns(on ? nil : CommandInvocation(name: "diff.commit", arguments: [commit.sha]))
-            }
-            SectionHeader(title: "Files").padding(.horizontal, 14).padding(.top, 18).padding(.bottom, 8)
+            .padding(.horizontal, 14).padding(.top, model.diffSource == .worktree ? 18 : 14).padding(.bottom, 8)
             ListScroll {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(model.diffFiles.enumerated()), id: \.element.id) { index, file in
@@ -101,6 +200,12 @@ struct DiffOverlayView: View {
                                 .frame(width: 7, height: 7)
                             Text((file.path as NSString).lastPathComponent).font(Theme.mono(12)).lineLimit(1)
                             Spacer()
+                            let queued = file.queuedNotes(model.sessionNotes)
+                            if queued > 0 {
+                                Text("\(queued) note\(queued == 1 ? "" : "s")").font(Theme.ui(10.5, weight: .medium))
+                                    .foregroundStyle(Theme.block).padding(.horizontal, 6).padding(.vertical, 1)
+                                    .background(RoundedRectangle(cornerRadius: 4).fill(Theme.block.opacity(0.16)))
+                            }
                             Text("+\(file.additions)").font(Theme.mono(11)).foregroundStyle(Theme.done)
                             if file
                                 .deletions >
@@ -119,7 +224,7 @@ struct DiffOverlayView: View {
                 }
             }
             Spacer(minLength: 0)
-            HStack(spacing: 12) {
+            if model.diffSource == .worktree { HStack(spacing: 12) {
                 HStack(spacing: 4) {
                     Circle().fill(Theme.done).frame(width: 7, height: 7)
                     Text("staged")
@@ -132,6 +237,7 @@ struct DiffOverlayView: View {
             .font(Theme.ui(11.5))
             .foregroundStyle(Theme.fg3)
             .padding(14)
+            }
         }
         .frame(width: 290)
         .background(Theme.bg2)
@@ -165,22 +271,10 @@ struct DiffOverlayView: View {
         if let file = model.currentDiffFile {
             let rows = model.diffRows
             let notes = file.noteCounts(model.sessionNotes)
+            let cards = model.diffCards
             let draft = model.diffNote.flatMap { $0.fileID == file.id ? $0 : nil }
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 10) {
-                    Text(file.path).font(Theme.mono(12.5, weight: .medium)).lineLimit(1).truncationMode(.head)
-                    Text(
-                        "\(file.hunks.count) hunk\(file.hunks.count == 1 ? "" : "s") · +\(file.additions) −\(file.deletions)"
-                    )
-                    .font(Theme.mono(11.5))
-                    .foregroundStyle(Theme.fg3)
-                    Spacer()
-                    Text("\(model.diffFileIndex + 1)/\(model.diffFiles.count)").font(Theme.mono(11.5))
-                        .foregroundStyle(Theme.fg3)
-                }
-                .padding(.horizontal, 18)
-                .frame(height: 40)
-                .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
+                fileHeader(file)
                 if file.binary {
                     Text("Binary file").foregroundStyle(Theme.fg3).padding(18)
                     Spacer()
@@ -207,7 +301,14 @@ struct DiffOverlayView: View {
                                                 )
                                             }
                                         }
-                                        if let draft, draft.hunk == index { NoteBox(draft: draft) }
+                                        // The split view has no per-line rows: its cards and composer sit under the
+                                        // hunk.
+                                        ForEach(cards.values.flatMap { $0 }
+                                            .filter { file.hunkOfCard($0) == index })
+                                        { card in
+                                            NoteCardView(card: card, pull: file.pull)
+                                        }
+                                        if let draft, draft.hunk == index { NoteComposer(draft: draft) }
                                     }
                                 } else {
                                     ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
@@ -222,7 +323,10 @@ struct DiffOverlayView: View {
                                                 .help("Click to select the hunk")
                                             case let .line(_, line): UnifiedLine(
                                                     line: line,
-                                                    isCursor: index == model.diffRow
+                                                    isCursor: index == model.diffRow,
+                                                    commentLabel: file
+                                                        .pull == nil ? "Add a note" : "Add a note or PR comment",
+                                                    compose: { model.composeDiffNote(row: index) }
                                                 )
                                                 .modifier(DiffRowHover(pointer: false))
                                             }
@@ -245,8 +349,11 @@ struct DiffOverlayView: View {
                                             model.diffMenu(file: model.diffFileIndex, row: index)
                                         }
                                         .id(index)
+                                        ForEach(cards[index] ?? []) { card in
+                                            NoteCardView(card: card, pull: file.pull).frame(width: bodyWidth)
+                                        }
                                         if let draft, draft.row == index {
-                                            NoteBox(draft: draft).frame(width: bodyWidth)
+                                            NoteComposer(draft: draft).frame(width: bodyWidth)
                                         }
                                     }
                                 }
@@ -259,6 +366,14 @@ struct DiffOverlayView: View {
                                               let end = rowFrames.row(at: drag.location.y)
                                         else { return }
                                         model.dragDiff(from: start, to: end)
+                                    }
+                                    // A drag that began on the gutter's + ends in the composer, under the last line.
+                                    .onEnded { drag in
+                                        guard !model.diffSplit, drag.startLocation.x <= 28,
+                                              let start = rowFrames.row(at: drag.startLocation.y),
+                                              let end = rowFrames.row(at: drag.location.y)
+                                        else { return }
+                                        model.composeDiffNote(row: start, to: end)
                                     }
                             )
                             .padding(.bottom, 20)
@@ -276,6 +391,34 @@ struct DiffOverlayView: View {
                 .foregroundStyle(Theme.fg3)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+
+    /// The file's path and size, how to leave a note, and the unified or split view (the one you are not in switches
+    /// to it, as `t` does).
+    private func fileHeader(_ file: FileDiff) -> some View {
+        HStack(spacing: 10) {
+            Text(file.path).font(Theme.mono(12.5, weight: .medium)).lineLimit(1).truncationMode(.head)
+            Text(
+                "\(file.hunks.count) hunk\(file.hunks.count == 1 ? "" : "s") · +\(file.additions) −\(file.deletions)"
+            )
+            .font(Theme.mono(11.5))
+            .foregroundStyle(Theme.fg3)
+            .layoutPriority(1)
+            Spacer(minLength: 12)
+            Text("Hover a line and press + to leave a note")
+                .font(Theme.ui(12)).foregroundStyle(Theme.fg2).lineLimit(1)
+            HStack(spacing: 0) {
+                segment("Unified", on: !model.diffSplit).clickRuns(model.diffSplit ? splitToggle : nil)
+                segment("Split", on: model.diffSplit).clickRuns(model.diffSplit ? nil : splitToggle)
+            }
+            .padding(2)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised))
+            Text("\(model.diffFileIndex + 1)/\(model.diffFiles.count)").font(Theme.mono(11.5))
+                .foregroundStyle(Theme.fg3)
+        }
+        .padding(.horizontal, 18)
+        .frame(height: 44)
+        .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
     }
 
     private var selection: ClosedRange<Int>? { model.diffCursor.selection }
@@ -312,38 +455,6 @@ struct DiffOverlayView: View {
         .frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
         .background(isCursor ? Theme.bg3 : Theme.bg2)
     }
-
-    /// Two commands' keys on one cap, as bound in the diff (`n N`).
-    private func pair(_ first: String, _ second: String) -> String {
-        "\(model.keyText(for: first, in: "diff")) \(model.keyText(for: second, in: "diff"))"
-    }
-
-    private var footer: some View {
-        // Buttons as well as hints: a click runs what the key runs, on the selected lines when there are some.
-        let lines = selection != nil
-        return HStack(spacing: 14) {
-            KeyHint("diff.hunk.next", key: pair("diff.hunk.next", "diff.hunk.prev"), label: "hunk", color: Theme.fg2)
-            KeyHint("diff.file.next", key: pair("diff.file.next", "diff.file.prev"), label: "file", color: Theme.fg2)
-            KeyHint(
-                "diff.ask",
-                scope: "diff",
-                label: lines ? "note on these lines" : "note on this hunk",
-                color: Theme.fg2
-            )
-            KeyHint(
-                "diff.ask.now", scope: "diff", label: lines ? "ask about these lines now" : "ask the agent now",
-                color: Theme.fg2
-            )
-            KeyHint("diff.copy", scope: "diff", label: lines ? "copy path:lines" : "copy path:line", color: Theme.fg2)
-            KeyHint("diff.edit", scope: "diff", label: "open in editor", color: Theme.fg2)
-            if !lines { KeyHint(keys: "v", label: "select lines", color: Theme.fg2) }
-            Spacer()
-        }
-        .font(Theme.ui(12))
-        .padding(.horizontal, 20)
-        .frame(height: 38)
-        .overlay(alignment: .top) { Theme.line.frame(height: 1) }
-    }
 }
 
 /// The unified diff's row frames, in the body's coordinates: a drag looks up the rows under it. Not observed, so a
@@ -374,56 +485,137 @@ private struct DiffRowHover: ViewModifier {
     }
 }
 
-/// The comment box `a` opens under a hunk: a note for the agent, queued with the PR's feedback (or the session's own
-/// queue before it has a PR).
-private struct NoteBox: View {
+/// The composer under the lines being commented on: the range named, the words, and where they go. Add to batch (↩)
+/// keeps the note as a card and counts it in the header; Send now (⌘↩) delivers it at once (a PR comment posts it).
+private struct NoteComposer: View {
     @Environment(AppModel.self) private var model
     let draft: HunkNoteDraft
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Image(systemName: "text.bubble").font(.system(size: 11))
-                Text("Feedback on this hunk").font(Theme.ui(12, weight: .medium))
-                Text(verbatim: "\(draft.path):\(draft.line)").font(Theme.mono(11)).foregroundStyle(Theme.fg3)
-                    .lineLimit(1).truncationMode(.head)
-                Spacer()
-                let queued = model.queuedNotes(repo: draft.repo)
-                if queued > 0 { Text("\(queued) queued").font(Theme.mono(11)).foregroundStyle(Theme.block) }
-            }
-            .foregroundStyle(Theme.fg2)
+        VStack(alignment: .leading, spacing: 8) {
+            Text(draft.title).font(Theme.ui(12)).foregroundStyle(Theme.fg3).lineLimit(1).truncationMode(.head)
             HStack(alignment: .bottom, spacing: 0) {
                 CaretText(input: draft.input, caret: Theme.busy)
-                    .font(Theme.ui(13))
+                    .font(Theme.ui(13.5))
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
-            .padding(10)
-            .frame(maxWidth: .infinity, minHeight: 38, alignment: .topLeading)
-            .background(RoundedRectangle(cornerRadius: 6).fill(Theme.pane))
-            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.busy.opacity(0.6)))
-            // Clickable: each presses its keys into the box.
-            HStack(spacing: 12) {
-                KeyHint(keys: "<CR>", label: "queue", font: Theme.ui(11.5))
-                KeyHint(keys: "<D-CR>", label: "queue and send", font: Theme.ui(11.5))
-                KeyHint(keys: "<S-CR>", label: "new line", font: Theme.ui(11.5))
-                KeyHint(keys: "<Esc>", label: "cancel", font: Theme.ui(11.5))
-                Spacer()
-                Text(model.noteDestination(repo: draft.repo)).foregroundStyle(Theme.fg3).lineLimit(1)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
+            HStack(spacing: 8) {
+                targetChoice
+                Spacer(minLength: 12)
+                let queued = model.queuedNotes(repo: draft.repo)
+                if queued > 0, draft.target == .agent {
+                    Text("\(queued) in the batch").font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
+                }
+                Text("Cancel").calmButtonLabel(.secondary, small: true)
+                    .tap(radius: Theme.Radius.control) { model.pressDiffNote(.cancel) }
+                    .help("Close the composer (⎋)")
+                    .axID("diff-note-cancel")
+                if draft.target == .agent {
+                    Text("Add to batch").calmButtonLabel(.secondary, small: true)
+                        .tap(radius: Theme.Radius.control) { model.pressDiffNote(.addToBatch) }
+                        .help("Keep it as a card and count it in the header (↩)")
+                        .axID("diff-note-add")
+                }
+                Text(draft.target == .agent ? "Send now" : "Post comment").calmButtonLabel(.primary, small: true)
+                    .tap(radius: Theme.Radius.control) { model.pressDiffNote(.sendNow) }
+                    .help(draft.target == .agent
+                        ? "Send it to the agent at once (⌘↩)" : "Post it to GitHub as a review comment (⌘↩)")
+                    .axID("diff-note-send")
             }
-            .font(Theme.ui(11.5))
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg3))
-        .padding(.horizontal, 16)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.bg2))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(
+            Theme.busy.opacity(0.7),
+            lineWidth: 1.5
+        ))
+        .padding(.leading, 70)
+        .padding(.trailing, 16)
         .padding(.vertical, 6)
         .shotRegion(.diffNote)
+    }
+
+    /// To the agent, and (in a pull request's diff) PR comment.
+    @ViewBuilder private var targetChoice: some View {
+        if draft.canPostToPR {
+            HStack(spacing: 0) {
+                choice("To the agent", .agent)
+                choice("PR comment", .prComment)
+            }
+            .padding(2)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised))
+            .help("⇥ switches")
+        } else {
+            Text("To the agent").font(Theme.ui(12, weight: .medium)).foregroundStyle(Theme.fg2)
+        }
+    }
+
+    private func choice(_ title: String, _ target: NoteTarget) -> some View {
+        let on = draft.target == target
+        return Text(title)
+            .font(Theme.ui(12, weight: on ? .semibold : .regular))
+            .foregroundStyle(on ? Theme.fg : Theme.fg2)
+            .padding(.horizontal, 10)
+            .frame(height: 24)
+            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(on ? Theme.raised2 : .clear))
+            .tap(radius: 6) { model.chooseNoteTarget(target) }
+    }
+}
+
+/// A note under its line. In the batch it is amber, with Edit and Remove; sent to the agent, or posted to the pull
+/// request, it stays as a grey card so the reviewer sees what was said.
+private struct NoteCardView: View {
+    @Environment(AppModel.self) private var model
+    let card: NoteCard
+    let pull: Int?
+
+    var body: some View {
+        let queued = card.isQueued
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Image(systemName: card.state == .posted ? "arrow.triangle.pull" : "text.bubble")
+                    .font(.system(size: 11)).foregroundStyle(queued ? Theme.block : Theme.fg3)
+                Text(card.state == .posted ? "PR comment" : "Note for the agent")
+                    .font(Theme.ui(12, weight: .medium)).foregroundStyle(queued ? Theme.fg : Theme.fg2)
+                Text(card.stateText(pull: pull)).font(Theme.ui(11)).foregroundStyle(Theme.fg3)
+                    .padding(.horizontal, 7).padding(.vertical, 1)
+                    .background(Capsule().fill(Theme.raised))
+                Spacer()
+                if queued {
+                    Text("Edit").foregroundStyle(Theme.fg2)
+                        .tap { model.perform(CommandInvocation(name: "diff.note.edit", arguments: [card.id])) }
+                        .axID("diff-note-edit")
+                    Text("·").foregroundStyle(Theme.fg3)
+                    Text("Remove").foregroundStyle(Theme.fg2)
+                        .tap { model.perform(CommandInvocation(name: "diff.note.remove", arguments: [card.id])) }
+                        .axID("diff-note-remove")
+                }
+            }
+            .font(Theme.ui(12))
+            Text(card.text).font(Theme.ui(13)).foregroundStyle(queued ? Theme.fg : Theme.fg2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .fill(queued ? Theme.block.opacity(0.10) : Theme.bg2))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .strokeBorder(queued ? Theme.block.opacity(0.45) : Theme.hairline2))
+        .padding(.leading, 70)
+        .padding(.trailing, 16)
+        .padding(.vertical, 5)
     }
 }
 
 private struct UnifiedLine: View {
     let line: DiffLine
     let isCursor: Bool
+    let commentLabel: String
+    /// The gutter's + clicked. A drag from it over more lines is the list's (it ends in the composer).
+    let compose: () -> Void
+    @State private var hovering = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -438,6 +630,19 @@ private struct UnifiedLine: View {
         .frame(minHeight: 21)
         .background(background)
         .overlay { if isCursor { Rectangle().strokeBorder(Theme.fg2) } }
+        .overlay(alignment: .leading) {
+            // The + in the gutter, on the line under the pointer: click it, or drag it over more lines.
+            if hovering {
+                Image(systemName: "plus").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.onAccent)
+                    .frame(width: 18, height: 18)
+                    .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Theme.busy))
+                    .tap(radius: 5) { compose() }
+                    .help(commentLabel)
+                    .padding(.leading, 4)
+                    .axID("diff-add-note")
+            }
+        }
+        .onHover { hovering = $0 }
     }
 
     private var marker: String {

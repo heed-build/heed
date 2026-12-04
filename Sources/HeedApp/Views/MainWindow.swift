@@ -639,9 +639,10 @@ struct StatusBar: View {
                 + "\(key("side.type", in: "sessionsside")) type to the helper · "
                 + "\(key("side.go", in: "sessionsside")) go on · \(key("side.close", in: "sessionsside")) close"
         case .normal where model.overlay == .diff:
-            "\(key("row.next", "row.prev", in: "diff")) line · \(key("diff.hunk.next", in: "diff")) hunk · "
+            "\(key("row.next", "row.prev", in: "diff")) line · v lines · \(key("diff.ask", in: "diff")) note · "
+                + "\(key("diff.send", in: "diff")) send notes · \(key("diff.hunk.next", in: "diff")) hunk · "
                 + "\(key("diff.file.next", in: "diff")) file · \(key("diff.scope.next", in: "diff")) scope · "
-                + "\(key("diff.commit", in: "diff")) commit · \(key("diff.split", in: "diff")) split · "
+                + "\(key("diff.source.menu", in: "diff")) pull requests · \(key("diff.split", in: "diff")) split · "
                 + "\(key("overlay.diff", in: "diff")) close"
         case .normal where model.issueReader != nil:
             "\(key("items.start", in: "issue")) start session · \(key("items.add", in: "issue")) add to session · "

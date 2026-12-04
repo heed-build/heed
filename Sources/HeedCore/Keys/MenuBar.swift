@@ -63,6 +63,10 @@ public enum MenuBar {
 
     /// Commands the menu bar leaves out, and why. Every other command is in some menu (a test holds it to that).
     public static let unlisted: [String: String] = [
+        "diff.scope": "a click on the Changes modal's scope bar; Next scope and Previous scope are the menu's",
+        "diff.source": "a click on a line of the Changes modal's scope menu; Next source is the menu's",
+        "diff.note.edit": "the Edit button on a note's card in the Changes modal",
+        "diff.note.remove": "the Remove button on a note's card in the Changes modal",
         "notes.add": "the buttons and switches of How we work, and their keys in it",
         "notes.edit": "the buttons and switches of How we work, and their keys in it",
         "notes.toggle": "the buttons and switches of How we work, and their keys in it",
@@ -809,7 +813,10 @@ public enum MenuBar {
                     ("Next file", "diff.file.next"), ("Previous file", "diff.file.prev"),
                     ("Next scope", "diff.scope.next"), ("Previous scope", "diff.scope.prev"),
                     ("One commit", "diff.commit"), ("Unified or split", "diff.split"),
-                    ("Note on this hunk…", "diff.ask"), ("Ask the agent now…", "diff.ask.now"),
+                    ("Next source", "diff.source.next"), ("Previous source", "diff.source.prev"),
+                    ("Worktree or pull request…", "diff.source.menu"),
+                    ("Note on this line…", "diff.ask"), ("Send the notes to the agent", "diff.send"),
+                    ("Ask the agent now…", "diff.ask.now"),
                     ("Copy path:line", "diff.copy"), ("Open in the editor", "diff.edit"),
                 ], in: ["diff"]),
             ])

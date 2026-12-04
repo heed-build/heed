@@ -474,6 +474,12 @@ final class AppModel {
     @ObservationIgnored let recall: RecallLibrary
     /// The newest ledger version the index has taken.
     @ObservationIgnored var recallWatermark = Date.distantPast
+    /// What the GitHub sync last put in the store (AppModel+RecallWire), so the next pass sends only what moved.
+    @ObservationIgnored var recallFeedState = RecallFeed.State()
+    @ObservationIgnored var recallFeedBusy = false
+    @ObservationIgnored var recallFeedDirty = false
+    /// The backfill has run: live ingestion starts after it, not beside it.
+    @ObservationIgnored var recallReady = false
     /// Insights' standup reports, one per Mindmap (AppModel+Standup).
     let standup: StandupModel
     /// Insights' OpenTelemetry and sessions' traces (AppModel+Telemetry).
@@ -1957,6 +1963,7 @@ final class AppModel {
         if !replacingDomain, githubChanged || sessionsChanged { noticeGoalPulls() }
         if !replacingDomain, detailsChanged || githubChanged || after.repos != before.repos
             || after.worktrees != before.worktrees { noticeOrigins() }
+        if !replacingDomain, githubChanged || detailsChanged || sessionsChanged { noticeRecallFeed() }
         if !replacingDomain, githubChanged { tickSwarms() }
         if !replacingDomain, !activityOnly, sessionsChanged { noticeGoalAttach(before: before, after: after) }
     }

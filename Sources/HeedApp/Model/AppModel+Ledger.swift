@@ -151,6 +151,7 @@ extension AppModel {
             .followUps,
         ]))
         var refreshed = false
+        var written: Ledger.Written?
         if asksModel {
             let verdict = await SummaryGate.verdict(
                 previous: previous, events: events, newCommits: newCommits, onDemand: trigger == .onDemand,
@@ -163,20 +164,24 @@ extension AppModel {
                 refreshed = true
             } else {
                 let pulls = session.trackedPRs.compactMap { pullDetails[$0.description] }
+                // The decisions on record for what it touches ride in this call: no second call for the cards.
+                let known = await knownDecisions(for: session, previous: previous, candidates: git?.candidates ?? [])
                 let context = await Ledger.Context(
                     reason: Ledger.reason(session: session, goal: goalReason(session)),
                     candidates: git?.candidates ?? [],
                     vocabulary: Components.vocabulary(
                         entries: Array(ledger.entries.values), repo: session.repos.first?.slug
                     ),
-                    basis: basis, prompts: settings.prompts
+                    basis: basis, prompts: settings.prompts, decisions: known
                 )
-                entry = await Ledger.write(
+                let result = await Ledger.written(
                     entry, inputs: Ledger.inputs(session: session, git: git?.text, pulls: pulls),
                     include: include, trigger: trigger, summarizer: summarizer,
                     instructions: summaryInstructions(for: session.repos.first), context: context,
                     signedOff: signedOff, now: Date()
                 )
+                entry = result.entry
+                written = result
                 titleFromWhat(&entry, previous: previous, session: session)
             }
         } else {
@@ -185,6 +190,7 @@ extension AppModel {
         ledger.upsert(entry)
         guard !refreshed else { return }
         learnFromLedger(entry)
+        rememberSummary(entry, session: session, written: written)
         await placeInMindmap(entry, session: session)
         // Files touched are the best evidence of which goal the work is on.
         findGoal(id, trigger: .ledger)

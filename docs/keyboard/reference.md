@@ -77,6 +77,7 @@ This page is generated from the code (`mise run shots`).
 | `side.move` `<1|-1>` | `j` (sessionsside), `k` (sessionsside), `<Down>` (sessionsside), `<Up>` (sessionsside) | the helper's pane: the loose end below (1) or above (-1) |
 | `settings.row` `<1|-1>` | `j` (settings), `k` (settings) | Settings: the ring moves to the row below (1) or above (-1) |
 | `settings.row.edge` `<first|last>` | `gg` (settings), `G` (settings) | Settings: the ring moves to the first (first) or last (last) row |
+| `notices.row` `<1|-1>` | `j` (statuslog), `k` (statuslog), `<Down>` (statuslog), `<Up>` (statuslog) | the message log: the entry below (1) or above (-1) |
 | `worktree.row` `<1|-1>` | `j` (statusworktree), `k` (statusworktree), `<Down>` (statusworktree), `<Up>` (statusworktree) | the worktree menu: the entry below (1) or above (-1) |
 | `rail.port.down` | `j` (railports), `<Down>` (railports) | the Ports popover: the port below |
 | `rail.port.up` | `k` (railports), `<Up>` (railports) | the Ports popover: the port above |
@@ -242,6 +243,7 @@ This page is generated from the code (`mise run shots`).
 | `settings.keys` | `F` (settings) | Settings: show the keys, or hide them again |
 | `settings.close` | `<Esc>` (settings) | Settings: clear the search, or else close the window |
 | `notices.log` | `gm`, `gm` (statuslog), `<Esc>` (statuslog) | the message log: everything the status card said this session, with its source and age (again: close it) |
+| `notices.details` | `gD` | the message log, open on the newest failure: what happened, why, the command, its output, what to do |
 | `worktree.menu` | `gp`, `gp` (statusworktree), `<Esc>` (statusworktree) | the status card's worktree menu: reveal, copy the path, a shell, the editor, update, push |
 | `rail.pill` `[why|affects|how|repos]` | `zy`, `<Tab>` (railpill), `l` (railpill), `zy` (railpill) | the Summary's pills: open Why, Affects, How or the repos beside it; with none open, the first; again, the next |
 | `rail.ports` | `gx`, `gx` (railports) | the rail's Ports popover: each port's process, pid, status and age (again: close it) |
@@ -717,6 +719,12 @@ This page is generated from the code (`mise run shots`).
 | `notices.copy` | `y` (statuslog) | the message log: copy every message |
 | `notices.clear` | `x` (statuslog) | the message log: clear it, and the counts on the status card |
 | `notices.dismiss` |  | take the status card's message off it (an error stays until you do) |
+| `notices.toggle` | `<CR>` (statuslog) | the message log: open or fold the entry under the cursor |
+| `notices.fix` | `f` (statuslog) | the message log: make the fix the entry names, then run it again |
+| `notices.retry` | `r` (statuslog) | the message log: run the failed work again |
+| `notices.diagnose` | `c` (statuslog) | the message log: copy the entry's diagnostics (what ran, its output, the items) |
+| `notices.shell` | `s` (statuslog) | the message log: open a shell in the entry's first item |
+| `notices.items` | `t` (statuslog) | the message log: show every item under the entry, or the first few |
 | `worktree.reveal` | `r` (statusworktree) | show the session's worktree in Finder |
 | `worktree.copy` | `y` (statusworktree) | copy the session's worktree path |
 | `worktree.shell` | `s` (statusworktree) | open a shell in the session's worktree, in a new tab |

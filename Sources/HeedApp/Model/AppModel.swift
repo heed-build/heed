@@ -750,6 +750,10 @@ final class AppModel {
     let ports = PortsModel()
 
     var noticeFilter = NoticeFilter.all
+    /// The message log's cursor (a notice id), the failures opened under it and those showing every item.
+    var noticeCursor: Int?
+    var noticeOpen: Set<Int> = []
+    var noticeItemsOpen: Set<Int> = []
     var worktreeMenuCursor = 0
 
     /// Shows `message` in the status bar, for the model's extensions.
@@ -1239,15 +1243,19 @@ final class AppModel {
             plan.expired.isEmpty ? nil
                 : "\(plan.expired.count) saved archive\(plan.expired.count == 1 ? "" : "s")",
         ].compactMap(\.self).joined(separator: " and ")
-        postCleanup(Sweep.Report.make(done: done, failures: failures, notes: result.notes))
+        postCleanup(Sweep.Report.make(done: done, failures: failures, notes: result.notes), notes: result.notes)
     }
 
-    /// Says what a cleanup run did: the short line on the card, each detail in the message log.
-    private func postCleanup(_ report: Sweep.Report) {
-        for detail in report.details {
-            post(detail, severity: report.severity == .info ? .warn : report.severity, source: "cleanup")
+    /// Says what a cleanup run did: the short line on the card, and for failures the whole entry in the message log.
+    private func postCleanup(_ report: Sweep.Report, notes: [String]) {
+        for note in notes {
+            post(note, severity: .warn, source: "cleanup")
         }
-        post(report.headline, severity: report.severity, source: "cleanup")
+        if let diagnostic = report.diagnostic {
+            post(diagnostic, severity: .warn, source: "cleanup")
+        } else {
+            post(report.headline, severity: report.severity, source: "cleanup")
+        }
     }
 
     // MARK: GitHub
@@ -3734,7 +3742,9 @@ final class AppModel {
              "timeline.up", "timeline.tab", "timeline.copy", "rail.pulls", "rail.issues", "popout.down",
              "popout.up", "popout.open", "popout.tab", "popout.chip", "popout.filter":
             performRail(command)
-        case "notices.log", "notices.filter", "notices.copy", "notices.clear", "notices.dismiss":
+        case "notices.log", "notices.filter", "notices.copy", "notices.clear", "notices.dismiss", "notices.details",
+             "notices.row", "notices.toggle", "notices.fix", "notices.retry", "notices.diagnose", "notices.shell",
+             "notices.items":
             performNotices(command)
         case "worktree.menu", "worktree.reveal", "worktree.copy", "worktree.shell", "worktree.editor",
              "worktree.update", "worktree.push", "worktree.row", "worktree.run":
@@ -5430,18 +5440,19 @@ final class AppModel {
                 commit(result.changes)
                 let saved = result.saved.compactMap(\.said)
                 let report = Sweep.Report.make(done: "", failures: result.failures, notes: result.notes)
-                for detail in report.details {
-                    post(detail, severity: result.failures.isEmpty ? .warn : .error, source: "cleanup")
+                for note in result.notes {
+                    post(note, severity: .warn, source: "cleanup")
                 }
                 post(
                     "removed \(removals.count - result.failures.count)"
                         +
                         (saved
                             .isEmpty ? "" : " · \(saved[0])" + (saved.count > 1 ? " and \(saved.count - 1) more" : ""))
-                        + (skipped.isEmpty ? "" : " · kept \(skipped.count): \(skipped[0])")
-                        + (result.failures.isEmpty ? "" : " · \(report.headline)"),
-                    severity: report.severity, source: "cleanup"
+                        + (skipped.isEmpty ? "" : " · kept \(skipped.count): \(skipped[0])"),
+                    severity: .info, source: "cleanup"
                 )
+                // The failures go last: the card then shows them, with Details.
+                if let diagnostic = report.diagnostic { post(diagnostic, severity: .warn, source: "cleanup") }
             }
         }
     }
@@ -9211,8 +9222,8 @@ final class AppModel {
     /// The Runs card's `⋯` actions menu is open.
     var runsMenuOpen = false
 
-    private func newTab() {
-        let directory = currentTab?.tree.panes.first?.directory ?? NSHomeDirectory()
+    func newTab(in folder: String? = nil) {
+        let directory = folder ?? currentTab?.tree.panes.first?.directory ?? NSHomeDirectory()
         updateLayout { layout in
             layout.tabs.append(PaneTab(title: "shell", tree: .leaf(PaneSpec(
                 role: .shell, title: "zsh", directory: directory

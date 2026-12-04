@@ -68,6 +68,29 @@ the counts, and `⎋` closes it.
 
 ![The message log: five messages with their sources and ages, and the All, Errors and Warnings tabs](../images/shots/sessions/status-log.png)
 
+### When something fails
+
+A failure that has more to say than a line gets one short line on the card and a Details link: `Cleanup skipped 11
+worktrees`. Click Details, or press `gD`, and the message log opens
+on it.
+
+![A failure on the status card: a short line, a Details link, and the count](../images/shots/sessions/status-failure.png)
+
+The entry says what happened, why in plain words, the exact command that ran (click the copy glyph to take it) and what
+it printed. The items it touched are folded underneath: the first few, then "and 8 more". A row that says "same reason"
+failed like the first; a folder that is still there has a shell button.
+
+![The message log open on a failed cleanup: what happened, why, the command, its output, three buttons, the items](../images/shots/sessions/status-failure-log.png)
+
+- **Fix and retry all** is there only when heed can safely make the change itself, then runs the work again. For a
+  clashing saved-work name it removes the one ref that is never saved work.
+- **Retry** runs the work again.
+- **Copy diagnostics** copies the entry as plain text for a bug report.
+
+In the log, `j` and `k` move between entries and `↩` opens one. On a failure, `f` fixes and retries, `r` retries, `c`
+copies the diagnostics, `s` opens a shell in its first item (a new tab) and `t` shows every item. A failed cleanup and a
+step of the first-run card that did not pass tell themselves this way.
+
 ### The worktree and the diff
 
 Before the hints, the card names where the session works: its worktree's path, cut from the left to fit, with `↑` for

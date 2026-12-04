@@ -29,6 +29,12 @@ extension AppModel {
         noticeBarChanged()
     }
 
+    /// Says a failure in the status card (its summary and a Details link) and keeps the whole entry in the log.
+    func post(_ diagnostic: Diagnostic, severity: NoticeSeverity = .error, source: String, at now: Date = Date()) {
+        notices.post(diagnostic, severity: severity, source: source, at: now)
+        noticeBarChanged()
+    }
+
     /// Something changed what owns the bar (a mode, the `/` line) or what is on the card: start the clock of what
     /// waited, and set the timer that takes the message off.
     func noticeBarChanged() {
@@ -63,7 +69,81 @@ extension AppModel {
         notices.dismiss(errors: true, now: Date())
         noticeClock = Date()
         noticeFilter = .all
+        noticeCursor = notices.listed(.all).first?.id
         statusPopover = .log
+    }
+
+    /// The Details link: the log opens with the newest failure open under the cursor.
+    func openNoticeDetails() {
+        guard let failure = notices.newestDiagnostic else { return toggleNoticeLog() }
+        if statusPopover != .log { toggleNoticeLog() }
+        noticeFilter = .all
+        noticeCursor = failure.id
+        noticeOpen.insert(failure.id)
+    }
+
+    /// The entry under the cursor, when it is still listed.
+    var cursorNotice: StatusNotice? {
+        let listed = notices.listed(noticeFilter)
+        return listed.first { $0.id == noticeCursor } ?? listed.first
+    }
+
+    private func moveNoticeCursor(_ step: Int) {
+        let listed = notices.listed(noticeFilter)
+        guard !listed.isEmpty else { return }
+        let at = listed.firstIndex { $0.id == cursorNotice?.id } ?? 0
+        noticeCursor = listed[min(max(at + step, 0), listed.count - 1)].id
+    }
+
+    func toggleNotice(_ id: Int) {
+        noticeCursor = id
+        if noticeOpen.contains(id) { noticeOpen.remove(id) } else { noticeOpen.insert(id) }
+    }
+
+    /// The failure the keys and buttons act on: the cursor's, or what says why there is none.
+    private func cursorDiagnostic() -> Diagnostic? {
+        guard let diagnostic = cursorNotice?.diagnostic else {
+            say("this message has no details")
+            return nil
+        }
+        return diagnostic
+    }
+
+    private func retryDiagnostic(_ diagnostic: Diagnostic, fixFirst: Bool) {
+        guard !isFixture else { return say("fixture: no IO") }
+        guard let retry = diagnostic.retry else { return say("nothing to run again") }
+        statusPopover = nil
+        Task { [weak self] in
+            if fixFirst, let fix = diagnostic.fix {
+                do { try await fix.apply() } catch {
+                    self?.post("the fix did not work: \(error)", severity: .error, source: "heed")
+                    return
+                }
+            }
+            guard let self else { return }
+            switch retry {
+            case .cleanup: await runSweep(explicit: true)
+            case let .toolchain(paneID): retryToolchain(paneID: paneID)
+            }
+        }
+    }
+
+    func copyDiagnostics(_ diagnostic: Diagnostic) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(diagnostic.copyText, forType: .string)
+        say("copied the diagnostics")
+    }
+
+    func copyCommand(_ command: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(command, forType: .string)
+        say("copied the command")
+    }
+
+    func openShell(in path: String) {
+        guard !isFixture else { return say("fixture: would open a shell in \(Paths.abbreviate(path))") }
+        statusPopover = nil
+        newTab(in: path)
     }
 
     func performNotices(_ command: CommandInvocation) {
@@ -81,11 +161,30 @@ extension AppModel {
             say("copied \(notices.listed(noticeFilter).count) messages")
         case "notices.clear":
             notices.clear()
+            noticeCursor = nil
+            noticeOpen = []
+            noticeItemsOpen = []
             noticeClock = Date()
             statusPopover = nil
         case "notices.dismiss":
             notices.dismiss(errors: true, now: Date())
             noticeClock = Date()
+        case "notices.details": openNoticeDetails()
+        case "notices.row": moveNoticeCursor(Int(command.arguments.first ?? "1") ?? 1)
+        case "notices.toggle": if let id = cursorNotice?.id { toggleNotice(id) }
+        case "notices.fix":
+            guard let diagnostic = cursorDiagnostic() else { return }
+            guard diagnostic.fix != nil else { return say("no fix for this one; Retry runs it again") }
+            retryDiagnostic(diagnostic, fixFirst: true)
+        case "notices.retry": if let diagnostic = cursorDiagnostic() { retryDiagnostic(diagnostic, fixFirst: false) }
+        case "notices.diagnose": if let diagnostic = cursorDiagnostic() { copyDiagnostics(diagnostic) }
+        case "notices.shell":
+            guard let diagnostic = cursorDiagnostic() else { return }
+            guard let path = diagnostic.firstShellPath else { return say("no folder to open a shell in") }
+            openShell(in: path)
+        case "notices.items":
+            guard let id = cursorNotice?.id, cursorNotice?.diagnostic != nil else { return }
+            if noticeItemsOpen.contains(id) { noticeItemsOpen.remove(id) } else { noticeItemsOpen.insert(id) }
         default: break
         }
     }

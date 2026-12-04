@@ -12,6 +12,22 @@ public enum StatusKeys {
         .init("notices.clear", "the message log: clear it, and the counts on the status card", .selection),
         .init("notices.dismiss", "take the status card's message off it (an error stays until you do)", .selection),
         .init(
+            "notices.details",
+            "the message log, open on the newest failure: what happened, why, the command, its output, what to do",
+            .views
+        ),
+        .init("notices.row", "the message log: the entry below (1) or above (-1)", .move, arguments: "<1|-1>"),
+        .init("notices.toggle", "the message log: open or fold the entry under the cursor", .selection),
+        .init("notices.fix", "the message log: make the fix the entry names, then run it again", .selection),
+        .init("notices.retry", "the message log: run the failed work again", .selection),
+        .init(
+            "notices.diagnose",
+            "the message log: copy the entry's diagnostics (what ran, its output, the items)",
+            .selection
+        ),
+        .init("notices.shell", "the message log: open a shell in the entry's first item", .selection),
+        .init("notices.items", "the message log: show every item under the entry, or the first few", .selection),
+        .init(
             "worktree.menu",
             "the status card's worktree menu: reveal, copy the path, a shell, the editor, update, push",
             .views
@@ -35,10 +51,16 @@ public enum StatusKeys {
     public static let scopes = ["statuslog", "statusworktree"]
 
     public static let scoped: [String: [(String, String)]] = [
-        // The message log (gm): ⇥ cycles All, Errors, Warnings; y copies every message, x clears; ⎋ or gm closes.
+        // The message log (gm): ⇥ cycles All, Errors, Warnings; y copies every message, x clears; ⎋ or gm closes. j k
+        // move
+        // over the entries and ↩ opens one; on a failure f fixes and retries, r retries, c copies its diagnostics, s
+        // opens a
+        // shell in its first item, t shows all its items.
         "statuslog": [
             ("<Tab>", "notices.filter"), ("y", "notices.copy"), ("x", "notices.clear"), ("gm", "notices.log"),
-            ("<Esc>", "notices.log"),
+            ("<Esc>", "notices.log"), ("j", "notices.row 1"), ("k", "notices.row -1"), ("<Down>", "notices.row 1"),
+            ("<Up>", "notices.row -1"), ("<CR>", "notices.toggle"), ("f", "notices.fix"), ("r", "notices.retry"),
+            ("c", "notices.diagnose"), ("s", "notices.shell"), ("t", "notices.items"),
         ],
         // The worktree menu (gp): j k move, ↩ runs the entry, or its own letter does.
         "statusworktree": [

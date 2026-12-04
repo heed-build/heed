@@ -228,12 +228,40 @@ public enum Sweep {
         public let detail: String
         /// What the subject is, for counting ("worktree", "archive", "scratch folder").
         public let noun: String
+        /// The command that failed, how it ended and what it printed, for the log's entry.
+        public let command: String?
+        public let output: String?
+        /// A sentence on why, and a change heed may make before trying again.
+        public let why: String?
+        public let fix: DiagnosticFix?
+        /// A folder a shell may open in: the worktree, while it is there on this Mac.
+        public let shellPath: String?
 
-        public init(subject: String, reason: String, detail: String, noun: String = "worktree") {
+        public init(
+            subject: String, reason: String, detail: String, noun: String = "worktree", command: String? = nil,
+            output: String? = nil, why: String? = nil, fix: DiagnosticFix? = nil, shellPath: String? = nil
+        ) {
             self.subject = subject
             self.reason = reason
             self.detail = detail
             self.noun = noun
+            self.command = command
+            self.output = output
+            self.why = why
+            self.fix = fix
+            self.shellPath = shellPath
+        }
+
+        /// A failed git call on `subject`, with everything the log's entry shows.
+        static func git(
+            _ error: Error, subject: String, detail: String, noun: String = "worktree", in repo: RepoRecord,
+            shellPath: String? = nil
+        ) -> Failure {
+            Failure(
+                subject: subject, reason: GitFailure.reason(error), detail: detail, noun: noun,
+                command: GitFailure.command(error), output: GitFailure.output(error), why: GitFailure.why(error),
+                fix: GitFailure.fix(error, in: repo), shellPath: shellPath
+            )
         }
     }
 
@@ -243,6 +271,8 @@ public enum Sweep {
         public var severity: NoticeSeverity
         /// One line per failure and note, for the log (never in the status bar).
         public var details: [String]
+        /// The failures as the log's entry tells them; nil when nothing failed.
+        public var diagnostic: Diagnostic?
 
         /// "cleaned up 3 worktrees" when all went; otherwise "cleanup skipped 11 worktrees: the folder is gone", with
         /// identical reasons counted together (`; 2 archives: git is busy in that repository`).
@@ -266,9 +296,42 @@ public enum Sweep {
             }
             return Report(
                 headline: "cleanup skipped " + parts.joined(separator: "; "), severity: .error,
-                details: failures.map(\.detail) + notes
+                details: failures.map(\.detail) + notes, diagnostic: makeDiagnostic(failures, groups: groups.count)
             )
         }
+    }
+
+    private static func shellPath(_ worktree: Worktree) -> String? {
+        worktree.location.isLocal && FileManager.default.fileExists(atPath: worktree.path) ? worktree.path : nil
+    }
+
+    /// The log's entry for a run's failures: the largest group of identical reasons leads (its command, output and
+    /// fix), every item folds underneath.
+    static func makeDiagnostic(_ failures: [Failure], groups: Int) -> Diagnostic {
+        var counts: [String: Int] = [:]
+        for failure in failures {
+            counts[failure.reason, default: 0] += 1
+        }
+        let most = counts.values.max() ?? 0
+        let lead = failures.first { counts[$0.reason] == most } ?? failures[0]
+        func plural(_ count: Int, _ noun: String) -> String {
+            if count == 1 { return "1 \(noun)" }
+            return "\(count) " +
+                (noun == "archive" ? "archives" : noun == "scratch folder" ? "scratch folders" : noun + "s")
+        }
+        let subject = Set(failures.map(
+            \.noun
+        )).count == 1 ? plural(failures.count, lead.noun) : "\(failures.count) items"
+        let headline = "Cleanup skipped \(subject)"
+        // The card has room for a few words: a cause longer than that waits in the log, behind Details.
+        let cause = groups == 1 ? lead.reason : "\(groups) different reasons"
+        return Diagnostic(
+            headline: headline, summary: cause.count <= 30 ? "\(headline) · \(cause)" : headline,
+            what: "Cleanup left \(subject) in place. Each stays as it was and nothing is lost.",
+            why: lead.why ?? lead.reason.prefix(1).uppercased() + lead.reason.dropFirst() + ".",
+            command: lead.command, output: lead.output, fix: lead.fix, retry: .cleanup, leadReason: lead.reason,
+            items: failures.map { Diagnostic.Item(subject: $0.subject, reason: $0.reason, shellPath: $0.shellPath) }
+        )
     }
 
     /// Saves each planned worktree as an archive ref, then removes it (one that cannot be saved stays) and its branch;
@@ -285,9 +348,10 @@ public enum Sweep {
             do {
                 saved = try await Archive.save(worktree, in: record, now: now)
             } catch {
-                result.failures.append(Failure(
-                    subject: worktree.path, reason: GitFailure.reason(error),
-                    detail: "\(worktree.path): not removed, its work could not be saved: \(error)"
+                result.failures.append(.git(
+                    error, subject: worktree.path,
+                    detail: "\(worktree.path): not removed, its work could not be saved: \(error)", in: record,
+                    shellPath: shellPath(worktree)
                 ))
                 continue
             }
@@ -316,9 +380,10 @@ public enum Sweep {
                 if !touchedRepos.contains(record) { touchedRepos.append(record) }
                 removed.append(removal)
             } catch {
-                result.failures.append(Failure(
-                    subject: worktree.path, reason: GitFailure.reason(error),
-                    detail: "\(worktree.path): not removed, saved but could not be removed: \(error)"
+                result.failures.append(.git(
+                    error, subject: worktree.path,
+                    detail: "\(worktree.path): not removed, saved but could not be removed: \(error)", in: record,
+                    shellPath: shellPath(worktree)
                 ))
             }
         }
@@ -357,9 +422,8 @@ public enum Sweep {
                 try await Archive.drop(ref, in: record)
                 if !touched.contains(record) { touched.append(record) }
             } catch {
-                result.failures.append(Failure(
-                    subject: ref.name, reason: GitFailure.reason(error), detail: "\(ref.name): \(error)",
-                    noun: "archive"
+                result.failures.append(.git(
+                    error, subject: ref.name, detail: "\(ref.name): \(error)", noun: "archive", in: record
                 ))
             }
         }

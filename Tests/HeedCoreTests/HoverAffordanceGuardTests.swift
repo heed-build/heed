@@ -53,6 +53,25 @@ enum HoverAffordanceLint {
     }
 }
 
+/// A view that fills its own hover or selected background drifts from the shared states; it uses `heedHover` and
+/// `heedSelected`. Charts and the pre-existing small hovers are listed, not widened.
+enum StateLint {
+    static let allowed: Set<String> = [
+        "Sources/HeedApp/Views/CenterArea.swift", "Sources/HeedApp/Theme/Calm.swift",
+    ]
+
+    static func findings(file: String, text: String) -> [HoverAffordanceLint.Finding] {
+        if file.hasSuffix("Hover.swift") || allowed.contains(file) { return [] }
+        var found: [HoverAffordanceLint.Finding] = []
+        for (index, line) in text.components(separatedBy: "\n").enumerated()
+            where line.contains("hovering ? Theme.") && line.contains(".fill(")
+        {
+            found.append(.init(file: file, line: index + 1, problem: "draws its own hover fill: use `heedHover`"))
+        }
+        return found
+    }
+}
+
 struct HoverAffordanceGuardTests {
     private var root: URL {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -87,6 +106,39 @@ struct HoverAffordanceGuardTests {
         let hover = try source("Sources/HeedApp/Theme/Hover.swift")
         #expect(hover.contains(".pointerStyle(live ? .link : nil)"))
         #expect(hover.contains("enabled && environmentEnabled"))
+    }
+
+    // The shared states: hover lifts the surface behind the content (a wash over it greys the text), selected is the
+    // one
+    // sunken surface, focus the one double ring. A row or card does not draw its own.
+
+    @Test func theStatesComeFromOneModifierEach() throws {
+        func source(_ path: String) throws -> String {
+            try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+        }
+        let hover = try source("Sources/HeedApp/Theme/Hover.swift")
+        #expect(hover.contains(".background { if live, hovering, placement == .behind { lift } }"))
+        #expect(hover.contains("placement: HeedHover.Placement = .behind"))
+        #expect(hover.contains("Theme.busy.opacity(0.32)"))
+        #expect(hover.contains("Theme.busy.opacity(0.18)"))
+        for path in ["Sources/HeedApp/Theme/Calm.swift", "Sources/HeedApp/Theme/Components.swift"] {
+            #expect(try source(path).contains(".heedSelected("), "\(path) draws selection itself")
+        }
+        #expect(try source("Sources/HeedApp/Theme/Calm.swift").contains(".heedFocusRing("))
+    }
+
+    @Test func noRowDrawsItsOwnHoverFill() throws {
+        let findings = try appSources().flatMap { file in
+            StateLint.findings(file: file.path, text: file.text)
+        }
+        #expect(findings.isEmpty, "\(findings.map(\.description).joined(separator: "\n"))")
+    }
+
+    @Test func anAdHocHoverFillFails() {
+        let fill = ".fill(selected ? Theme.selected : hovering ? Theme.raised : .clear)"
+        #expect(StateLint.findings(file: "Views/V.swift", text: fill).count == 1)
+        #expect(StateLint.findings(file: "Theme/Hover.swift", text: fill).isEmpty)
+        #expect(StateLint.findings(file: "Views/V.swift", text: "x.heedSelected(on)").isEmpty)
     }
 
     // The guard's own mutation check: each way of shipping a dead control must be caught, and each exemption

@@ -320,13 +320,10 @@ private struct Tappable: ViewModifier {
 
 private struct RowHover: ViewModifier {
     let selected: Bool
-    @State private var hovering = false
-
     func body(content: Content) -> some View {
         content
-            .background(selected ? Theme.selected : hovering ? Theme.bg3 : .clear)
-            .onHover { hovering = $0 }
-            .pointerStyle(.link)
+            .heedSelected(selected, radius: 6)
+            .heedHover(radius: 6)
     }
 }
 

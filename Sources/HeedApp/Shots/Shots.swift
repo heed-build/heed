@@ -1611,6 +1611,7 @@ enum Shots {
         Shot(id: "keyboard/leader", keys: "g", crop: .leaderHints),
         Shot(id: "keyboard/view-tabs", crop: .viewTabs, cropPadding: 8),
         Shot(id: "keyboard/hints-sessions", keys: "f"),
+        Shot(id: "keyboard/hints-typed", keys: "fg"),
         Shot(id: "keyboard/hints-list", size: short, keys: ":prs<CR>f", crop: .list),
         Shot(id: "keyboard/command-line", keys: ":vie", crop: .commandLine),
         Shot(id: "keyboard/help", keys: "?", crop: .help, cropPadding: 0),

@@ -171,8 +171,83 @@ struct HintTypingTests {
         ))
     }
 
-    @Test func aWrongSecondLetterLeavesWithoutRunningIt() {
+    @Test func aWrongSecondLetterStaysInHint() {
         let many = HintLabels.generate(count: 40)
-        #expect(HintTyping.type("!", typed: "a", thenInsert: false, labels: many) == .leave)
+        #expect(HintTyping.type("!", typed: "a", thenInsert: false, labels: many) == .stay)
+    }
+}
+
+struct HintMultiKeyTests {
+    private let keys = ["gs", "gb", "gG", "gr", "gi"]
+    private let rows = HintLabels.generate(count: 6, avoiding: ["gs", "gb", "gG", "gr", "gi"])
+
+    private func type(_ key: String, typed: String = "") -> HintTyping.Outcome {
+        HintTyping.type(key, typed: typed, thenInsert: false, labels: rows, keys: keys)
+    }
+
+    @Test func theFirstKeyOfALabelNarrowsAndStaysInHint() {
+        #expect(type("g") == .wait(typed: "g", thenInsert: false))
+    }
+
+    @Test func theSecondKeyCompletesAndRuns() {
+        #expect(type("b", typed: "g") == .run(keys: "gb"))
+        #expect(type("G", typed: "g") == .run(keys: "gG"))
+    }
+
+    @Test func keyLabelsMatchTheCaseTheyAreBoundWith() {
+        #expect(type("B", typed: "g") == .stay)
+        #expect(type("g", typed: "g") == .stay)
+    }
+
+    @Test func aWrongSecondKeyStaysAndKeepsWhatWasTyped() {
+        #expect(type("x", typed: "g") == .stay)
+        #expect(type("!", typed: "g") == .stay)
+    }
+
+    @Test func backspaceGoesBackOneKey() {
+        #expect(HintTyping.back(typed: "g") == "")
+        #expect(HintTyping.back(typed: "gb") == "g")
+        #expect(HintTyping.back(typed: "") == "")
+    }
+
+    @Test func aKeyNoLabelStartsStillRunsInNormal() {
+        #expect(type("z") == .passThrough)
+    }
+
+    @Test func rowLabelsStepAsideForTheKeyLabels() {
+        #expect(!rows.contains("g"))
+        #expect(HintLabels.clash(in: rows + keys) == nil)
+        let many = HintLabels.generate(count: 40, avoiding: keys)
+        #expect(HintLabels.clash(in: many + keys) == nil)
+        #expect(many.count == 40)
+    }
+
+    @Test func aLabelThatIsAPrefixOfAnotherIsRejected() {
+        #expect(HintLabels.clash(in: ["g", "gb"]) != nil)
+        #expect(HintLabels.clash(in: ["gb", "gb"]) != nil)
+        #expect(HintLabels.clash(in: ["gs", "gb"]) == nil)
+        #expect(HintLabels.prefixFree(["g", "gb", "gs", "gs"]) == ["gb", "gs"])
+    }
+
+    @Test func theViewKeysComeFromTheKeymapAndArePrefixFree() throws {
+        let normal = try #require(Keymaps.build().keymaps[.normal])
+        let labels = HintKeys.labels(in: normal)
+        let byCommand = Dictionary(uniqueKeysWithValues: labels.map { ($0.command, $0.keys) })
+        #expect(byCommand["view.sessions"] == "gs")
+        #expect(byCommand["view.browse"] == "gb")
+        #expect(byCommand["view.goals"] == "gG")
+        #expect(HintLabels.clash(in: labels.map(\.keys)) == nil)
+    }
+
+    @Test func theStatusSaysWhatCanFollow() throws {
+        let normal = try #require(Keymaps.build().keymaps[.normal])
+        let labels = HintKeys.labels(in: normal)
+        #expect(HintKeys.crumb(typed: "") == "Hint · type a key")
+        #expect(HintKeys.crumb(typed: "g") == "Hint · g …")
+        let line = HintKeys.follow(typed: "g", in: labels)
+        #expect(line.contains("b Browse"))
+        #expect(line.contains("G Goals"))
+        #expect(line.hasSuffix("⌫ back · ⎋ cancel"))
+        #expect(HintKeys.follow(typed: "", in: labels).isEmpty)
     }
 }

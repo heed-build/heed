@@ -120,6 +120,7 @@ struct MainWindow: View {
         // Key caps draw only while HINT is on; everything over the window below shows its keys always, as a dialog
         // or the keymap is about its keys.
         .environment(\.keyVisibility, KeyVisibility.chrome(in: model.mode))
+        .environment(\.hintTyped, model.mode == .hint ? model.hintText : "")
         .overlay {
             if model.startWork != nil, !model.startWorkStandalone { StartWorkView() }
         }
@@ -334,6 +335,9 @@ struct StatusBar: View {
             if let tutor = model.tutor { TutorPill(tutor: tutor) }
             if model.filtering {
                 filterLine
+            } else if model.mode == .hint {
+                Text(HintKeys.crumb(typed: model.hintText)).font(Theme.mono(12.5)).foregroundStyle(Theme.fg)
+                    .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
             } else if model.mode == .command {
                 // What is being typed, where the crumb is otherwise.
                 Text(":" + model.commandText).font(Theme.mono(12.5)).foregroundStyle(Theme.fg)
@@ -553,6 +557,7 @@ struct StatusBar: View {
     /// The line a state that owns its keys shows instead of the card's two hints; nil is the ordinary case.
     private var specialStrip: String? {
         switch model.mode {
+        case .hint where !model.hintText.isEmpty: HintKeys.follow(typed: model.hintText, in: model.hintKeyLabels)
         case .normal where model.howWeWork.sheet?.typing == true: "type the note · ↩ done · ⎋ stop typing"
         case .normal where model.howWeWork.sheet != nil:
             "i type · e every agent · c Claude only · + repos · x remove · ↩ or ⎋ done"

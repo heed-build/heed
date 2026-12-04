@@ -715,6 +715,8 @@ final class AppModel {
     func say(_ message: String) { flash = message }
     private(set) var hintText = ""
     private var hintThenInsert = false
+    /// Whether HINT was entered as `F`: what Backspace back to nothing returns `hintThenInsert` to.
+    private var hintInsertOrigin = false
     /// The dialogs open over the window, one of each kind at most (AppModel+Modal: each has its own accessor, and
     /// `dialogOpen` says whether any is).
     var dialogs = DialogStack<Modal.Kind, Modal>()
@@ -2935,8 +2937,12 @@ final class AppModel {
         case .trace: []
         case .goals: (0 ..< goals.rowCount).map { HintTarget.row(.goals, $0) }
         }
-        return zip(HintLabels.generate(count: targets.count), targets).map { ($0, $1) }
+        return zip(HintLabels.generate(count: targets.count, avoiding: hintKeyLabels.map(\.keys)), targets)
+            .map { ($0, $1) }
     }
+
+    /// The view keys HINT draws in the top bar, as bound. Row labels steer clear of them (`HintLabels`).
+    var hintKeyLabels: [HintKeys.Label] { HintKeys.labels(in: engine.keymaps[.normal] ?? Keymap()) }
 
     func hintLabel(for target: HintTarget) -> String? {
         guard mode == .hint else { return nil }
@@ -3184,13 +3190,20 @@ final class AppModel {
                 commandLine.handle(stroke)
             }
         case .hint:
+            if stroke == KeyStroke("BS") {
+                hintText = HintTyping.back(typed: hintText)
+                if hintText.isEmpty { hintThenInsert = hintInsertOrigin }
+                return
+            }
             guard !stroke.isNamed, stroke.modifiers.isEmpty else { return }
             let targets = hintTargets
+            let keyLabels = hintKeyLabels
             switch HintTyping.type(
                 stroke.key,
                 typed: hintText,
                 thenInsert: hintThenInsert,
-                labels: targets.map(\.label)
+                labels: targets.map(\.label),
+                keys: keyLabels.map(\.keys)
             ) {
             case let .wait(typed, thenInsert):
                 hintText = typed
@@ -3198,10 +3211,16 @@ final class AppModel {
             case let .jump(label, thenInsert):
                 hintThenInsert = thenInsert
                 if let target = targets.first(where: { $0.label == label })?.target { jump(to: target) }
-            case .leave:
+            case let .run(keys):
+                // A view's key, typed in full: leave HINT, then do what the key does.
                 engine.enter(.normal)
                 hintText = ""
                 hintThenInsert = false
+                if let label = keyLabels.first(where: { $0.keys == keys }) {
+                    perform(CommandInvocation(name: label.command))
+                }
+            case .stay:
+                break
             case .passThrough:
                 // Not a label: the key is a NORMAL key, and HINT was showing it. Leave, then run it.
                 engine.enter(.normal)
@@ -3668,10 +3687,12 @@ final class AppModel {
             }
             if command.name == "mode.insert", view != .sessions || currentTab == nil { engine.enter(.normal) }
             hintThenInsert = false
+            hintInsertOrigin = false
         case "hint.insert":
             // The old `F`: HINT, and the label picked jumps and types. In HINT an uppercase label does the same.
             engine.enter(.hint)
             hintThenInsert = true
+            hintInsertOrigin = true
         case "command.submit": submitCommandLine()
         case "command.complete": completeCommandLine(by: 1)
         case "command.complete.prev": completeCommandLine(by: -1)

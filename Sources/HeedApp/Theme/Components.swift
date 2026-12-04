@@ -85,12 +85,31 @@ extension EnvironmentValues {
     }
 }
 
+private struct HintTypedKey: EnvironmentKey {
+    static let defaultValue = ""
+}
+
+extension EnvironmentValues {
+    /// The keys typed so far in HINT: a revealed cap that starts with them shows the rest in full, the others dim.
+    var hintTyped: String {
+        get { self[HintTypedKey.self] }
+        set { self[HintTypedKey.self] = newValue }
+    }
+}
+
 /// A key cap: `gp`, `⌃w v`, `?`. Draws nothing while keys are hidden (`KeyVisibility`); `always` is for the few
 /// places that must show it whatever the window is doing (a tooltip-like legend, the keymap itself).
 struct KeyCap: View {
     let text: String
     var always = false
     @Environment(\.keyVisibility) private var visibility
+    @Environment(\.hintTyped) private var typed
+
+    /// While keys are typed in HINT the ones already typed fade and what is left reads in full.
+    private var revealed: Text {
+        guard !typed.isEmpty, text.hasPrefix(typed), text.count > typed.count else { return Text(text) }
+        return Text(typed).foregroundColor(Theme.hint.opacity(0.45)) + Text(String(text.dropFirst(typed.count))).bold()
+    }
 
     var body: some View {
         let shown = always ? KeyVisibility.always : visibility
@@ -98,12 +117,13 @@ struct KeyCap: View {
         case .hidden:
             EmptyView()
         case .revealed:
-            Text(text)
+            revealed
                 .font(Theme.mono(11))
                 .foregroundStyle(Theme.hint)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 1)
                 .background(RoundedRectangle(cornerRadius: Theme.Radius.chip - 1).fill(Theme.hint.opacity(0.09)))
+                .opacity(typed.isEmpty || text.hasPrefix(typed) ? 1 : 0.35)
                 .fixedSize()
         case .always:
             Text(text)

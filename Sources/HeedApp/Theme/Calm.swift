@@ -259,7 +259,7 @@ struct CalmField<Content: View>: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 12)
-        .frame(height: 34)
+        .frame(height: 36)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))
         .overlay(
             RoundedRectangle(cornerRadius: 10, style: .continuous)

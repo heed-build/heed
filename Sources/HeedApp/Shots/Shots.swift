@@ -460,6 +460,10 @@ enum Shots {
         Shot(id: "sessions/resume", crop: .dialog, prepare: { $0.showResumeForFixture() }),
         Shot(id: "sessions/away", keys: "gZ", crop: .dialog),
         Shot(id: "sessions/filter-typing", keys: "/docs", crop: .statusBar, cropPadding: 0),
+        // The one control (design/calm, "Filter control"): at rest, a field being typed in, and its values.
+        Shot(id: "sessions/filter-idle", size: CGSize(width: 1440, height: 640), crop: .sidebar),
+        Shot(id: "sessions/filter-fields", size: CGSize(width: 1440, height: 640), keys: "/re", crop: .sidebar),
+        Shot(id: "sessions/filter-values", size: CGSize(width: 1440, height: 640), keys: "/repo:", crop: .sidebar),
         Shot(id: "sessions/filter-kept", size: CGSize(width: 1440, height: 640), keys: "/docs<CR>", crop: .sidebar),
         // A facet typed as repo:docs-toolkit becomes a token beside the field, with the count of what is left.
         Shot(

@@ -4,11 +4,36 @@ description: Filtering the sessions list with /, and every other list.
 
 # Filtering
 
-`/` filters the list you are on. Every list filters the same way: a field at the top of the list, the filters you keep
-as tokens beside it, a **+ Filter** menu and a count (`3 of 11`). You type in the field (the status bar shows the same
-text, in FILTER mode) and the list narrows as you type.
+`/` filters the list you are on. Every list filters the same way, with one control at the top of the list: a search
+glyph, the filters you keep as tokens, the text, a count and a **+** inside the same shape. You type in the field (the
+status bar shows the same text, in FILTER mode) and the list narrows as you type.
+
+![The filter control at rest: the search glyph, the placeholder, the total and the +](../images/shots/sessions/filter-idle.png)
+
+The control keeps its size. Focusing it changes only its ring, and the count, which shows the total at rest, reads
+`2 of 9` once you type or keep a filter. It sits in a slot as wide as its longest reading, so the list under it never
+moves.
 
 ![Typing a filter: /docs in the status bar, with the number of matches](../images/shots/sessions/filter-typing.png)
+
+## Completion
+
+While you type, a list under the control offers what the word you are typing can become. It floats over the rows; it
+does not push them down.
+
+- **Fields first.** Empty, or a start like `re`, lists the view's fields (`repo:`, `review:`) with a few words on what
+  each is. A value typed without its field (`stal`) is offered as the token it would make (`state:stalled`).
+- **Then values that exist.** After `repo:` the list holds the values this view has, each with how many rows hold it.
+- **Ranked.** A value that starts with what you typed comes before one that only contains it; among those, what you
+  picked lately comes first, then the one with more rows.
+
+![Typing a field: the list of fields that start with re](../images/shots/sessions/filter-fields.png)
+
+![After the field: the values of repo with their counts](../images/shots/sessions/filter-values.png)
+
+`⇥` accepts the chosen line, `↑` and `↓` choose, a click takes a line, and `⎋` closes the list once something is typed (a
+second `⎋` clears the filter). Accepting a value finishes the token, so it turns into a token in the control. On an empty word, `⌫` takes the
+last token off, whole.
 
 ## What a word matches
 
@@ -25,9 +50,8 @@ value. Several values of one facet read as any of them (`repo:docs-toolkit,inges
 (`repo:docs-toolkit state:idle`). Put a value with a space in quotes (`state:"needs you"`), and a phrase that must match
 as written in quotes too (`"fix anchors"`).
 
-**+ Filter** does the same with a menu: pick a facet, then its values, each with how many rows have it. A click on a
-token's name reopens its values; its ✕ drops it. `⇥` completes what you are typing: `re` to `repo:`, then `repo:do` to
-a value from the list. A word before a colon that is not one of the view's facets stays an ordinary word, so what
+The **+** inside the control does the same with a menu: pick a facet, then its values, each with how many rows have it. A click on a
+token's name reopens its values; its ✕ drops it. A word before a colon that is not one of the view's facets stays an ordinary word, so what
 matched before still does.
 
 | View | Facets |
@@ -52,9 +76,10 @@ Press `↩` to stop typing and keep the filter. The tokens stay beside the field
 | Key | |
 |---|---|
 | `↩` | Keep the filter and stop typing |
-| `⎋` | Clear the filter and stop typing |
-| `⇥` | Complete the facet or value being typed |
-| `⌫` | Delete a character. On an empty filter, `⌫` stops typing |
+| `⎋` | Close the list when something is typed; then clear the filter and stop typing |
+| `⇥` | Accept the chosen line of the list, or complete the facet or value being typed |
+| `↑` `↓` | Choose a line of the list |
+| `⌫` | Delete a character. On an empty word after a token, take the token off. On an empty filter, stop typing |
 | `⌃w` | Drop the last word |
 | `⌃u` | Clear what is typed |
 | `⌘V` | Paste at the cursor, on one line |

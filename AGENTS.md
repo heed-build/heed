@@ -61,7 +61,7 @@
 ## Measuring the app
 
 - `Perf` (`Sources/HeedCore/Store/Perf.swift`) puts os_signpost intervals on the hot paths, subsystem `build.heed.app`,
-  category `perf`: `commit`, `rebuildList`, `readScreens`, `audit.refilter`, `domain.flush`, the rescan's `repos.walk`, `repos.records`, `repos.worktrees`,
+  category `perf`: `commit`, `rebuildList`, `readScreens`, `filter.suggest`, `audit.refilter`, `domain.flush`, the rescan's `repos.walk`, `repos.records`, `repos.worktrees`,
   `repos.status`, `repos.lastCommits`, `repos.archives`, `repos.hosts`,
   `github.trackedPulls`, `refresh.tracked`, `telemetry.costs`, the recall wiring (`recall.remember`, `recall.feed`, `recall.apply`, `recall.timeline`,
   `recall.cardBackfill`), the ports finder (`ports.scan`, `ports.probe`), and startup: up to the cached domain drawn (`start.toCache`, inside it `start.callLog`,

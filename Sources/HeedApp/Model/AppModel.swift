@@ -24,8 +24,10 @@ enum AppView: String, CaseIterable, Identifiable {
     case trace
     /// Autopilot's Can do (`autopilot.cando`): where Autopilot's tab (`gw`) opens. Autopilot's Now is `watch`.
     case autopilot
-    /// Autopilot's Where (`autopilot.where`): repos by capability.
+    /// Autopilot's Where (`autopilot.where`): repos by capability, Browse's Autopilot tab at the all-checkouts scope.
     case autopilotWhere = "where"
+    /// A repo's Autopilot tab in Browse (`gw` with a repo picked): a row per capability.
+    case autopilotRepo = "autopilotrepo"
     /// Autopilot's Done (`autopilot.done`): what heed did, by day.
     case autopilotDone = "done"
 
@@ -39,7 +41,7 @@ enum AppView: String, CaseIterable, Identifiable {
             .filter {
                 ![
                     .log, .ledger, .dashboard, .mindmap, .standup, .telemetry, .audit, .trace, .prs, .autopilot,
-                    .autopilotWhere, .autopilotDone, .repos,
+                    .autopilotWhere, .autopilotRepo, .autopilotDone, .repos, .watch,
                 ]
                 .contains($0)
             }
@@ -50,27 +52,28 @@ enum AppView: String, CaseIterable, Identifiable {
         if HistoryPaneTabs.contains(rawValue) { return .history }
         if self == .trace { return .sessions }
         if self == .repos { return .browse }
-        if isAutopilot { return .watch }
+        if isAutopilot { return .browse }
         return self
     }
 
-    /// One of Autopilot's views: Can do, Where, Now (`watch`) or Done.
-    var isAutopilot: Bool { [.autopilot, .autopilotWhere, .watch, .autopilotDone].contains(self) }
+    /// One of Autopilot's views, all drawn inside Browse: a repo's tab, Where, Can do, Now (`watch`) or Done.
+    var isAutopilot: Bool { [.autopilot, .autopilotWhere, .autopilotRepo, .watch, .autopilotDone].contains(self) }
 
-    /// What the title bar calls it: History's tab is the whole of Insights, Watch's the whole of Autopilot.
+    /// Browse's Autopilot tab: a repo's rows, the all-checkouts matrix, or the capabilities' explainer.
+    var isAutopilotTab: Bool { [.autopilot, .autopilotWhere, .autopilotRepo].contains(self) }
+
+    /// What the title bar calls it: History's tab is the whole of Insights.
     var tabTitle: String {
         switch self {
         case .history: HistoryPaneTabs.area
-        case .watch: AutopilotTabs.area
         default: title
         }
     }
 
-    /// What a click on its title-bar tab runs: Insights opens on its dashboard, Autopilot on Can do.
+    /// What a click on its title-bar tab runs: Insights opens on its dashboard.
     var tabCommand: String {
         switch self {
         case .history: "view.insights"
-        case .watch: "view.autopilot"
         default: command
         }
     }
@@ -84,6 +87,7 @@ enum AppView: String, CaseIterable, Identifiable {
         case .watch: "Now"
         case .autopilot: "Can do"
         case .autopilotWhere: "Where"
+        case .autopilotRepo: "Autopilot"
         case .autopilotDone: "Done"
         case .repos: "Worktrees"
         case .history: "History"
@@ -110,6 +114,7 @@ enum AppView: String, CaseIterable, Identifiable {
         case .trace: "session.trace"
         case .autopilot: "autopilot.cando"
         case .autopilotWhere: "autopilot.where"
+        case .autopilotRepo: "view.autopilot"
         case .watch: "autopilot.now"
         case .autopilotDone: "autopilot.done"
         case .repos: "browse.tab"
@@ -1192,7 +1197,8 @@ final class AppModel {
         // Browse asks GitHub for its own searches, on demand; the sync's poll does not touch them.
         case .browse: []
         // Sessions show their PRs' state; Repos and History their PR numbers.
-        case .sessions, .prs, .watch, .repos, .history, .autopilot, .autopilotWhere, .autopilotDone: [.pulls]
+        case .sessions, .prs, .watch, .repos, .history, .autopilot, .autopilotWhere, .autopilotRepo,
+             .autopilotDone: [.pulls]
         // Goals show their sessions' PRs, merged or not.
         case .goals: [.pulls]
         case .log, .ledger, .dashboard, .mindmap, .standup, .telemetry, .audit, .trace: []
@@ -2683,7 +2689,7 @@ final class AppModel {
             let rows = pilotRows
             return rows.indices.contains(index) ? pullContext(rows[index].ref) : nil
         case .autopilotDone: return autopilotDoneSelected?.ref.map { pullContext($0) } ?? nil
-        case .autopilot, .autopilotWhere: return nil
+        case .autopilot, .autopilotWhere, .autopilotRepo: return nil
         case .repos:
             guard worktreeRows.indices.contains(repoCursor) else { return nil }
             let worktree = worktreeRows[repoCursor]
@@ -2832,7 +2838,7 @@ final class AppModel {
                 .map { HintTarget.session($0.id) } + (currentTab?.tree.panes.map { HintTarget.pane($0.id) } ?? [])
         case .browse, .prs, .watch: itemIDs(view).indices.map { HintTarget.row(view, $0) }
         case .autopilotDone: autopilotDoneLines.indices.map { HintTarget.row(.autopilotDone, $0) }
-        case .autopilot, .autopilotWhere: []
+        case .autopilot, .autopilotWhere, .autopilotRepo: []
         case .repos: worktreeRows.indices.map { HintTarget.row(.repos, $0) }
         case .history: historyRows.indices.map { HintTarget.row(.history, $0) }
         case .log: callLog.rows.indices.map { HintTarget.row(.log, $0) }
@@ -3482,8 +3488,9 @@ final class AppModel {
              "browse.bulk.goal", "browse.bulk.each", "browse.bulk.label", "browse.bulk.assign", "browse.bulk.comment",
              "browse.bulk.close":
             performBrowse(command)
-        case "view.autopilot", "view.watch", "autopilot.cando", "autopilot.where", "autopilot.now", "autopilot.done",
-             "autopilot.move", "autopilot.on", "autopilot.ask", "autopilot.off", "autopilot.everywhere",
+        case "view.autopilot", "view.watch", "autopilot.cando", "autopilot.where", "autopilot.now", "autopilot.stalled",
+             "autopilot.done", "autopilot.move", "autopilot.on", "autopilot.ask", "autopilot.off",
+             "autopilot.everywhere",
              "autopilot.open", "autopilot.settings", "autopilot.what", "autopilot.repo":
             performAutopilot(command)
         case "view.sessions": view = .sessions
@@ -3824,7 +3831,7 @@ final class AppModel {
         case .goals: setRow(goals.rowCursor + delta)
         case .browse, .prs, .watch: setRow((itemCursor[view] ?? 0) + delta)
         case .autopilotDone: setRow(autopilotBrowser.doneCursor + delta)
-        case .autopilot, .autopilotWhere:
+        case .autopilot, .autopilotWhere, .autopilotRepo:
             performAutopilot(CommandInvocation(
                 name: "autopilot.move",
                 arguments: [delta < 0 ? "k" : "j"],
@@ -3845,7 +3852,7 @@ final class AppModel {
         case .watch: (pilotRows.map { AutopilotNow.section(of: autopilotPull($0))?.rawValue ?? "" }, cursor(in: .watch))
         case .autopilotDone:
             (autopilotDays.flatMap { day in day.entries.map { _ in day.title } }, autopilotBrowser.doneCursor)
-        case .autopilot, .autopilotWhere: ([], 0)
+        case .autopilot, .autopilotWhere, .autopilotRepo: ([], 0)
         // A day is a group: { and } go from day to day.
         case .history: (historyRows.map { Calendar.current.startOfDay(for: $0.at).description }, historyCursor)
         // A run of calls from one caller (a sync, a repo refresh) is a group.
@@ -3911,7 +3918,9 @@ final class AppModel {
         } else if view == .autopilotDone {
             autopilotBrowser.setDoneCursor(index, count: autopilotDoneLines.count)
         } else if view == .autopilotWhere {
-            autopilotBrowser.setRow(index, rows: autopilotRepos.count)
+            autopilotBrowser.setRow(index, rows: autopilotRowCount)
+        } else if view == .autopilotRepo {
+            autopilotBrowser.setRepoRow(index)
         } else if view == .autopilot {
             autopilotBrowser.setCard(index)
         } else if view == .repos {
@@ -5709,6 +5718,7 @@ final class AppModel {
         case .prs: return pullRows.indices.contains(index) ? [pullRows[index].ref.repo] : []
         case .watch: return pilotRows.indices.contains(index) ? [pilotRows[index].ref.repo] : []
         case .autopilotWhere: return autopilotWhereRepo.map { [$0] } ?? []
+        case .autopilotRepo: return autopilotRepoShown.map { [$0] } ?? []
         case .autopilotDone: return autopilotDoneSelected?.ref.map { [$0.repo] } ?? []
         case .autopilot: return []
         case .history:
@@ -6191,6 +6201,14 @@ final class AppModel {
 
     /// Every PR a session tracks, most urgent group first, then most recently updated; narrowed by `/`.
     var pilotRows: [PilotRow] {
+        let rows = allPilotRows
+        // The rail's Running now and Stalled (the `autopilot:` facet) narrow Now to what each holds.
+        guard view == .watch, let facet = autopilotBrowser.nowFacet else { return rows }
+        return rows.filter { facet.matches(autopilotPull($0)) }
+    }
+
+    /// Every PR heed follows, whichever Autopilot query is showing: what the rail counts.
+    var allPilotRows: [PilotRow] {
         let order = PilotStatus.Group.allCases
         let filter = filter(for: .watch)
         let refs = Set(sessions.flatMap(\.trackedPRs))
@@ -8012,7 +8030,8 @@ final class AppModel {
         case .repos: repoCursor = 0
         case .browse, .prs, .watch: itemCursor[view] = 0
         case .autopilot: autopilotBrowser.setCard(0)
-        case .autopilotWhere: autopilotBrowser.setRow(0, rows: autopilotRepos.count)
+        case .autopilotWhere: autopilotBrowser.setRow(0, rows: autopilotRowCount)
+        case .autopilotRepo: autopilotBrowser.setRepoRow(0)
         case .autopilotDone: autopilotBrowser.setDoneCursor(0, count: autopilotDoneLines.count)
         }
     }
@@ -8034,7 +8053,8 @@ final class AppModel {
         case .repos: worktreeRows.count
         case .browse, .prs, .watch: itemIDs(view).count
         case .autopilot: Capability.allCases.count
-        case .autopilotWhere: autopilotRepos.count
+        case .autopilotWhere: autopilotRowCount
+        case .autopilotRepo: AutopilotRepoTab.capabilities.count
         case .autopilotDone: autopilotDoneLines.count
         }
     }
@@ -8150,8 +8170,8 @@ final class AppModel {
         case .log, .ledger, .dashboard, .mindmap, .standup, .telemetry, .audit, .trace, .goals, .autopilot,
              .autopilotDone:
             return nil
-        case .autopilotWhere:
-            return autopilotWhereRepo.map { repo in
+        case .autopilotWhere, .autopilotRepo:
+            return (view == .autopilotRepo ? autopilotRepoShown : autopilotWhereRepo).map { repo in
                 StartContext(repos: [StartContext.id(repo, .local)], label: repo.name)
             }
         case .browse:
@@ -9060,7 +9080,10 @@ final class AppModel {
             state.rows = Capability.allCases.count
         case .autopilotWhere:
             state.cursor = autopilotBrowser.row * AutopilotBrowser.whereColumns.count + autopilotBrowser.column
-            state.rows = autopilotRepos.count
+            state.rows = autopilotRowCount
+        case .autopilotRepo:
+            state.cursor = autopilotBrowser.repoRow
+            state.rows = AutopilotRepoTab.capabilities.count
         case .autopilotDone:
             state.cursor = autopilotBrowser.doneCursor
             state.rows = autopilotDoneLines.count

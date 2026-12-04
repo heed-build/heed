@@ -116,7 +116,7 @@ extension AppModel {
     }
 
     var autopilotTabCounts: AutopilotTabs.Counts {
-        let rows = pilotRows
+        let rows = allPilotRows
         return AutopilotTabs.Counts(
             off: AutopilotCoverage.offCount(repos: autopilotRepos, config: config, facts: autopilotFacts),
             now: AutopilotNow.activeCount(rows.map(autopilotPull)), done: autopilotWeek.count
@@ -130,6 +130,63 @@ extension AppModel {
         return "\(worktrees) worktree\(worktrees == 1 ? "" : "s") · \(pulls) PR\(pulls == 1 ? "" : "s")"
     }
 
+    // MARK: The tab in Browse
+
+    /// What the rail's Autopilot queries hold: Running now and Stalled over the PRs heed follows, Done over the week.
+    /// Read from the cached domain, as the tab counts are.
+    struct AutopilotRailCounts: Equatable {
+        var running = 0
+        var stalled = 0
+        var done = 0
+    }
+
+    var autopilotRailCounts: AutopilotRailCounts {
+        let pulls = allPilotRows.map(autopilotPull)
+        return AutopilotRailCounts(
+            running: AutopilotNow.count(.running, pulls), stalled: AutopilotNow.count(.stalled, pulls),
+            done: autopilotWeek.count
+        )
+    }
+
+    /// The repo Browse is on, when it is one heed knows: what the tab shows rows for.
+    var autopilotRepoShown: Repo? {
+        guard case let .repo(repo)? = browse.scope else { return nil }
+        return autopilotRepos.first { $0.slug == repo.slug } ?? repo
+    }
+
+    /// The repo's rows: a capability each, with its level, its week and whether it overrides.
+    func autopilotRows(of repo: Repo) -> [AutopilotRepoTab.Row] {
+        AutopilotRepoTab.rows(
+            repo: repo, config: config, facts: autopilotFacts[repo.slug] ?? AutopilotRepoFacts(), week: autopilotWeek
+        )
+    }
+
+    /// What `gw` opens: the tab of the repo Browse is on, or Where at the wider scopes.
+    private func openAutopilotTab() {
+        browse.configure(config.browse, viewer: github.viewer)
+        refreshBrowseCheckouts()
+        view = autopilotRepoShown == nil ? .autopilotWhere : .autopilotRepo
+        browse.reading = false
+    }
+
+    /// A Browse query of Autopilot's (the rail's Running now, Stalled, Done this week).
+    func openAutopilotQuery(_ facet: AutopilotNow.Facet?) {
+        browse.configure(config.browse, viewer: github.viewer)
+        refreshBrowseCheckouts()
+        autopilotBrowser.nowFacet = facet
+        itemCursor[.watch] = 0
+        view = .watch
+        browse.reading = false
+    }
+
+    /// A click on a PR heed works on: Running now (or Stalled) with it under the cursor.
+    func openAutopilotRun(_ ref: PullRef) {
+        let stalled = allPilotRows.first { $0.ref == ref }
+            .map { AutopilotNow.Facet.stalled.matches(autopilotPull($0)) } == true
+        openAutopilotQuery(stalled ? .stalled : .running)
+        if let index = pilotRows.firstIndex(where: { $0.ref == ref }) { itemCursor[.watch] = index }
+    }
+
     // MARK: Clicks
 
     func clickAutopilotCard(_ capability: Capability) {
@@ -138,23 +195,63 @@ extension AppModel {
         autopilotBrowser.pick(capability)
     }
 
+    /// A click on a Where cell: the cell is where the cursor goes, and the capability there moves to its next level
+    /// (the Default row sets what every repo inherits).
     func clickAutopilotCell(row: Int, column: Int) {
         guard clicksReachLists else { return }
         clickedOutsideTerminal()
-        autopilotBrowser.setCell(row: row, column: column, rows: autopilotRepos.count)
+        autopilotBrowser.setCell(row: row, column: column, rows: autopilotRowCount)
+        let repo = row > 0 && autopilotRepos.indices.contains(row - 1) ? autopilotRepos[row - 1] : nil
+        let capability = AutopilotBrowser.whereColumns[min(column, AutopilotBrowser.whereColumns.count - 1)]
+        cycleAutopilot(capability, repo: capability.scope == .perRepo ? repo : nil)
+    }
+
+    /// A click on a level of a repo's row: the cursor goes there and the capability takes that level.
+    func clickAutopilotLevel(_ capability: Capability, _ choice: AutopilotSwitch.Choice) {
+        guard clicksReachLists else { return }
+        clickedOutsideTerminal()
+        if let index = AutopilotRepoTab.capabilities.firstIndex(of: capability) {
+            autopilotBrowser.setRepoRow(index)
+        }
+        setAutopilot(capability, choice, repo: autopilotRepoShown)
+    }
+
+    /// A click on a row of a repo's tab: the cursor goes there.
+    func clickAutopilotRow(_ capability: Capability) {
+        guard clicksReachLists else { return }
+        clickedOutsideTerminal()
+        if let index = AutopilotRepoTab.capabilities.firstIndex(of: capability) {
+            autopilotBrowser.setRepoRow(index)
+        }
+    }
+
+    /// The next level of a capability, where it is (`repo`, or the default for every repo when nil).
+    private func cycleAutopilot(_ capability: Capability, repo: Repo?) {
+        let cell = repo.map { autopilotCell(capability, repo: $0) }
+            ?? AutopilotCoverage.global(capability, config: config)
+        let current = AutopilotRepoTab.level(of: cell, capability)
+        setAutopilot(capability, AutopilotRepoTab.next(after: current, capability), repo: repo)
     }
 
     // MARK: Keys
 
     /// The capability under the cursor: Can do's picked card, Where's column.
     var autopilotCapability: Capability {
-        view == .autopilotWhere ? autopilotBrowser.whereCapability : autopilotBrowser.capability
+        switch view {
+        case .autopilotWhere: autopilotBrowser.whereCapability
+        case .autopilotRepo: autopilotBrowser.repoCapability
+        default: autopilotBrowser.capability
+        }
     }
 
-    /// Where's repo under the cursor.
+    /// Where's rows: the Default for every repo, then each repo.
+    var autopilotRowCount: Int { autopilotRepos.count + 1 }
+
+    /// Where's repo under the cursor; nil on the Default row.
     var autopilotWhereRepo: Repo? {
         let repos = autopilotRepos
-        return repos.indices.contains(autopilotBrowser.row) ? repos[autopilotBrowser.row] : nil
+        let index = autopilotBrowser.row - 1
+        return repos.indices.contains(index) ? repos[index] : nil
     }
 
     /// The repo `y` turns a per-repo capability on in from Can do: the strongest nudge's, else the first repo where it
@@ -175,26 +272,45 @@ extension AppModel {
     func performAutopilot(_ command: CommandInvocation) {
         let browser = autopilotBrowser
         switch command.name {
-        case "view.autopilot", "view.watch", "autopilot.cando":
+        case "view.autopilot", "view.watch":
             if let name = command.arguments.first, let capability = Capability(rawValue: name) {
                 browser.pick(capability)
-            } else if command.name == "autopilot.cando", view == .autopilotWhere {
-                browser.pick(browser.whereCapability)
+                if let index = AutopilotRepoTab.capabilities.firstIndex(of: capability) { browser.setRepoRow(index) }
             }
+            openAutopilotTab()
+        case "autopilot.cando":
+            if let name = command.arguments.first, let capability = Capability(rawValue: name) {
+                browser.pick(capability)
+            } else if view == .autopilotWhere {
+                browser.pick(browser.whereCapability)
+            } else if view == .autopilotRepo {
+                browser.pick(browser.repoCapability)
+            }
+            browse.configure(config.browse, viewer: github.viewer)
             view = .autopilot
         case "autopilot.where":
             if view == .autopilot { browser.pick(browser.capability) }
+            browse.configure(config.browse, viewer: github.viewer)
+            // Where is the tab at the widest scope: every checkout.
+            if autopilotRepoShown != nil || browse.scope != nil { browse.go(to: nil) }
             view = .autopilotWhere
-        case "autopilot.now": view = .watch
+        case "autopilot.now": openAutopilotQuery(.running)
+        case "autopilot.stalled": openAutopilotQuery(.stalled)
         case "autopilot.done":
+            // `all` (the rail's Done this week) starts the week again, unnarrowed.
+            if command.arguments.first == "all" { browser.doneRepo = nil }
             if let name = command.arguments.first { browser.doneCapability = Capability(rawValue: name) }
             browser.setDoneCursor(0, count: autopilotDoneLines.count)
+            browse.configure(config.browse, viewer: github.viewer)
             view = .autopilotDone
+            browse.reading = false
         case "autopilot.move":
             let direction = command.arguments.first ?? "j"
             for _ in 0 ..< max(command.count ?? 1, 1) {
                 if view == .autopilotWhere {
-                    browser.moveCell(direction, rows: autopilotRepos.count)
+                    browser.moveCell(direction, rows: autopilotRowCount)
+                } else if view == .autopilotRepo {
+                    browser.moveRepoRow(direction)
                 } else {
                     browser.moveCard(direction)
                 }
@@ -233,8 +349,9 @@ extension AppModel {
         }
     }
 
-    /// `y` `a` `x`: on Where the cell under the cursor; on Can do the picked card, in the repo its nudge names (else
-    /// the first where it is off) for a per-repo one.
+    /// `y` `a` `x`: on Where the cell under the cursor (the Default row sets every repo's default); on a repo's tab the
+    /// row under the cursor; on Can do the picked card, in the repo its nudge names (else the first where it is off)
+    /// for a per-repo one.
     private func switchAutopilot(_ choice: AutopilotSwitch.Choice, arguments: [String]) {
         let capability = arguments.first.flatMap(Capability.init(rawValue:)) ?? autopilotCapability
         // On Can do a per-repo one is turned on where it would help; off and ask first are per repo, on Where.
@@ -245,19 +362,30 @@ extension AppModel {
         let named = arguments.dropFirst().first.flatMap { name in
             autopilotRepos.first { $0.slug == name || $0.name == name }
         }
-        let repo: Repo? = capability.scope == .perRepo
-            ? named ?? (view == .autopilotWhere ? autopilotWhereRepo : autopilotHere(capability)) : nil
-        if capability.scope == .perRepo, repo == nil {
-            return flash = choice == .on ? "\(capability.title) is on in every repo" : "no repo to change"
+        guard capability.scope == .perRepo else { return setAutopilot(capability, choice, repo: nil) }
+        switch view {
+        case .autopilotWhere: setAutopilot(capability, choice, repo: named ?? autopilotWhereRepo)
+        case .autopilotRepo: setAutopilot(capability, choice, repo: named ?? autopilotRepoShown)
+        default:
+            guard let repo = named ?? autopilotHere(capability) else {
+                return flash = choice == .on ? "\(capability.title) is on in every repo" : "no repo to change"
+            }
+            setAutopilot(capability, choice, repo: repo)
         }
+    }
+
+    /// Writes one capability's level in `repo` (nil: the default every repo inherits, or the one setting of a
+    /// capability that is set once) to config.toml and says what changed.
+    func setAutopilot(_ capability: Capability, _ choice: AutopilotSwitch.Choice, repo: Repo?) {
         do {
             let writes = try AutopilotSwitch.writes(
-                capability, choice, repo: repo, config: config,
+                capability, choice, repo: capability.scope == .perRepo ? repo : nil, config: config,
                 facts: repo.flatMap { autopilotFacts[$0.slug] } ?? AutopilotRepoFacts()
             )
             writeAutopilot(writes)
             let word = choice == .on ? "on" : choice == .ask ? "asks first" : "off"
-            flash = "\(capability.title) \(word)" + (repo.map { " in \($0.name)" } ?? "")
+            let place = capability.scope == .perRepo ? repo.map { " in \($0.name)" } ?? " by default" : ""
+            flash = "\(capability.title) \(word)" + place
         } catch let AutopilotSwitch.Refusal.noChoice(why) {
             flash = why
         } catch {}
@@ -273,7 +401,7 @@ extension AppModel {
         } catch {}
     }
 
-    /// `↩`: Can do shows what the card did; Where opens the repo in Repos; Now reads the PR; Done opens its PR or
+    /// `↩`: Can do shows what the card did; Where opens the repo's tab; Now reads the PR; Done opens its PR or
     /// session.
     private func openAutopilot() {
         switch view {
@@ -281,7 +409,13 @@ extension AppModel {
             perform(CommandInvocation(name: "autopilot.done", arguments: [autopilotBrowser.capability.rawValue]))
         case .autopilotWhere:
             guard let repo = autopilotWhereRepo else { return }
-            showWorktrees(of: repo)
+            browse.go(to: .repo(repo))
+            view = .autopilotRepo
+        case .autopilotRepo:
+            // What the row did here this week: Done, narrowed to the capability and the repo.
+            let capability = autopilotBrowser.repoCapability
+            autopilotBrowser.doneRepo = autopilotRepoShown?.slug
+            perform(CommandInvocation(name: "autopilot.done", arguments: [capability.rawValue]))
         case .watch:
             perform(CommandInvocation(name: "open.reader"))
         case .autopilotDone:

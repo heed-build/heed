@@ -18,6 +18,10 @@ final class AutopilotBrowser {
     private(set) var doneCursor = 0
     var doneCapability: Capability?
     var doneRepo: String?
+    /// A repo's tab: the capability's row under the cursor.
+    private(set) var repoRow = 0
+    /// Now's query: Running now or Stalled, nil for every PR heed follows.
+    var nowFacet: AutopilotNow.Facet? = .running
 
     var capability: Capability { Capability.allCases[min(card, Capability.allCases.count - 1)] }
 
@@ -41,9 +45,18 @@ final class AutopilotBrowser {
 
     /// Where's columns: the per-repo capabilities, then the global ones a repo's work goes through (Continue and Names
     /// are about sessions, not repos: Can do has them).
-    static let whereColumns: [Capability] = [.green, .merge, .copilot, .reviewers, .cleanup, .goals, .summaries]
+    static let whereColumns: [Capability] = AutopilotRepoTab.capabilities
 
     var whereCapability: Capability { Self.whereColumns[min(column, Self.whereColumns.count - 1)] }
+
+    /// A repo's tab: j k between the capabilities.
+    func moveRepoRow(_ direction: String) {
+        switch direction {
+        case "j": setRepoRow(repoRow + 1)
+        case "k": setRepoRow(repoRow - 1)
+        default: break
+        }
+    }
 
     func moveCell(_ direction: String, rows: Int) {
         switch direction {
@@ -59,6 +72,12 @@ final class AutopilotBrowser {
         self.row = min(max(row, 0), max(rows - 1, 0))
         self.column = min(max(column, 0), Self.whereColumns.count - 1)
     }
+
+    func setRepoRow(_ index: Int) {
+        repoRow = min(max(index, 0), AutopilotRepoTab.capabilities.count - 1)
+    }
+
+    var repoCapability: Capability { AutopilotRepoTab.capabilities[repoRow] }
 
     func setRow(_ index: Int, rows: Int) {
         row = min(max(index, 0), max(rows - 1, 0))

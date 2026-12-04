@@ -38,8 +38,8 @@ enum ShotRegion: String, CaseIterable {
     case telemetryBanner, telemetryTiles, telemetryPanels, telemetrySpans, telemetryTrace, traceTiles, traceTurns,
          traceDetail
     case pilotDetail, pilotActivity
-    case autopilotBar, autopilotCards, autopilotDetail, autopilotMatrix, autopilotFooter, autopilotNow, autopilotDone,
-         autopilotRail, autopilotStalled
+    case autopilotCards, autopilotDetail, autopilotMatrix, autopilotNow, autopilotDone, autopilotRail,
+         autopilotStalled
     case ledgerVersions, browseRail, browseList, browseDetail, browsePalette, browseBuilder, browseRead, browseWork,
          browseRun,
          browseBulk

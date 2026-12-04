@@ -89,7 +89,7 @@ An **issue** opens in the [reader](../github/reading.md) or the browser, or come
 
 ## PRs and Autopilot
 
-A right-click on a row in [PRs](../github/pull-requests.md) or Autopilot's [Now](../autopilot/index.md#now) offers that PR: open it,
+A right-click on a row in [PRs](../github/pull-requests.md) or Autopilot's [Now](../autopilot/index.md#running-now-and-stalled) offers that PR: open it,
 open it in the browser or its repo on GitHub, go to its session, and the pilot's items for it alone. In Now it also
 runs or shows the PR's [merge queue](../autopilot/green-and-merged.md) (`R`, `gM`).
 

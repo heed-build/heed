@@ -332,8 +332,16 @@ public enum DefaultKeys {
             ("<Right>", "autopilot.move l"), ("y", "autopilot.on"), ("Y", "autopilot.everywhere"),
             ("x", "autopilot.off"), ("<CR>", "autopilot.open"), ("S", "autopilot.settings"),
         ] + AutopilotTabs.keys,
+        // A repo's Autopilot tab (gw with a repo picked): j k between the capabilities, y a x set the one under the
+        // cursor to Auto, Ask or Off, Y turns it on in every repo, ↩ shows what it did here, S its Settings.
+        "autopilotrepo": [
+            ("j", "autopilot.move j"), ("k", "autopilot.move k"), ("<Down>", "autopilot.move j"),
+            ("<Up>", "autopilot.move k"), ("y", "autopilot.on"), ("a", "autopilot.ask"), ("x", "autopilot.off"),
+            ("Y", "autopilot.everywhere"), ("<CR>", "autopilot.open"), ("S", "autopilot.settings"),
+        ] + AutopilotTabs.keys,
         // Autopilot's Where (W): h j k l between cells, y a x turn the one under the cursor on, ask first or off, ↩
-        // opens the repo in Repos, M sets up merging there, S the capability's Settings.
+        // opens the repo's tab, M sets up merging there, S the capability's Settings. The Default row sets what every
+        // repo inherits.
         "where": [
             ("h", "autopilot.move h"), ("j", "autopilot.move j"), ("k", "autopilot.move k"), ("l", "autopilot.move l"),
             ("<Left>", "autopilot.move h"), ("<Down>", "autopilot.move j"), ("<Up>", "autopilot.move k"),

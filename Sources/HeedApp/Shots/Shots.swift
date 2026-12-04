@@ -645,12 +645,16 @@ enum Shots {
     ]
 
     static let pilot: [Shot] = [
-        // Autopilot: what heed can do (Can do, where gw opens), where it is on, what it does now, what it did.
-        Shot(id: "autopilot/can-do", keys: "gw"),
-        Shot(id: "autopilot/can-do-cleanup", keys: "gwjl", crop: .autopilotDetail),
-        Shot(id: "autopilot/tabs", keys: "gw", crop: .autopilotBar),
+        // Autopilot in Browse: where it is on (gw), what heed can do (C), Running now (N), Stalled (T), Done (D).
+        Shot(id: "autopilot/can-do", keys: "gwC"),
+        Shot(id: "autopilot/can-do-cleanup", keys: "gwCjl", crop: .autopilotDetail),
+        Shot(id: "autopilot/tabs", keys: "gw", crop: .repoHeader),
+        Shot(
+            id: "autopilot/repo", keys: "gw",
+            prepare: { $0.browse.go(to: .repo(Repo(org: "acme", name: "docs-toolkit"))) }
+        ),
+        Shot(id: "autopilot/matrix", keys: "gw", prepare: { $0.browse.go(to: nil) }),
         Shot(id: "autopilot/where", keys: "gwW", crop: .autopilotMatrix, cropPadding: 0),
-        Shot(id: "autopilot/where-merge", keys: "gwWjjl", crop: .autopilotFooter),
         Shot(id: "autopilot/now", keys: "gwN"),
         // Now's helpers at work, live, one tile each; ↩ on a tile opens it in a split.
         Shot(id: "autopilot/now-helpers", keys: "gwNl", prepare: { $0.loadHelperFixture() }),
@@ -665,7 +669,7 @@ enum Shots {
         Shot(id: "autopilot/done", keys: "gwD", crop: .autopilotDone, cropPadding: 0),
         Shot(id: "autopilot/done-merge", keys: "gwDtt", crop: .autopilotDone),
         // Now: the PRs by card, stalled first; the selected PR's checklist, merge rules and timeline.
-        Shot(id: "watch/stalled", keys: "gwN", crop: .list),
+        Shot(id: "watch/stalled", keys: "gwT", crop: .list),
         Shot(id: "watch/visual", keys: "gwNjjvj", crop: .list),
         Shot(id: "watch/paused", keys: "gwNjjvjzp", crop: .list),
         Shot(id: "watch/detail", keys: "gwN", crop: .pilotDetail),

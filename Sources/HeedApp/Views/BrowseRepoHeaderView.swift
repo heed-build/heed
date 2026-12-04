@@ -12,12 +12,14 @@ struct BrowseRepoHeader: View {
     var body: some View {
         let scope = model.browse.scope
         let onWorktrees = model.view == .repos
+        let onAutopilot = model.view.isAutopilotTab
         let record = repoRecord(scope)
         HStack(spacing: 14) {
             title(scope)
             HStack(spacing: 2) {
-                tab(.issues, selected: !onWorktrees, count: model.browse.scopeCount(scope))
+                tab(.issues, selected: !onWorktrees && !onAutopilot, count: model.browse.scopeCount(scope))
                 tab(.worktrees, selected: onWorktrees, count: worktreeCount(scope))
+                tab(.autopilot, selected: onAutopilot, count: nil, running: model.autopilotRailCounts.running)
             }
             .padding(3)
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))
@@ -69,11 +71,15 @@ struct BrowseRepoHeader: View {
         .fixedSize()
     }
 
-    private func tab(_ tab: BrowseTab, selected: Bool, count: Int?) -> some View {
+    private func tab(_ tab: BrowseTab, selected: Bool, count: Int?, running: Int = 0) -> some View {
         HStack(spacing: 5) {
             Text(tab.title).font(Theme.ui(12.5, weight: selected ? .semibold : .regular))
                 .foregroundStyle(selected ? Theme.fg : Theme.fg3)
             if let count { Text(verbatim: BrowseNumber.compact(count)).font(Theme.ui(12)).foregroundStyle(Theme.fg3) }
+            // Autopilot's tab says when heed is working: `1 running`, in the colour of work in progress.
+            if running > 0 {
+                Text(verbatim: "\(running) running").font(Theme.ui(12, weight: .semibold)).foregroundStyle(Theme.busy)
+            }
         }
         .fixedSize()
         .padding(.horizontal, 13).padding(.vertical, 5)

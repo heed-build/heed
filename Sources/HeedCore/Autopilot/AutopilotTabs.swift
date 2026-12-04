@@ -1,6 +1,6 @@
-/// Autopilot's views, as the strip above them shows them: each with the command (and so the key) that opens it and a
-/// count of what is in it. Every Autopilot view binds the same capitals to them, so the strip reads the same wherever
-/// you are.
+/// Autopilot's views: each with the command (and so the key) that opens it and a count of what is in it. Every
+/// Autopilot view binds the same capitals to them, so they read the same wherever you are. Autopilot lives in Browse:
+/// a repo's tab (Where at every checkout), and Running now, Stalled and Done as the rail's queries.
 public enum AutopilotTabs {
     public struct Tab: Hashable, Sendable, Identifiable {
         /// The view's name (its key scope): `autopilot`, `where`, `watch`, `done`.
@@ -41,7 +41,8 @@ public enum AutopilotTabs {
 
     /// The keys every Autopilot view binds to its tabs.
     public static let keys: [(String, String)] = [
-        ("C", "autopilot.cando"), ("W", "autopilot.where"), ("N", "autopilot.now"), ("D", "autopilot.done"),
+        ("C", "autopilot.cando"), ("W", "autopilot.where"), ("N", "autopilot.now"), ("T", "autopilot.stalled"),
+        ("D", "autopilot.done"),
     ]
 
     public static func tabs(counts: Counts = Counts()) -> [Tab] {

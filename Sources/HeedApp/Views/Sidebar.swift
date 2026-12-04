@@ -367,8 +367,9 @@ struct SessionRow: View {
             }
         }
         .opacity(isOffline ? 0.55 : 1)
-        .overlay(alignment: .topLeading) {
-            if let hint { HintBadge(label: hint).padding(.leading, 8).padding(.top, 8) }
+        .overlay(alignment: .bottomTrailing) {
+            // Under the age, at the right; a one-line row has no second line, so its chip sits in the title line.
+            if !folded { idChip.padding(.trailing, 10).padding(.bottom, 9) }
         }
         .padding(.horizontal, 6)
         .shotRegion(.sessionRow, item: session.id)
@@ -410,6 +411,15 @@ struct SessionRow: View {
             if let pinNumber { KeyCap(text: model.keyText(for: "pin.jump \(pinNumber)")) }
             if let host = session.host { HostChip(location: .host(host), color: hostColor) }
             age
+            if folded { idChip }
+        }
+    }
+
+    /// Its constant id (`SessionIDs`), a quiet mono chip that is always there. In HINT it is the label: lit, and once
+    /// a letter is typed only the ids that letter starts stay lit.
+    @ViewBuilder private var idChip: some View {
+        if let id = session.shortID {
+            SessionIDChip(id: id, hint: hint != nil, typed: model.hintText)
         }
     }
 
@@ -455,6 +465,8 @@ struct SessionRow: View {
                     Text(phrase.text).foregroundStyle(Self.color(phrase.tone)).lineLimit(1).truncationMode(.tail)
                 }
             }
+            // Room for the id chip at the right.
+            .padding(.trailing, session.shortID == nil ? 0 : 30)
             .font(Theme.ui(12))
             .foregroundStyle(Theme.fg3)
         }
@@ -635,6 +647,34 @@ struct HelperChildRow: View {
 }
 
 /// HINT mode's letter badge.
+/// A session's id: a quiet mono chip on its row and in the status card's crumb. In HINT (`hint`) it turns the hint
+/// colour; with `typed` letters, an id they do not start dims and one they do shows them quiet and the rest in full.
+struct SessionIDChip: View {
+    let id: String
+    var hint = false
+    var typed = ""
+
+    var body: some View {
+        let matches = typed.isEmpty || id.hasPrefix(typed.lowercased())
+        let head = hint && matches ? String(id.prefix(typed.count)) : ""
+        let rest = String(id.dropFirst(head.count))
+        HStack(spacing: 0) {
+            Text(head).foregroundStyle(Theme.hint.opacity(0.55))
+            Text(rest).fontWeight(hint ? .bold : .regular)
+        }
+        .font(Theme.mono(10.5))
+        .foregroundStyle(hint ? Theme.hint : Theme.fg4)
+        .padding(.horizontal, 5)
+        .frame(height: 17)
+        .background(RoundedRectangle(cornerRadius: 4, style: .continuous)
+            .fill(hint ? Theme.hint.opacity(0.18) : Theme.raised))
+        .opacity(hint && !matches ? 0.35 : 1)
+        .fixedSize()
+        .help("This session's id: F then \(id), or :go \(id)")
+        .axID("session-id")
+    }
+}
+
 struct HintBadge: View {
     let label: String
 

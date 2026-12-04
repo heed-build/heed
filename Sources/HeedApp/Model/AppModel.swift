@@ -944,8 +944,9 @@ final class AppModel {
             let log = await Perf.measure("start.openLog") {
                 await EventLog.open(at: file.deletingLastPathComponent().appendingPathComponent("heed.sqlite"))
             }
-            let cached = await Perf.measure("start.adopt") { await log?.adopt(loaded) ?? loaded }
-            return (cached, log)
+            let adopted = await Perf.measure("start.adopt") { await log?.adopt(loaded) ?? loaded }
+            // Sessions started before ids get theirs, the oldest first (`SessionIDs`).
+            return (adopted.assigningSessionIDs(), log)
         }
         await Perf.measure("start.callLog") { await startCallLog(beside: file) }
         noteSessionKey()
@@ -2020,6 +2021,8 @@ final class AppModel {
     }
 
     private func replace(with domain: Domain) {
+        // Fixtures and old caches have sessions without ids; the load gives them theirs, this covers the rest.
+        let domain = domain.sessions.contains { $0.shortID == nil } ? domain.assigningSessionIDs() : domain
         replacingDomain = true
         defer {
             replacingDomain = false
@@ -2060,6 +2063,8 @@ final class AppModel {
         let perf = Perf.begin("commit")
         defer { perf.end() }
         let before = currentDomain
+        // A session gets its constant id here, once, whichever path made it; the store applies what carries it.
+        let changes = SessionIDs.assigning(changes, in: before, reservedFirst: sessionIDReservedFirst)
         let after = before.applying(changes)
         let historyChanged = after.history != before.history
         let githubChanged = after.github != before.github
@@ -2804,12 +2809,12 @@ final class AppModel {
             guard let session = currentSession else { return nil }
             if let chat = session.chat {
                 return TitleContext(
-                    lead: "chat", main: chat.kind == .scratch ? "scratch" : Paths.tilde(chat.path),
+                    id: session.shortID, lead: "chat", main: chat.kind == .scratch ? "scratch" : Paths.tilde(chat.path),
                     tags: [session.host.map { "@\($0)" }].compactMap(\.self)
                 )
             }
             return TitleContext(
-                lead: session.repos.first?.name, main: session.branch,
+                id: session.shortID, lead: session.repos.first?.name, main: session.branch,
                 tags: [session.trackedPRs.first.map { "#\($0.number)" }, session.host.map { "@\($0)" }]
                     .compactMap(\.self)
             )
@@ -2968,12 +2973,17 @@ final class AppModel {
     }
 
     /// Hint labels for every session row and every pane of the current tab, in that order.
-    /// What `f` labels: in Sessions the sessions and the panes; elsewhere the rows of the view's list.
+    /// What `f` labels: in Sessions the sessions and the panes; elsewhere the rows of the view's list. A session's
+    /// label
+    /// is its constant id (`SessionIDs`), not a letter that moves with the list; the panes' and rows' labels steer
+    /// clear
+    /// of the ids and of the view keys, so the set stays prefix-free.
     var hintTargets: [(label: String, target: HintTarget)] {
+        let keys = hintKeyLabels.map(\.keys)
+        var named: [(label: String, target: HintTarget)] = []
         let targets: [HintTarget] = switch view {
         case .sessions:
-            list.ordered
-                .map { HintTarget.session($0.id) } + (currentTab?.tree.panes.map { HintTarget.pane($0.id) } ?? [])
+            (currentTab?.tree.panes.map { HintTarget.pane($0.id) } ?? [])
         case .browse, .prs, .watch: itemIDs(view).indices.map { HintTarget.row(view, $0) }
         case .autopilotDone: autopilotDoneLines.indices.map { HintTarget.row(.autopilotDone, $0) }
         case .autopilot, .autopilotWhere, .autopilotRepo, .recall: []
@@ -2990,8 +3000,27 @@ final class AppModel {
         case .trace: []
         case .goals: (0 ..< goals.rowCount).map { HintTarget.row(.goals, $0) }
         }
-        return zip(HintLabels.generate(count: targets.count, avoiding: hintKeyLabels.map(\.keys)), targets)
-            .map { ($0, $1) }
+        var avoided = keys
+        if view == .sessions {
+            let shown = list.ordered
+            let shownIDs = Set(shown.map(\.id))
+            // Sessions in a folded group have no row; their id still jumps there and opens the group.
+            let hidden = list.sections.flatMap(\.sessions).filter { !shownIDs.contains($0.id) }
+            // An id a view key starts (a rebound key) has no hint: it would never be reachable.
+            for session in shown + hidden {
+                guard let id = session.shortID,
+                      !keys.contains(where: { $0.lowercased().hasPrefix(id) || id.hasPrefix($0.lowercased()) })
+                else { continue }
+                named.append((id, .session(session.id)))
+            }
+            avoided += named.map(\.label)
+        }
+        return named + zip(HintLabels.generate(count: targets.count, avoiding: avoided), targets).map { ($0, $1) }
+    }
+
+    /// The letters no session id starts with: the first letters of the view keys, as bound, and `g`.
+    var sessionIDReservedFirst: Set<Character> {
+        Set(hintKeyLabels.compactMap { $0.keys.lowercased().first }).union(SessionIDs.defaultReservedFirst)
     }
 
     /// The view keys HINT draws in the top bar, as bound. Row labels steer clear of them (`HintLabels`).
@@ -3351,6 +3380,7 @@ final class AppModel {
         case "session.back": goBack()
         case "session.agent": typeIntoAgent()
         case "pin.jump": jumpToPin(Int(command.arguments.first ?? "") ?? 1)
+        case "session.go": goToSession(command.arguments.first ?? "")
         case "work.start" where command.arguments.first == "--agent":
             // `:agent codex`: Start work with that agent chosen.
             let name = command.arguments.dropFirst().first ?? ""
@@ -4330,6 +4360,16 @@ final class AppModel {
     private func goBack() {
         guard let previous = previousSessionID else { return }
         select(sessionID: previous)
+    }
+
+    /// `:go ka`: the session with that id, wherever it is in the list; a folded group opens for it.
+    private func goToSession(_ typed: String) {
+        guard !typed.isEmpty else { return flash = "go to which session? give its id, as in :go ka" }
+        guard let session = SessionIDs.session(named: typed, in: sessions) else {
+            return flash = "no session has the id \(typed.lowercased())"
+        }
+        view = .sessions
+        select(sessionID: session.id)
     }
 
     private func jumpToPin(_ number: Int) {

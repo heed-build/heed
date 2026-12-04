@@ -42,6 +42,7 @@ This page is generated from the code (`mise run shots`).
 | `session.agent` | `<CR>` (sessions), `<CR>` (sessionshelper), `<CR>` (sessionspanelchat) | INSERT into the session's agent pane (the focused pane when it has none) |
 | `session.open` `<words>` |  | go to the session matching these words |
 | `pin.jump` `<1-9>` | `'1`, `'2`, `'3`, `'4`, `'5`, `'6`, `'7`, `'8`, `'9` | jump to pinned session |
+| `session.go` `<id>` |  | go to the session with this id (the two letters on its row) |
 | `work.start` | `o` | start work |
 | `work.start.panel` |  | start work in the floating panel, as the global shortcut does |
 | `resume` |  | pick up where you left off: the sessions to resume, as on launch |

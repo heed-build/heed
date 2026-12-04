@@ -34,6 +34,7 @@ Short forms work too:
 | `:start <prompt>` | Start work with that prompt |
 | `:agent codex` | Start work with that agent |
 | `:chat [prompt]` | Start a [chat](../sessions/chats.md) |
+| `:go ka` | Go to the session with that [id](../sessions/moving-around.md#session-ids), wherever it is in the list |
 | `:promote` | Turn the chat into work |
 | `:pr 2841` | Read pull request 2841 |
 | `:track <url>` | Track a pull request in this session (`gU` takes the URL on the clipboard) |

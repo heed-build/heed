@@ -432,6 +432,7 @@ struct StatusBar: View {
         if let context = model.titleContext {
             let fitted = context.fitted(columns: max(Int(width * 0.55 / Self.crumbColumn), 12))
             HStack(spacing: 6) {
+                if let id = fitted.id { SessionIDChip(id: id) }
                 if let lead = fitted.lead {
                     Text(lead).foregroundStyle(Theme.fg2)
                     Text("/").foregroundStyle(Theme.dim)

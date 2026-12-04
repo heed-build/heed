@@ -63,6 +63,7 @@ public enum MenuBar {
 
     /// Commands the menu bar leaves out, and why. Every other command is in some menu (a test holds it to that).
     public static let unlisted: [String: String] = [
+        "session.go": "typed on the `:` line (`:go ka`); F then the id does the same",
         "diff.scope": "a click on the Changes modal's scope bar; Next scope and Previous scope are the menu's",
         "diff.source": "a click on a line of the Changes modal's scope menu; Next source is the menu's",
         "diff.note.edit": "the Edit button on a note's card in the Changes modal",

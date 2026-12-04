@@ -1210,6 +1210,8 @@ enum Shots {
 
     /// Every repo of the fake world with a pnpm lockfile, so Repos proposes its setup.
     private static let withSetupProposals: @MainActor (AppModel) -> Void = { model in
+        // Proposals are only offered while heed does not install per worktree (`SetupRules.proposalApplies`).
+        model.applyConfig(source: "[worktrees]\ninstall_per_worktree = false\n")
         for record in model.repos {
             model.propose(SetupProposal(commands: ["pnpm install"], reasons: ["pnpm-lock.yaml"]), for: record)
         }

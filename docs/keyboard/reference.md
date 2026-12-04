@@ -539,7 +539,7 @@ This page is generated from the code (`mise run shots`).
 | `repo.add` `[path]` | `+` (browse), `+` (browsebulk), `a` (repos) | add or clone a repo: the dialog, or the repo at a path added (kept in repo_paths outside the roots) |
 | `repo.reveal` | `<D-o>` (browse), `<D-o>` (browsebulk), `<D-o>` (repos) | show the repo's folder in Finder |
 | `browse.tab` `[issues|worktrees|notes]` | `<Tab>` (browse), `<S-Tab>` (browse), `<Tab>` (browsebulk), `<S-Tab>` (browsebulk), `<Tab>` (notes), `<S-Tab>` (notes), `<Tab>` (repos), `<S-Tab>` (repos) | Browse: between a repo's Issues & PRs, its Worktrees and How we work (or one by name) |
-| `notes.open` | `zn` (sessions), `zn` (sessionshelper), `zn` (sessionshelpers), `zn` (sessionsoffer), `zn` (sessionspanel), `zn` (sessionspanelchat), `zn` (sessionspanelpr), `zn` (sessionspromote) | open How we work for the repo (the session's, or the one Browse is on) |
+| `notes.open` | `zn` (sessions), `zn` (sessionshelper), `zn` (sessionshelpers), `zn` (sessionsoffer), `zn` (sessionspanel), `zn` (sessionspanelchat), `zn` (sessionspanelpr), `zn` (sessionspromote), `zn` (sessionstoolchain) | open How we work for the repo (the session's, or the one Browse is on) |
 | `notes.add` | `a` (notes) | How we work: write a note for the repo's agents |
 | `notes.edit` | `e` (notes), `<CR>` (notes) | How we work: edit the note under the cursor (↩ on a noticed one adds it now) |
 | `notes.toggle` | `<Space>` (notes) | How we work: switch the note under the cursor on or off |
@@ -548,9 +548,9 @@ This page is generated from the code (`mise run shots`).
 | `notes.more` | `+` (notes) | How we work: add notes after one more session |
 | `notes.fewer` | `-` (notes) | How we work: add notes after one session fewer |
 | `notes.auto` | `t` (notes) | How we work: heed adds notes by itself, on or off |
-| `notes.card.edit` | `ze` (sessions), `ze` (sessionshelper), `ze` (sessionshelpers), `ze` (sessionsoffer), `ze` (sessionspanel), `ze` (sessionspanelchat), `ze` (sessionspanelpr), `ze` (sessionspromote) | the note heed just added for you (right rail): edit it |
-| `notes.card.undo` | `zu` (sessions), `zu` (sessionshelper), `zu` (sessionshelpers), `zu` (sessionsoffer), `zu` (sessionspanel), `zu` (sessionspanelchat), `zu` (sessionspanelpr), `zu` (sessionspromote) | the note heed just added for you (right rail): remove it |
-| `notes.card.dismiss` | `zN` (sessions), `zN` (sessionshelper), `zN` (sessionshelpers), `zN` (sessionsoffer), `zN` (sessionspanel), `zN` (sessionspanelchat), `zN` (sessionspanelpr), `zN` (sessionspromote) | the note heed just added for you (right rail): keep it, hide the card |
+| `notes.card.edit` | `ze` (sessions), `ze` (sessionshelper), `ze` (sessionshelpers), `ze` (sessionsoffer), `ze` (sessionspanel), `ze` (sessionspanelchat), `ze` (sessionspanelpr), `ze` (sessionspromote), `ze` (sessionstoolchain) | the note heed just added for you (right rail): edit it |
+| `notes.card.undo` | `zu` (sessions), `zu` (sessionshelper), `zu` (sessionshelpers), `zu` (sessionsoffer), `zu` (sessionspanel), `zu` (sessionspanelchat), `zu` (sessionspanelpr), `zu` (sessionspromote), `zu` (sessionstoolchain) | the note heed just added for you (right rail): remove it |
+| `notes.card.dismiss` | `zN` (sessions), `zN` (sessionshelper), `zN` (sessionshelpers), `zN` (sessionsoffer), `zN` (sessionspanel), `zN` (sessionspanelchat), `zN` (sessionspanelpr), `zN` (sessionspromote), `zN` (sessionstoolchain) | the note heed just added for you (right rail): keep it, hide the card |
 | `notes.sheet.done` | `<CR>` (notesedit), `<Esc>` (notesedit) | a note's sheet: save and close |
 | `notes.sheet.edit` | `i` (notesedit) | a note's sheet: type the sentence (INSERT) |
 | `notes.sheet.every` | `e` (notesedit) | a note's sheet: every agent reads it |

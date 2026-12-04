@@ -210,9 +210,65 @@ public enum Sweep {
     public struct Result: Sendable {
         /// Worktree lists refreshed, affected sessions closed into history as cleaned up, archives saved and listed.
         public var changes: [DomainChange] = []
-        public var failures: [String] = []
+        public var failures: [Failure] = []
         /// What was saved before each removal.
         public var saved: [ArchiveRef] = []
+        /// Things worth knowing about removals that went through (work that could not be saved because its folder was
+        /// already gone).
+        public var notes: [String] = []
+    }
+
+    /// One thing the sweep did not do.
+    public struct Failure: Equatable, Sendable {
+        /// What it was about: a worktree's path, an archive's name, a scratch folder.
+        public let subject: String
+        /// The plain reason identical failures group under (`GitFailure.reason`).
+        public let reason: String
+        /// The raw message, for the log.
+        public let detail: String
+        /// What the subject is, for counting ("worktree", "archive", "scratch folder").
+        public let noun: String
+
+        public init(subject: String, reason: String, detail: String, noun: String = "worktree") {
+            self.subject = subject
+            self.reason = reason
+            self.detail = detail
+            self.noun = noun
+        }
+    }
+
+    /// What a run says: a short line for the status bar and a detail per item for the message log.
+    public struct Report: Equatable, Sendable {
+        public var headline: String
+        public var severity: NoticeSeverity
+        /// One line per failure and note, for the log (never in the status bar).
+        public var details: [String]
+
+        /// "cleaned up 3 worktrees" when all went; otherwise "cleanup skipped 11 worktrees: the folder is gone", with
+        /// identical reasons counted together (`; 2 archives: git is busy in that repository`).
+        public static func make(done: String, failures: [Failure], notes: [String] = []) -> Report {
+            guard !failures.isEmpty else {
+                return Report(headline: "cleaned up \(done)", severity: .info, details: notes)
+            }
+            var groups: [(noun: String, reason: String, count: Int)] = []
+            for failure in failures {
+                if let index = groups.firstIndex(where: { $0.noun == failure.noun && $0.reason == failure.reason }) {
+                    groups[index].count += 1
+                } else {
+                    groups.append((failure.noun, failure.reason, 1))
+                }
+            }
+            let parts = groups.map { group -> String in
+                let noun = group.noun == "archive" && group.count != 1 ? "archives"
+                    : group.noun == "scratch folder" && group.count != 1 ? "scratch folders"
+                    : group.count == 1 ? group.noun : group.noun + "s"
+                return "\(group.count) \(noun): \(group.reason)"
+            }
+            return Report(
+                headline: "cleanup skipped " + parts.joined(separator: "; "), severity: .error,
+                details: failures.map(\.detail) + notes
+            )
+        }
     }
 
     /// Saves each planned worktree as an archive ref, then removes it (one that cannot be saved stays) and its branch;
@@ -229,8 +285,17 @@ public enum Sweep {
             do {
                 saved = try await Archive.save(worktree, in: record, now: now)
             } catch {
-                result.failures.append("\(worktree.path): not removed, its work could not be saved: \(error)")
+                result.failures.append(Failure(
+                    subject: worktree.path, reason: GitFailure.reason(error),
+                    detail: "\(worktree.path): not removed, its work could not be saved: \(error)"
+                ))
                 continue
+            }
+            if !FileManager.default.fileExists(atPath: worktree.path), worktree.location.isLocal {
+                result.notes.append(
+                    "\(worktree.path): the folder was already gone, so only its commits were saved"
+                        + (saved.said.map { " (\($0))" } ?? "")
+                )
             }
             result.saved.append(saved)
             result.changes.append(.worktreeArchived(saved))
@@ -251,7 +316,10 @@ public enum Sweep {
                 if !touchedRepos.contains(record) { touchedRepos.append(record) }
                 removed.append(removal)
             } catch {
-                result.failures.append("\(worktree.path): \(error)")
+                result.failures.append(Failure(
+                    subject: worktree.path, reason: GitFailure.reason(error),
+                    detail: "\(worktree.path): not removed, saved but could not be removed: \(error)"
+                ))
             }
         }
         for record in touchedRepos {
@@ -289,7 +357,10 @@ public enum Sweep {
                 try await Archive.drop(ref, in: record)
                 if !touched.contains(record) { touched.append(record) }
             } catch {
-                result.failures.append("\(ref.name): \(error)")
+                result.failures.append(Failure(
+                    subject: ref.name, reason: GitFailure.reason(error), detail: "\(ref.name): \(error)",
+                    noun: "archive"
+                ))
             }
         }
         for record in touched {

@@ -76,10 +76,24 @@ public enum Archive {
             ).trimmingCharacters(in: .whitespacesAndNewlines)
         }
         let branch = name(of: worktree)
-        let head = try await git(path, ["rev-parse", "HEAD"])
-        let unpushed = try await Int(git(path, ["rev-list", "--count", "HEAD", "--not", "--remotes"])) ?? 0
-        let clean = try await git(path, ["status", "--porcelain"]).isEmpty
-        let wip = clean ? nil : try await snapshot(path, branch: branch, on: location)
+        let head: String, unpushed: Int, wip: String?
+        if location.isLocal, !FileManager.default.fileExists(atPath: path) {
+            // The folder was deleted from under git, which still lists the worktree (as prunable). The commits are
+            // in the repo; whatever was uncommitted went with the folder. Save the commit git recorded for it.
+            guard let recorded = try await recordedHead(of: path, in: record) else {
+                throw ProcessError(
+                    command: "git worktree list (for \(path))", result: nil, reason: "git does not list that worktree"
+                )
+            }
+            head = recorded
+            unpushed = try await Int(git(record.path, ["rev-list", "--count", head, "--not", "--remotes"])) ?? 0
+            wip = nil
+        } else {
+            head = try await git(path, ["rev-parse", "HEAD"])
+            unpushed = try await Int(git(path, ["rev-list", "--count", "HEAD", "--not", "--remotes"])) ?? 0
+            let clean = try await git(path, ["status", "--porcelain"]).isEmpty
+            wip = clean ? nil : try await snapshot(path, branch: branch, on: location)
+        }
 
         let tag = try await writeTag(record, head: head, branch: branch, unpushed: unpushed, now: now)
         _ = try await git(record.path, ["update-ref", refName(for: branch), tag])
@@ -93,6 +107,31 @@ public enum Archive {
             repo: record.repo, location: location, branch: branch, commit: String(head.prefix(7)),
             wip: wip.map { String($0.prefix(7)) }, archivedAt: now, unpushed: unpushed
         )
+    }
+
+    /// The commit git recorded as checked out in the worktree at `path`, from `git worktree list`; nil when git lists
+    /// no worktree there (paths are compared with symlinks resolved, as git prints them).
+    static func recordedHead(of path: String, in record: RepoRecord) async throws -> String? {
+        let listing = try await ProcessRunner.output(
+            on: record.location, "git", ["-C", record.path, "worktree", "list", "--porcelain"],
+            timeout: .seconds(30), caller: "archive.save"
+        )
+        func resolved(_ path: String) -> String {
+            let url = URL(fileURLWithPath: path)
+            return url.deletingLastPathComponent().resolvingSymlinksInPath()
+                .appendingPathComponent(url.lastPathComponent).path
+        }
+        let wanted = resolved(path)
+        for block in listing.components(separatedBy: "\n\n") {
+            let lines = block.split(separator: "\n").map(String.init)
+            guard let listed = lines.first(where: { $0.hasPrefix("worktree ") }),
+                  resolved(String(listed.dropFirst("worktree ".count))) == wanted,
+                  let head = lines.first(where: { $0.hasPrefix("HEAD ") })
+            else { continue }
+            let sha = String(head.dropFirst("HEAD ".count))
+            return sha.allSatisfy { $0 == "0" } ? nil : sha
+        }
+        return nil
     }
 
     /// A commit on top of HEAD with the worktree's tree as it is (tracked changes, deletions and untracked files but

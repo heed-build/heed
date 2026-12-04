@@ -78,6 +78,14 @@ This page is generated from the code (`mise run shots`).
 | `settings.row` `<1|-1>` | `j` (settings), `k` (settings) | Settings: the ring moves to the row below (1) or above (-1) |
 | `settings.row.edge` `<first|last>` | `gg` (settings), `G` (settings) | Settings: the ring moves to the first (first) or last (last) row |
 | `worktree.row` `<1|-1>` | `j` (statusworktree), `k` (statusworktree), `<Down>` (statusworktree), `<Up>` (statusworktree) | the worktree menu: the entry below (1) or above (-1) |
+| `rail.port.down` | `j` (railports), `<Down>` (railports) | the Ports popover: the port below |
+| `rail.port.up` | `k` (railports), `<Up>` (railports) | the Ports popover: the port above |
+| `timeline.older` | `h` (railtimeline), `<Left>` (railtimeline) | the timeline: the version before the one shown |
+| `timeline.newer` | `l` (railtimeline), `<Right>` (railtimeline) | the timeline: the version after the one shown |
+| `timeline.down` | `j` (railtimeline), `<Down>` (railtimeline) | the timeline: the event below on the spine |
+| `timeline.up` | `k` (railtimeline), `<Up>` (railtimeline) | the timeline: the event above on the spine |
+| `popout.down` | `j` (railpopout), `<Down>` (railpopout) | the Pull requests and Issues popout: the row below |
+| `popout.up` | `k` (railpopout), `<Up>` (railpopout) | the Pull requests and Issues popout: the row above |
 
 ## Panes & tabs
 
@@ -153,7 +161,7 @@ This page is generated from the code (`mise run shots`).
 | `overlay.item` | `go` | open the PR or issue under the cursor; in Sessions, the session's PR (toggle) |
 | `overlay.diff` | `gd` | diff overlay: commits, staged, unstaged |
 | `overlay.help` | `?`, `<D-/>`, `?` (VISUAL), `<D-/>` (VISUAL), `<D-/>` (INSERT), `<D-/>` (COMMAND) | keys & states |
-| `overlay.close` | `<Esc>`, `<Esc>` (approvals), `<Esc>` (diff), `<Esc>` (issue), `<Esc>` (pr) | close overlay |
+| `overlay.close` | `<Esc>`, `<Esc>` (approvals), `<Esc>` (diff), `<Esc>` (issue), `<Esc>` (pr), `<Esc>` (railpill), `<Esc>` (railpopout), `<Esc>` (railports), `<Esc>` (railtimeline) | close overlay |
 | `approvals.open` | `gy`, `gy` (approvals) | what agents ask permission for, from every session, oldest first (toggle) |
 | `pr.next` | `]p`, `l` (pr), `<Right>` (pr) | next PR of this session |
 | `pr.prev` | `[p`, `h` (pr), `<Left>` (pr) | previous PR of this session |
@@ -235,6 +243,11 @@ This page is generated from the code (`mise run shots`).
 | `settings.close` | `<Esc>` (settings) | Settings: clear the search, or else close the window |
 | `notices.log` | `gm`, `gm` (statuslog), `<Esc>` (statuslog) | the message log: everything the status card said this session, with its source and age (again: close it) |
 | `worktree.menu` | `gp`, `gp` (statusworktree), `<Esc>` (statusworktree) | the status card's worktree menu: reveal, copy the path, a shell, the editor, update, push |
+| `rail.pill` `[why|affects|how|repos]` | `zy`, `<Tab>` (railpill), `l` (railpill), `zy` (railpill) | the Summary's pills: open Why, Affects, How or the repos beside it; with none open, the first; again, the next |
+| `rail.ports` | `gx`, `gx` (railports) | the rail's Ports popover: each port's process, pid, status and age (again: close it) |
+| `rail.timeline` | `gV`, `gV` (railtimeline) | the timeline: the session's spine of events and each version of its summary (again: close it) |
+| `rail.pulls` | `gQ` | the Pull requests popout: every PR the session tracks, grouped (again: close it) |
+| `rail.issues` | `gi` | the Issues popout: every issue the session links, grouped (again: close it) |
 
 ## Modes
 
@@ -438,7 +451,7 @@ This page is generated from the code (`mise run shots`).
 | `log.callers` `[all|caller]` | `p` (log) | call log: every caller, or the next one, or one by name (p picks, again: every caller) |
 | `log.copy` | `y` (log) | copy the command of the call under the cursor |
 | `github.sync` | `r` (pr), `r` (prs), `r` (watch), `r` (watchhelper) | sync GitHub now |
-| `refresh.pulls` | `gX` | re-read every PR and issue the sessions track, now (the rail's Refresh all) |
+| `refresh.pulls` | `gX`, `r` (railpopout) | re-read every PR and issue the sessions track, now (the rail's Refresh all) |
 | `items.start` | `s` (issue) | start one session from the picked items |
 | `items.add` | `a` (issue) | add the picked items to the current session |
 | `browse.open` | `<CR>` (browse), `<CR>` (browsebulk) | Browse: load the item under the cursor into the reader now |
@@ -703,3 +716,12 @@ This page is generated from the code (`mise run shots`).
 | `worktree.update` | `U` (statusworktree) | fast-forward the session's worktree to its upstream (asks first; a branch that has diverged is left alone) |
 | `worktree.push` | `P` (statusworktree) | push the session's own branch to its remote, never forced (asks first) |
 | `worktree.run` | `<CR>` (statusworktree) | the worktree menu: run the entry under the cursor |
+| `rail.pill.prev` | `h` (railpill) | a Summary popover: the pill before it |
+| `rail.port.open` | `<CR>` (railports) | the Ports popover: open the port under the cursor in the default browser |
+| `rail.port.copy` | `y` (railports) | the Ports popover: copy the address of the port under the cursor |
+| `timeline.tab` | `<Tab>` (railtimeline) | the timeline: Summary, Commits, then PRs |
+| `timeline.copy` | `y` (railtimeline) | the timeline: copy the version shown as text |
+| `popout.open` | `<CR>` (railpopout) | the Pull requests and Issues popout: open the row under the cursor |
+| `popout.tab` | `<Tab>` (railpopout) | the Pull requests and Issues popout: the other tab |
+| `popout.chip` | `c` (railpopout) | the Pull requests and Issues popout: the next state chip |
+| `popout.filter` | `/` (railpopout) | the Pull requests and Issues popout: type a filter |

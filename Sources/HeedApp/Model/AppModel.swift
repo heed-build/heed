@@ -596,18 +596,19 @@ final class AppModel {
     /// Scoped key bindings follow what has focus: the diff, the PR overlay or reader, else the view (Goals'
     /// Unassigned pane has its own: y n m i answer there).
     func updateScope() {
-        let scope = statusPopover == .log ? "statuslog" : statusPopover == .worktree ? "statusworktree" : howWeWork
-            .sheet != nil ? "notesedit" : overlay == .approvals ? "approvals" : overlay == .diff ? "diff" :
-            issueReader !=
-            nil ? "issue"
-            : (overlay == .pr || reader != nil) ? "pr" : view == .goals ? goals.scope
-            : askQuestion != nil ? "swarmask"
-            : askSelected != nil ? "asks"
-            : runsFocused ? "sessionsruns"
-            : view == .sessions && goalPromotion != nil ? "sessionspromote"
-            : toolchainScope != nil ? "sessionstoolchain"
-            : view == .browse && pickedIDs(.browse).count >= 2 ? "browsebulk"
-            : sideScope ?? panelPopoverScope ?? helperScope ?? view.rawValue
+        let scope = railScope ??
+            (statusPopover == .log ? "statuslog" : statusPopover == .worktree ? "statusworktree" : howWeWork
+                .sheet != nil ? "notesedit" : overlay == .approvals ? "approvals" : overlay == .diff ? "diff" :
+                issueReader !=
+                nil ? "issue"
+                : (overlay == .pr || reader != nil) ? "pr" : view == .goals ? goals.scope
+                : askQuestion != nil ? "swarmask"
+                : askSelected != nil ? "asks"
+                : runsFocused ? "sessionsruns"
+                : view == .sessions && goalPromotion != nil ? "sessionspromote"
+                : toolchainScope != nil ? "sessionstoolchain"
+                : view == .browse && pickedIDs(.browse).count >= 2 ? "browsebulk"
+                : sideScope ?? panelPopoverScope ?? helperScope ?? view.rawValue)
         let adjusted = scope == "goals" && goals.focus == .goals && pageShows ? "goalpage" : scope
         // Browse shows no terminal: switching to it from INSERT (the menu, a command) must not leave the keys there.
         if engine.scopeChanged(to: adjusted) { modeChanged(from: .insert) }
@@ -725,6 +726,22 @@ final class AppModel {
             if let newValue { post(newValue) } else { clearFlash() }
         }
     }
+
+    /// The right rail's popover (a Summary pill or the ports) and modal (the timeline or the PR and Issues popout),
+    /// and their picks (AppModel+Rail).
+    var railPopover: RailPopover? { didSet { if railPopover != oldValue { updateScope() } } }
+    var railModal: RailModal? { didSet { if railModal != oldValue { updateScope() } } }
+    /// Folds the rail keeps open: `issues:<session>` is its closed issues.
+    private(set) var railFolds: Set<String> = []
+    func toggleRailFold(_ key: String) {
+        if !railFolds.insert(key).inserted { railFolds.remove(key) }
+    }
+
+    var railTimeline = RailTimelineState()
+    var railPopout = RailPopoutState()
+    var portCursor = 0
+    /// The ports of the session shown, found in its panes' process tree and printed by its terminals.
+    let ports = PortsModel()
 
     var noticeFilter = NoticeFilter.all
     var worktreeMenuCursor = 0
@@ -877,6 +894,7 @@ final class AppModel {
             self?.observeTutorNow()
         }
         applyGoalPointers()
+        ports.terminalText = { [weak self] id in self?.terminalText(of: id) }
         if isFixture {
             adoptFixtureRuns()
             adoptFixtureHelpers()
@@ -3092,6 +3110,10 @@ final class AppModel {
         if goals.personas.draft != nil, answerPersonaText(stroke) { return true }
         if goals.wizard.typing != nil, answerWizardText(stroke) { return true }
         if recallUI.typing != nil, answerRecallText(stroke) { return true }
+        if railPopout.typing, railModal == .popout {
+            typeRailFilter(stroke)
+            return true
+        }
         if filtering {
             if stroke == KeyStroke("v", .command) {
                 if let text = NSPasteboard.general.string(forType: .string) { pasteFilter(text) }
@@ -3682,6 +3704,11 @@ final class AppModel {
         case "diff.ask.now": askAboutHunk()
         case "diff.copy": copyDiffLocation()
         case "diff.edit": openDiffFile()
+        case "rail.pill", "rail.pill.prev", "rail.ports", "rail.port.down", "rail.port.up", "rail.port.open",
+             "rail.port.copy", "rail.timeline", "timeline.older", "timeline.newer", "timeline.down",
+             "timeline.up", "timeline.tab", "timeline.copy", "rail.pulls", "rail.issues", "popout.down",
+             "popout.up", "popout.open", "popout.tab", "popout.chip", "popout.filter":
+            performRail(command)
         case "notices.log", "notices.filter", "notices.copy", "notices.clear", "notices.dismiss":
             performNotices(command)
         case "worktree.menu", "worktree.reveal", "worktree.copy", "worktree.shell", "worktree.editor",
@@ -3880,6 +3907,8 @@ final class AppModel {
     func closeTopmost() {
         if pilotQuick != nil {
             pilotQuick = nil
+        } else if closeRail() {
+            return
         } else if issueReader != nil {
             issueReader = nil
         } else if reader != nil {
@@ -7055,6 +7084,16 @@ final class AppModel {
     /// The anchors session with seven PRs, for the Helpers card's and the triage's shots.
     func loadManyPullsFixture() {
         replace(with: Fixtures.withManyPulls(currentDomain))
+    }
+
+    /// The anchors session as the rail's boards show it: many PRs and issues, and two ports listening (shots only).
+    func loadRailFixture(lists: Bool = true) {
+        guard isFixture else { return }
+        replace(with: lists ? Fixtures.withRailLists(currentDomain) : Fixtures.withManyPulls(currentDomain))
+        if lists { issueInfo.merge(Fixtures.railIssueInfo) { _, new in new } }
+        select(sessionID: "s1")
+        sideHelper.looseEnds["s1"] = Fixtures.sideLooseEnds()
+        ports.showFixture(Fixtures.railPorts(session: "s1"))
     }
 
     private func adoptFixtureRuns() {

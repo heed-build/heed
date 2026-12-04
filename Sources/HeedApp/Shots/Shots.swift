@@ -408,6 +408,32 @@ enum Shots {
                 $0.loadSideHelperFixture(.card)
             }
         ),
+        // The compact rail with many PRs and issues, two ports and the docked footer (boards rail-compact and
+        // rail-ports), a Summary pill's popover, the Ports popover, the timeline and the popout.
+        Shot(
+            id: "sessions/rail-compact", size: CGSize(width: 1440, height: 1500), crop: .inspector, cropPadding: 0,
+            prepare: { $0.loadRailFixture() }
+        ),
+        Shot(
+            id: "sessions/rail-affects", size: CGSize(width: 1440, height: 1000),
+            keys: typed(":rail.pill affects") + "<CR>", prepare: { $0.loadRailFixture() }
+        ),
+        Shot(
+            id: "sessions/rail-ports", size: CGSize(width: 1440, height: 1000), keys: "gx",
+            prepare: { $0.loadRailFixture() }
+        ),
+        Shot(
+            id: "sessions/rail-timeline", size: CGSize(width: 1440, height: 1000), keys: "gV",
+            prepare: { $0.loadRailFixture(lists: false) }
+        ),
+        Shot(
+            id: "sessions/rail-pulls", size: CGSize(width: 1440, height: 1000), keys: "gQ",
+            prepare: { $0.loadRailFixture() }
+        ),
+        Shot(
+            id: "sessions/rail-issues", size: CGSize(width: 1440, height: 1000), keys: "gi",
+            prepare: { $0.loadRailFixture() }
+        ),
         Shot(id: "sessions/helper-pane", size: CGSize(width: 1680, height: 1000), prepare: {
             $0.loadSideHelperFixture(.talk, many: false)
         }),

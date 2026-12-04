@@ -121,6 +121,12 @@ struct MainWindow: View {
         // or the keymap is about its keys.
         .environment(\.keyVisibility, KeyVisibility.chrome(in: model.mode))
         .environment(\.hintTyped, model.mode == .hint ? model.hintText : "")
+        .overlayPreferenceValue(RailAnchorKey.self) { anchors in
+            RailPopoverLayer(anchors: anchors)
+        }
+        .overlay {
+            RailModalLayer()
+        }
         .overlay {
             if model.startWork != nil, !model.startWorkStandalone { StartWorkView() }
         }

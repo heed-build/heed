@@ -34,7 +34,7 @@ extension AppModel {
         // A dialog, overlay or confirmation over the window has its own keys and its own line: not ASK or ZOOM.
         let clear = !busy
         return ModeName(
-            mode: mode, filtering: filtering, thread: reader != nil || issueReader != nil,
+            mode: mode, filtering: filtering, thread: reader != nil || issueReader != nil || railModal != nil,
             asking: clear && askSelected != nil,
             running: clear && runsFocused,
             paneZoomed: clear && view == .sessions && currentTab?.zoomed == true,

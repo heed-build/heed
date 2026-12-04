@@ -4,22 +4,26 @@ description: "The inspector: what the selected session is about, its PRs and iss
 
 # The inspector
 
-The inspector, on the right of the Sessions view, shows the selected session's surroundings. The top part scrolls; the
-parts at the bottom stay put, each kept small, and each shows only when it has something to say.
+The inspector, on the right of the Sessions view, shows the selected session's surroundings. Each fact shows one line and
+opens on demand. The top part scrolls; the **dock** at the bottom (Helpers, Ports, Agent events) stays put.
 
 ![The inspector: summary and goal, PRs and issues, then loose ends and agent events at the bottom](../images/shots/sessions/inspector.png)
 
 At the top, scrolling:
 
-- **Summary**: its [ledger](../insights/ledger.md) entry in four parts. **What** comes first, the result in a sentence;
-  **Why** is the reason; **Affects** shows the components the work touched as chips, with the repos they are in; **How**,
-  the approach, is folded behind *Show how*. When the ledger has more than one version of it, `‹ v3 · PR merged ›` in the
-  header steps through them (older versions show what they said then). An entry written before the structured summary
-  shows its old summary until it is next written; with no entry yet, what its agent said last. Under it, the
-  [Mindmap](../insights/mindmap.md) campaign its work sits in
-  and that campaign's stage, a quiet line of the session's repos, kind of work, size and unpushed commits (what its sidebar
-  row leaves out), and its goal as a pill (click it to go there; right-click to move it to another goal or
-  take it off).
+- **Summary**: its [ledger](../insights/ledger.md) entry in one look. **What**, the result, shows in three lines at most
+  (hover for all of it). Under it, small pills open the rest in a popover beside them, and nothing in the rail moves:
+  **Why** (`zy`), **Affects 6** (the components the work touched, with the repos they are in, and the Why line), **How**
+  and **6 repos**. A pill with nothing behind it is not drawn. `⇥` or `l` in a popover moves to the next pill, `h` to the
+  one before, `⎋` closes it. The header holds the version pill (`v2 · PR merged`) and a popout glyph; both open the
+  [timeline](#the-timeline). An entry written before the structured summary shows its old summary until it is next
+  written; with no entry yet, what its agent said last. Under the pills, one line: its goal (click it to go there;
+  right-click to move it to another goal or take it off) and the [Mindmap](../insights/mindmap.md) campaign's stage.
+
+![The compact rail: What in three lines, pills, a goal line, pull requests, issues, and the dock with Helpers, Ports and Events](../images/shots/sessions/rail-compact.png)
+
+![The Affects pill's popover: the components and the Why line, beside the pills](../images/shots/sessions/rail-affects.png)
+
 - **Pull requests**, open first, then merged, then closed, each newest first. A merged or closed one shrinks to its
   number and title. An open one has a row for each part of its way through:
   - **checks**: the bar, one segment a check, and the one that failed;
@@ -61,30 +65,63 @@ counts them: `7  1 failing · 1 review · 2 green · 3 merged`.
 
   **Open threads** beside Make it green opens the [PR overlay](../github/review-feedback.md), where you pick which items
   go to the agent.
-- **Issues**, open first.
-- **Helpers**, one card for every helper: a row each with its name, a count and one button, and nothing else (the
-  detail waits in the helper's pane). **Second opinions** shows when personas may look at the session (it is the
-  persona panel's offer, so `[personas] offers = "never"` leaves it out) and **Ask** (`gL`) asks them; with a verdict
-  the button reads **Open** and the count is the concerns. **Loose ends** counts what is left on the work, says how
-  many are over a week old, and **Tackle** (`ge`) opens the [loose-ends pane](loose-ends.md). `⋯` on the card has
-  **Never here** for each helper, in this session, and **Show it again** for the ones you hid. The card is absent when
-  nothing is left and no persona may look.
+- **Issues**, open first. From four, the open ones are a line each (four at most, then `N more open`) and the closed ones
+  fold into a count (`3 closed`) that opens on a click. The header counts them and has a popout glyph.
+
+At the bottom, the **dock**, which never scrolls away:
+
+- **Helpers**, a row each for the first two: its name, a count and one button, and nothing else (the detail waits in the
+  helper's pane). **Second opinions** shows when personas may look at the session (it is the persona panel's offer, so
+  `[personas] offers = "never"` leaves it out) and **Ask** (`gL`) asks them; with a verdict the button reads **Open** and
+  the count is the concerns. **Loose ends** counts what is left on the work, says how many are over a week old, and
+  **Tackle** (`ge`) opens the [loose-ends pane](loose-ends.md). More than two say so; `helpers.menu` has **Never here** for
+  each helper and **Show it again** for the ones you hid. The row is absent when nothing is left and no persona may look.
+- **Ports**, a chip for each TCP port in LISTEN state under the session's terminals, and each address a terminal printed
+  that answers (`:5173 vite`). A dot says whether anything answered (green, amber for a 4xx, red for a 5xx); a page's
+  favicon replaces it. A click on a chip opens it in your default browser; `gx` (or the label) opens the popover: each
+  port's address, process, pid, what answered (a page, or an API with no page and its status), how long it has been up,
+  and **Open** and **Copy** (`↩` and `y` on the row under `j` `k`). A port goes when its process stops. heed only looks
+  while the session is on screen, only at processes under its own panes, and only at loopback; a session on a host lists
+  none, because what listens is on the host. Page titles are other people's text and are shown as text.
+- **Agent events**: the latest state the agent reported, on one line, with how many subagents it has running. Click it
+  for the rest: the agent's model and what it used, as far as its [hooks](../agents/hooks.md#model-and-usage) tell
+  (`claude · model-a · 12.3k in / 4.1k out · ≈$0.42 · ctx 38%`), its subagents, and the latest states, newest first.
+
+![The Ports popover over the dock](../images/shots/sessions/rail-ports.png)
 
 ![The Helpers card: Second opinions with the Skeptic and the Purist and its Ask button, Loose ends 4 with two over a week old and Tackle](../images/shots/sessions/helpers-card.png)
 
-At the bottom, anchored:
-
-- **Learned decisions**: what was decided in the session's campaign and still stands, pinned ones first. Three lines
-  show; the rest scroll. Hover one for all of it.
-- **Overlapping sessions**: other open sessions changing the same files in the same repo, with those files. Click one
-  to go to it.
-- **Agent events**: the latest state the agent reported, on one line, with how many subagents it has running. Click
-  the header for the rest: the agent's model and what it used, as far as its [hooks](../agents/hooks.md#model-and-usage)
-  tell (`claude · model-a · 12.3k in / 4.1k out · ≈$0.42 · ctx 38%`), its subagents, and the latest states, newest
-  first.
+Two sections scroll with the rest when they have something to say: **Learned decisions** (what was decided in the
+session's campaign and still stands, pinned ones first; three lines show) and **Overlapping sessions** (other open
+sessions changing the same files in the same repo; click one to go to it).
 
 The worktree is not in the inspector: it is on the [status card](index.md#the-worktree-and-the-diff), with its path,
 what is ahead and behind, and a menu.
+
+## The timeline
+
+`gV`, or the version pill or the popout glyph in the Summary's header, opens the timeline over the session (ZOOM). On the
+left is the spine of what happened: the session started, each version of its summary written (with what it changed: `What
+changed`, `Affects 2`) and each PR that merged or closed. On the right is the version you pick, in full: What, Why,
+Affects and How, with the parts that changed since the version before marked (the What it replaced is quoted, a new
+component is green with a `+`, a removed one red with a `−`). `h` and `l` move between versions, `j` and `k` down the
+spine, `⇥` between the **Summary**, **Commits** (the branch's commits since it left its base) and **PRs** tabs, `y` copies
+the version as text, `⎋` closes.
+
+![The timeline: the spine on the left, v3 on the right with what changed since v2 marked](../images/shots/sessions/rail-timeline.png)
+
+## Many pull requests and issues
+
+The **popout** (`gQ` for pull requests, `gi` for issues, or the glyph in either header) lists everything the session
+tracks, one line each, over the session (ZOOM). It has a tab for each, a filter (`/`), state chips (All, Open, Merged,
+Needs me; issues: All, Open, Closed) with their counts, groups by state and then by week (Open, Merged this week, Closed
+this week, Earlier), how long ago the PRs were last read (`checked 4 min ago`, the oldest read among them) and a
+refresh (`r`, the same as `gX`). `j` `k` move, `↩` opens the row on GitHub, `c` the next chip, `⇥` the other tab. The
+filter here is its own box, drawn like the shared filter control; it matches words in the title, number and repo.
+
+![The Pull requests popout: 13 PRs grouped by state and week](../images/shots/sessions/rail-pulls.png)
+
+![The same popout on Issues](../images/shots/sessions/rail-issues.png)
 
 ## Links
 

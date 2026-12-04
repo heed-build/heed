@@ -58,6 +58,9 @@ public final class PortsModel {
 
     public func ports(for session: String) -> [PortEntry] { bySession[session] ?? [] }
 
+    /// A fake world's ports, for docs shots and previews: nothing is scanned or probed.
+    public func showFixture(_ entries: [String: [PortEntry]]) { bySession = entries }
+
     /// Tells the model which sessions are on screen. Polling runs while any is, and a newly visible one is looked at
     /// at once.
     public func setVisible(_ sessions: Set<String>) {

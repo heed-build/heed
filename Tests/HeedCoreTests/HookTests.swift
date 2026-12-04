@@ -45,7 +45,7 @@ struct ClaudeHookTests {
 
     @Test func hookVerbReadsStdin() throws {
         let kinds = try HookCommandLine.parse(["hook", "claude", "UserPromptSubmit"]) { Data(#"{"prompt":"x"}"#.utf8) }
-        #expect(kinds == [.state(.working, reason: "prompt")])
+        #expect(kinds == [.state(.working, reason: "prompt"), .prompt("x")])
     }
 
     @Test func settingsAreValidJSONWithEveryEvent() throws {

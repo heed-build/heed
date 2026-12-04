@@ -8,7 +8,7 @@ enum Shots {
     static let all: [Shot] = landing + home + gettingStarted + concepts + sessions + chats + startWork + agents +
         pilot +
         hosts +
-        github + browse +
+        github + browse + howWeWork +
         worktrees
         + diff + history + goals + log + keyboard + outside + configuration + personaShots + settingsCrops +
         modelCards + toolchain +
@@ -918,6 +918,22 @@ enum Shots {
     ) -> BrowseRun {
         let item = Fixtures.Browse.cached.first { $0.number == number }!
         return Fixtures.Browse.FakeAgent.run(item, verb: verb, phase: phase)
+    }
+
+    /// How we work here: the repo's tab, a note's sheet, and the card heed adds to the right rail.
+    static let howWeWork: [Shot] = [
+        Shot(id: "sessions/how-we-work", prepare: { model in seedNotes(model) }),
+        Shot(id: "sessions/how-we-work-edit", keys: "<CR>", prepare: { model in seedNotes(model) }),
+        Shot(id: "sessions/how-we-work-added", crop: .notesCard, prepare: { model in
+            let notes = NotesFixtures.docsToolkit
+            model.howWeWork.keep(notes)
+            model.howWeWork.announce([NotesFixtures.justAdded], in: NotesFixtures.repo)
+        }),
+    ]
+
+    @MainActor static func seedNotes(_ model: AppModel) {
+        model.howWeWork.keep(NotesFixtures.docsToolkit, importsAgents: true)
+        model.showNotes(of: Repo(org: "acme", name: "docs-toolkit"))
     }
 
     static let worktrees: [Shot] = [

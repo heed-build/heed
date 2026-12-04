@@ -24,6 +24,9 @@ struct Inspector: View {
                 ListScroll {
                     VStack(alignment: .leading, spacing: 0) {
                         section { summary(session) }
+                        if let card = model.howWeWork.card(for: session.repos.map(\.slug), now: Clock.now) {
+                            NotesAddedCard(card: card)
+                        }
                         let links = model.links(of: session)
                         let pulls = links.filter { if case .pull = $0 { true } else { false } }
                         let issues = links.filter { if case .issue = $0 { true } else { false } }

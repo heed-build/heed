@@ -21,9 +21,9 @@ public actor NotesBook {
 
     public func notes(of repo: String) -> RepoNotes { load(repo) }
 
-    /// What agents in `repo` read: its active notes, for `audience`.
+    /// What agents in `repo` read: its notes that are on, for `audience`.
     public func active(in repo: String, audience: Note.Audience? = nil) -> [Note] {
-        load(repo).active.filter { audience == nil || $0.audience == audience }
+        load(repo).active.filter { $0.isOn && (audience == nil || $0.audience == audience) }
     }
 
     // MARK: Changing
@@ -87,6 +87,21 @@ public actor NotesBook {
             var repoNotes = load(slug)
             repoNotes.notes.removeAll { $0.id == id }
             if note.repos.contains(slug) { repoNotes.notes.append(note) }
+            try save(repoNotes)
+        }
+        return note
+    }
+
+    /// Switches a note on or off. Off, it stays on the page and no agent reads it.
+    @discardableResult
+    public func setOn(_ id: String, in repo: String, _ on: Bool) throws -> Note? {
+        guard var note = load(repo).notes.first(where: { $0.id == id }), note.isActive else { return nil }
+        note.pausedAt = on ? nil : clock()
+        for slug in Set(note.repos + [repo]) {
+            var repoNotes = load(slug)
+            for index in repoNotes.notes.indices where repoNotes.notes[index].id == id {
+                repoNotes.notes[index] = note
+            }
             try save(repoNotes)
         }
         return note

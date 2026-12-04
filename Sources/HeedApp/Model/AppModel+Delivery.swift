@@ -35,6 +35,11 @@ extension AppModel {
         let inbox = viaChannel ? inbox(forPane: pane) : nil
         let session = layouts.first { $0.value.tabs.contains { $0.tree.panes.contains { $0.id == pane } } }?.key
         auditPrompt(prompt, pane: pane, session: session)
+        // What heed sends is not what you said: the notes never take it for a prompt of yours.
+        if let session {
+            howWeWork.heedTyped(prompt.text, session: session)
+            if let typed { howWeWork.heedTyped(typed.text, session: session) }
+        }
         switch Delivery.route(
             state: state, lastTyped: lastTyped, inbox: inbox, settings: settings.channels, now: Clock.now,
             typingGrace: typingGrace

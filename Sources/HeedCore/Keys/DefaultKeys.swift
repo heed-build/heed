@@ -314,6 +314,28 @@ public enum DefaultKeys {
         ],
         "browse": browse,
         "browsebulk": laid(browseBulk, over: browse),
+        // Browse's How we work tab: j k move over the notes and what is noticed, space switches a note on or off, e
+        // edits
+        // (↩ too; on a noticed one it adds it now), a writes a note, A adds a noticed one now, dd removes, + and -
+        // change
+        // after how many sessions heed adds one, t turns adding by itself on or off. ⇥ goes to the next tab.
+        "notes": [
+            ("<Space>", "notes.toggle"), ("e", "notes.edit"), ("<CR>", "notes.edit"), ("a", "notes.add"),
+            ("A", "notes.addnow"), ("dd", "notes.remove"), ("+", "notes.more"), ("-", "notes.fewer"),
+            ("t", "notes.auto"), ("<Tab>", "browse.tab"), ("<S-Tab>", "browse.tab"),
+            ("]o", "browse.scope.next"), ("[o", "browse.scope.prev"),
+        ],
+        // A note's sheet, while keys are not typing its sentence: i types it (↩ or ⎋ done), e every agent, c only
+        // Claude,
+        // + lists the org's other repos and 1 to 9 read it in each, x removes the note, ↩ or ⎋ saves and closes.
+        "notesedit": [
+            ("i", "notes.sheet.edit"), ("e", "notes.sheet.every"), ("c", "notes.sheet.claude"),
+            ("+", "notes.sheet.repos"), ("1", "notes.sheet.repo 1"), ("2", "notes.sheet.repo 2"),
+            ("3", "notes.sheet.repo 3"), ("4", "notes.sheet.repo 4"), ("5", "notes.sheet.repo 5"),
+            ("6", "notes.sheet.repo 6"), ("7", "notes.sheet.repo 7"), ("8", "notes.sheet.repo 8"),
+            ("9", "notes.sheet.repo 9"), ("x", "notes.sheet.remove"), ("<CR>", "notes.sheet.done"),
+            ("<Esc>", "notes.sheet.done"),
+        ],
         // A helper's split, open under a session's panes (gW) or under Now's tiles: i tells it something, p pauses it,
         // zx
         // stops it, zo zooms it, ⎋ closes the split; y Y n answer what it asks; once done, ⌘↩ pushes and replies, P
@@ -401,6 +423,9 @@ public enum DefaultKeys {
     ] + AutopilotTabs.keys
 
     static let sessions: [(String, String)] = [
+        // The note heed just added for you (the right rail's card): zn opens the repo's How we work, ze edits it, zu
+        // takes it back, zN keeps it and hides the card.
+        ("zn", "notes.open"), ("ze", "notes.card.edit"), ("zu", "notes.card.undo"), ("zN", "notes.card.dismiss"),
         ("dd", "session.delete"), ("Iw", "session.import"), ("Ip", "session.import.path"),
         ("Ia", "session.import.agent"),
         ("<CR>", "session.agent"), ("T", "sessions.sort"),

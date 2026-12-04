@@ -28,6 +28,7 @@ struct BrowseView: View {
         let worktrees = model.view == .repos
         let autopilotTab = model.view.isAutopilotTab
         let autopilotQuery = model.view == .watch || model.view == .autopilotDone
+        let notesTab = model.view == .notes
         HStack(alignment: .top, spacing: Theme.gap) {
             if layout.hasRail {
                 BrowseRail(compact: layout != .wide).frame(width: railWidth).section().shotRegion(.browseRail)
@@ -35,11 +36,13 @@ struct BrowseView: View {
             VStack(spacing: 0) {
                 // The repo's header (its tabs, how it stands, its actions): over the lists of a repo, and over the
                 // Worktrees tab for any scope. Not over a reader pushed full width, which has its own bar.
-                if worktrees || autopilotTab || (browse.query.listsOneRepo && !autopilotQuery), !pushed {
+                if worktrees || notesTab || autopilotTab || (browse.query.listsOneRepo && !autopilotQuery), !pushed {
                     BrowseRepoHeader(compact: layout != .wide)
                 }
                 if worktrees {
                     ReposView()
+                } else if notesTab {
+                    NotesTabView()
                 } else if autopilotTab {
                     autopilotContent
                 } else if model.view == .watch {

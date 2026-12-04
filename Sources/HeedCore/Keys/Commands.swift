@@ -1265,10 +1265,38 @@ public enum Commands {
         .init("repo.reveal", "show the repo's folder in Finder", .selection),
         .init(
             "browse.tab",
-            "Browse: between a repo's Issues & PRs and its Worktrees (or one by name)",
+            "Browse: between a repo's Issues & PRs, its Worktrees and How we work (or one by name)",
             .selection,
-            arguments: "[issues|worktrees]"
+            arguments: "[issues|worktrees|notes]"
         ),
+        .init("notes.open", "open How we work for the repo (the session's, or the one Browse is on)", .selection),
+        .init("notes.add", "How we work: write a note for the repo's agents", .selection),
+        .init("notes.edit", "How we work: edit the note under the cursor (↩ on a noticed one adds it now)", .selection),
+        .init("notes.toggle", "How we work: switch the note under the cursor on or off", .selection),
+        .init("notes.addnow", "How we work: add what heed noticed now, without waiting for the count", .selection),
+        .init("notes.remove", "How we work: remove the note under the cursor (asks first)", .selection),
+        .init("notes.more", "How we work: add notes after one more session", .selection),
+        .init("notes.fewer", "How we work: add notes after one session fewer", .selection),
+        .init("notes.auto", "How we work: heed adds notes by itself, on or off", .selection),
+        .init("notes.card.edit", "the note heed just added for you (right rail): edit it", .selection),
+        .init("notes.card.undo", "the note heed just added for you (right rail): remove it", .selection),
+        .init(
+            "notes.card.dismiss",
+            "the note heed just added for you (right rail): keep it, hide the card",
+            .selection
+        ),
+        .init("notes.sheet.done", "a note's sheet: save and close", .selection),
+        .init("notes.sheet.edit", "a note's sheet: type the sentence (INSERT)", .selection),
+        .init("notes.sheet.every", "a note's sheet: every agent reads it", .selection),
+        .init("notes.sheet.claude", "a note's sheet: only Claude reads it", .selection),
+        .init("notes.sheet.repos", "a note's sheet: list the org's other repos to read it in", .selection),
+        .init(
+            "notes.sheet.repo",
+            "a note's sheet: read it in the listed repo with this number (or not)",
+            .selection,
+            arguments: "<n>"
+        ),
+        .init("notes.sheet.remove", "a note's sheet: remove the note (asks first)", .selection),
         .init("repo.scan", "refresh: rescan the repo roots", .selection),
         .init("worktree.new", "start work in the repo under the cursor", .selection),
         .init(

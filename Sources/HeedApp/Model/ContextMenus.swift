@@ -58,7 +58,7 @@ extension AppModel {
         switch list {
         case .browse:
             return browseMenu(index)
-        case .autopilot, .autopilotWhere, .autopilotRepo, .autopilotDone:
+        case .autopilot, .autopilotWhere, .autopilotRepo, .autopilotDone, .notes:
             return []
         case .prs:
             let rows = pullRows

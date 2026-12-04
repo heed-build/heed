@@ -13,13 +13,15 @@ struct BrowseRepoHeader: View {
         let scope = model.browse.scope
         let onWorktrees = model.view == .repos
         let onAutopilot = model.view.isAutopilotTab
+        let onNotes = model.view == .notes
         let record = repoRecord(scope)
         HStack(spacing: 14) {
             title(scope)
             HStack(spacing: 2) {
-                tab(.issues, selected: !onWorktrees && !onAutopilot, count: model.browse.scopeCount(scope))
+                tab(.issues, selected: !onWorktrees && !onAutopilot && !onNotes, count: model.browse.scopeCount(scope))
                 tab(.worktrees, selected: onWorktrees, count: worktreeCount(scope))
                 tab(.autopilot, selected: onAutopilot, count: nil, running: model.autopilotRailCounts.running)
+                if case .repo? = scope { tab(.notes, selected: onNotes, count: nil) }
             }
             .padding(3)
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))

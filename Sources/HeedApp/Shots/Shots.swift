@@ -302,6 +302,31 @@ enum Shots {
         }
     }
 
+    /// A cleanup that skipped eleven worktrees for one reason, as the message log tells it.
+    @MainActor static func cleanupFailure(_ model: AppModel) {
+        let now = ShotRunner.instant
+        model.post("b is not bound", severity: .info, source: "keys", at: now.addingTimeInterval(-3600))
+        let repo = RepoRecord(repo: Repo(org: "docs-builder", name: "docs-builder"), path: "/work/docs-builder")
+        let names = [
+            "xunit-partitions/build-with-runna", "docs-site/redirect-checker", "ingest/backpressure",
+            "docs-site/anchor-links", "markgraph/arrowheads", "editor-rules/spec-tests", "docs-toolkit/moved-pages",
+            "ingest/dead-letters", "docs-site/search-index", "markgraph/sequence", "editor-rules/lint",
+        ]
+        let failures = names.enumerated().map { index, name in
+            Sweep.Failure(
+                subject: "/work/\(name)", reason: "its saved-work name clashes with another saved name",
+                detail: "\(name): detail", command: "git update-ref refs/heed/archive/work-53441 HEAD",
+                output: "exit 128 · error: cannot lock ref 'refs/heed/archive/work-53441': 'refs/heed/archive' exists",
+                why: "git could not create the saved-work ref: a ref named refs/heed/archive is already in the way.",
+                fix: .clearArchiveNameClash(repo: repo, ref: "refs/heed/archive"),
+                shellPath: index == 0 ? "/work/\(name)" : nil
+            )
+        }
+        if let diagnostic = Sweep.Report.make(done: "", failures: failures).diagnostic {
+            model.post(diagnostic, severity: .warn, source: "cleanup", at: now.addingTimeInterval(-120))
+        }
+    }
+
     static let sessions: [Shot] = [
         Shot(id: "sessions/anatomy", highlight: [.sidebar, .center, .inspector]),
         Shot(id: "sessions/anatomy-title-bar", crop: .titleBar, cropPadding: 0),
@@ -323,6 +348,13 @@ enum Shots {
             model.post("b is not bound", severity: .info, source: "keys")
         }),
         Shot(id: "sessions/status-log", keys: "gm", prepare: { model in statusHistory(model, error: false) }),
+        Shot(
+            id: "sessions/status-failure",
+            crop: .statusBar,
+            cropPadding: 0,
+            prepare: { model in cleanupFailure(model) }
+        ),
+        Shot(id: "sessions/status-failure-log", keys: "gD", prepare: { model in cleanupFailure(model) }),
         Shot(id: "sessions/status-worktree-menu", keys: "gp"),
         Shot(id: "sessions/anatomy-inspector", crop: .inspector, cropPadding: 0),
         Shot(id: "sessions/anatomy-center", crop: .center, cropPadding: 0),

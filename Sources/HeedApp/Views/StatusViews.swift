@@ -8,6 +8,18 @@ struct NoticePill: View {
     let notice: StatusNotice
 
     var body: some View {
+        HStack(spacing: 8) {
+            pill
+            if notice.diagnostic != nil {
+                Text("Details").font(Theme.ui(12)).foregroundStyle(Theme.busy).fixedSize()
+                    .clickRuns(CommandInvocation(name: "notices.details"))
+                    .help("What happened, why, and what to do (\(model.keyText(for: "notices.details")))")
+                    .axID("status-notice-details")
+            }
+        }
+    }
+
+    private var pill: some View {
         HStack(spacing: 7) {
             Image(systemName: NoticeStyle.glyph(notice.severity)).font(.system(size: 10.5, weight: .semibold))
             Text(notice.text).lineLimit(1).truncationMode(.middle)
@@ -18,7 +30,7 @@ struct NoticePill: View {
         .padding(.horizontal, 10)
         .frame(height: 22)
         .background(Capsule().fill(NoticeStyle.wash(notice.severity)))
-        .clickRuns(CommandInvocation(name: "notices.log"))
+        .clickRuns(CommandInvocation(name: notice.diagnostic == nil ? "notices.log" : "notices.details"))
         .help(
             "\(notice.severity.title) from \(notice.source). Click or \(model.keyText(for: "notices.log")) opens the message log."
         )
@@ -171,7 +183,7 @@ struct NoticeLogPopover: View {
             .padding(.top, 10)
         }
         .padding(16)
-        .frame(width: 600, alignment: .leading)
+        .frame(width: 620, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.bg2))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.hairline))
         .shadow(color: Theme.shadow(0.45), radius: 18)
@@ -193,19 +205,137 @@ struct NoticeLogPopover: View {
         .tap { model.setNoticeFilter(filter) }
     }
 
-    private func row(_ notice: StatusNotice, now: Date) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: NoticeStyle.glyph(notice.severity)).font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(NoticeStyle.color(notice.severity)).frame(width: 16)
-            Text(notice.text).font(Theme.ui(12.5)).foregroundStyle(Theme.fg).lineLimit(1).truncationMode(.middle)
-            Spacer(minLength: 8)
-            Text(notice.source).font(Theme.ui(11)).foregroundStyle(Theme.fg3)
-                .padding(.horizontal, 8).frame(height: 20)
-                .background(Capsule().fill(Theme.raised))
-            Text(NoticeAge.text(from: notice.at, to: now)).font(Theme.ui(11.5)).foregroundStyle(Theme.fg2)
-                .frame(width: 34, alignment: .trailing)
+    @ViewBuilder private func row(_ notice: StatusNotice, now: Date) -> some View {
+        let isCursor = model.cursorNotice?.id == notice.id
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 10) {
+                Image(systemName: NoticeStyle.glyph(notice.severity)).font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(NoticeStyle.color(notice.severity)).frame(width: 16)
+                if let diagnostic = notice.diagnostic {
+                    Text(diagnostic.headline).font(Theme.ui(13, weight: .semibold)).foregroundStyle(Theme.fg)
+                        .lineLimit(1)
+                } else {
+                    Text(notice.text).font(Theme.ui(12.5)).foregroundStyle(Theme.fg).lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                Spacer(minLength: 8)
+                Text(notice.source).font(Theme.ui(11)).foregroundStyle(Theme.fg3)
+                    .padding(.horizontal, 8).frame(height: 20)
+                    .background(Capsule().fill(Theme.raised))
+                Text(NoticeAge.text(from: notice.at, to: now)).font(Theme.ui(11.5)).foregroundStyle(Theme.fg2)
+                    .frame(width: 34, alignment: .trailing)
+            }
+            .frame(height: 34)
+            .contentShape(Rectangle())
+            .tap(radius: 6, hover: false) { if notice.diagnostic != nil { model.toggleNotice(notice.id) } }
+            if let diagnostic = notice.diagnostic, model.noticeOpen.contains(notice.id) {
+                detail(notice, diagnostic)
+            }
         }
-        .frame(height: 34)
+        .padding(.horizontal, 8)
+        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(isCursor ? Theme.raised : .clear))
+        .axID("notice-\(notice.id)")
+    }
+
+    /// What happened, why, what ran and what it printed, the actions, then the items folded underneath.
+    private func detail(_ notice: StatusNotice, _ diagnostic: Diagnostic) -> some View {
+        let itemsOpen = model.noticeItemsOpen.contains(notice.id)
+        return VStack(alignment: .leading, spacing: 0) {
+            Grid(alignment: .topLeading, horizontalSpacing: 12, verticalSpacing: 8) {
+                line("What happened") { Text(diagnostic.what).font(Theme.ui(12.5)).foregroundStyle(Theme.fg) }
+                if let why = diagnostic.why {
+                    line("Why") { Text(why).font(Theme.ui(12.5)).foregroundStyle(Theme.fg) }
+                }
+                if let command = diagnostic.command {
+                    line("What ran") {
+                        HStack(spacing: 8) {
+                            Text(command).font(Theme.mono(11.5)).foregroundStyle(Theme.fg).lineLimit(2)
+                                .textSelection(.enabled)
+                            Spacer(minLength: 0)
+                            Image(systemName: "doc.on.doc").font(.system(size: 11)).foregroundStyle(Theme.fg3)
+                                .tap { model.copyCommand(command) }
+                                .help("Copy the command")
+                        }
+                        .padding(.horizontal, 9).padding(.vertical, 6)
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.bg))
+                    }
+                }
+                if let output = diagnostic.output {
+                    line("Output") {
+                        Text(output).font(Theme.mono(11.5)).foregroundStyle(Theme.fg2).textSelection(.enabled)
+                            .lineLimit(6)
+                    }
+                }
+            }
+            .padding(.leading, 26).padding(.top, 4)
+            HStack(spacing: 8) {
+                if diagnostic.fix != nil {
+                    Button { model.performNotices(CommandInvocation(name: "notices.fix")) } label: {
+                        Text(DiagnosticFix.label)
+                    }
+                    .buttonStyle(DialogButtonStyle(primary: true))
+                }
+                if diagnostic.retry != nil {
+                    Button { select(notice, "notices.retry") } label: { Text("Retry") }
+                        .buttonStyle(DialogButtonStyle())
+                }
+                Button { select(notice, "notices.diagnose") } label: { Text("Copy diagnostics") }
+                    .buttonStyle(DialogButtonStyle())
+                Spacer(minLength: 8)
+                if diagnostic.items.count > 1 {
+                    HStack(spacing: 5) {
+                        Text(itemsOpen ? "Hide items" : "Show items")
+                        Image(systemName: itemsOpen ? "chevron.up" : "chevron.down").font(.system(size: 9))
+                    }
+                    .font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                    .tap { select(notice, "notices.items") }
+                }
+            }
+            .padding(.leading, 26).padding(.top, 10)
+            if !diagnostic.items.isEmpty { items(notice, diagnostic, all: itemsOpen) }
+        }
+        .padding(.bottom, 10)
+    }
+
+    private func select(_ notice: StatusNotice, _ command: String) {
+        model.noticeCursor = notice.id
+        model.performNotices(CommandInvocation(name: command))
+    }
+
+    private func line(_ label: String, @ViewBuilder _ content: () -> some View) -> some View {
+        GridRow(alignment: .firstTextBaseline) {
+            Text(label).font(Theme.ui(12)).foregroundStyle(Theme.fg3).frame(width: 82, alignment: .leading)
+            content().frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func items(_ notice: StatusNotice, _ diagnostic: Diagnostic, all: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Rectangle().fill(Theme.hairline).frame(height: 1).padding(.vertical, 8)
+            ForEach(Array(diagnostic.shown(expanded: all).enumerated()), id: \.offset) { _, item in
+                HStack(spacing: 10) {
+                    Text(item.label).font(Theme.mono(12)).foregroundStyle(Theme.fg).lineLimit(1)
+                        .truncationMode(.head).help(item.subject)
+                    Spacer(minLength: 8)
+                    Text(diagnostic.note(item)).font(Theme.ui(12)).foregroundStyle(Theme.fg3).lineLimit(1)
+                    if let path = item.shellPath {
+                        Image(systemName: "terminal").font(.system(size: 11)).foregroundStyle(Theme.fg2)
+                            .frame(width: 26, height: 24)
+                            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.raised))
+                            .tap { model.openShell(in: path) }
+                            .help("Open a shell here")
+                    } else {
+                        Color.clear.frame(width: 26, height: 24)
+                    }
+                }
+                .padding(.leading, 26).frame(height: 30)
+            }
+            if !all, diagnostic.hiddenCount > 0 {
+                Text("and \(diagnostic.hiddenCount) more").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                    .padding(.leading, 26).padding(.top, 4)
+                    .tap { select(notice, "notices.items") }
+            }
+        }
     }
 
     private func action(_ title: String, _ command: String) -> some View {

@@ -60,7 +60,7 @@ has none. The status card at the bottom keeps the mode, what you are looking at,
 
 ## The keyboard help
 
-`?` (or `⌘/` anywhere) opens the keyboard help: a tab per mode (FILTER, ASK and ZOOM too), each in its colour, and a search field (`/`) that finds a
+`?` (or `⌘/` anywhere) opens the keyboard help: a tab per mode (FILTER, ASK, RUN and ZOOM too), each in its colour, and a search field (`/`) that finds a
 command by what it does or by its key. The keys of the view you are in come first, then Move, Views, Panes and tabs and
 Modes, and what the glyphs mean, including the autopilot bolt and the pointer. It is drawn from your live keymap, so a
 key you rebound shows as you bound it. Click a row to run it; `t` starts the lesson for the view.

@@ -40,7 +40,9 @@ struct StatusCardTests {
 struct ModeNameTests {
     @Test func theKeymapsModesKeepTheirNames() {
         for mode in Mode.allCases {
-            let name = ModeName(mode: mode, filtering: true, thread: true, asking: true, paneZoomed: true)
+            let name = ModeName(
+                mode: mode, filtering: true, thread: true, asking: true, running: true, paneZoomed: true
+            )
             if mode == .normal { continue }
             #expect(name.pill == mode.label, "\(mode) is not renamed by what is on")
             #expect(name.mode == mode)
@@ -52,7 +54,26 @@ struct ModeNameTests {
         #expect(ModeName(mode: .normal, paneZoomed: true) == .zoom)
         #expect(ModeName(mode: .normal, thread: true) == .zoom)
         #expect(ModeName(mode: .normal, asking: true) == .ask)
-        #expect(ModeName(mode: .normal, filtering: true, thread: true, asking: true, paneZoomed: true) == .filter)
+        #expect(ModeName(mode: .normal, running: true) == .run)
+        #expect(ModeName(
+            mode: .normal, filtering: true, thread: true, asking: true, running: true, paneZoomed: true
+        ) == .filter)
+    }
+
+    @Test func theRunsCardIsRunOverAZoomedPaneAndAnAskAndAThreadTakeItsPlace() {
+        #expect(ModeName(mode: .normal, running: true, paneZoomed: true) == .run)
+        #expect(ModeName(mode: .normal, asking: true, running: true) == .ask)
+        #expect(ModeName(mode: .normal, thread: true, running: true) == .zoom)
+        // The terminal has the keys in INSERT, whatever card they are typed into.
+        #expect(ModeName(mode: .insert, running: true) == .insert)
+    }
+
+    @Test func runNamesItsTwoKeysAsBound() {
+        let hints = StatusCard.hints(name: .run, keys: .init(send: "a", again: "r"))
+        #expect(hints.map { StatusCard.text($0) } == ["a send to agent", "r run again"])
+        #expect(hints.map(\.command) == ["taskrun.send", "taskrun.again"])
+        #expect(hints.count <= StatusCard.maxHints)
+        #expect(ModeName.run.pill == "RUN" && ModeName.run.mode == .normal)
     }
 
     @Test func aThreadOpenedFromAnAskIsZoomAndAnAskTakesThePlaceOfAZoomedPane() {
@@ -61,8 +82,8 @@ struct ModeNameTests {
     }
 
     @Test func theNewNamesSitOnNormalAndAreNotMoreModes() {
-        #expect([ModeName.filter, .ask, .zoom].allSatisfy { $0.mode == .normal })
-        #expect(ModeName.allCases.count == Mode.allCases.count + 3)
+        #expect([ModeName.filter, .ask, .run, .zoom].allSatisfy { $0.mode == .normal })
+        #expect(ModeName.allCases.count == Mode.allCases.count + 4)
         #expect(ModeName.ask.pill == "ASK" && ModeName.zoom.pill == "ZOOM")
     }
 

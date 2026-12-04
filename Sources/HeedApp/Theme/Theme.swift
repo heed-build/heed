@@ -143,6 +143,7 @@ enum Theme {
         switch name {
         case .filter: filter
         case .ask: askMode
+        case .run: run
         case .zoom: zoom
         default: modeColor(name.mode)
         }
@@ -151,6 +152,8 @@ enum Theme {
     /// ASK's pink: the pill and the ring of the ask being answered. Not `ask`, the violet of a question mark and
     /// COMMAND.
     static let askMode = Color.adaptive(0xF59BC4)
+    /// RUN's lime: the pill of the Runs card holding the keys.
+    static let run = Color.adaptive(0xD4E87A)
     /// ZOOM's periwinkle: the pill of a pane or a thread filling the window.
     static let zoom = Color.adaptive(0x9AA4FF)
 

@@ -26,12 +26,20 @@ public enum StatusCard {
         public var help: String
         public var insertEscape: String
         public var zoom: String
+        /// RUN's two keys: send the output to the agent, run again.
+        public var send: String
+        public var again: String
 
-        public init(reveal: String = "F", help: String = "?", insertEscape: String = "⌃\\", zoom: String = "⌃w z") {
+        public init(
+            reveal: String = "F", help: String = "?", insertEscape: String = "⌃\\", zoom: String = "⌃w z",
+            send: String = "a", again: String = "r"
+        ) {
             self.reveal = reveal
             self.help = help
             self.insertEscape = insertEscape
             self.zoom = zoom
+            self.send = send
+            self.again = again
         }
     }
 
@@ -47,6 +55,11 @@ public enum StatusCard {
         switch name {
         case .filter: return [StatusHint("↩", "keep"), StatusHint("⎋", "clear")]
         case .ask: return [StatusHint("⎋", "back")]
+        case .run:
+            return [
+                StatusHint(keys.send, "send to agent", command: "taskrun.send"),
+                StatusHint(keys.again, "run again", command: "taskrun.again"),
+            ]
         case .zoom: return [StatusHint(keys.zoom, "back", command: "pane.zoom")]
         default: break
         }

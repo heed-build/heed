@@ -281,6 +281,22 @@ final class TerminalSurfaces {
         #endif
     }
 
+    /// Everything the pane's terminal shows or has scrolled off, as text (a run's output); nil without a terminal.
+    func allText(paneID: String) -> String? {
+        #if HEED_GHOSTTY
+            (views[paneID] as? GhosttySurfaceView)?.allText()
+        #else
+            nil
+        #endif
+    }
+
+    /// ⌃c into the pane's terminal: ends what runs in the foreground, leaving the shell (Stop in the Runs card).
+    func interrupt(paneID: String) {
+        #if HEED_GHOSTTY
+            (views[paneID] as? GhosttySurfaceView)?.interrupt()
+        #endif
+    }
+
     /// Whether the pane has a terminal now: typing into one that does not goes nowhere.
     func hasTerminal(paneID: String) -> Bool { views[paneID] != nil }
 

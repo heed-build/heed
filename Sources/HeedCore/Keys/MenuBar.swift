@@ -411,6 +411,7 @@ public enum MenuBar {
                 session("Ask the panel…", "panel.ask"),
                 .separator,
                 item("Run a task…", "task.run", enabled: hasSession, target: sessionTarget),
+                item("Run a task in a terminal tab…", "task.run.tab", enabled: hasSession, target: sessionTarget),
                 item("Read its tasks again", "task.refresh", enabled: hasSession, target: sessionTarget),
                 .separator,
                 item("Link an issue…", "issue.add", enabled: hasRepo, target: sessionTarget),
@@ -461,6 +462,13 @@ public enum MenuBar {
                 item("Close what is done…", "sessions.close.ready"),
                 item("Inspector", "inspector.toggle", checked: facts.inspectorShown),
                 .separator,
+                scoped("In the Runs card", [
+                    ("Send its output to the agent", "taskrun.send"), ("Run again", "taskrun.again"),
+                    ("Stop", "taskrun.stop"), ("Copy the output", "taskrun.copy"), ("Open full width", "taskrun.zoom"),
+                    ("Next run", "taskrun.next"), ("Previous run", "taskrun.prev"), ("Close this tab", "taskrun.close"),
+                    ("Close the finished", "taskrun.close.finished"), ("Close all", "taskrun.close.all"),
+                    ("Back to the agent", "taskrun.leave"),
+                ], in: ["sessionsruns"]),
                 scoped("In Browse", [
                     ("For you", "browse.foryou"), ("Done with everything new", "browse.seen.all"),
                     ("Jump to an org or repo…", "browse.scope"), ("Next scope", "browse.scope.next"),

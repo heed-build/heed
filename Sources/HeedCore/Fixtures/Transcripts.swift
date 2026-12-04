@@ -4,6 +4,29 @@ import Foundation
 /// Markup: `{dim}`, `{bold}`, `{green}`, `{blue}`, `{amber}`, `{red}`, `{violet}` start a style, `{/}` ends it.
 public extension Fixtures {
     static let transcripts: [String: String] = [
+        // The Runs card's tabs on the anchors session: a test that is running, one that failed, two that passed.
+        "run-test-live": """
+        {dim}[test]{/} dotnet test --no-restore
+        Build succeeded.
+        {green}Passed{/} RedirectFileTests.FollowsOneHop
+        {green}Passed{/} AnchorMapTests.SlugAware
+        {dim}… 148 passed so far{/}
+        """,
+        "run-test-failed": """
+        {red}Failed{/} RedirectFileTests.RenamedTwice
+        {dim}Expected: /guide/moved · Actual: /guide/old{/}
+        {red}Failed{/} RedirectFileTests.EmptyTarget
+
+        Failed! - Failed: 2, Passed: 210, Skipped: 0
+        """,
+        "run-lint": """
+        {dim}[lint]{/} dotnet format --verify-no-changes
+        {green}Format verified.{/}
+        """,
+        "run-docs": """
+        {dim}[docs]{/} make docs
+        Built 212 pages in 4.1 s
+        """,
         "s1-agent": """
         {bold}claude{/} {dim}· fix-anchors-redirects{/}
 

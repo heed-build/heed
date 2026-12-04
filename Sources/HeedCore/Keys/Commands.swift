@@ -150,10 +150,28 @@ public enum Commands {
         .init("tab.move.right", "move the tab right", .panes),
         .init("tab.go", "go to tab n", .panes, arguments: "<n>"),
         .init(
-            "task.run", "run a task in a tab of its own: pinned, mise, make, package.json (no name: pick one)", .panes,
+            "task.run",
+            "run a task in the Runs card under the agent: pinned, mise, make, package.json, and more (no name: pick one)",
+            .panes,
             arguments: "[name]"
         ),
         .init("task.refresh", "read the session's tasks again (mise, make, package.json)", .panes),
+        .init(
+            "task.run.tab", "run a task in a terminal tab of its own, instead of the Runs card (no name: pick one)",
+            .panes, arguments: "[name]"
+        ),
+        // The Runs card (RUN): the keys that act on it while it has them.
+        .init("taskrun.send", "Runs: send the open run's output to the agent, typed without sending it", .panes),
+        .init("taskrun.again", "Runs: run the open task again, in the same tab", .panes),
+        .init("taskrun.stop", "Runs: stop the open run (⌃c in its terminal)", .panes),
+        .init("taskrun.copy", "Runs: copy the open run's output", .panes),
+        .init("taskrun.zoom", "Runs: the card fills the column, or goes back under the agent", .panes),
+        .init("taskrun.next", "Runs: the next run's tab", .panes),
+        .init("taskrun.prev", "Runs: the previous run's tab", .panes),
+        .init("taskrun.close", "Runs: close the open tab (stops its run)", .panes),
+        .init("taskrun.close.finished", "Runs: close every tab whose run has ended", .panes),
+        .init("taskrun.close.all", "Runs: close every tab, stopping what runs", .panes),
+        .init("taskrun.leave", "Runs: back to the agent's pane", .panes),
         // Views & overlays
         .init(
             "view",

@@ -486,7 +486,8 @@ private struct PaneView: View {
     let edges: PaneEdges
 
     var body: some View {
-        let active = pane.id == tab.focused
+        // The Runs card holds the keys: no pane of the agent's card is the active one.
+        let active = pane.id == tab.focused && !model.runsFocused
         let shape = PaneShape(edges: edges)
         VStack(spacing: 0) {
             // A pane on a host: a slim tinted strip saying where, how the link is, and how fast. Local panes have none.

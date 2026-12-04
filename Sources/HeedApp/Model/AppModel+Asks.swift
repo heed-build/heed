@@ -36,6 +36,7 @@ extension AppModel {
         return ModeName(
             mode: mode, filtering: filtering, thread: reader != nil || issueReader != nil,
             asking: clear && askSelected != nil,
+            running: clear && runsFocused,
             paneZoomed: clear && view == .sessions && currentTab?.zoomed == true
         )
     }

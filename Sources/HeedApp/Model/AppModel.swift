@@ -297,7 +297,7 @@ final class AppModel {
     private(set) var lastCommits: [String: Date] = [:]
     private var sweepTask: Task<Void, Never>?
     /// Results of pinned tasks by pane: the exit code of the last run.
-    private(set) var taskResults: [String: Int] = [:]
+    var taskResults: [String: Int] = [:]
     /// Where git and gh were found, and the search path every command and pane runs with.
     private(set) var tools: ToolReport?
     /// Screenshots: what Settings › Tools found.
@@ -573,6 +573,7 @@ final class AppModel {
             : (overlay == .pr || reader != nil) ? "pr" : view == .goals ? goals.scope
             : askQuestion != nil ? "swarmask"
             : askSelected != nil ? "asks"
+            : runsFocused ? "sessionsruns"
             : view == .sessions && goalPromotion != nil ? "sessionspromote"
             : view == .browse && pickedIDs(.browse).count >= 2 ? "browsebulk"
             : panelPopoverScope ?? helperScope ?? panelOfferScope ?? view.rawValue
@@ -747,7 +748,7 @@ final class AppModel {
         set { setDialog(.pathImport, newValue.map(Modal.pathImport)) }
     }
 
-    private(set) var taskPicker: TaskPickerState? {
+    var taskPicker: TaskPickerState? {
         get { if case let .taskPicker(value) = dialogs[.taskPicker] { value } else { nil } }
         set { setDialog(.taskPicker, newValue.map(Modal.taskPicker)) }
     }
@@ -1734,7 +1735,10 @@ final class AppModel {
             flash = "\(session.title): \(text)"
             return
         case let .taskExit(code):
-            if let pane = message.pane { taskResults[pane] = code }
+            if let pane = message.pane {
+                taskResults[pane] = code
+                runFinished(pane: pane, code: code)
+            }
             return
         case let .usage(report):
             let usage = (session.usage ?? AgentUsage()).applying(report)
@@ -3063,7 +3067,7 @@ final class AppModel {
     }
 
     /// What ⌘V pastes, when `stroke` is ⌘V and the pasteboard has text.
-    private func pasted(_ stroke: KeyStroke) -> String? {
+    func pasted(_ stroke: KeyStroke) -> String? {
         stroke == KeyStroke("v", .command) ? NSPasteboard.general.string(forType: .string) : nil
     }
 
@@ -3225,10 +3229,11 @@ final class AppModel {
         case "repo.reveal": revealRepo()
         case "browse.tab": openBrowseTab(command.arguments.first)
         case "cleanup.rules": perform(CommandInvocation(name: "settings.open", arguments: ["worktrees"]))
-        case "pane.left": updateTab { $0.focus(.left) }
-        case "pane.right": updateTab { $0.focus(.right) }
-        case "pane.up": updateTab { $0.focus(.up) }
-        case "pane.down": updateTab { $0.focus(.down) }
+        // From the bottom of the agent's tab, `pane.down` goes on to the Runs card; any move off the card goes back.
+        case "pane.left": leaveRuns(); updateTab { $0.focus(.left) }
+        case "pane.right": leaveRuns(); updateTab { $0.focus(.right) }
+        case "pane.up": leaveRuns(); updateTab { $0.focus(.up) }
+        case "pane.down": if !focusRunsBelow() { updateTab { $0.focus(.down) } }
         case "pane.split.right": split(.horizontal)
         case "pane.split.below": split(.vertical)
         case "pane.zoom": updateTab { $0.zoomed.toggle() }
@@ -3245,7 +3250,11 @@ final class AppModel {
         case "pane.shorter": resizePane(.vertical, by: -count)
         case "pane.equalize": updateTab { $0.tree = $0.tree.equalized() }
         case "task.run": runTask(named: command.arguments.joined(separator: " ").nilIfEmpty)
+        case "task.run.tab": runTask(named: command.arguments.joined(separator: " ").nilIfEmpty, inTab: true)
         case "task.refresh": refreshTasks()
+        case "taskrun.send", "taskrun.again", "taskrun.stop", "taskrun.copy", "taskrun.zoom", "taskrun.next",
+             "taskrun.prev", "taskrun.close", "taskrun.close.finished", "taskrun.close.all", "taskrun.leave":
+            performTaskRun(command.name)
         case "view":
             // Insights opens on its dashboard, and the timeline is History with every event unfolded.
             if command.arguments.first == "insights" {
@@ -3922,6 +3931,8 @@ final class AppModel {
         if clamped != cursor { previousSessionID = currentSession?.id }
         cursor = clamped
         markTitleSeen()
+        // The Runs card is the session's: another session has its own, with its own keys.
+        updateScope()
     }
 
     /// What sessions on a goal are told at launch and resume (`[goals] tell_agents`), kept in the work settings every
@@ -4672,6 +4683,7 @@ final class AppModel {
         session.record("ended after \(minutes / 60)h \(minutes % 60)m")
         // The panes are read before the close drops the layout.
         let panes = layouts[id]?.tabs.flatMap(\.tree.panes) ?? []
+        closeTaskRuns(of: id)
         setSubagents(nil, of: id)
         commit(.sessionClosed(HistoryEntry(
             session: session, closedAt: Date(), outcome: outcome ?? HistoryEntry.outcome(closing: session)
@@ -8460,13 +8472,13 @@ final class AppModel {
 
     // MARK: Panes and tabs
 
-    private func updateLayout(_ edit: (inout SessionLayout) -> Void) {
+    func updateLayout(_ edit: (inout SessionLayout) -> Void) {
         guard let id = currentSession?.id, var layout = layouts[id] else { return }
         edit(&layout)
         commit(.layoutChanged(session: id, layout))
     }
 
-    private func updateTab(_ edit: (inout PaneTab) -> Void) {
+    func updateTab(_ edit: (inout PaneTab) -> Void) {
         updateLayout { layout in
             guard layout.tabs.indices.contains(layout.activeTab) else { return }
             edit(&layout.tabs[layout.activeTab])
@@ -8503,6 +8515,8 @@ final class AppModel {
     /// session is touched; they come back on the next launch. And none count while heed quits.
     func paneExited(_ paneID: String) {
         guard !terminating else { return }
+        // A Runs card's shell exited: its tab goes.
+        if runPaneExited(paneID) { return }
         // A run's agent exited: the run is over.
         if let id = liveRuns.first(where: { $0.value.paneID == paneID })?.key { return endRun(id) }
         if let id = liveReviews.first(where: { $0.value.paneID == paneID })?.key { return endReviewRun(id) }
@@ -8656,138 +8670,20 @@ final class AppModel {
         }
     }
 
-    // MARK: Tasks
+    // MARK: Tasks (the picker, the Runs card and the keys of RUN: AppModel+TaskRuns)
 
     /// What each worktree offers to run, by path: its pinned tasks and those discovered there. Read the first time the
     /// picker opens on it, again on `task.refresh` (⌃r in the picker).
-    private(set) var taskCache: [String: TaskDiscovery.Result] = [:]
+    var taskCache: [String: TaskDiscovery.Result] = [:]
 
-    /// `task.run` with no name: the picker over the session's tasks, narrowed by typing.
-    struct TaskPickerState {
-        var picker: Typeahead<TaskSpec>
-        var notes: [String]
-        var loading: Bool
-        var sessionID: String
+    /// Each session's Runs card: a tab per task, under the agent's card. Not kept across launches: a run's output is
+    /// not state, and a relaunch would only show a shell where it was.
+    var taskRuns: [String: TaskRuns] = [:] {
+        didSet { if taskRuns != oldValue { updateScope() } }
     }
 
-    /// The worktree a session's tasks run in, and where: its first repo's.
-    private func taskWorktree(of session: Session) -> (path: String, location: Location, pinned: [TaskSpec])? {
-        // Sessions from before heed kept their paths: the worktree they own, else where their first pane runs.
-        guard let path = session.worktreePaths.first
-            ?? worktrees.first(where: { session.owns($0) && $0.repo == session.repos.first })?.path
-            ?? layouts[session.id]?.tabs.first?.tree.panes.first?.directory
-        else { return nil }
-        return (path, session.location, session.repos.first.flatMap { settings.tasks[$0.slug] } ?? [])
-    }
-
-    private static func taskPicker(_ result: TaskDiscovery.Result) -> Typeahead<TaskSpec> {
-        Typeahead(items: result.tasks) { [$0.name, $0.source.rawValue, $0.detail ?? ""] }
-    }
-
-    /// `task.run [name]` (`!`): runs the named task in a tab of its own, or opens the picker over the session's tasks.
-    private func runTask(named name: String?) {
-        guard let session = currentSession, let (path, location, pinned) = taskWorktree(of: session) else {
-            return flash = "no session here"
-        }
-        if let name {
-            guard let task = (taskCache[path]?.tasks ?? pinned).first(where: { $0.name == name }) else {
-                // Not read yet: read, then run it.
-                Task {
-                    await loadTasks(path: path, location: location, pinned: pinned)
-                    guard let task = taskCache[path]?.tasks.first(where: { $0.name == name }) else {
-                        return flash = "no task \(name) here (! lists them)"
-                    }
-                    start(task, in: session.id, directory: path, location: location)
-                }
-                return
-            }
-            return start(task, in: session.id, directory: path, location: location)
-        }
-        let cached = taskCache[path]
-        taskPicker = TaskPickerState(
-            picker: Self.taskPicker(cached ?? TaskDiscovery.Result(tasks: pinned)), notes: cached?.notes ?? [],
-            loading: cached == nil, sessionID: session.id
-        )
-        if cached == nil { Task { await loadTasks(path: path, location: location, pinned: pinned) } }
-    }
-
-    /// `task.refresh`: reads the session's tasks again (a branch that added a target, a trusted mise config).
-    private func refreshTasks() {
-        guard let session = currentSession, let (path, location, pinned) = taskWorktree(of: session) else {
-            return flash = "no session here"
-        }
-        taskPicker?.loading = true
-        Task {
-            await loadTasks(path: path, location: location, pinned: pinned)
-            flash = "\(taskCache[path]?.tasks.count ?? 0) tasks in \(session.worktreeName)"
-        }
-    }
-
-    /// Discovers a worktree's tasks off the main actor, and updates the picker when it shows that session.
-    private func loadTasks(path: String, location: Location, pinned: [TaskSpec]) async {
-        guard !isFixture else {
-            taskCache[path] = TaskDiscovery.Result(tasks: pinned)
-            taskPicker?.loading = false
-            return
-        }
-        let result = await TaskDiscovery.discover(at: path, on: location, pinned: pinned)
-        taskCache[path] = result
-        if let state = taskPicker, let session = sessions.first(where: { $0.id == state.sessionID }),
-           taskWorktree(of: session)?.path == path
-        {
-            taskPicker = TaskPickerState(
-                picker: Self.taskPicker(result), notes: result.notes, loading: false, sessionID: state.sessionID
-            )
-        }
-    }
-
-    private func answerTaskPicker(_ stroke: KeyStroke) {
-        guard var state = taskPicker else { return }
-        if let text = pasted(stroke) {
-            state.picker.paste(text)
-            taskPicker = state
-            return
-        }
-        if stroke == KeyStroke("r", .control) { return refreshTasks() }
-        switch state.picker.handle(stroke) {
-        case .handled: taskPicker = state
-        case .cancel: taskPicker = nil
-        case let .picked(task):
-            taskPicker = nil
-            guard let session = sessions.first(where: { $0.id == state.sessionID }),
-                  let (path, location, _) = taskWorktree(of: session)
-            else { return }
-            start(task, in: session.id, directory: path, location: location)
-        }
-    }
-
-    func cancelTaskPicker() { taskPicker = nil }
-
-    /// Tasks set from outside discovery for the session under the cursor: the fake world's, for screenshots.
-    func showTasks(_ tasks: [TaskSpec]) {
-        guard let session = currentSession, let path = taskWorktree(of: session)?.path else { return }
-        taskCache[path] = TaskDiscovery.Result(tasks: tasks)
-    }
-
-    /// Picks a task by click.
-    func pickTask(_ task: TaskSpec) {
-        guard let state = taskPicker, let session = sessions.first(where: { $0.id == state.sessionID }),
-              let (path, location, _) = taskWorktree(of: session)
-        else { return }
-        taskPicker = nil
-        start(task, in: session.id, directory: path, location: location)
-    }
-
-    /// A task in a tab of its own, as pinned tasks open: its command running, its exit code setting the tab's glyph.
-    private func start(_ task: TaskSpec, in sessionID: String, directory: String, location: Location) {
-        guard var layout = layouts[sessionID] else { return }
-        let pane = task.pane(directory: directory, location: location)
-        layout.tabs.append(PaneTab(title: task.name, tree: .leaf(pane)))
-        layout.activeTab = layout.tabs.count - 1
-        TerminalSurfaces.shared.autostartPanes.insert(pane.id)
-        commit(.layoutChanged(session: sessionID, layout))
-        flash = "running \(task.name) (\(task.source.rawValue))"
-    }
+    /// The Runs card's `⋯` actions menu is open.
+    var runsMenuOpen = false
 
     private func newTab() {
         let directory = currentTab?.tree.panes.first?.directory ?? NSHomeDirectory()
@@ -9354,6 +9250,8 @@ final class AppModel {
     /// NORMAL on, and the next letters ran as commands (x closes the session).
     func clickedPane(_ paneID: String) {
         guard !dialogOpen, !filtering else { return }
+        if isRunPane(paneID) { return clickedRun(paneID) }
+        leaveRuns()
         if currentTab?.focused != paneID { focusPane(paneID) }
         enterInsert()
     }
@@ -9518,7 +9416,15 @@ final class AppModel {
         modeChanged(from: before)
     }
 
-    private func enterInsert() {
+    /// Back to NORMAL, as the escape chord does: what the app does when the terminal that had the keys goes.
+    func enterNormal() {
+        guard mode != .normal else { return }
+        let before = engine.mode
+        engine.enter(.normal)
+        modeChanged(from: before)
+    }
+
+    func enterInsert() {
         guard mode != .insert else {
             terminalFocusRequest += 1
             return

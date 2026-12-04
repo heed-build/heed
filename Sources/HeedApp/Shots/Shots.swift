@@ -106,6 +106,13 @@ enum Shots {
             id: "concepts/mode-ask", keys: typed(":asks.focus cached timings") + "<CR>", crop: .statusBar,
             cropPadding: 0, prepare: { $0.loadSteeringFixture() }
         ),
+        Shot(
+            id: "concepts/mode-run",
+            keys: "<C-w>j",
+            crop: .statusBar,
+            cropPadding: 0,
+            prepare: withRuns(failed: true)
+        ),
         Shot(id: "concepts/mode-zoom", keys: "<C-w>z", crop: .statusBar, cropPadding: 0),
     ]
 
@@ -333,6 +340,12 @@ enum Shots {
             prepare: { $0.loadSessionPanelFixture(.pr) }
         ),
         Shot(id: "sessions/task-picker", keys: "!", crop: .picker, prepare: withDiscoveredTasks),
+        // A run opens the card under the agent's without taking the keys: the pill stays NORMAL.
+        Shot(id: "sessions/runs-card", crop: .runsColumn, prepare: withRuns()),
+        // ⌃w j onto the card: RUN, with its two keys on the status card.
+        Shot(id: "sessions/runs-mode", keys: "<C-w>j", prepare: withRuns(failed: true)),
+        Shot(id: "sessions/runs-keys", keys: "<C-w>jF", crop: .runsColumn, prepare: withRuns(failed: true)),
+        Shot(id: "sessions/runs-menu", keys: "<C-w>j", prepare: withRuns(failed: true, menu: true)),
         // run_in = "background", the older way: only the page that documents it shows it.
         Shot(id: "sessions/run-tab", keys: "4j", crop: .center, prepare: { $0.loadBackgroundRunFixture() }),
         Shot(id: "sessions/run-reader", crop: .dialog, prepare: { $0.runReader = $0.runs.first { !$0.isRunning } }),
@@ -986,18 +999,43 @@ enum Shots {
         )]))
     }
 
-    /// The session under the cursor with tasks of every source, as a worktree with a mise config, a Makefile and a
-    /// package.json offers them.
+    /// The session under the cursor with tasks of several sources, as a worktree with a mise config, a Makefile, a
+    /// package.json and a launch configuration offers them, and a built-in command the repo defines no task for.
     private static let withDiscoveredTasks: @MainActor (AppModel) -> Void = { model in
         model.showTasks([
-            TaskSpec(name: "tests", command: "dotnet test"),
-            TaskSpec(name: "build", command: "mise run build", source: .mise, detail: "Build the docs-toolkit binary"),
-            TaskSpec(name: "lint", command: "mise run lint", source: .mise, detail: "dotnet format, verify only"),
-            TaskSpec(name: "clean", command: "make clean", source: .make, detail: "Remove build output"),
-            TaskSpec(name: "release", command: "make release", source: .make, detail: "Publish a release build"),
-            TaskSpec(name: "dev", command: "pnpm run dev", source: .packageJSON, detail: "vite --port 3000"),
-            TaskSpec(name: "storybook", command: "pnpm run storybook", source: .packageJSON, detail: "storybook dev"),
+            TaskSpec(name: "test", command: "mise run test", source: .mise, detail: "Runs the unit tests"),
+            TaskSpec(name: "lint", command: "mise run lint", source: .mise),
+            TaskSpec(name: "check", command: "mise run check", source: .mise, detail: "Format, lint, then test"),
+            TaskSpec(name: "docs", command: "make docs", source: .make, detail: "Builds the docs"),
+            TaskSpec(name: "dev", command: "npm run dev", source: .packageJSON, detail: "vite"),
+            TaskSpec(
+                name: "Launch docs server", command: "code .", source: .vscode, detail: "launch.json · node",
+                opensInEditor: true
+            ),
+            TaskSpec(name: "dotnet test", command: "dotnet test", source: .dotnet, builtIn: true),
         ])
+        // `test` ran a while ago in this session's card: the palette says how it went.
+        model.showRuns(
+            [.init(name: "test", pane: "run-test-live", exit: 0, ranFor: 134, endedAgo: 120)],
+            focused: false
+        )
+    }
+
+    /// The anchors session's Runs card: `test` running, `lint` and `docs` passed (the design's run-live board), or with
+    /// `test` failed after 2 m 14 s (run-mode).
+    private static func withRuns(
+        failed: Bool = false, focused: Bool = false, menu: Bool = false
+    ) -> @MainActor (AppModel) -> Void {
+        { model in
+            model.showRuns([
+                failed
+                    ? .init(name: "test", pane: "run-test-failed", exit: 1, ranFor: 134, endedAgo: 10)
+                    : .init(name: "test", pane: "run-test-live", exit: nil, ranFor: 14, endedAgo: 0),
+                .init(name: "lint", pane: "run-lint", exit: 0, ranFor: 6, endedAgo: 300),
+                .init(name: "docs", pane: "run-docs", exit: 0, ranFor: 4, endedAgo: 600),
+            ], focused: focused)
+            model.runsMenuOpen = menu
+        }
     }
 
     /// Every repo of the fake world with a pnpm lockfile, so Repos proposes its setup.

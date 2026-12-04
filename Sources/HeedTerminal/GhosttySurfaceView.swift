@@ -97,6 +97,37 @@ public final class GhosttySurfaceView: NSView, @preconcurrency NSTextInputClient
         return String(decoding: UnsafeRawBufferPointer(start: pointer, count: Int(text.text_len)), as: UTF8.self)
     }
 
+    /// The whole screen and its scrollback as text, for what a run printed. Nil when the surface cannot read it.
+    public func allText() -> String? {
+        guard let surface else { return nil }
+        let selection = ghostty_selection_s(
+            top_left: ghostty_point_s(tag: GHOSTTY_POINT_SCREEN, coord: GHOSTTY_POINT_COORD_TOP_LEFT, x: 0, y: 0),
+            bottom_right: ghostty_point_s(
+                tag: GHOSTTY_POINT_SCREEN, coord: GHOSTTY_POINT_COORD_BOTTOM_RIGHT, x: 0, y: 0
+            ),
+            rectangle: false
+        )
+        var text = ghostty_text_s()
+        guard ghostty_surface_read_text(surface, selection, &text) else { return nil }
+        defer { ghostty_surface_free_text(surface, &text) }
+        guard let pointer = text.text else { return "" }
+        return String(decoding: UnsafeRawBufferPointer(start: pointer, count: Int(text.text_len)), as: UTF8.self)
+    }
+
+    /// ⌃c: the terminal's interrupt, as if pressed. The foreground program gets SIGINT; the shell stays.
+    public func interrupt() {
+        guard let surface else { return }
+        for action in [GHOSTTY_ACTION_PRESS, GHOSTTY_ACTION_RELEASE] {
+            var key = ghostty_input_key_s()
+            key.action = action
+            key.keycode = 8 // C
+            key.mods = GHOSTTY_MODS_CTRL
+            key.consumed_mods = GHOSTTY_MODS_NONE
+            key.unshifted_codepoint = 0x63
+            _ = ghostty_surface_key(surface, key)
+        }
+    }
+
     /// Types `text` without pressing Return, leaving it for the user to finish.
     public func typeText(_ prompt: Prompt) {
         guard let surface else { return }

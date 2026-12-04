@@ -14,7 +14,7 @@ struct CenterArea: View {
         if PaneChrome.showsTabBar(tabCount: model.currentTabs.count) || session?.unheard != nil
             || session.flatMap({ model.resumeBanner(for: $0) }) != nil { edges.remove(.top) }
         let foot = session.map { model.helperLine(for: $0) != nil
-            || (model.view == .sessions && model.panelLine(for: $0) != nil)
+            || (model.view == .sessions && model.panelFootLine(for: $0) != nil)
         } ?? false
         if foot || model.visibleHelper != nil { edges.remove(.bottom) }
         return edges
@@ -66,7 +66,7 @@ struct CenterArea: View {
             // held PR; gL). A growing session offers no line: Make it a goal is `gP`, the context menu and Autopilot.
             if let session = model.currentSession {
                 let helpers = model.helperLine(for: session)
-                let panel = model.view == .sessions ? model.panelLine(for: session) : nil
+                let panel = model.view == .sessions ? model.panelFootLine(for: session) : nil
                 VStack(spacing: 0) {
                     ForEach(SessionFoot.order(helpers: helpers, panel: panel?.urgency), id: \.self) { line in
                         switch line {

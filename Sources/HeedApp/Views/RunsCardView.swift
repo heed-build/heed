@@ -196,7 +196,18 @@ struct CenterColumn: View {
         let zoomed = runs?.zoomed == true
         GeometryReader { geometry in
             VStack(spacing: Theme.gap) {
-                if !zoomed { CenterArea().shotRegion(.center).section() }
+                // The helper's pane splits the session's tab: the terminal on the left, the pane on the right.
+                if !zoomed {
+                    HStack(spacing: Theme.gap) {
+                        CenterArea().shotRegion(.center).section()
+                        if let pane = model.sideHelper.pane, model.sidePaneOpen {
+                            SidePane(pane: pane)
+                                .frame(width: min(max(geometry.size.width * 0.44, 380), 560))
+                                .section(focused: true, ring: Theme.fg4)
+                                .transition(.identity)
+                        }
+                    }
+                }
                 if let runs, let session = model.currentSession {
                     RunsCard(runs: runs, sessionID: session.id)
                         .section(focused: runs.focused, ring: model.mode == .insert ? Theme.done : Theme.fg4)

@@ -106,7 +106,7 @@ extension Shots {
             item: "s7"
         ),
         Shot(id: "sessions/foot", crop: .sessionFoot, cropPadding: 0, prepare: { model in
-            model.loadSessionPanelFixture(.offer)
+            model.loadSessionPanelFixture(.pr)
             model.loadHelperFixture(line: true)
         }),
         Shot(id: "sessions/inspector-prs", size: CGSize(width: 1440, height: 1400), crop: .inspectorPR, cropPadding: 8),

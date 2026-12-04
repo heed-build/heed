@@ -59,17 +59,18 @@ extension AppModel {
         )
     }
 
+    /// What stays at the session's foot: a PR held for the panel, which waits for you. The offer, the look under way
+    /// and the verdict are rows of the Helpers card now.
+    func panelFootLine(for session: Session) -> SessionPanelLine? {
+        guard case .holding? = panelLine(for: session) else { return nil }
+        return panelLine(for: session)
+    }
+
     /// The key scope while the popover is open (or a chat in it); nil otherwise.
     var panelPopoverScope: String? {
         guard view == .sessions, let id = currentSession?.id, sessionPanel.open == id else { return nil }
         if sessionPanel.chat != nil { return "sessionspanelchat" }
         return sessionPanel.holds[id]?.look != nil ? "sessionspanelpr" : "sessionspanel"
-    }
-
-    /// The offer line's scope (x not now, N never here) while it shows on the session you are on.
-    var panelOfferScope: String? {
-        guard view == .sessions, let session = currentSession, case .offer = panelLine(for: session) else { return nil }
-        return "sessionsoffer"
     }
 
     /// The look the popover shows: a held PR's, else the session's last.
@@ -280,6 +281,7 @@ extension AppModel {
     /// The popover closes when you move to another session; the offer line's keys follow the session you are on.
     func panelSessionMoved() {
         if let open = sessionPanel.open, open != currentSession?.id { closePanel() }
+        if let pane = sideHelper.pane, pane.session != currentSession?.id { closeSidePane() }
         updateScope()
     }
 

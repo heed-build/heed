@@ -34,18 +34,26 @@ struct Inspector: View {
                         let pulls = links.filter { if case .pull = $0 { true } else { false } }
                         let issues = links.filter { if case .issue = $0 { true } else { false } }
                         // Less side padding than the other sections: the cards use the width the well leaves.
+                        let triage = PullTriage.isMany(pulls.count) ? pullTriage(pulls) : nil
                         section(inset: 8) {
                             HStack(spacing: 8) {
                                 Text("Pull requests").font(Theme.ui(13, weight: .semibold)).foregroundStyle(Theme.fg)
                                 if !pulls.isEmpty {
-                                    Text("\(pulls.count) tracked").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                                    Text(triage == nil ? "\(pulls.count) tracked" : "\(pulls.count)")
+                                        .font(Theme.ui(12)).foregroundStyle(Theme.fg3)
                                 }
                                 Spacer()
                                 KeyCap(text: "gB")
                             }
                             .padding(.horizontal, 8)
+                            if let triage, !triage.summary.isEmpty {
+                                Text(triage.summary).font(Theme.ui(12)).foregroundStyle(Theme.fg3).lineLimit(1)
+                                    .padding(.horizontal, 8).padding(.top, -4)
+                            }
                             if pulls.isEmpty {
                                 emptyLinks(session).padding(.horizontal, 8)
+                            } else if let triage {
+                                triaged(triage, pulls: pulls, session: session)
                             } else {
                                 // The cards sit in a well sunk into the section.
                                 VStack(spacing: 6) {
@@ -62,6 +70,8 @@ struct Inspector: View {
                             }
                             .shotRegion(.inspectorIssues)
                         }
+                        // One card for every helper: a row each, a count, one button. The pane has the detail.
+                        HelpersCard(session: session)
                         if !session.notes.isEmpty {
                             // Notes on its diff before it has a PR: the PR overlay's last tab sends them.
                             section {
@@ -137,6 +147,60 @@ struct Inspector: View {
         }
     }
 
+    private func pullTriage(_ links: [SessionLink]) -> PullTriage {
+        PullTriage.of(links.compactMap { if case let .pull(ref) = $0 { ref } else { nil } }) { model.github.pull($0) }
+    }
+
+    /// A session with many PRs: what needs you as full cards, green and approved ones as a line each, merged ones
+    /// folded into a count that opens.
+    @ViewBuilder private func triaged(_ triage: PullTriage, pulls _: [SessionLink], session: Session) -> some View {
+        let open = model.sideHelper.mergedOpen.contains(session.id)
+        VStack(spacing: 6) {
+            ForEach(Array(triage.needsYou.enumerated()), id: \.offset) { _, item in
+                linkRow(.pull(item.ref), session: session)
+            }
+            if !triage.quiet.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(triage.quiet, id: \.ref) { quiet in quietLine(quiet, session: session) }
+                }
+                .padding(.horizontal, 4)
+            }
+            if !triage.finished.isEmpty {
+                HStack(spacing: 8) {
+                    Image(systemName: open ? "chevron.down" : "chevron.right").font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(Theme.fg3).frame(width: 12)
+                    Text("\(triage.finished.count) merged").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 10).frame(height: 30)
+                .contentShape(Rectangle())
+                .tap { model.toggleMergedPulls(session.id) }
+                .help(open ? "Fold the merged ones" : "Show the merged ones")
+                if open {
+                    ForEach(triage.finished, id: \.self) { ref in linkRow(.pull(ref), session: session) }
+                }
+            }
+        }
+        .sunkenWell(inset: 6)
+        .shotRegion(.pullTriage)
+    }
+
+    /// Green, approved, running or waiting: `#1920  Redirects for moved pages  approved`.
+    private func quietLine(_ quiet: PullTriage.Quiet, session _: Session) -> some View {
+        HStack(spacing: 10) {
+            Circle().fill(quiet.running ? Theme.busy : Theme.done).frame(width: 7, height: 7)
+            Text(verbatim: "#\(quiet.ref.number)").font(Theme.mono(11.5)).foregroundStyle(Theme.fg3).fixedSize()
+            Text(quiet.title).font(Theme.ui(12.5)).foregroundStyle(Theme.fg).lineLimit(1).truncationMode(.tail)
+            Spacer(minLength: 6)
+            Text(quiet.word).font(Theme.ui(12)).foregroundStyle(Theme.fg3).lineLimit(1).fixedSize()
+        }
+        .padding(.horizontal, 6).frame(height: 32)
+        .contentShape(Rectangle())
+        .tap { model.open(.pull(quiet.ref), browser: true) }
+        .help("\(quiet.ref.url)\nClick opens it on GitHub; right-click for more")
+        .rightClickMenu { model.rightClickNamed() } _: { menu(for: .pull(quiet.ref)) }
+    }
+
     /// A PR or an issue: a click opens it on GitHub; the right-click menu does the rest.
     private func linkRow(_ link: SessionLink, session: Session) -> some View {
         LinkCard(session: session, link: link)
@@ -146,11 +210,10 @@ struct Inspector: View {
             .rightClickMenu { model.rightClickNamed() } _: { menu(for: link) }
     }
 
-    /// Learned decisions, loose ends, overlapping sessions, the agent's events and the worktree: each only when it has
+    /// Learned decisions, overlapping sessions, the agent's events and the worktree: each only when it has
     /// something, each capped small so together they never crowd out the PRs.
     @ViewBuilder private func anchored(_ session: Session) -> some View {
         let decisions = model.learnedDecisions(of: session)
-        let loose = model.looseEnds(of: session)
         let overlaps = model.overlaps(of: session)
         VStack(alignment: .leading, spacing: 0) {
             if !decisions.isEmpty {
@@ -162,25 +225,6 @@ struct Inspector: View {
                     }
                     CappedScroll(cap: Self.lines(3)) {
                         ForEach(Array(decisions.enumerated()), id: \.offset) { _, decision in decisionRow(decision) }
-                    }
-                }
-            }
-            if !loose.isEmpty {
-                anchoredSection {
-                    HStack {
-                        SectionHeader(title: "Loose ends")
-                        Spacer()
-                        Text("Tackle all").font(Theme.ui(11, weight: .medium)).foregroundStyle(Theme.fg)
-                            .padding(.horizontal, 7).padding(.vertical, 1)
-                            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Theme.line))
-                            .contentShape(Rectangle())
-                            .tap { model.tackle(loose.map(\.item), in: session) }
-                            .help("Hand every loose end to \(session.agent) in one prompt")
-                    }
-                    CappedScroll(cap: Self.lines(3)) {
-                        ForEach(Array(loose.enumerated()), id: \.offset) { _, entry in
-                            looseRow(entry.item, node: entry.node, session: session)
-                        }
                     }
                 }
             }
@@ -213,30 +257,6 @@ struct Inspector: View {
         .help(decision.text)
         .rightClickMenu { model.rightClickNamed() } _: {
             [.header("Decision"), .item(MenuItem("Open the Mindmap", CommandInvocation(name: "history.mindmap")))]
-        }
-    }
-
-    private func looseRow(_ item: MindNode.OpenItem, node: String, session: Session) -> some View {
-        HStack(spacing: 7) {
-            Text(item.kind.rawValue).font(Theme.mono(9.5)).foregroundStyle(Theme.fg2)
-                .padding(.horizontal, 4).background(RoundedRectangle(cornerRadius: 3).fill(Theme.chip))
-                .fixedSize()
-            Text(item.text).font(Theme.ui(12)).foregroundStyle(Theme.fg).lineLimit(1).truncationMode(.tail)
-        }
-        .frame(height: 22, alignment: .leading)
-        .contentShape(Rectangle())
-        .tap { model.tackle([item], in: session) }
-        .help("\(item.text)\nClick hands it to \(session.agent); right-click to mark it done")
-        .rightClickMenu { model.rightClickNamed() } _: {
-            [
-                .header(item.kind.rawValue),
-                .item(MenuItem(
-                    "Hand it to \(session.agent)", CommandInvocation(name: "inspector.tackle", arguments: [item.text])
-                )),
-                .item(MenuItem(
-                    "Mark it done", CommandInvocation(name: "inspector.resolve", arguments: [node, item.text])
-                )),
-            ]
         }
     }
 

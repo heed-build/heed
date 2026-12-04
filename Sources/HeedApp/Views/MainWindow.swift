@@ -76,7 +76,7 @@ struct MainWindow: View {
                 HStack(spacing: Theme.gap) {
                     switch model.view {
                     case .sessions:
-                        if model.sidebarCollapsed {
+                        if model.railShown {
                             SessionRail().section().shotRegion(.rail)
                         } else {
                             Sidebar(width: geometry.size.width < 1000 ? 260 : 330).section().shotRegion(.sidebar)
@@ -600,8 +600,17 @@ struct StatusBar: View {
                 + "\(key("panel.send all", in: "sessionspanel")) send all · "
                 + "\(key("panel.talk", in: "sessionspanel")) talk to one · "
                 + "\(key("panel.dismiss", in: "sessionspanel")) dismiss"
-        case .normal where model.panelOfferScope != nil && model.helperScope == nil:
-            "\(model.keyText(for: "panel.ask")) ask the panel · \(key("panel.notnow", in: "sessionsoffer")) not now"
+        case .normal where model.sideScope != nil && model.sideHelper.pane?.talk.stage == .review:
+            "\(key("side.move 1", "side.move -1", in: "sessionsside")) move · "
+                + "\(key("side.tick", in: "sessionsside")) leave one out · "
+                + "\(key("side.go", in: "sessionsside")) send and close · \(key("side.close", in: "sessionsside")) back"
+        case .normal where model.sideScope != nil:
+            "\(key("side.move 1", "side.move -1", in: "sessionsside")) move · "
+                + "\(key("side.ask", in: "sessionsside")) ask the agent · "
+                + "\(key("side.issue", in: "sessionsside")) open an issue · "
+                + "\(key("side.dismiss", in: "sessionsside")) dismiss (not close the session) · "
+                + "\(key("side.type", in: "sessionsside")) type to the helper · "
+                + "\(key("side.go", in: "sessionsside")) go on · \(key("side.close", in: "sessionsside")) close"
         case .normal where model.overlay == .diff:
             "\(key("row.next", "row.prev", in: "diff")) line · \(key("diff.hunk.next", in: "diff")) hunk · "
                 + "\(key("diff.file.next", in: "diff")) file · \(key("diff.scope.next", in: "diff")) scope · "

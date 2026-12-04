@@ -22,6 +22,7 @@ public enum DefaultKeys {
         ("'1", "pin.jump 1"), ("'2", "pin.jump 2"), ("'3", "pin.jump 3"), ("'4", "pin.jump 4"), ("'5", "pin.jump 5"),
         ("'6", "pin.jump 6"), ("'7", "pin.jump 7"), ("'8", "pin.jump 8"), ("'9", "pin.jump 9"),
         ("gN", "asks.focus"), ("gG", "view.goals"), ("'g", "goal.jump"), ("gP", "goal.promote"), ("gL", "panel.ask"),
+        ("ge", "helpers.loose"),
         ("gh", "view.insights"), ("gw", "view.autopilot"), ("gM", "merge.queue"), (
             "gH",
             "host.open"
@@ -410,7 +411,8 @@ public enum DefaultKeys {
         ],
     ].merging(WizardKeys.scoped) { own, _ in own }.merging(PersonaKeys.scoped) { own, _ in own }
         .merging(RecallKeys.scoped) { own, _ in own }
-        .merging(PanelKeys.scoped) { own, _ in own }.merging(SettingsKeys.scoped) { own, _ in own }
+        .merging(PanelKeys.scoped) { own, _ in own }.merging(HelperKeys.scoped) { own, _ in own }
+        .merging(SettingsKeys.scoped) { own, _ in own }
 
     /// Autopilot's Now (N): the PRs heed works on, stalled first; h l move between the helpers' live tiles above
     /// them (↩ opens one in a split, j k go back to the PRs). A asks Copilot (C is Can do, as in every Autopilot

@@ -42,6 +42,7 @@ toc:
       - file: typing-into-agents.md
       - file: panes-and-tabs.md
       - file: inspector.md
+      - file: loose-ends.md
       - file: pin-park-close-delete.md
       - file: resume.md
       - file: handoff.md

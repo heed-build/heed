@@ -1,6 +1,7 @@
 /// Personas in sessions: the panel's commands and key scopes. `Commands.all` and `DefaultKeys.scoped` take them in.
 /// `gL` (NORMAL) asks the panel for a look at the session under the cursor: yes to an offer, open a verdict, or ask
-/// now without a milestone. The offer line, the verdict's popover, a held PR and a chat with one persona each have a
+/// now without a milestone. The offer is a row of the Helpers card (no line at the foot). The verdict's popover, a held
+/// PR and a chat with one persona each have a
 /// scope laid over Sessions'.
 public enum PanelKeys {
     public static let commands: [CommandSpec] = [
@@ -10,7 +11,10 @@ public enum PanelKeys {
                 + "model call); with names, only those personas", .selection, arguments: "[persona…]"
         ),
         .init("panel.notnow", "the panel's offer: not now (the next milestone offers again)", .selection),
-        .init("panel.never", "the panel's offer: never in this session (you can still ask)", .selection),
+        .init(
+            "panel.never", "the Second opinions row: never offer a look in this session (you can still ask)",
+            .selection
+        ),
         .init(
             "panel.open",
             "the panel's verdict: read the persona under the cursor's full reasoning in place (again: fold it)",
@@ -46,7 +50,6 @@ public enum PanelKeys {
     ]
 
     public static let scopes = [
-        "sessionsoffer",
         "sessionspanel",
         "sessionspanelpr",
         "sessionspanelchat",
@@ -59,8 +62,6 @@ public enum PanelKeys {
     ]
 
     public static let scoped: [String: [(String, String)]] = [
-        // The offer line at the session's foot: gL (NORMAL's) says yes, x not now, N never here.
-        "sessionsoffer": DefaultKeys.laid([("x", "panel.notnow"), ("N", "panel.never")], over: DefaultKeys.sessions),
         // The verdict's popover (gL on the verdict line): ↩ (or ␣) reads the persona under the cursor in full, in
         // place;
         // s sends that persona's reasoning to the agent and S everyone's (s sends in the PR overlay too); i talks to

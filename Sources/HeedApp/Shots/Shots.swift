@@ -202,9 +202,10 @@ enum Shots {
         Shot(
             id: "landing/t-offer",
             chrome: false,
-            crop: .panelLine,
+            size: CGSize(width: 1440, height: 1500),
+            crop: .helpersCard,
             cropPadding: 10,
-            prepare: { $0.loadSessionPanelFixture(.offer) }
+            prepare: { $0.loadSideHelperFixture(.card, many: false) }
         ),
         Shot(
             id: "landing/t-verdict",
@@ -309,18 +310,45 @@ enum Shots {
         Shot(id: "sessions/make-it-a-goal", keys: "gP", crop: .promotion, cropPadding: 0, prepare: growingSession),
         // ↩ on it asks the agent for a handoff first and waits, with the agent's live state; s starts without it.
         Shot(id: "sessions/make-it-a-goal-waiting", crop: .promotion, cropPadding: 0, prepare: handoffWaiting),
-        // Personas in sessions: quiet (a faint stack on the row), an offer after a lot got built, the verdict and its
-        // popover (gL), and a PR held for the panel with a concern.
-        Shot(id: "sessions/personas-quiet", size: CGSize(width: 1440, height: 640), crop: .sidebar, prepare: {
-            $0.loadSessionPanelFixture(.quiet)
-        }),
+        // Personas in sessions: the Helpers card's Second opinions row is the offer (no line at the panes' foot, no
+        // stack on the rows); the verdict and its popover (gL), and a PR held for the panel with a concern.
         Shot(
             id: "sessions/personas-offer",
-            crop: .panelLine,
-            cropPadding: 0,
+            size: CGSize(width: 1440, height: 1500),
+            crop: .helpersCard,
+            cropPadding: 6,
             prepare: { $0.loadSessionPanelFixture(.offer) }
         ),
         Shot(id: "sessions/personas-scene", prepare: { $0.loadSessionPanelFixture(.offer) }),
+        // The Helpers card (boards side-review, sessions-personas), a session with seven PRs (sessions-many-prs), and
+        // the loose-ends helper's pane beside the terminal (side-loose, side-send).
+        Shot(
+            id: "sessions/helpers-card",
+            size: CGSize(width: 1440, height: 1500),
+            crop: .helpersCard,
+            cropPadding: 6,
+            prepare: {
+                $0.loadSideHelperFixture(.card, many: false)
+            }
+        ),
+        Shot(
+            id: "sessions/many-pulls",
+            size: CGSize(width: 1440, height: 1500),
+            crop: .inspector,
+            cropPadding: 0,
+            prepare: {
+                $0.loadSideHelperFixture(.card)
+            }
+        ),
+        Shot(id: "sessions/helper-pane", size: CGSize(width: 1680, height: 1000), prepare: {
+            $0.loadSideHelperFixture(.talk, many: false)
+        }),
+        Shot(id: "sessions/helper-pane-answered", size: CGSize(width: 1680, height: 1000), crop: .sidePane, prepare: {
+            $0.loadSideHelperFixture(.answered, many: false)
+        }),
+        Shot(id: "sessions/helper-pane-review", size: CGSize(width: 1680, height: 1000), prepare: {
+            $0.loadSideHelperFixture(.review, many: false)
+        }),
         Shot(
             id: "sessions/personas-verdict",
             keys: "gL", crop: .panelPopover, cropPadding: 0,

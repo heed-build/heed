@@ -330,6 +330,8 @@ final class AppModel {
     let helpers = HelpersModel()
     /// Personas in sessions: offers, looks, held PRs and the popover.
     let sessionPanel = SessionPanelModel()
+    /// The Helpers card and the helper's pane beside the terminal.
+    let sideHelper = SideHelperModel()
     private var hookServer: HookServer?
     /// The control socket (`HeedControl`): editors and scripts start, type into and follow sessions through it.
     var controlServer: ControlServer?
@@ -604,7 +606,7 @@ final class AppModel {
             : view == .sessions && goalPromotion != nil ? "sessionspromote"
             : toolchainScope != nil ? "sessionstoolchain"
             : view == .browse && pickedIDs(.browse).count >= 2 ? "browsebulk"
-            : panelPopoverScope ?? helperScope ?? panelOfferScope ?? view.rawValue
+            : sideScope ?? panelPopoverScope ?? helperScope ?? view.rawValue
         let adjusted = scope == "goals" && goals.focus == .goals && pageShows ? "goalpage" : scope
         // Browse shows no terminal: switching to it from INSERT (the menu, a command) must not leave the keys there.
         if engine.scopeChanged(to: adjusted) { modeChanged(from: .insert) }
@@ -868,7 +870,10 @@ final class AppModel {
         }
         updateScope()
         if !isFixture { loadInferenceSetup() }
-        if !isFixture { sessionPanel.load() }
+        if !isFixture {
+            sessionPanel.load()
+            sideHelper.load()
+        }
         // Whether helpers can run (their ACP adapter on the PATH): said on the proposal and in Now before one starts.
         if !isFixture { Task { _ = await helperAvailability() } }
         tutorRecord = tutorProgress
@@ -3750,6 +3755,9 @@ final class AppModel {
              "panel.close", "panel.row", "panel.pr", "panel.open", "personas.sessions", "personas.signal",
              "personas.signal.toggle":
             _ = performSessionPanel(command)
+        case "helpers.loose", "helpers.never", "helpers.back", "helpers.menu", "side.move", "side.ask", "side.issue",
+             "side.dismiss", "side.undo", "side.type", "side.go", "side.tick", "side.close":
+            _ = performSideHelpers(command)
         default:
             flash = "\(command.name): not built yet"
         }
@@ -6936,6 +6944,11 @@ final class AppModel {
         helpers.runs = []
         replace(with: Fixtures.withBackgroundRun(currentDomain))
         adoptFixtureRuns()
+    }
+
+    /// The anchors session with seven PRs, for the Helpers card's and the triage's shots.
+    func loadManyPullsFixture() {
+        replace(with: Fixtures.withManyPulls(currentDomain))
     }
 
     private func adoptFixtureRuns() {

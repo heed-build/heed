@@ -38,7 +38,8 @@ extension AppModel {
             asking: clear && askSelected != nil,
             running: clear && runsFocused,
             paneZoomed: clear && view == .sessions && currentTab?.zoomed == true,
-            typingNote: howWeWork.sheet?.typing == true
+            typingNote: howWeWork.sheet?.typing == true || diffNote != nil,
+            changes: overlay == .diff
         )
     }
 

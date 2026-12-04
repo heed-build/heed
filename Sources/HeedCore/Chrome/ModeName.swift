@@ -5,7 +5,8 @@
 /// - ASK: one of Needs you's asks is open in place of a session, and its keys (a number picks an option, `i` types
 ///   an answer) answer it.
 /// - RUN: the Runs card under the agent's has the keys (`⌃w j` onto it): send its output to the agent, run again, stop.
-/// - ZOOM: one pane or one thread fills the window (`⌃w z`, a PR or an issue read in full).
+/// - ZOOM: one pane or one thread fills the window (`⌃w z`, a PR or an issue read in full), or the Changes modal is
+///   open over the session (`gd`).
 ///
 /// A note's sheet, while its sentence is typed, shows INSERT too: keys go into the text, as in a terminal.
 ///
@@ -24,7 +25,7 @@ public enum ModeName: String, CaseIterable, Sendable {
     /// `paneZoomed`: the card sits under the agent's pane, and zooming it keeps the name.
     public init(
         mode: Mode, filtering: Bool = false, thread: Bool = false, asking: Bool = false, running: Bool = false,
-        paneZoomed: Bool = false, typingNote: Bool = false
+        paneZoomed: Bool = false, typingNote: Bool = false, changes: Bool = false
     ) {
         guard mode == .normal else {
             self = ModeName(rawValue: mode.rawValue) ?? .normal
@@ -34,7 +35,8 @@ public enum ModeName: String, CaseIterable, Sendable {
             self = .insert
             return
         }
-        self = filtering ? .filter : thread ? .zoom : asking ? .ask : running ? .run : paneZoomed ? .zoom : .normal
+        self = filtering ? .filter : thread || changes ? .zoom : asking ? .ask : running ? .run : paneZoomed ? .zoom :
+            .normal
     }
 
     /// The keymap mode this name sits on.

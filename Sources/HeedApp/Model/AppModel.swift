@@ -616,6 +616,12 @@ final class AppModel {
 
     // Diff overlay
     private(set) var diffScope: DiffScope = .all
+    /// What the modal shows the changes of: the worktree, one pull request the session opened, or all of them.
+    private(set) var diffSource: DiffSource = .worktree
+    /// The scope menu in the modal's header is open.
+    private(set) var diffSourceMenu = false
+    /// Review comments posted from the modal, drawn as cards under their lines.
+    private(set) var postedComments: [PostedComment] = []
     /// The current session's diff: its files and commits, kept on screen while a new scope loads.
     private(set) var diffLoad: Load<DiffContent> = .idle
     var diffFiles: [FileDiff] { diffLoad.value?.files ?? [] }
@@ -2781,6 +2787,7 @@ final class AppModel {
             detail: issue.title
         ) }
         if let ref = reader ?? (overlay == .pr ? overlayPull : nil) { return pullContext(ref) }
+        if overlay == .diff, let session = currentSession { return TitleContext(lead: "Changes", main: session.branch) }
         let index = cursor(in: view)
         switch view {
         case .sessions:
@@ -3698,6 +3705,14 @@ final class AppModel {
         case "diff.file.prev": moveDiffFile(by: -1)
         case "diff.scope.next": cycleDiffScope(by: 1)
         case "diff.scope.prev": cycleDiffScope(by: -1)
+        case "diff.scope": chooseDiffScope(command.arguments.first)
+        case "diff.source": chooseDiffSource(command.arguments.first)
+        case "diff.source.next": stepDiffSource(by: 1)
+        case "diff.source.prev": stepDiffSource(by: -1)
+        case "diff.source.menu": diffSourceMenu.toggle()
+        case "diff.send": sendQueuedNotes()
+        case "diff.note.edit": editDiffNote(command.arguments.first)
+        case "diff.note.remove": removeDiffNote(command.arguments.first)
         case "diff.commit": cycleDiffCommit(command.arguments.first)
         case "diff.split": diffSplit.toggle()
         case "diff.ask": openDiffNote()
@@ -3716,7 +3731,9 @@ final class AppModel {
             performWorktree(command)
         case "overlay.close":
             // ⎋ over selected lines drops the selection first, as it leaves VISUAL anywhere else.
-            if overlay == .diff, mode == .visual {
+            if overlay == .diff, diffSourceMenu {
+                diffSourceMenu = false
+            } else if overlay == .diff, mode == .visual {
                 engine.enter(.normal)
                 modeChanged(from: .visual)
             } else {
@@ -7828,6 +7845,7 @@ final class AppModel {
 
     private func toggleDiff() {
         diffNote = nil
+        diffSourceMenu = false
         diffCursor.clearSelection()
         leaveDiffVisual()
         if overlay == .diff {
@@ -7840,12 +7858,15 @@ final class AppModel {
         }
         guard !session.isChat else { return flash = "a chat has no repo to diff" }
         overlay = .diff
+        diffSource = .worktree
         loadDiff()
     }
 
-    /// Diffs every worktree of the current session (cross-repo sessions show each repo's files), off the main actor.
+    /// Diffs every worktree of the current session (cross-repo sessions show each repo's files), or its pull requests
+    /// (`gh pr diff`), off the main actor.
     private func loadDiff() {
         guard let session = currentSession else { return }
+        if diffSource != .worktree { return loadPullDiff(of: session) }
         let targets = worktrees.filter { session.owns($0) }
             .map { worktree in (worktree, repos.first { $0.repo == worktree.repo }?.defaultBranch ?? "main") }
         guard !targets.isEmpty, !isFixture else {
@@ -7871,6 +7892,76 @@ final class AppModel {
                 return
             }
             guard diffLoad.finish(token, with: DiffContent(files: files, commits: commits)) else { return }
+            diffCursor.reset(in: files)
+            leaveDiffVisual()
+        }
+    }
+
+    /// The open pull requests the session tracks, as last read: the scope menu's entries.
+    var diffPulls: [PullRequest] {
+        guard let session = currentSession else { return [] }
+        return session.trackedPRs.compactMap { github.pull($0) ?? pullDetails[$0.description]?.summary }
+    }
+
+    /// The scope menu's entries: the worktree (with what changed in it), each open PR, all of them.
+    var diffSourceOptions: [DiffSourceOption] {
+        let summary = statusDiff.map { "\($0.filesText) · \($0.addedText) \($0.removedText)" }
+            ?? "what the session changed"
+        return DiffSources.options(worktreeSummary: summary, pulls: diffPulls)
+    }
+
+    /// The pull requests the current source covers.
+    private func sourcePulls() -> [PullRef] {
+        switch diffSource {
+        case .worktree: []
+        case let .pull(ref): [ref]
+        case .allPulls: diffPulls.filter { $0.state == .open }.map(\.ref)
+        }
+    }
+
+    /// `gh pr diff` for each pull request of the source; a fixture shows its own diff for the first.
+    private func loadPullDiff(of _: Session) {
+        let refs = sourcePulls()
+        guard !refs.isEmpty else {
+            diffTask?.cancel()
+            diffLoad = .loaded(.empty)
+            flash = "no open pull request to show"
+            return
+        }
+        guard !isFixture else {
+            diffTask?.cancel()
+            var files = Fixtures.diff
+            for index in files.indices {
+                files[index].pull = refs[0].number
+                files[index].repo = refs[0].repo
+            }
+            diffLoad = .loaded(DiffContent(files: files, commits: []))
+            diffCursor.reset(in: files)
+            return
+        }
+        diffTask?.cancel()
+        let token = diffLoad.start()
+        diffTask = Task {
+            var files: [FileDiff] = []
+            var failure: String?
+            for ref in refs {
+                do {
+                    let text = try await GitHub.diff(ref, caller: "diff.pull")
+                    var parsed = DiffParser.parse(text, repo: ref.repo)
+                    for index in parsed.indices {
+                        parsed[index].pull = ref.number
+                    }
+                    files += parsed
+                } catch {
+                    failure = "\(error)"
+                }
+            }
+            guard !Task.isCancelled else {
+                diffLoad.abandon(token)
+                return
+            }
+            if let failure, files.isEmpty { post("gh pr diff failed: \(failure)", severity: .error, source: "diff") }
+            guard diffLoad.finish(token, with: DiffContent(files: files, commits: [])) else { return }
             diffCursor.reset(in: files)
             leaveDiffVisual()
         }
@@ -7912,6 +8003,8 @@ final class AppModel {
     }
 
     private func cycleDiffScope(by delta: Int) {
+        guard diffSource == .worktree
+        else { return flash = "a pull request has one diff; \(sourceKeyHint) changes source" }
         let cycle = DiffScope.cycle
         let index = cycle.firstIndex(of: diffScope) ?? 0
         diffScope = cycle[((index + delta) % cycle.count + cycle.count) % cycle.count]
@@ -7977,9 +8070,11 @@ final class AppModel {
         else { return }
         let hunk = diffCursor.hunk(in: file) ?? 0
         guard file.hunks.indices.contains(hunk) else { return }
+        let lines = diffCursor.lines(in: file)
         diffNote = HunkNoteDraft(
             fileID: file.id, hunk: hunk, row: diffCursor.noteRow, path: location.path, line: location.line,
-            repo: file.repo
+            repo: file.repo, lineEnd: lines?.upperBound, pull: pullRef(of: file),
+            rows: diffCursor.selection ?? diffCursor.row ... diffCursor.row
         )
         // The box has the keyboard now; the selection has done its job.
         diffCursor.clearSelection()
@@ -8033,13 +8128,17 @@ final class AppModel {
     }
 
     private func queueNote(_ draft: HunkNoteDraft, send: Bool) {
-        guard var session = currentSession, let file = diffFiles.first(where: { $0.id == draft.fileID }),
+        if draft.target == .prComment { return postReviewComment(draft) }
+        guard currentSession != nil, let file = diffFiles.first(where: { $0.id == draft.fileID }),
               file.hunks.indices.contains(draft.hunk)
         else { return }
+        if let old = draft.replacing { removeDiffNote(old) }
+        guard var session = currentSession else { return }
         let lines = file.hunks[draft.hunk].lines
         let focus = lines.firstIndex { $0.newNumber == draft.line }
         let item = FeedbackItem.note(
-            draft.text, path: draft.path, line: draft.line, repo: draft.repo, lines: lines, focus: focus
+            draft.text, path: draft.path, line: draft.line, lineEnd: draft.lineEnd, repo: draft.repo, lines: lines,
+            focus: focus
         )
         if let ref = noteTarget(repo: draft.repo) {
             var pipeline = feedback[ref.description] ?? PullFeedback(ref: ref)
@@ -8052,9 +8151,181 @@ final class AppModel {
             session.notes.append(item)
             commit(.sessionUpserted(session))
             let queued = session.notes.count { $0.status == .queued }
-            flash = "queued for \(session.agent) (\(queued) queued; \(keyText(for: "overlay.item")) then s sends)"
+            flash = "queued for \(session.agent) (\(queued) queued; \(keyText(for: "diff.send", in: "diff")) sends them)"
             if send { deliverNotes(session.id, explicit: true) }
         }
+    }
+
+    // MARK: Notes in the modal
+
+    /// The pull request a file of the diff is from, when the source is a PR's.
+    private func pullRef(of file: FileDiff) -> PullRef? {
+        guard let number = file.pull, let repo = file.repo else { return nil }
+        return PullRef(repo: repo, number: number)
+    }
+
+    /// The notes in the batch: written, not sent. The header counts them and "Send N to the agent" delivers them.
+    var queuedNoteCount: Int { sessionNotes.count { $0.isQueuedNote } }
+
+    /// The cards of the current file: its notes (queued and sent) and the review comments posted on it.
+    var diffCards: [Int: [NoteCard]] {
+        currentDiffFile?.noteCards(sessionNotes, posted: postedComments) ?? [:]
+    }
+
+    /// The gutter's + on a line: the cursor goes there and the composer opens under it. A drag from it over more lines
+    /// ends in `endRow`: the composer opens under the last, naming the range.
+    func composeDiffNote(row: Int, to endRow: Int? = nil) {
+        guard clicksReachLists, overlay == .diff, diffNote == nil else { return }
+        clickedOutsideTerminal()
+        if let endRow, endRow != row {
+            dragDiff(from: row, to: endRow)
+        } else {
+            diffCursor.moveTo(file: diffFileIndex, row: row, in: diffFiles)
+        }
+        openDiffNote()
+    }
+
+    enum DiffNoteButton { case cancel, addToBatch, sendNow }
+
+    /// A button of the composer, pressed as its key is: Cancel ⎋, Add to batch ↩, Send now ⌘↩.
+    func pressDiffNote(_ button: DiffNoteButton) {
+        guard diffNote != nil else { return }
+        switch button {
+        case .cancel: typeDiffNote(.escape)
+        case .addToBatch: typeDiffNote(KeyStroke("CR"))
+        case .sendNow: typeDiffNote(KeyStroke("CR", .command))
+        }
+    }
+
+    /// The composer's To the agent / PR comment choice.
+    func chooseNoteTarget(_ target: NoteTarget) {
+        guard var draft = diffNote, draft.canPostToPR || target == .agent else { return }
+        draft.target = target
+        diffNote = draft
+    }
+
+    /// Edit on a queued note's card: its words back in the composer, replacing it once added.
+    private func editDiffNote(_ id: String?) {
+        guard diffNote == nil, let id, let file = currentDiffFile,
+              let note = sessionNotes.first(where: { $0.id == id }), note.isQueuedNote,
+              case let .note(path, line, repo) = note.kind
+        else { return }
+        let last = max(note.lineEnd ?? line, line)
+        let row = file.row(forNewLine: last) ?? 0
+        let rows = file.rows
+        let hunk = rows.indices.contains(row) ? rows[row].hunk : 0
+        diffNote = HunkNoteDraft(
+            fileID: file.id, hunk: hunk, row: row, path: path, line: line, repo: repo, lineEnd: note.lineEnd,
+            pull: pullRef(of: file), rows: row ... row, text: note.text.display, replacing: id
+        )
+    }
+
+    /// Remove on a queued note's card.
+    private func removeDiffNote(_ id: String?) {
+        guard let id, var session = currentSession else { return }
+        if session.notes.contains(where: { $0.id == id && $0.isQueuedNote }) {
+            session.notes.removeAll { $0.id == id }
+            commit(.sessionUpserted(session))
+            return
+        }
+        for ref in session.trackedPRs {
+            guard var pipeline = feedback[ref.description],
+                  pipeline.items.contains(where: { $0.id == id && $0.isQueuedNote })
+            else { continue }
+            pipeline.items.removeAll { $0.id == id }
+            commit(.feedbackChanged(pipeline))
+            return
+        }
+    }
+
+    /// "Send N to the agent": the session's own queued notes, and those queued with each PR's feedback, each as one
+    /// message with file, lines and text (`SessionNotes.prompt`, `PullFeedback.prompt`).
+    private func sendQueuedNotes() {
+        guard let session = currentSession else { return }
+        var sending = false
+        if session.notes.contains(where: \.isQueuedNote) {
+            deliverNotes(session.id, explicit: true)
+            sending = true
+        }
+        for ref in session.trackedPRs
+            where feedback[ref.description].map({ $0.items.contains(where: \.isQueuedNote) }) ?? false
+        {
+            deliver(ref, explicit: true)
+            sending = true
+        }
+        if !sending { flash = "no notes in the batch yet" }
+    }
+
+    /// A PR comment: a review comment on GitHub, on the lines the composer was over. Posts one comment, as you.
+    private func postReviewComment(_ draft: HunkNoteDraft) {
+        guard let ref = draft.pull, let file = diffFiles.first(where: { $0.id == draft.fileID }),
+              let rows = draft.rows, let span = file.commentSpan(rows: rows)
+        else {
+            diffNote = draft
+            return post("a PR comment needs a line of the diff", severity: .warn, source: "diff")
+        }
+        let text = draft.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        func posted(_ url: String?) {
+            postedComments.append(PostedComment(
+                pull: ref, path: draft.path, line: span.start, lineEnd: span.isRange ? span.end : nil, text: text,
+                url: url
+            ))
+            post("posted to #\(ref.number)", severity: .info, source: "diff")
+        }
+        guard !isFixture else { return posted(nil) }
+        Task { @MainActor in
+            do {
+                let url = try await GitHub.postReviewComment(
+                    ref,
+                    path: draft.path,
+                    span: span,
+                    body: text,
+                    caller: "diff.comment"
+                )
+                posted(url)
+            } catch {
+                // What you wrote is not lost: the composer comes back with it.
+                if diffNote == nil { diffNote = draft }
+                post("could not post to #\(ref.number): \(error)", severity: .error, source: "diff")
+            }
+        }
+    }
+
+    // MARK: Sources and scope
+
+    private var sourceKeyHint: String { keyText(for: "diff.source.next", in: "diff") }
+
+    /// A click on the scope bar: that worktree scope (a pull request has one diff, so it goes back to the worktree).
+    private func chooseDiffScope(_ name: String?) {
+        guard let name, let scope = DiffScope(argument: name) else { return }
+        let fromPull = diffSource != .worktree
+        if fromPull {
+            diffSource = .worktree
+            diffNote = nil
+        }
+        guard scope != diffScope || fromPull else { return }
+        diffScope = scope
+        loadDiff()
+    }
+
+    private func chooseDiffSource(_ argument: String?) {
+        guard let argument, let source = DiffSource(argument: argument) else { return }
+        setDiffSource(source)
+    }
+
+    private func stepDiffSource(by delta: Int) {
+        setDiffSource(DiffSources.step(from: diffSource, by: delta, in: diffSourceOptions))
+    }
+
+    private func setDiffSource(_ source: DiffSource) {
+        diffSourceMenu = false
+        guard source != diffSource else { return }
+        diffSource = source
+        diffNote = nil
+        diffCursor.clearSelection()
+        leaveDiffVisual()
+        if source != .worktree { diffScope = .all }
+        loadDiff()
     }
 
     /// The session's own queued notes, typed into its agent once it is idle and you have left it alone (as

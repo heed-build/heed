@@ -389,6 +389,7 @@ public enum DefaultKeys {
         "diff": [
             ("n", "diff.hunk.next"), ("N", "diff.hunk.prev"), ("]f", "diff.file.next"), ("[f", "diff.file.prev"),
             ("<Tab>", "diff.scope.next"), ("<S-Tab>", "diff.scope.prev"), ("c", "diff.commit"), ("t", "diff.split"),
+            ("]s", "diff.source.next"), ("[s", "diff.source.prev"), ("p", "diff.source.menu"), ("s", "diff.send"),
             ("a", "diff.ask"), ("A", "diff.ask.now"), ("y", "diff.copy"), ("e", "diff.edit"), ("<CR>", "diff.ask"),
             ("<Esc>", "overlay.close"),
         ],

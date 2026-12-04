@@ -148,10 +148,12 @@ resize arrow over it. A double-click on the line makes that split equal again. S
 
 ## The diff and the PR overlay
 
-In the [diff overlay](../diff/index.md), a click on a file shows it, a click on a commit shows that commit alone, a
-click on a line moves the cursor there and a double-click writes a note on it (as `↩`). Drag over lines, or shift-click,
-to [select them](../diff/index.md#selecting-lines); a click on a hunk's header selects the hunk. Its key hints are
-buttons: the scope, unified or split, the next commit, close, and the note, ask, copy and editor actions below the diff.
+In the [Changes modal](../diff/index.md), a click on a file shows it, a click on a commit shows that commit alone, a
+click on a line moves the cursor there and a double-click writes a note on it (as `↩`). Hover a line for the **+** in its
+gutter: click it for a note, drag it for a note on a range. Drag over lines, or shift-click, to
+[select them](../diff/index.md#selecting-lines); a click on a hunk's header selects the hunk. The scope bar, the scope
+menu, unified or split, **Send N to the agent** and close are buttons; so is every button of a note's composer and card.
+A click outside the modal closes it.
 
 A right-click on a file in the list, or on a line of the diff, copies its `path:line` (`y`), opens the file in your
 editor (`e`), puts a note on the hunk (`a`) or asks the agent about it now (`A`), shows one commit at a time (`c`), or

@@ -6,8 +6,10 @@ public struct FileDiff: Identifiable, Hashable, Sendable {
         case modified = "M", added = "A", deleted = "D", renamed = "R"
     }
 
-    public var id: String { "\(repo?.slug ?? "")/\(path)" }
+    public var id: String { "\(repo?.slug ?? "")\(pull.map { "#\($0)" } ?? "")/\(path)" }
     public var repo: Repo?
+    /// The pull request whose diff this file is from (a PR source); nil in the worktree's.
+    public var pull: Int?
     public var path: String
     public var oldPath: String?
     public var status: Status
@@ -49,6 +51,14 @@ public enum DiffScope: Hashable, Sendable {
     case commit(String)
 
     public static let cycle: [DiffScope] = [.all, .committed, .staged, .unstaged]
+
+    /// What a click on the scope bar passes to `diff.scope`: `all`, `committed`, `staged`, `unstaged`.
+    public var argument: String { title.lowercased() }
+
+    public init?(argument: String) {
+        guard let scope = Self.cycle.first(where: { $0.argument == argument.lowercased() }) else { return nil }
+        self = scope
+    }
 
     public var title: String {
         switch self {

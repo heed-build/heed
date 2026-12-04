@@ -1251,13 +1251,31 @@ public enum Commands {
         .init("diff.scope.next", "next scope: all, committed, staged, unstaged", .selection),
         .init("diff.scope.prev", "previous scope", .selection),
         .init(
+            "diff.scope", "show one scope: all, committed, staged or unstaged (a click on the scope bar)", .selection,
+            arguments: "all|committed|staged|unstaged"
+        ),
+        .init(
+            "diff.source", "show the worktree, a pull request (acme/docs#12) or all the session's open PRs (pulls)",
+            .selection, arguments: "worktree|pulls|owner/repo#N"
+        ),
+        .init("diff.source.next", "next source: the worktree, each open PR, all of them", .selection),
+        .init("diff.source.prev", "previous source", .selection),
+        .init("diff.source.menu", "open the scope menu: the worktree and the session's PRs", .selection),
+        .init("diff.send", "send the notes in the batch to the agent, as one message", .selection),
+        .init("diff.note.edit", "edit a queued note (its id)", .selection, arguments: "id"),
+        .init("diff.note.remove", "remove a queued note (its id)", .selection, arguments: "id"),
+        .init(
             "diff.commit",
             "show one commit (cycles; a sha shows that one, all the whole branch)",
             .selection,
             arguments: "[sha|all]"
         ),
         .init("diff.split", "unified / split", .selection),
-        .init("diff.ask", "queue feedback on this hunk (or the selected lines)", .selection),
+        .init(
+            "diff.ask",
+            "write a note on this line (or the selected lines): add it to the batch or send it",
+            .selection
+        ),
         .init("diff.ask.now", "ask the agent about this hunk (or the selected lines) now", .selection),
         .init("diff.copy", "copy path:line (path:first-last for selected lines)", .selection),
         .init("diff.edit", "open the file in the editor", .selection),

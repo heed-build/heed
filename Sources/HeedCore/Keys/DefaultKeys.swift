@@ -50,7 +50,7 @@ public enum DefaultKeys {
             "gC",
             "cleanup.run"
         ),
-        ("gy", "approvals.open"),
+        ("gy", "approvals.open"), ("gX", "refresh.pulls"),
         ("zi", "inspector.toggle"), ("zs", "sidebar.toggle"), ("zt", "sidebar.titles"),
         // The pilot, the same keys everywhere: the PR under the cursor, the open PR, or the session's PRs.
         ("z?", "pilot.why"), ("zv", "pilot.reviewers"), ("gv", "pilot.run"), ("zx", "pilot.run.stop"),

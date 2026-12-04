@@ -43,6 +43,7 @@ struct Inspector: View {
                                         .font(Theme.ui(12)).foregroundStyle(Theme.fg3)
                                 }
                                 Spacer()
+                                if !pulls.isEmpty || !issues.isEmpty { refreshAll }
                                 KeyCap(text: "gB")
                             }
                             .padding(.horizontal, 8)
@@ -145,6 +146,22 @@ struct Inspector: View {
             }
             .shotRegion(.inspectorGoal)
         }
+    }
+
+    /// Re-reads every PR and issue this session tracks (`refresh.pulls`): a spinner while it runs.
+    private var refreshAll: some View {
+        Group {
+            if model.refreshingTracked {
+                ProgressView().controlSize(.mini).scaleEffect(0.8)
+            } else {
+                Image(systemName: "arrow.clockwise").font(.system(size: 11, weight: .medium)).foregroundStyle(Theme.fg3)
+                    .clickRuns(CommandInvocation(name: "refresh.pulls"))
+            }
+        }
+        .frame(width: 22, height: 22)
+        .contentShape(Rectangle())
+        .help(model.refreshingTracked ? "Refreshing every tracked PR and issue…"
+            : "Refresh all: re-read every PR and issue tracked here (\(model.keyText(for: "refresh.pulls")))")
     }
 
     private func pullTriage(_ links: [SessionLink]) -> PullTriage {

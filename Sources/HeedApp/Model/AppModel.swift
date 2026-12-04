@@ -1201,6 +1201,10 @@ final class AppModel {
     private var githubTask: Task<Void, Never>?
     /// A fetch from GitHub is running (the status bar's "syncing…").
     private(set) var syncing = false
+    /// `refresh.pulls` is re-reading every PR and issue the sessions track (the rail's spinner).
+    private(set) var refreshingTracked = false
+    /// When a stale tracked PR was last asked for by detail, so one GitHub will not answer for is not asked every tick.
+    @ObservationIgnored private var staleAsked: [PullRef: Date] = [:]
     /// One sync at a time; an ask made meanwhile runs after it instead of being dropped.
     private var syncQueue = SyncQueue()
     /// The stamp of the newest sync that brought no new data. `github` keeps the stamp of the sync that last changed
@@ -1288,6 +1292,43 @@ final class AppModel {
             offline.status = .offline("\(error)")
             commit(.githubSynced(offline))
         }
+    }
+
+    /// `refresh.pulls`: re-reads every PR and issue the sessions track, now. The sync reads each PR out of the open
+    /// search or the tracked query (in chunks); one it could not read gets a detail fetch, and the issues' titles and
+    /// states are read again whatever their age. The result is one quiet line.
+    func refreshTracked() async {
+        guard !isFixture, !refreshingTracked else { return }
+        refreshingTracked = true
+        let perf = Perf.begin("refresh.tracked")
+        defer {
+            perf.end()
+            refreshingTracked = false
+        }
+        let started = Date()
+        let tracked = Set(sessions.flatMap(\.trackedPRs))
+        let issueRefs = Set(sessions.flatMap(issues(of:)))
+        await syncGitHub(force: true)
+        // A sync already running took the ask and returns at once: wait for it, and the one it ran next.
+        let syncDeadline = Date().addingTimeInterval(90)
+        while syncQueue.running, Date() < syncDeadline {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        // Whatever the sync could not read: ask for each one's detail, which adopts its state.
+        let unread = tracked.filter { (githubNow.syncedAt(of: $0) ?? .distantPast) < started }
+        for ref in unread.prefix(20) {
+            fetchDetail(ref)
+        }
+        let deadline = Date().addingTimeInterval(30)
+        while !loadingDetails.isEmpty, Date() < deadline {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        await refreshIssueInfo(force: Array(issueRefs))
+        let missed = tracked.count { (githubNow.syncedAt(of: $0) ?? .distantPast) < started }
+        let pullWord = tracked.count == 1 ? "pull request" : "pull requests"
+        flash = missed == 0
+            ? "refreshed \(tracked.count) \(pullWord) and \(issueRefs.count) issue\(issueRefs.count == 1 ? "" : "s")"
+            : "refreshed \(tracked.count - missed) of \(tracked.count) \(pullWord): \(missed) could not be read"
     }
 
     /// Switching to a view whose data is older than a poll fetches it right away instead of on the next tick.
@@ -3641,6 +3682,7 @@ final class AppModel {
         case "session.filter": startFilter()
         case "cleanup.run": confirmSweep()
         case "github.sync": Task { await syncGitHub() }
+        case "refresh.pulls": Task { await refreshTracked() }
         case "items.start": startFromItems()
         case "items.add": addItemsToSession()
         case "open.reader": openReader()
@@ -6171,7 +6213,13 @@ final class AppModel {
         }
         // Tracked PRs the sync's search did not bring, and nothing was read of: a card with no facts is not an option.
         let unknown = PullTracking.needingFirstDetail(sessions: sessions, github: github, details: pullDetails)
-        for ref in Set(open).union(refs).union(unknown).prefix(10) {
+        // Open in the cache, and no sync has read them for ten minutes: the sync's tracked query could not answer for
+        // them, and a detail read is the other way to learn they merged (watched or not).
+        let asked = Set(staleAsked.filter { now.timeIntervalSince($0.value) < 300 }.keys)
+        let stale = PullTracking.stale(sessions: sessions, github: github, now: now, age: 600, skip: asked)
+        staleAsked = staleAsked.filter { now.timeIntervalSince($0.value) < 300 }
+        for ref in Set(open).union(refs).union(unknown).union(stale.prefix(5)).prefix(10) {
+            if stale.contains(ref) { staleAsked[ref] = now }
             fetchDetail(ref)
         }
     }

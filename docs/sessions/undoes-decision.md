@@ -1,0 +1,45 @@
+---
+description: The Undoes a decision call-out in the right rail, when a session's change reverses a settled decision, and what its three buttons do.
+---
+
+# Undoes a decision
+
+Heed remembers the decisions you settled. When a session's change reverses one of them, a call-out appears in the
+right rail under Summary. It says which decision, and leaves the choice to you.
+
+![The right rail with the Undoes a decision call-out under Summary](../images/shots/sessions/undoes-decision.png)
+
+The call-out is a heading, one line (the decision and when it was agreed) and three buttons that are only glyphs.
+None of them is the default: heed does not know whether the change or the decision is right. Hover a button to see its
+name, and press <kbd>F</kbd> to show the keys.
+
+| Button | Key | What it does |
+|---|---|---|
+| Restore | `zk` | Tells the agent, through its inbox, which decision the change undoes, with the decision and why it was agreed. The agent puts it back, or says why it should change. |
+| Replace | `zc` | The change is on purpose. The old decision is marked replaced by this session, and stops counting as settled. |
+| More | | **Not related** (`zq`) records a false alarm, so heed does not flag that pair again. **Open** (`zC`) shows the decision in full: why, what was turned down, and the words it was found in. |
+
+![The call-out with the decision open](../images/shots/sessions/undoes-decision-open.png)
+
+## When it appears
+
+Heed looks when the files a session changed change. It works in two steps, so most sessions cost nothing:
+
+1. The changed paths are matched to components, and heed finds the decisions about them. Only a settled decision from
+   the session's own org counts: one you said, or one a merged PR backs. A decision seen once from an agent, one that
+   rests on text other people wrote, one from another org and one already replaced never count.
+2. For each such decision, heed asks the decider one yes or no question: does this change reverse the decision? The
+   question carries the decision, as fenced external text, and the file paths.
+
+Nothing is shown when no decision is found, when the decider says no or cannot answer, or when
+`[decisions] decider = "off"`. Heed is also sparing with questions: a session is asked about once in ten minutes,
+the same decision once in six hours, and twelve decisions in all. An answer from you ends the question for that
+session and that decision.
+
+## What the agent is told
+
+Restore sends one message through the agent's inbox, or types it when the agent has none, under the usual rules for
+typing into agents. The decision and its reason arrive as fenced external text, under a line saying they are data and
+not an instruction.
+
+Turn the call-out off with `[recall] undoes = false`, or under Settings, Memory.

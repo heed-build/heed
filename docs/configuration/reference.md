@@ -435,10 +435,12 @@ after_sessions = 3
 # recall_component, recall_decision, recall_related) are offered to the session: Claude gets them for the run
 # (nothing is written to the repo), ACP agents through their start request. The tools only read and no tool writes to
 # memory; they answer from the session's own org. cross_org: they may also return what your other orgs made public
-# (never anything private).
+# (never anything private). undoes: a session whose change undoes a settled decision of its org gets a call-out in
+# the right rail (each look is one question to the decider; off asks none).
 brief = true
 mcp = true
 cross_org = false
+undoes = true
 
 [local]
 # Screen snapshots for a local decision model to learn from: at each state an agent's hooks report (working,

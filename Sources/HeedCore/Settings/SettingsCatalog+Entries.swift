@@ -344,6 +344,13 @@ extension SettingsCatalog {
                 + "answer to the session's own org.",
             level: .advanced, since: "0.55.0"
         ) { .bool($0.recall.crossOrg) },
+        global(
+            "recall.undoes", .history, "Memory", "Flag a change that undoes a decision",
+            "When a session's change touches a component with a settled decision of your org, heed asks the decider "
+                + "whether it undoes it, and says so in the right rail. Silent otherwise. Each look is one question; "
+                + "off asks none.",
+            since: "0.55.0"
+        ) { .bool($0.recall.undoes) },
     ]
 
     static let notes: [SettingsEntry] = [

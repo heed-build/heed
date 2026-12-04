@@ -987,6 +987,7 @@ public enum ConfigLoader {
         if let flag = bool(["recall", "brief"]) { config.recall.brief = flag }
         if let flag = bool(["recall", "mcp"]) { config.recall.mcp = flag }
         if let flag = bool(["recall", "cross_org"]) { config.recall.crossOrg = flag }
+        if let flag = bool(["recall", "undoes"]) { config.recall.undoes = flag }
         // [local]
         if let flag = bool(["local", "record_screens"]) { config.local.recordScreens = flag }
         if let days = integer(["local", "keep_days"], range: 1 ... 365) { config.local.keepDays = days }
@@ -1517,10 +1518,12 @@ public enum ConfigLoader {
     # recall_component, recall_decision, recall_related) are offered to the session: Claude gets them for the run
     # (nothing is written to the repo), ACP agents through their start request. The tools only read and no tool writes to
     # memory; they answer from the session's own org. cross_org: they may also return what your other orgs made public
-    # (never anything private).
+    # (never anything private). undoes: a session whose change undoes a settled decision of its org gets a call-out in
+    # the right rail (each look is one question to the decider; off asks none).
     brief = true
     mcp = true
     cross_org = false
+    undoes = true
 
     [local]
     # Screen snapshots for a local decision model to learn from: at each state an agent's hooks report (working,

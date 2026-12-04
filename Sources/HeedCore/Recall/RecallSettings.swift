@@ -12,8 +12,12 @@ public struct RecallSettings: Equatable, Sendable {
     /// The tools may also return what the user's other orgs made public (never anything private). Off: every answer
     /// comes from the session's own org.
     public var crossOrg = false
+    /// A session whose change undoes a settled decision gets a call-out in the right rail (`UndoesDecision`). Each look
+    /// is a decider question, so off asks nothing.
+    public var undoes = true
 
-    public init(brief: Bool = true, mcp: Bool = true, crossOrg: Bool = false) {
+    public init(brief: Bool = true, mcp: Bool = true, crossOrg: Bool = false, undoes: Bool = true) {
+        self.undoes = undoes
         self.brief = brief
         self.mcp = mcp
         self.crossOrg = crossOrg

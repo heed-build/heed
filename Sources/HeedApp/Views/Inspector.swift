@@ -24,6 +24,9 @@ struct Inspector: View {
                 ListScroll {
                     VStack(alignment: .leading, spacing: 0) {
                         section { summary(session) }
+                        if let flag = model.undoes.flag(for: session.id) {
+                            UndoesCard(flag: flag, opened: model.undoes.opened.contains(session.id))
+                        }
                         if let card = model.howWeWork.card(for: session.repos.map(\.slug), now: Clock.now) {
                             NotesAddedCard(card: card)
                         }

@@ -1,5 +1,6 @@
 import AppKit
 import HeedCore
+import os
 
 /// The one place keys enter the app. A local event monitor sees every key down before any view does, turns it into a
 /// `KeyStroke` and asks the mode engine what it means:
@@ -48,8 +49,8 @@ final class KeyRouter {
                 || event.window?.identifier == StartWorkPanelController.identifier,
                 let stroke = KeyStroke(event: event)
             else { return event }
-            let used = MainActor.assumeIsolated { self?.route(stroke) ?? false }
-            return used ? nil : event
+            let swallowed = MainActor.assumeIsolated { self?.deliver(event, stroke) ?? false }
+            return swallowed ? nil : event
         }
     }
 
@@ -75,6 +76,49 @@ final class KeyRouter {
             current = candidate.superview
         }
         return false
+    }
+
+    private static let log = Logger(subsystem: "build.heed.app", category: "keys")
+
+    /// True when the key is swallowed. Routes the key, then enforces the rule behind it: only INSERT sends keys to a
+    /// terminal. A key the app left
+    /// unused goes on to the first responder, and when that is a terminal outside INSERT (a terminal that kept the
+    /// keyboard through a click) the key is swallowed, and the terminal lets go.
+    private func deliver(_ event: NSEvent, _ stroke: KeyStroke) -> Bool {
+        guard let model else { return false }
+        let responder = Self.responder(in: event.window)
+        if model.textInputActive, responder == .terminal {
+            // A flag left on by a field that closed without clearing it: no field can take this key, so repair it.
+            Self.log.error("textInputActive was set while a terminal held the keyboard: cleared")
+            model.textInputActive = false
+        }
+        if route(stroke) {
+            releaseTerminalIfNotInsert(event.window, model)
+            return true
+        }
+        let answer = KeyDelivery.resolve(responder, mode: model.mode)
+        guard answer.disagrees else { return false }
+        Self.log.error("mode \(model.mode.rawValue, privacy: .public) but a terminal holds the keyboard: key swallowed")
+        releaseTerminalIfNotInsert(event.window, model)
+        return true
+    }
+
+    /// Whatever made the mode leave INSERT also takes the terminal's key focus: AppKit keeps the first responder
+    /// where it was, so it is taken here and in the pane's update.
+    private func releaseTerminalIfNotInsert(_ window: NSWindow?, _ model: AppModel) {
+        guard let window, KeyDelivery.shouldRelease(Self.responder(in: window), mode: model.mode) else { return }
+        window.makeFirstResponder(nil)
+    }
+
+    static func responder(in window: NSWindow?) -> KeyDelivery.Responder {
+        guard let first = window?.firstResponder else { return .other }
+        if first is NSText { return .textField }
+        var current = first as? NSView
+        while let view = current {
+            if TerminalSurfaces.shared.isTerminalView(view) { return .terminal }
+            current = view.superview
+        }
+        return .other
     }
 
     /// True when the app used the key; false sends it on to the focused view (the terminal, a text field).

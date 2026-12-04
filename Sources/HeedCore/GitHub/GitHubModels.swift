@@ -9,6 +9,11 @@ public struct GitHubState: Hashable, Sendable, Codable {
     public var pulls: [PullRequest] { didSet { pullIndex = PullIndex(pulls) } }
     public var syncedAt: Date?
     public var status: SyncStatus
+    /// When each PR's summary was last read from GitHub, by `PullRef.description`: the sync's search or tracked query,
+    /// or a detail fetch. A summary that is old while the sync runs is one nothing could refresh
+    /// (`PullTracking.stale`).
+    /// It moves with every sync, so it is part of the stamp, not of the data (`sameData`).
+    public var pullSyncedAt: [String: Date] = [:]
     /// `pulls` by ref, kept with it: `pull(_:)` is asked for every tracked PR on every sidebar rebuild.
     private var pullIndex = PullIndex([])
 
@@ -25,7 +30,7 @@ public struct GitHubState: Hashable, Sendable, Codable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case viewer, issues, pulls, syncedAt, status
+        case viewer, issues, pulls, syncedAt, status, pullSyncedAt
     }
 
     /// Caches from before this decode as they did: the keys that went (`inbox`, `teams`, `teamMentions`, `fetches`)
@@ -37,8 +42,12 @@ public struct GitHubState: Hashable, Sendable, Codable {
         pulls = try container.decode([PullRequest].self, forKey: .pulls)
         syncedAt = try container.decodeIfPresent(Date.self, forKey: .syncedAt)
         status = try container.decode(SyncStatus.self, forKey: .status)
+        pullSyncedAt = try container.decodeIfPresent([String: Date].self, forKey: .pullSyncedAt) ?? [:]
         pullIndex = PullIndex(pulls)
     }
+
+    /// When `ref`'s summary was last read from GitHub; nil when it never was (a cache from before heed kept this).
+    public func syncedAt(of ref: PullRef) -> Date? { pullSyncedAt[ref.description] }
 
     /// The first PR in `pulls` with this ref.
     public func pull(_ ref: PullRef) -> PullRequest? { pullIndex.positions[ref].map { pulls[$0] } }
@@ -256,6 +265,7 @@ public extension GitHubState {
     /// the detail read them. An entry the sync made keeps its `updatedAt` (GitHub's own).
     mutating func adopt(_ detail: PullDetail) {
         var summary = detail.summary
+        pullSyncedAt[summary.ref.description] = detail.fetchedAt
         if let index = pulls.firstIndex(where: { $0.ref == summary.ref }) {
             summary.updatedAt = pulls[index].updatedAt
             if pulls[index] != summary { pulls[index] = summary }
@@ -302,6 +312,20 @@ public enum PullTracking {
         var seen = Set<PullRef>()
         return sessions.flatMap(\.trackedPRs).filter { ref in
             github.pull(ref) == nil && details[ref.description] == nil && seen.insert(ref).inserted
+        }
+    }
+
+    /// Tracked PRs whose summary no sync or detail has read for `age` seconds, or ever, that the cache still calls
+    /// open: what the sync's tracked query could not answer for, and the only way to learn they merged. Merged and
+    /// closed ones are done. `skip`: refs asked for lately (a PR GitHub will not answer for would be asked every tick).
+    public static func stale(
+        sessions: [Session], github: GitHubState, now: Date, age: TimeInterval, skip: Set<PullRef> = []
+    ) -> [PullRef] {
+        var seen = Set<PullRef>()
+        return sessions.flatMap(\.trackedPRs).filter { ref in
+            guard seen.insert(ref).inserted, !skip.contains(ref) else { return false }
+            guard let pull = github.pull(ref), pull.state == .open else { return false }
+            return github.syncedAt(of: ref).map { now.timeIntervalSince($0) >= age } ?? true
         }
     }
 

@@ -427,6 +427,7 @@ public enum MenuBar {
                 item("While you were away…", "summary"),
                 .separator,
                 item("Sync GitHub now", "github.sync"),
+                item("Refresh every tracked PR and issue", "refresh.pulls"),
                 item("Rescan the repo roots", "repo.scan"),
                 item("Clean up worktrees…", "cleanup.run"),
                 item("Cleanup settings…", "cleanup.rules"),

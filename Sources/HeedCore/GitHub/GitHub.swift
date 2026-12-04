@@ -8,6 +8,8 @@ public enum GitHub {
         public var value: Value
         /// Items GitHub withheld (SAML).
         public var hidden: Int
+        /// Tracked PRs the fetch could not read, each with why (a call that failed, an answer that left it out).
+        public var unrefreshed: [PullRef: String] = [:]
     }
 
     public struct Failure: Error, CustomStringConvertible {
@@ -39,22 +41,45 @@ public enum GitHub {
         let fetchedPulls = try await pulls
         let fetchedIssues = try await issues
         let hidden = (fetchedPulls?.hidden ?? 0) + (fetchedIssues?.hidden ?? 0)
+        let unrefreshed = fetchedPulls?.unrefreshed ?? [:]
         // A partial sync that saw nothing hidden says nothing about the parts it skipped.
-        let status: SyncStatus = if hidden > 0 {
-            .partial(
-                hidden: hidden,
-                note: "\(hidden) item\(hidden == 1 ? "" : "s") hidden by SAML: authorize the GitHub CLI for that org (gh auth refresh, or github.com/settings/applications)"
-            )
+        let status: SyncStatus = if hidden > 0 || !unrefreshed.isEmpty {
+            .partial(hidden: hidden, note: partialNote(hidden: hidden, unrefreshed: unrefreshed))
         } else if !full, case .partial = previous.status {
             previous.status
         } else {
             .ok
         }
-        return GitHubState(
+        var state = GitHubState(
             viewer: login, issues: fetchedIssues?.value ?? previous.issues,
             pulls: fetchedPulls.map { keeping(tracked, from: previous.pulls, in: $0.value) } ?? previous.pulls,
             syncedAt: now, status: status
         )
+        // Each summary says when it was read: the ones this fetch brought now, the ones it kept when they were.
+        let read = Set(fetchedPulls?.value.map(\.ref) ?? [])
+        for pull in state.pulls {
+            let key = pull.ref.description
+            if read.contains(pull.ref) { state.pullSyncedAt[key] = now } else if let was = previous.pullSyncedAt[key] {
+                state.pullSyncedAt[key] = was
+            }
+        }
+        return state
+    }
+
+    static func partialNote(hidden: Int, unrefreshed: [PullRef: String]) -> String {
+        var notes: [String] = []
+        if hidden > 0 {
+            notes.append(
+                "\(hidden) item\(hidden == 1 ? "" : "s") hidden by SAML: authorize the GitHub CLI for that org (gh auth refresh, or github.com/settings/applications)"
+            )
+        }
+        if !unrefreshed.isEmpty {
+            let why = Set(unrefreshed.values).sorted().prefix(2).joined(separator: "; ")
+            notes.append(
+                "\(unrefreshed.count) tracked PR\(unrefreshed.count == 1 ? "" : "s") not refreshed (showing what was last read): \(why)"
+            )
+        }
+        return notes.joined(separator: ". ")
     }
 
     /// `pulls` with the summaries `previous` holds of the `tracked` PRs the fetch did not bring: a stale card beats a
@@ -87,6 +112,15 @@ public enum GitHub {
         AttentionAge.qualifier(days: maxAgeDays, now: now).map { "\(base) \($0)" } ?? base
     }
 
+    /// How many tracked PRs one query asks for.
+    static let trackedChunk = 10
+
+    private struct TrackedAnswer: Sendable {
+        let refs: [PullRef]
+        let data: Data?
+        let failure: String?
+    }
+
     public static func pullRequests(
         tracked: [PullRef], maxAgeDays: Int = 0, now: Date = Date(), caller: String
     ) async throws -> Fetched<[PullRequest]> {
@@ -96,19 +130,55 @@ public enum GitHub {
             caller: caller
         )
         var (pulls, hidden) = parsePullSearch(mine)
-        let missing = tracked.filter { ref in !pulls.contains { $0.ref == ref } }
+        let found = Set(pulls.map(\.ref))
+        var seen = Set<PullRef>()
+        let missing = tracked.filter { !found.contains($0) && seen.insert($0).inserted }
+        var unrefreshed: [PullRef: String] = [:]
         if !missing.isEmpty {
-            // A tracked PR GitHub will not answer for (a timeout, a repo gh cannot see) must not cost the sync its
-            // own PRs: those PRs keep what heed knew, and their detail fetch is the other way to a card.
-            if let data = try? await graphql(
-                trackedPullsQuery(missing), operation: "trackedPulls", variables: [:], caller: caller
-            ) {
-                let (extra, extraHidden) = parseTrackedPulls(data, refs: missing)
+            // A merged or closed PR is not in the open search, so this is the only read of it. One query for all of
+            // them is one failure for all of them (a timeout, one repo gh cannot see): ask in small chunks, and
+            // name what no chunk could read, instead of leaving it open in the cache and saying nothing.
+            let perf = Perf.begin("github.trackedPulls")
+            defer { perf.end() }
+            let chunks = stride(from: 0, to: missing.count, by: trackedChunk).map {
+                Array(missing[$0 ..< min($0 + trackedChunk, missing.count)])
+            }
+            let answers = await withTaskGroup(of: TrackedAnswer.self) { group in
+                for refs in chunks {
+                    group.addTask {
+                        do {
+                            let data = try await graphql(
+                                trackedPullsQuery(refs), operation: "trackedPulls", variables: [:], caller: caller
+                            )
+                            return TrackedAnswer(refs: refs, data: data, failure: nil)
+                        } catch {
+                            return TrackedAnswer(refs: refs, data: nil, failure: "\(error)")
+                        }
+                    }
+                }
+                var all: [TrackedAnswer] = []
+                for await answer in group {
+                    all.append(answer)
+                }
+                return all
+            }
+            for answer in answers {
+                guard let data = answer.data else {
+                    for ref in answer.refs {
+                        unrefreshed[ref] = answer.failure ?? "no answer"
+                    }
+                    continue
+                }
+                let (extra, extraHidden) = parseTrackedPulls(data, refs: answer.refs)
                 pulls += extra
                 hidden += extraHidden
+                let got = Set(extra.map(\.ref))
+                for ref in answer.refs where !got.contains(ref) {
+                    unrefreshed[ref] = "GitHub left it out of its answer (deleted, or a repo gh cannot see)"
+                }
             }
         }
-        return Fetched(value: pulls.sorted { $0.updatedAt > $1.updatedAt }, hidden: hidden)
+        return Fetched(value: pulls.sorted { $0.updatedAt > $1.updatedAt }, hidden: hidden, unrefreshed: unrefreshed)
     }
 
     /// How many issues one search reads at most (four pages of 50), newest update first.
@@ -562,14 +632,25 @@ public enum GitHub {
     /// out.
     public static func issueInfo(_ refs: [IssueRef], caller: String) async throws -> [IssueRef: IssueInfo] {
         guard !refs.isEmpty else { return [:] }
-        let batch = Array(refs.prefix(50))
-        let data = try await graphql(
-            linkedIssuesQuery(batch),
-            operation: "linkedIssues",
-            variables: [:],
-            caller: caller
-        )
-        return parseLinkedIssues(data, refs: batch)
+        // Every ref, 50 a call: a session linking more than 50 issues used to read only the first 50 of them, the
+        // rest keeping what they were when first read (open) for good. Throws only when no call answered.
+        var result: [IssueRef: IssueInfo] = [:]
+        var failure: Error?
+        var answered = false
+        for start in stride(from: 0, to: refs.count, by: 50) {
+            let batch = Array(refs[start ..< min(start + 50, refs.count)])
+            do {
+                let data = try await graphql(
+                    linkedIssuesQuery(batch), operation: "linkedIssues", variables: [:], caller: caller
+                )
+                result.merge(parseLinkedIssues(data, refs: batch)) { _, new in new }
+                answered = true
+            } catch {
+                failure = error
+            }
+        }
+        if !answered, let failure { throw failure }
+        return result
     }
 
     static func linkedIssuesQuery(_ refs: [IssueRef]) -> String {

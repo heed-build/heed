@@ -974,6 +974,11 @@ public enum Commands {
         ),
         .init("log.copy", "copy the command of the call under the cursor", .selection),
         .init("github.sync", "sync GitHub now", .selection),
+        .init(
+            "refresh.pulls",
+            "re-read every PR and issue the sessions track, now (the rail's Refresh all)",
+            .selection
+        ),
         .init("items.start", "start one session from the picked items", .selection),
         .init("items.add", "add the picked items to the current session", .selection),
         .init("browse.open", "Browse: load the item under the cursor into the reader now", .selection),

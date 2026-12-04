@@ -249,9 +249,10 @@ struct TitleBar: View {
                 } else if model.github.status.isOffline {
                     Text("offline").foregroundStyle(Theme.block)
                 } else if let synced = model.githubNow.syncedAt {
-                    if case let .partial(hidden, _) = model.github.status {
-                        Text("synced \(Clock.relative(synced)) · \(hidden) hidden")
-                            .help("Items in orgs the gh token is not authorized for (SAML).")
+                    if case let .partial(hidden, note) = model.github.status {
+                        Text(hidden > 0 ? "synced \(Clock.relative(synced)) · \(hidden) hidden"
+                            : "synced \(Clock.relative(synced)) · some PRs not refreshed")
+                            .help(note)
                     } else {
                         Text("synced \(Clock.relative(synced))")
                     }

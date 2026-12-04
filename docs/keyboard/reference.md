@@ -435,6 +435,7 @@ This page is generated from the code (`mise run shots`).
 | `log.callers` `[all|caller]` | `p` (log) | call log: every caller, or the next one, or one by name (p picks, again: every caller) |
 | `log.copy` | `y` (log) | copy the command of the call under the cursor |
 | `github.sync` | `r` (pr), `r` (prs), `r` (watch), `r` (watchhelper) | sync GitHub now |
+| `refresh.pulls` | `gX` | re-read every PR and issue the sessions track, now (the rail's Refresh all) |
 | `items.start` | `s` (issue) | start one session from the picked items |
 | `items.add` | `a` (issue) | add the picked items to the current session |
 | `browse.open` | `<CR>` (browse), `<CR>` (browsebulk) | Browse: load the item under the cursor into the reader now |

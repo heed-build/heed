@@ -183,8 +183,9 @@ private final class OutputBuffer: @unchecked Sendable {
 
     init(_ handle: FileHandle) {
         self.handle = handle
+        let descriptor = handle.fileDescriptor
         handle.readabilityHandler = { [weak self] handle in
-            let chunk = handle.availableData
+            let chunk = readAvailable(descriptor: descriptor)
             guard let self else { return }
             let ending = lock.withLock { () -> [CheckedContinuation<Void, Never>] in
                 guard chunk.isEmpty else {

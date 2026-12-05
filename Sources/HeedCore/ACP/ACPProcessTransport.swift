@@ -31,12 +31,14 @@ public final class ACPProcessTransport: ACPTransport, @unchecked Sendable {
         process.standardInput = input
         process.standardOutput = output
         process.standardError = errors
-        output.fileHandleForReading.readabilityHandler = { [weak self] handle in
-            let data = handle.availableData
+        let outputDescriptor = output.fileHandleForReading.fileDescriptor
+        let errorsDescriptor = errors.fileHandleForReading.fileDescriptor
+        output.fileHandleForReading.readabilityHandler = { [weak self] _ in
+            let data = readAvailable(descriptor: outputDescriptor)
             self?.read(data)
         }
-        errors.fileHandleForReading.readabilityHandler = { [weak self] handle in
-            let data = handle.availableData
+        errors.fileHandleForReading.readabilityHandler = { [weak self] _ in
+            let data = readAvailable(descriptor: errorsDescriptor)
             self?.readErrors(data)
         }
         // Normally its output's end finishes the lines; this is for a child that keeps the pipe open after it exits.

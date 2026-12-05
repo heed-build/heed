@@ -288,6 +288,16 @@ private struct CallDetail: View {
     let call: LoggedCall
 
     var body: some View {
+        DockedIsland(
+            tab: InsightsDock.tab(id: nil, word: call.failed ? "failed" : call.kind.rawValue),
+            actions: InsightsDock.call()
+        ) { content }
+            .frame(width: 420)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .padding(.leading, Theme.gap)
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 SectionHeader(
@@ -314,18 +324,8 @@ private struct CallDetail: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Spacer(minLength: 0)
-            Theme.line.frame(height: 1)
-            HStack(spacing: 10) {
-                KeyHint("log.copy", scope: "log", spacing: 10, label: "copy the command", color: Theme.fg2)
-                KeyHint("log.caller", scope: "log", spacing: 10, label: "only this caller", color: Theme.fg2)
-            }
         }
         .padding(22)
-        .frame(width: 420)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .island()
-        .padding(.leading, Theme.gap)
     }
 
     private var fields: some View {

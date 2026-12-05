@@ -15,7 +15,7 @@ write to it.
 ## Ask
 
 `i` opens the ask box, `↩` asks, `⎋` leaves it. The answer is written by your agent from the facts heed found, and every
-claim carries a number that points at one of them. The Evidence panel on the right shows that fact as a card: the
+claim carries a number that points at one of them. The Evidence island on the right shows that fact as a card (the other facts the answer stands on are a second island under it, **Sources**, and a dock at the foot holds **Open session** and **Outdated or wrong?**, locked when they cannot apply). The chat is a bordered container that rings green while you type. The card holds: the
 decision, why it was made, the option that was rejected, when it held, what it touches, how sure heed is (settled when a
 merged pull request or your own words back it, seen once otherwise) and where it may go (private or public, with its org).
 `j` and `k` page through the facts. A number the facts do not contain is dropped from the answer, and a question that finds

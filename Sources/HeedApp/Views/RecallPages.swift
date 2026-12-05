@@ -89,8 +89,6 @@ struct RecallAskPage: View {
                             .clickRuns(CommandInvocation(name: "recall.follow", arguments: [chip]))
                     }
                     Spacer(minLength: 0)
-                    Text("Outdated or wrong?").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
-                        .clickRuns(CommandInvocation(name: "recall.outdated"))
                 }
                 if let pending = ui.pendingCorrection, facts.contains(where: { $0.card?.id == pending }) {
                     Text(
@@ -175,43 +173,72 @@ enum RecallFactStyle {
 
 // MARK: Evidence
 
+/// Recall's right stack: the evidence under the cursor, the other sources the answer stands on (clamped), and the dock
+/// with Open session and Outdated or wrong? (boards review3 section 7). With nothing cited yet, one island says what
+/// will show.
 struct RecallEvidencePanel: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let ui = model.recallUI
         let facts = ui.shownFacts
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 8) {
-                Text("Evidence").font(Theme.ui(14, weight: .semibold)).foregroundStyle(Theme.fg)
-                if !facts.isEmpty {
-                    Text("\(min(ui.evidenceIndex, facts.count - 1) + 1) of \(facts.count)")
-                        .font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
-                }
-            }
-            if let fact = ui.evidence {
-                if let card = fact.card {
-                    RecallCardView(card: card, org: ui.org)
-                } else {
-                    factCard(fact, ui)
-                }
-                ListScroll {
-                    VStack(alignment: .leading, spacing: 2) {
-                        ForEach(Array(facts.enumerated()), id: \.offset) { index, other in
-                            if index != ui.evidenceIndex { row(other, index: index, ui: ui) }
+        if let fact = ui.evidence {
+            let actions = InsightsDock.recall(
+                hasSession: (fact.card?.session ?? fact.session) != nil,
+                correctable: fact.card.map { $0.org == ui.org } ?? false
+            )
+            InsightsStack(
+                actions: actions,
+                dock: { ActionsDock(tab: tab(fact), actions: actions) },
+                entry: {
+                    VStack(alignment: .leading, spacing: 14) {
+                        StackTitle(
+                            title: "Evidence",
+                            note: facts.isEmpty ? nil : "\(min(ui.evidenceIndex, facts.count - 1) + 1) of \(facts.count)"
+                        )
+                        if let card = fact.card {
+                            RecallCardView(card: card, org: ui.org, docked: true)
+                        } else {
+                            factCard(fact, ui)
                         }
                     }
-                }
-            } else {
+                },
+                clamped: { sources(facts, ui) }
+            )
+        } else {
+            VStack(alignment: .leading, spacing: 14) {
+                StackTitle(title: "Evidence")
                 Text(
                     "The facts an answer stands on show here, one card each, with where they came from and whether they still hold."
                 )
                 .font(Theme.ui(13)).foregroundStyle(Theme.fg3)
                 Spacer(minLength: 0)
             }
+            .padding(20)
+            .frame(width: InsightsStackLayout.width, alignment: .topLeading)
+            .frame(maxHeight: .infinity, alignment: .topLeading)
+            .island()
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /// `decision · settled`, `pull request`: what is in front, in the dock's tab.
+    private func tab(_ fact: RecallEvidenceItem) -> DockTab {
+        if let card = fact.card {
+            return InsightsDock.tab(
+                id: nil,
+                word: "decision · " + (card.confidence == .settled ? "settled" : "seen once")
+            )
+        }
+        return InsightsDock.tab(id: nil, word: fact.label.lowercased())
+    }
+
+    /// The other facts, one a line, a click brings one forward.
+    @ViewBuilder private func sources(_ facts: [RecallEvidenceItem], _ ui: RecallModel) -> some View {
+        let others = facts.enumerated().filter { $0.offset != ui.evidenceIndex }
+        StackTitle(title: "Sources", note: others.isEmpty ? nil : "\(others.count) more")
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(others, id: \.offset) { index, other in row(other, index: index, ui: ui) }
+        }
     }
 
     private func factCard(_ fact: RecallEvidenceItem, _: RecallModel) -> some View {
@@ -231,13 +258,8 @@ struct RecallEvidencePanel: View {
                 Text("Written by other people. Heed shows it, and an answer treats it as data.")
                     .font(Theme.ui(12)).foregroundStyle(Theme.fg3)
             }
-            if fact.session != nil {
-                Text("Open session").calmButtonLabel(.secondary, small: true)
-                    .clickRuns(CommandInvocation(name: "recall.session"))
-            }
         }
-        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-        .raisedCard(radius: 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func row(_ fact: RecallEvidenceItem, index: Int, ui _: RecallModel) -> some View {
@@ -259,6 +281,8 @@ struct RecallEvidencePanel: View {
 struct RecallCardView: View {
     let card: RecallCard
     let org: String
+    /// Inside the evidence island, which draws the card's frame and the dock its actions.
+    var docked = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -298,19 +322,29 @@ struct RecallCardView: View {
                 Text("\(card.supportedByOthers) of its \(card.sources) sources are other people's text.")
                     .font(Theme.ui(12)).foregroundStyle(Theme.fg3)
             }
-            HStack(spacing: 14) {
-                if card.session != nil {
-                    Text("Open session").calmButtonLabel(.secondary, small: true)
-                        .clickRuns(CommandInvocation(name: "recall.session"))
-                }
-                if card.org == org {
-                    Text("Outdated or wrong?").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
-                        .clickRuns(CommandInvocation(name: "recall.outdated"))
+            if !docked {
+                HStack(spacing: 14) {
+                    if card.session != nil {
+                        Text("Open session").calmButtonLabel(.secondary, small: true)
+                            .clickRuns(CommandInvocation(name: "recall.session"))
+                    }
+                    if card.org == org {
+                        Text("Outdated or wrong?").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+                            .clickRuns(CommandInvocation(name: "recall.outdated"))
+                    }
                 }
             }
         }
-        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-        .raisedCard(radius: 12)
+        .padding(docked ? 0 : 16).frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(CardFrame(framed: !docked))
+    }
+
+    private struct CardFrame: ViewModifier {
+        let framed: Bool
+
+        @ViewBuilder func body(content: Content) -> some View {
+            if framed { content.raisedCard(radius: 12) } else { content }
+        }
     }
 
     private func field(_ title: String, _ text: String) -> some View {

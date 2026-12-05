@@ -54,3 +54,5 @@ the org shown.
 | `y` | Copy the answer shown (every answer when no question is picked), as markdown; `:standup.copy plain` as plain text |
 | `Y` | Copy the whole report |
 | `S` | Write a report now |
+
+The report has an actions dock at its foot with **Copy answer**, **Copy report**, **One question** and **Write now**: the keys above.

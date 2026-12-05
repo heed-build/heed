@@ -130,3 +130,5 @@ still the one their content says; rows written since are in the new form.
 exactly as it was hashed: `jq '.body | fromjson'` reads it. A row of form 2 hashes, as SHA-256 in hex, the lines `2`,
 `prev`, `seq`, `at` in whole milliseconds, `kind` and `body`, joined by newlines; one of form 1, the lines `prev`,
 `kind` and `body`. The first row follows `0` × 64 (the start of the record), or the last row pruning dropped.
+
+An action's detail ends in a dock with **Open session**, **On GitHub** (each locked when the action has none) and **Grants**; a grant's has **Actions** and, when it can be taken back, **Revoke** in its own red row.

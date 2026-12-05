@@ -19,7 +19,7 @@ A row is a piece of work in three lines: an outcome glyph, its title and PR, its
 | cleaned up | Cleanup removed its worktree |
 | promoted | A [chat](../sessions/chats.md) that became work (`:promote`) |
 
-The detail on the right shows the work under the cursor in full. It holds the prompt, what happened as a timeline, and how long the agent worked (from the states its hooks reported; `about` when heed read some from the screen). It also holds the [ledger](ledger.md)'s summary when there is one, and the agent's resume command. Heed keeps the prompt, the agent's
+The right side is a stack of three: an island for the work under the cursor (when it ended, its title, agent, PR and how long, the prompt), a second island that scrolls (fading where it is cut) and the actions dock at the foot with **Reopen**, **New from prompt**, **PR** (locked when the work has no PR; the tooltip says why) and **Every event**, each on its own key, shown on the buttons in HINT mode. The count (`8 ended`) sits in the filter row, which starts flush with the top of the page. The second island holds what happened as a timeline, and how long the agent worked (from the states its hooks reported; `about` when heed read some from the screen). It also holds the [ledger](ledger.md)'s summary when there is one, and the agent's resume command. Heed keeps the prompt, the agent's
 session id, the story and the agent's last message; the transcript belongs to the agent.
 
 ![A piece of work in full: its prompt, what happened, the ledger's summary and the resume command](../images/shots/history/detail.png)

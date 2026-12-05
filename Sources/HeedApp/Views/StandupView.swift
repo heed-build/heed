@@ -74,7 +74,10 @@ struct StandupView: View {
 
     private func detail(_ report: StandupReport) -> some View {
         let shown = report.answers.filter { model.standup.question == nil || $0.question == model.standup.question }
-        return ListScroll {
+        return DockedIsland(
+            tab: InsightsDock.tab(id: nil, word: report.at.formatted(.dateTime.weekday(.abbreviated).day().month())),
+            actions: InsightsDock.standup()
+        ) { ListScroll {
             VStack(alignment: .leading, spacing: 18) {
                 Text("standup · \(MindmapInstance.title(report.instance)) · "
                     + report.at.formatted(date: .abbreviated, time: .shortened))
@@ -86,19 +89,12 @@ struct StandupView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                Theme.line.frame(height: 1).padding(.top, 4)
-                FlowLayout(spacing: 18, lineSpacing: 6) {
-                    KeyHint("standup.copy", scope: "standup", label: "copy the answer", color: Theme.fg2)
-                    KeyHint("standup.copy.all", scope: "standup", label: "copy the report", color: Theme.fg2)
-                    KeyHint("standup.question", scope: "standup", label: "one question", color: Theme.fg2)
-                    KeyHint("standup.run", scope: "standup", label: "write now", color: Theme.fg2)
-                }
             }
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .island()
+        }
         .padding(.leading, Theme.gap)
     }
 }

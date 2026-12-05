@@ -122,6 +122,10 @@ public enum ActionsDockLayout {
         }
     }
 
+    /// Whether a button in a row of `count` draws its glyph: three across are about 120 pt each, and the label needs
+    /// the room (boards review3, "Every page that has one").
+    public static func glyphs(inRow count: Int) -> Bool { count < 3 }
+
     /// The buttons in rows of equal width, and the destructive ones under a hairline. A destructive action is never
     /// first: with nothing else to act on it is laid out as an ordinary row, with no hairline over it.
     public struct Plan: Equatable, Sendable {

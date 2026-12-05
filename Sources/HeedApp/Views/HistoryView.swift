@@ -40,7 +40,8 @@ struct HistoryView: View {
     private func bar(_ browser: HistoryBrowser, stacked: Bool) -> some View {
         HStack(alignment: .top, spacing: 14) {
             FacetFilterBar(
-                view: .history, stacked: stacked, kept: kept(browser), suffix: "last \(HistoryBrowser.days) days"
+                view: .history, stacked: stacked, kept: kept(browser), suffix: "last \(HistoryBrowser.days) days",
+                noun: "ended"
             )
             SegmentedControl(
                 options: [(false, "Work"), (true, "Every event")], selection: browser.everyEvent
@@ -50,7 +51,6 @@ struct HistoryView: View {
             .help("\(model.keyText(for: "history.events", in: "history")) switches")
         }
         .padding(.horizontal, 20)
-        .padding(.top, 14)
         .padding(.bottom, 4)
     }
 
@@ -467,7 +467,9 @@ struct OutcomeGlyph: View {
     }
 }
 
-/// A piece of work in full: its prompt, what happened to it, the ledger's summary, how to resume it, and the keys.
+/// A piece of work in full, as the right stack: its island (when it ended, its title, who and how long, its prompt),
+/// the
+/// island of what happened and the ledger's words, and the dock: Reopen, New from prompt, PR, Every event.
 private struct HistoryDetail: View {
     @Environment(AppModel.self) private var model
     let entry: HistoryEntry
@@ -476,74 +478,89 @@ private struct HistoryDetail: View {
 
     var body: some View {
         let session = entry.session
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                SectionHeader(title: "\(entry.outcome.rawValue) \(Clock.relative(entry.closedAt, named: true))")
-                Spacer()
-                if session.isChat {
-                    ChatKindChip()
-                } else if let repo = session.repos.first {
-                    RepoChip(repo: repo)
+        let actions = InsightsDock.history(
+            isChat: session.isChat, hasPR: !session.trackedPRs.isEmpty, everyEvent: model.historyBrowser.everyEvent
+        )
+        InsightsStack(
+            actions: actions,
+            dock: {
+                ActionsDock(
+                    tab: InsightsDock.tab(id: session.shortID, word: entry.outcome.rawValue), actions: actions
+                )
+            },
+            entry: {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Text(Self.when(entry, now: Clock.now)).font(Theme.ui(12)).foregroundStyle(Theme.fg2)
+                        Spacer()
+                        if session.isChat {
+                            ChatKindChip()
+                        } else if let repo = session.repos.first {
+                            RepoChip(repo: repo)
+                        }
+                    }
+                    Text(session.title).font(Theme.ui(CalmType.pageTitle))
+                        .fixedSize(horizontal: false, vertical: true)
+                    FlowLayout(spacing: 6, lineSpacing: 6) {
+                        CalmChip(text: session.agent)
+                        if let pull = session.trackedPRs.last { CalmChip(text: "PR #\(pull.number)", tint: Theme.done) }
+                        CalmChip(text: Durations.short(entry.duration))
+                    }
+                    Text(session.prompt.isEmpty ? "(no prompt)" : session.prompt)
+                        .font(Theme.mono(12))
+                        .lineLimit(3)
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .well(radius: 6)
+                }
+            },
+            clamped: { happened(session) }
+        )
+        .padding(.leading, Theme.gap)
+    }
+
+    /// `Merged 1 hour ago`.
+    static func when(_ entry: HistoryEntry, now _: Date) -> String {
+        let word = entry.outcome.rawValue
+        return word.prefix(1).uppercased() + word.dropFirst() + " " + Clock.relative(entry.closedAt, named: true)
+    }
+
+    /// What happened, the ledger's summary and how to resume it.
+    @ViewBuilder private func happened(_ session: Session) -> some View {
+        StackTitle(
+            title: "What happened",
+            note: facts.agentTime.flatMap { $0 > 0 ? DashboardWords.hours($0) + " agent time" : nil }
+        )
+        VStack(alignment: .leading, spacing: 8) {
+            if story.isEmpty {
+                // No event log: the session's own lines.
+                ForEach(Array(session.timeline.suffix(8).enumerated()), id: \.offset) { _, event in
+                    storyRow(event.at, event.text, Theme.fg3)
+                }
+            } else {
+                ForEach(story.suffix(9)) { item in
+                    storyRow(item.at, HistoryFeed.storySentence(item, agent: session.agent), dot(item.event))
                 }
             }
-            Text(session.title).font(Theme.ui(17, weight: .semibold))
-            Text(session.prompt.isEmpty ? "(no prompt)" : session.prompt)
+        }
+        if let summary = model.ledger.entries[entry.id]?.summary, !summary.isEmpty {
+            Theme.hairline.frame(height: 1)
+            StackTitle(title: "From the ledger")
+            Text(summary).foregroundColor(Theme.fg2)
+                .font(Theme.ui(12.5))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        if let id = session.agentSessionID,
+           let command = model.settings.agent(session.agent)?.resumeCommand(id: id)
+        {
+            Text(command.posix)
                 .font(Theme.mono(12))
-                .lineLimit(4)
+                .lineLimit(1)
+                .truncationMode(.middle)
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .well(radius: 6)
-            SectionHeader(title: "What happened").padding(.top, 4)
-            VStack(alignment: .leading, spacing: 8) {
-                if story.isEmpty {
-                    // No event log: the session's own lines.
-                    ForEach(Array(session.timeline.suffix(8).enumerated()), id: \.offset) { _, event in
-                        storyRow(event.at, event.text, Theme.fg3)
-                    }
-                } else {
-                    ForEach(story.suffix(9)) { item in
-                        storyRow(item.at, HistoryFeed.storySentence(item, agent: session.agent), dot(item.event))
-                    }
-                }
-                if let time = facts.agentTime, time > 0 {
-                    Text("Its agent worked " + (facts.estimated ? "about " : "") + DashboardWords.hours(time) + ".")
-                        .font(Theme.ui(12)).foregroundStyle(Theme.fg2).padding(.top, 2)
-                }
-            }
-            if let summary = model.ledger.entries[entry.id]?.summary, !summary.isEmpty {
-                SectionHeader(title: "From the ledger").padding(.top, 4)
-                (Text(summary).foregroundColor(Theme.fg2)
-                    + Text(" \(model.keyText(for: "history.ledger", in: "history")) opens it")
-                    .foregroundColor(Theme.fg3))
-                    .font(Theme.ui(12.5))
-                    .lineLimit(5)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if let id = session.agentSessionID,
-               let command = model.settings.agent(session.agent)?.resumeCommand(id: id)
-            {
-                Text(command.posix)
-                    .font(Theme.mono(12))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .well(radius: 6)
-            }
-            Spacer(minLength: 0)
-            Theme.line.frame(height: 1)
-            HStack(spacing: 16) {
-                hint("history.reopen", "reopen")
-                hint("history.again", session.isChat ? "new chat" : "new from prompt")
-                if !session.trackedPRs.isEmpty { hint("open.browser", "PR") }
-                hint("history.events", "every event")
-            }
         }
-        .padding(22)
-        .frame(width: 400)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .island()
-        .padding(.leading, Theme.gap)
     }
 
     private func storyRow(_ at: Date, _ text: String, _ dot: Color) -> some View {
@@ -565,58 +582,56 @@ private struct HistoryDetail: View {
         default: Theme.fg2
         }
     }
-
-    private func hint(_ command: String, _ text: String) -> some View {
-        KeyHint(command, scope: "history") {
-            Text(text).font(Theme.ui(12)).foregroundStyle(Theme.fg2)
-        }
-    }
 }
 
 /// An event of no session that ended: what it is, when, and the worktree's life when it is about one.
 private struct EventDetail: View {
+    @Environment(AppModel.self) private var model
     let item: TimelineItem
     let facts: TimelineFacts
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            SectionHeader(title: [item.repository?.name, item.place, item.kind.title.lowercased()].compactMap(\.self)
-                .joined(separator: " · "))
-            Text(item.name)
-                .font(Theme.ui(17, weight: .semibold))
-                .strikethrough(item.gone, color: Theme.fg3)
-            Text("\(item.lead) \(item.at.formatted(.dateTime.weekday(.abbreviated).day().month().hour().minute()))")
-                .font(Theme.ui(12.5))
-                .foregroundStyle(Theme.fg2)
-            if let saved = item.saved {
-                Text(saved.prefix(1).uppercased() + saved.dropFirst() + " before removing it.")
+        let actions = InsightsDock.event(everyEvent: model.historyBrowser.everyEvent)
+        InsightsStack(
+            actions: actions,
+            dock: { ActionsDock(tab: InsightsDock.tab(id: nil, word: item.kind.title.lowercased()), actions: actions) },
+            entry: {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text([item.repository?.name, item.place, item.kind.title.lowercased()].compactMap(\.self)
+                        .joined(separator: " · "))
+                        .font(Theme.ui(12)).foregroundStyle(Theme.fg2)
+                    Text(item.name)
+                        .font(Theme.ui(CalmType.pageTitle))
+                        .strikethrough(item.gone, color: Theme.fg3)
+                    Text(
+                        "\(item.lead) \(item.at.formatted(.dateTime.weekday(.abbreviated).day().month().hour().minute()))"
+                    )
                     .font(Theme.ui(12.5))
-                    .foregroundStyle(Theme.fg)
-                    .padding(10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .well(radius: 6)
-            } else if item.gone {
-                Text("This worktree no longer exists.").font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
-            }
-            if let lived = facts.lived {
-                HStack {
-                    Text("Lived").foregroundStyle(Theme.fg3)
-                    Spacer()
-                    Text(lived.to.map { "\(day(lived.from)) → \(day($0))" } ?? "since \(day(lived.from))")
-                        .foregroundStyle(Theme.fg)
+                    .foregroundStyle(Theme.fg2)
                 }
-                .font(Theme.ui(12.5))
+            },
+            clamped: {
+                if let saved = item.saved {
+                    Text(saved.prefix(1).uppercased() + saved.dropFirst() + " before removing it.")
+                        .font(Theme.ui(12.5))
+                        .foregroundStyle(Theme.fg)
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .well(radius: 6)
+                } else if item.gone {
+                    Text("This worktree no longer exists.").font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
+                }
+                if let lived = facts.lived {
+                    HStack {
+                        Text("Lived").foregroundStyle(Theme.fg3)
+                        Spacer()
+                        Text(lived.to.map { "\(day(lived.from)) → \(day($0))" } ?? "since \(day(lived.from))")
+                            .foregroundStyle(Theme.fg)
+                    }
+                    .font(Theme.ui(12.5))
+                }
             }
-            Spacer(minLength: 0)
-            Theme.line.frame(height: 1)
-            KeyHint("history.events", scope: "history") {
-                Text("every event, or folded into work").font(Theme.ui(12)).foregroundStyle(Theme.fg2)
-            }
-        }
-        .padding(22)
-        .frame(width: 400)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .island()
+        )
         .padding(.leading, Theme.gap)
     }
 

@@ -12,8 +12,11 @@ struct RecallView: View {
             RecallSidebar()
             switch ui.page {
             case .ask:
+                // The chat is a bordered container; INSERT rings it green. Evidence stands beside it as a stack.
                 RecallAskPage()
-                RecallEvidencePanel().frame(width: 410).island()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .section(focused: model.mode == .insert || model.recallUI.typing != nil, ring: Theme.done)
+                RecallEvidencePanel()
             case .browse:
                 RecallHomePage()
             case .components:

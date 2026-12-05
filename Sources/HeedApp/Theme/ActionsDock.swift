@@ -50,7 +50,13 @@ struct ActionsDock<Under: View>: View {
                 if let input { field(input) }
                 ForEach(Array(plan.rows.enumerated()), id: \.offset) { _, row in
                     HStack(spacing: ActionsDockLayout.gap) {
-                        ForEach(row) { action in DockButton(action: action, target: target) }
+                        ForEach(row) { action in
+                            DockButton(
+                                action: action,
+                                target: target,
+                                bare: !ActionsDockLayout.glyphs(inRow: row.count)
+                            )
+                        }
                     }
                 }
                 if plan.hairline {
@@ -117,13 +123,17 @@ private struct DockButton: View {
     @Environment(AppModel.self) private var model
     let action: DockAction
     let target: CommandTarget?
+    /// In a row of three the glyph goes (it would take the label's room); a lock stays, it is the reason.
+    var bare = false
 
     var body: some View {
         let invocation = CommandInvocation(name: action.command, arguments: action.arguments, target: target)
         let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         HStack(spacing: 6) {
-            Image(systemName: action.isLocked ? "lock" : action.glyph).font(.system(size: 11.5))
-                .foregroundStyle(action.destructive ? Theme.err : Theme.fg2).frame(width: 14)
+            if !bare || action.isLocked {
+                Image(systemName: action.isLocked ? "lock" : action.glyph).font(.system(size: 11.5))
+                    .foregroundStyle(action.destructive ? Theme.err : Theme.fg2).frame(width: 14)
+            }
             Text(action.label).font(Theme.ui(12, weight: .medium))
                 .foregroundStyle(action.destructive ? Theme.err : Theme.fg)
                 .lineLimit(1).minimumScaleFactor(0.8).truncationMode(.tail)

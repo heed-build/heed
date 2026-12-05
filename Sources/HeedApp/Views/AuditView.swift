@@ -37,7 +37,6 @@ struct AuditView: View {
                 .frame(width: wide ? 460 : geometry.size.width)
                 .frame(height: geometry.size.height, alignment: .top)
                 .clipped()
-                .overlay(alignment: .trailing) { Theme.line.frame(width: 1) }
                 if wide {
                     Group {
                         switch audit.section {
@@ -48,7 +47,8 @@ struct AuditView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Theme.bg2)
+                    .island()
+                    .padding(.leading, Theme.gap)
                     .shotRegion(.auditDetail)
                 }
             }
@@ -386,8 +386,7 @@ private struct CommandBlock: View {
             .fixedSize(horizontal: false, vertical: true)
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 6).fill(Theme.pane))
-            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line))
+            .well(radius: 6)
     }
 }
 

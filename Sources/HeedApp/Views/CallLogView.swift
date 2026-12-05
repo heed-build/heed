@@ -51,6 +51,8 @@ struct CallLogView: View {
 
     private func filters(_ query: CallLogQuery) -> some View {
         HStack(spacing: 8) {
+            // The input first, then the chosen options as chips.
+            FilterPill(view: .log)
             // A click on a chip does what its key does: t names the kind, x s w toggle, c and a clear.
             FilterChip(label: "All", on: query.kind == nil)
                 .clickRuns(CommandInvocation(name: "log.kind", arguments: ["all"]))
@@ -69,8 +71,7 @@ struct CallLogView: View {
             if let agent = query.agent {
                 FilterChip(label: "agent \(agent)", on: true).clickRuns(CommandInvocation(name: "log.agent"))
             }
-            Spacer(minLength: 8)
-            FilterPill(view: .log)
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, 20)
         .frame(height: 44)
@@ -130,8 +131,9 @@ private struct UsageStrip: View {
         .lineLimit(1)
         .padding(.horizontal, 20)
         .frame(height: 32)
-        .background(Theme.bg2)
-        .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
+        .well(radius: 8)
+        .padding(.horizontal, 12)
+        .padding(.bottom, 6)
     }
 }
 
@@ -228,8 +230,9 @@ private struct CallerStrip: View {
         .lineLimit(1)
         .padding(.horizontal, 20)
         .frame(height: 32)
-        .background(Theme.bg2)
-        .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
+        .well(radius: 8)
+        .padding(.horizontal, 12)
+        .padding(.bottom, 6)
     }
 }
 
@@ -321,8 +324,8 @@ private struct CallDetail: View {
         .padding(22)
         .frame(width: 420)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Theme.bg2)
-        .overlay(alignment: .leading) { Theme.line.frame(width: 1) }
+        .island()
+        .padding(.leading, Theme.gap)
     }
 
     private var fields: some View {
@@ -373,8 +376,7 @@ private struct CallDetail: View {
             .fixedSize(horizontal: false, vertical: true)
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 6).fill(Theme.pane))
-            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line))
+            .well(radius: 6)
     }
 }
 

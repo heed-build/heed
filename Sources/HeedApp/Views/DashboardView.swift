@@ -123,8 +123,7 @@ struct Panel<Content: View>: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 9).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Theme.line))
+        .well()
     }
 }
 
@@ -212,7 +211,7 @@ private struct Tiles: View {
         .padding(.horizontal, 18)
         .padding(.vertical, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .section()
+        .well()
     }
 }
 

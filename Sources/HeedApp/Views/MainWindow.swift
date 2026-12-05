@@ -13,7 +13,7 @@ struct MainWindow: View {
         case .repos, .notes:
             BrowseView()
         case .history:
-            InsightsPage(sectioned: true) { HistoryView() }
+            InsightsPage { HistoryView() }
         case .browse:
             BrowseView()
         case .prs:
@@ -21,19 +21,19 @@ struct MainWindow: View {
         case .watch, .autopilot, .autopilotWhere, .autopilotRepo, .autopilotDone:
             BrowseView()
         case .log:
-            InsightsPage(sectioned: true) { CallLogView() }
+            InsightsPage { CallLogView() }
         case .ledger:
-            InsightsPage(sectioned: true) { LedgerView() }
+            InsightsPage { LedgerView() }
         case .dashboard:
-            InsightsPage(sectioned: false) { DashboardView() }
+            InsightsPage { DashboardView() }
         case .mindmap:
-            InsightsPage(sectioned: true) { MindmapView() }
+            InsightsPage { MindmapView() }
         case .standup:
-            InsightsPage(sectioned: true) { StandupView() }
+            InsightsPage { StandupView() }
         case .telemetry:
-            InsightsPage(sectioned: true) { TelemetryView() }
+            InsightsPage { TelemetryView() }
         case .audit:
-            InsightsPage(sectioned: true) { AuditView() }
+            InsightsPage { AuditView() }
         case .trace:
             TraceView()
         case .goals:

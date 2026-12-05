@@ -17,9 +17,9 @@ struct MindmapView: View {
                 } else {
                     columns(tree).shotRegion(.mindmapColumns)
                     if geometry.size.width >= 900, let node = mindmap.focused {
-                        Theme.line.frame(width: 1)
                         MindmapDetail(node: node, tree: tree)
                             .frame(width: min(440, geometry.size.width * 0.36))
+                            .padding(.leading, Theme.gap)
                             .shotRegion(.mindmapDetail)
                     }
                 }
@@ -378,7 +378,7 @@ private struct MindmapDetail: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.bg2)
+        .island()
     }
 
     private func decisionsTitle(_ decided: (shown: [MindNode.Decision], inside: Int)) -> String {

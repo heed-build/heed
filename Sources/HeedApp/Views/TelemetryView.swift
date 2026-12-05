@@ -77,7 +77,7 @@ struct TelemetryReceiverPill: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 4)
-        .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg2))
+        .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg3))
         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line))
         .help(browser.export.map { export in
             TelemetryExport.agents.map { "\($0): \(export.summary(agent: $0))" }.joined(separator: "\n")
@@ -178,8 +178,7 @@ private struct FilterBar: View {
             .padding(.horizontal, 10)
             .frame(height: 28)
             .frame(maxWidth: .infinity)
-            .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg2))
-            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(model.filtering ? Theme.paneActive : Theme.line))
+            .fieldSurface(radius: 6, ring: model.filtering ? Theme.paneActive : nil)
             .clickRuns(CommandInvocation(name: "session.filter"))
             HStack(spacing: 6) {
                 Circle().fill(browser.live ? Theme.done : Theme.fg3).frame(width: 7, height: 7)
@@ -187,7 +186,7 @@ private struct FilterBar: View {
             }
             .padding(.horizontal, 10)
             .frame(height: 28)
-            .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg2))
+            .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg3))
             .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line))
             .clickRuns(CommandInvocation(name: "telemetry.live"))
         }
@@ -205,7 +204,7 @@ private struct FilterBar: View {
         .font(Theme.ui(12.5))
         .padding(.horizontal, 10)
         .frame(height: 28)
-        .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg2))
+        .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg3))
         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line))
         .fixedSize()
         .clickRuns(CommandInvocation(name: command))
@@ -268,8 +267,7 @@ private struct TileView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 9).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Theme.line))
+        .well()
     }
 
     private var valueColor: Color {
@@ -471,9 +469,8 @@ private struct SpanTable: View {
                     .shotRegion(.telemetryTrace)
             }
         }
-        .background(RoundedRectangle(cornerRadius: 9).fill(Theme.bg2))
-        .clipShape(RoundedRectangle(cornerRadius: 9))
-        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Theme.line))
+        .well()
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.section))
     }
 
     private var header: some View {

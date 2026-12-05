@@ -101,8 +101,7 @@ private struct Tiles: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 9).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Theme.line))
+        .well()
     }
 }
 
@@ -178,8 +177,7 @@ private struct Lanes: View {
             .padding(.top, 14)
         }
         .padding(22)
-        .background(RoundedRectangle(cornerRadius: 9).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Theme.line))
+        .well()
     }
 
     private func label(_ part: SessionTrace.Segment) -> String {
@@ -220,8 +218,7 @@ private struct Selected: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 9).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Theme.line))
+        .well()
     }
 
     private func lane(_ part: SessionTrace.Segment) -> String {
@@ -248,7 +245,6 @@ private struct Noticed: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 9).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Theme.line))
+        .well()
     }
 }

@@ -493,8 +493,7 @@ private struct HistoryDetail: View {
                 .lineLimit(4)
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Theme.pane))
-                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line))
+                .well(radius: 6)
             SectionHeader(title: "What happened").padding(.top, 4)
             VStack(alignment: .leading, spacing: 8) {
                 if story.isEmpty {
@@ -530,8 +529,7 @@ private struct HistoryDetail: View {
                     .truncationMode(.middle)
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 6).fill(Theme.pane))
-                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line))
+                    .well(radius: 6)
             }
             Spacer(minLength: 0)
             Theme.line.frame(height: 1)
@@ -545,8 +543,8 @@ private struct HistoryDetail: View {
         .padding(22)
         .frame(width: 400)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Theme.bg2)
-        .overlay(alignment: .leading) { Theme.line.frame(width: 1) }
+        .island()
+        .padding(.leading, Theme.gap)
     }
 
     private func storyRow(_ at: Date, _ text: String, _ dot: Color) -> some View {
@@ -597,8 +595,7 @@ private struct EventDetail: View {
                     .foregroundStyle(Theme.fg)
                     .padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 6).fill(Theme.pane))
-                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line))
+                    .well(radius: 6)
             } else if item.gone {
                 Text("This worktree no longer exists.").font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
             }
@@ -620,8 +617,8 @@ private struct EventDetail: View {
         .padding(22)
         .frame(width: 400)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Theme.bg2)
-        .overlay(alignment: .leading) { Theme.line.frame(width: 1) }
+        .island()
+        .padding(.leading, Theme.gap)
     }
 
     private func day(_ date: Date) -> String {

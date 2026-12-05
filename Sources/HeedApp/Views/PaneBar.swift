@@ -33,11 +33,10 @@ struct InsightsRail: View {
     }
 }
 
-/// Every Insights view: the rail on the left, the page beside it. The dashboard draws its own wells on the canvas; the
-/// others are one section.
+/// Every Insights view: the rail on the left, the page beside it, straight on the canvas. The dashboard draws its
+/// figures and charts in wells, a list page is its rows on the canvas with the detail as an island.
 struct InsightsPage<Content: View>: View {
     @Environment(AppModel.self) private var model
-    let sectioned: Bool
     @ViewBuilder let content: () -> Content
 
     var body: some View {
@@ -47,11 +46,7 @@ struct InsightsPage<Content: View>: View {
                 if model.view == .telemetry {
                     HStack { Spacer(minLength: 0); TelemetryReceiverPill() }.padding(.horizontal, 6)
                 }
-                if sectioned {
-                    content().section()
-                } else {
-                    content()
-                }
+                content()
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }

@@ -1,0 +1,225 @@
+import Foundation
+import Testing
+
+/// Views are made of the views system's components (`Sources/HeedApp/Theme/Surfaces.swift`, `Wayfinding.swift`), not of
+/// their own fills. The app target cannot be linked here, so this reads its source, as `HoverAffordanceGuardTests`
+/// does.
+///
+/// - A view that fills its own pane (`.fill(Theme.section)`, `.background(Theme.canvas)` ...) drifts from the island,
+///   well and raised card. The view PRs move each file onto the components, so this counts what is left per file: a
+/// file
+///   may hold no more than its count below, and no file may start. Lower a number when a file loses one (a number above
+///   what a file holds is a hole for the next fill: the guard names it).
+/// - An object's sub-pages are a `ButtonGroup` in its `ObjectHeader`, a left rail is a `CollapsibleRail`, and no
+///   `PaneBar` or breadcrumb comes back; the proofs below pin the places that already use them.
+enum SurfaceLint {
+    /// A line that fills a pane-sized surface itself.
+    static func ownFills(in text: String) -> Int {
+        text.components(separatedBy: "\n").count { line in
+            let code = line.trimmingCharacters(in: .whitespaces)
+            guard !code.hasPrefix("//") else { return false }
+            return code.contains(/(fill|background)\(Theme\.(section|bg2|canvas|pane|paneHeader)\b/)
+        }
+    }
+
+    /// What each file held when the components arrived.
+    static let ceiling: [String: Int] = [
+        "Sources/HeedApp/Shots/ShotSupport.swift": 1,
+        "Sources/HeedApp/Views/AddRepoView.swift": 4,
+        "Sources/HeedApp/Views/ApprovalsView.swift": 2,
+        "Sources/HeedApp/Views/AsksView.swift": 1,
+        "Sources/HeedApp/Views/AuditView.swift": 2,
+        "Sources/HeedApp/Views/AutopilotView.swift": 1,
+        "Sources/HeedApp/Views/AwaySummaryView.swift": 1,
+        "Sources/HeedApp/Views/BrowseBuilderView.swift": 1,
+        "Sources/HeedApp/Views/BrowseBulkViews.swift": 1,
+        "Sources/HeedApp/Views/BrowseLayoutViews.swift": 1,
+        "Sources/HeedApp/Views/BrowseOrgBuilderView.swift": 1,
+        "Sources/HeedApp/Views/BrowseReadViews.swift": 1,
+        "Sources/HeedApp/Views/BrowseRunViews.swift": 4,
+        "Sources/HeedApp/Views/BrowseView.swift": 5,
+        "Sources/HeedApp/Views/CallLogView.swift": 4,
+        "Sources/HeedApp/Views/CenterArea.swift": 2,
+        "Sources/HeedApp/Views/DashboardView.swift": 1,
+        "Sources/HeedApp/Views/DiffView.swift": 4,
+        "Sources/HeedApp/Views/FacetFilterBar.swift": 1,
+        "Sources/HeedApp/Views/FeedbackViews.swift": 4,
+        "Sources/HeedApp/Views/FirstRunView.swift": 1,
+        "Sources/HeedApp/Views/GitHubViews.swift": 2,
+        "Sources/HeedApp/Views/GoalAgentsView.swift": 2,
+        "Sources/HeedApp/Views/GoalBoardPage.swift": 1,
+        "Sources/HeedApp/Views/GoalEvaluationsView.swift": 3,
+        "Sources/HeedApp/Views/GoalGuideViews.swift": 1,
+        "Sources/HeedApp/Views/GoalItemsView.swift": 1,
+        "Sources/HeedApp/Views/GoalMapView.swift": 1,
+        "Sources/HeedApp/Views/GoalPersonasView.swift": 3,
+        "Sources/HeedApp/Views/GoalPlanView.swift": 2,
+        "Sources/HeedApp/Views/GoalReviewersView.swift": 3,
+        "Sources/HeedApp/Views/GoalSourcesView.swift": 1,
+        "Sources/HeedApp/Views/GoalStartViews.swift": 1,
+        "Sources/HeedApp/Views/GoalWizardView.swift": 10,
+        "Sources/HeedApp/Views/GoalsView.swift": 2,
+        "Sources/HeedApp/Views/HelpOverlay.swift": 1,
+        "Sources/HeedApp/Views/HelperViews.swift": 8,
+        "Sources/HeedApp/Views/HistoryView.swift": 5,
+        "Sources/HeedApp/Views/Inspector.swift": 3,
+        "Sources/HeedApp/Views/LeaderHints.swift": 1,
+        "Sources/HeedApp/Views/MainWindow.swift": 12,
+        "Sources/HeedApp/Views/MindmapView.swift": 1,
+        "Sources/HeedApp/Views/NotesViews.swift": 2,
+        "Sources/HeedApp/Views/NudgeViews.swift": 2,
+        "Sources/HeedApp/Views/PilotExplainer.swift": 1,
+        "Sources/HeedApp/Views/RailModals.swift": 1,
+        "Sources/HeedApp/Views/RepoSetupView.swift": 2,
+        "Sources/HeedApp/Views/ResumeView.swift": 4,
+        "Sources/HeedApp/Views/RunsCardView.swift": 2,
+        "Sources/HeedApp/Views/SessionPanelViews.swift": 6,
+        "Sources/HeedApp/Views/Settings/ConfigureView.swift": 1,
+        "Sources/HeedApp/Views/Settings/HunchSettings.swift": 1,
+        "Sources/HeedApp/Views/Settings/ModelCallsPage.swift": 1,
+        "Sources/HeedApp/Views/Settings/PersonaSheets.swift": 2,
+        "Sources/HeedApp/Views/Settings/PersonasPage.swift": 4,
+        "Sources/HeedApp/Views/Settings/SettingsRowKeys.swift": 1,
+        "Sources/HeedApp/Views/Settings/SettingsRows.swift": 2,
+        "Sources/HeedApp/Views/Settings/SettingsView.swift": 1,
+        "Sources/HeedApp/Views/SidePaneViews.swift": 4,
+        "Sources/HeedApp/Views/StandupView.swift": 1,
+        "Sources/HeedApp/Views/StartWorkView.swift": 6,
+        "Sources/HeedApp/Views/StatusViews.swift": 2,
+        "Sources/HeedApp/Views/SwarmSummaryView.swift": 2,
+        "Sources/HeedApp/Views/TelemetryView.swift": 6,
+        "Sources/HeedApp/Views/ThreadReader.swift": 1,
+        "Sources/HeedApp/Views/ToolchainViews.swift": 5,
+        "Sources/HeedApp/Views/TraceView.swift": 4,
+        "Sources/HeedApp/Views/TutorViews.swift": 3,
+        "Sources/HeedApp/Views/UnassignedView.swift": 2,
+        "Sources/HeedApp/Views/WatchView.swift": 1,
+        "Sources/HeedApp/Views/WizardGoSteps.swift": 1,
+        "Sources/HeedApp/Views/WizardSplitStep.swift": 5,
+        "Sources/HeedApp/Views/WizardTLDRView.swift": 1,
+    ]
+}
+
+struct SurfaceGuardTests {
+    private var root: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent()
+    }
+
+    private func source(_ path: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    private func appSources() throws -> [(path: String, text: String)] {
+        let base = root.appendingPathComponent("Sources/HeedApp")
+        let walker = try #require(FileManager.default.enumerator(at: base, includingPropertiesForKeys: nil))
+        var out: [(String, String)] = []
+        for case let url as URL in walker where url.pathExtension == "swift" {
+            try out.append((String(url.path.dropFirst(root.path.count + 1)), String(contentsOf: url, encoding: .utf8)))
+        }
+        #expect(out.count > 50)
+        return out
+    }
+
+    @Test func noViewFillsItsOwnPaneBeyondWhatItHeldWhenTheComponentsArrived() throws {
+        var over: [String] = []
+        for file in try appSources() where !file.path.contains("/Theme/") {
+            let held = SurfaceLint.ownFills(in: file.text)
+            let allowed = SurfaceLint.ceiling[file.path] ?? 0
+            if held > allowed {
+                over.append("\(file.path): \(held) own fills, \(allowed) allowed: use island(), well() or raisedCard()")
+            }
+        }
+        #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+    }
+
+    @Test func theCeilingNamesFilesThatExist() throws {
+        let paths = try Set(appSources().map(\.path))
+        for path in SurfaceLint.ceiling
+            .keys
+        {
+            #expect(paths.contains(path), "\(path) is gone: drop it from the ceiling")
+        }
+    }
+
+    @Test func anOwnFillIsCountedAndAComponentIsNot() {
+        #expect(SurfaceLint.ownFills(in: "shape.fill(Theme.section)") == 1)
+        #expect(SurfaceLint.ownFills(in: "x.background(Theme.canvas)\ny.background(Theme.bg2)") == 2)
+        #expect(SurfaceLint.ownFills(in: "x.island()\ny.well()\nz.raisedCard()\nw.section()") == 0)
+        #expect(SurfaceLint.ownFills(in: "// .fill(Theme.section) in a comment") == 0)
+        #expect(SurfaceLint.ownFills(in: "x.fill(Theme.sectionShadow)") == 0)
+    }
+
+    @Test func theFiveSurfacesHaveOneModifierEach() throws {
+        let surfaces = try source("Sources/HeedApp/Theme/Surfaces.swift")
+        for modifier in [
+            "func island(", "func flatIsland(", "func well(", "func raisedCard(", "func liftedSelection(",
+            "func fieldSurface(",
+        ] {
+            #expect(surfaces.contains(modifier), "\(modifier) is missing")
+        }
+        // An island fades to the canvas; a flat island holds its tone to three quarters; a well is sunken.
+        #expect(surfaces.contains(".init(color: Theme.canvas, location: 1)"))
+        #expect(surfaces.contains("location: 0.72"))
+        #expect(surfaces.contains("Theme.wellShade"))
+    }
+
+    @Test func theWayfindingComponentsExist() throws {
+        let wayfinding = try source("Sources/HeedApp/Theme/Wayfinding.swift")
+        for type in [
+            "struct ButtonGroup:", "struct ObjectHeader<", "struct CollapsibleRail<", "struct RailRow:",
+            "struct RailGroupLabel:",
+        ] {
+            #expect(wayfinding.contains(type), "\(type) is missing")
+        }
+        // The rail's collapse goes through the one command, so it has a key, `:` and a persisted state.
+        #expect(wayfinding.contains("CommandInvocation(name: \"rail.toggle\""))
+    }
+
+    @Test func theGoalsHeaderIsAnObjectHeaderWithAButtonGroupAndNoBreadcrumb() throws {
+        let bar = try source("Sources/HeedApp/Views/GoalGuideViews.swift")
+        #expect(bar.contains("ObjectHeader("))
+        #expect(bar.contains("ButtonGroupItem("))
+        #expect(!bar.contains("PaneBar(") && !bar.contains("CrumbLine") && !bar.contains("PaneCrumb"))
+        #expect(try !source("Sources/HeedApp/Views/PaneBar.swift").contains("struct PaneBar"))
+        // The title is the header's, once: the overview's own header does not repeat it.
+        let goals = try source("Sources/HeedApp/Views/GoalsView.swift")
+        let header = try #require(goals.range(of: "struct GoalHeader: View"))
+        #expect(!goals[header.lowerBound...].prefix(1200).contains("goal.title"))
+    }
+
+    @Test func insightsPicksItsPageInACollapsibleRailNotAStrip() throws {
+        let bar = try source("Sources/HeedApp/Views/PaneBar.swift")
+        #expect(bar.contains("CollapsibleRail(id: \"insights\""))
+        #expect(bar.contains("RailRow("))
+        #expect(!bar.contains("CalmTabs("))
+        let window = try source("Sources/HeedApp/Views/MainWindow.swift")
+        #expect(!window.contains("HistoryPaneBar"))
+        #expect(window.components(separatedBy: "InsightsPage(").count - 1 == 8)
+    }
+
+    @Test func theSwitcherHasGlyphsAndADotAndTheStatusBarIsAnIsland() throws {
+        let window = try source("Sources/HeedApp/Views/MainWindow.swift")
+        let tab = try #require(window.range(of: "private struct ViewTab"))
+        let body = window[tab.lowerBound...].prefix(1500)
+        #expect(body.contains("MainSwitcher.item(view.rawValue)"))
+        #expect(body.contains(".liftedSelection(active"))
+        #expect(body.contains("Circle().fill(Theme.block)"))
+        #expect(window.contains("MainSwitcher.dot("))
+        let status = try #require(window.range(of: "struct StatusBar: View"))
+        #expect(window[status.lowerBound...].prefix(4200).contains(".island(radius: 14)"))
+    }
+
+    @Test func everyFieldUsesTheBrighterFieldSurface() throws {
+        #expect(try source("Sources/HeedApp/Theme/Calm.swift").contains(".fieldSurface(ring: ring)"))
+        #expect(try source("Sources/HeedApp/Views/FacetFilterBar.swift").contains(".fieldSurface(ring:"))
+        #expect(try source("Sources/HeedApp/Views/Settings/SettingsRows.swift").contains(".fieldSurface("))
+        #expect(try source("Sources/HeedApp/Theme/Surfaces.swift").contains("static let fieldPlaceholder = fg2"))
+    }
+
+    @Test func theRailStateIsKeptPerMacThroughTheCommand() throws {
+        let model = try source("Sources/HeedApp/Model/AppModel.swift")
+        #expect(model.contains("RailCollapse.decode(UserDefaults.standard.data(forKey: \"railCollapse\"))"))
+        #expect(model.contains("case \"rail.toggle\": toggleRail(command.arguments.first)"))
+    }
+}

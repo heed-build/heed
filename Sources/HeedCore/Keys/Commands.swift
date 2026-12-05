@@ -332,6 +332,10 @@ public enum Commands {
         ),
         .init("inspector.copy", "copy a path to the pasteboard", .views, arguments: "<path>"),
         .init("sidebar.toggle", "collapse / expand the sessions sidebar", .views),
+        .init(
+            "rail.toggle", "collapse / expand the left rail of this view to its glyphs (a rail's id names another)",
+            .views, arguments: "[rail]"
+        ),
         .init("sidebar.titles", "show session titles / worktree names in the sidebar rows", .views),
         .init(
             "sessions.group", "group the sessions by status, repo, goal or not at all (no argument: the next)",

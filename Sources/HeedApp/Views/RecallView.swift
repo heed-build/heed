@@ -388,7 +388,7 @@ struct RecallAskBox: View {
                 .onAppear { focused = true }
             }
         } else {
-            Text(placeholder).font(Theme.ui(14)).foregroundStyle(Theme.fg3).frame(
+            Text(placeholder).font(Theme.ui(14)).foregroundStyle(Theme.fieldPlaceholder).frame(
                 maxWidth: .infinity,
                 alignment: .leading
             )

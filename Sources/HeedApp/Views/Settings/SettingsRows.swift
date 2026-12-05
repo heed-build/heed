@@ -490,14 +490,12 @@ struct CalmToggleStyle: ToggleStyle {
 }
 
 extension View {
-    /// A text control's frame: 30 high on the page's darker fill, mono by the caller.
+    /// A text control's frame: 30 high on the brighter field fill, mono by the caller.
     func calmInput(width: CGFloat? = nil) -> some View {
         textFieldStyle(.plain)
             .padding(.horizontal, 12)
             .frame(width: width, height: 30)
-            .background(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous).fill(Theme.canvas))
-            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
-                .strokeBorder(Theme.hairline2, lineWidth: 1))
+            .fieldSurface(radius: Theme.Radius.control)
     }
 }
 

@@ -34,15 +34,13 @@ struct GoalsView: View {
                     .frame(height: geometry.size.height)
                     .section()
                     .shotRegion(.goalsList)
-                // The board is columns, each its own section on the canvas; every other pane is one section.
+                // The header sits on the canvas; the board is columns, each its own section on it, and every other pane
+                // is
+                // one section under the header.
                 let onBoard = goals.pane == .board && goals.selected != nil
-                VStack(spacing: onBoard ? Theme.gap : 0) {
+                VStack(spacing: Theme.gap) {
                     if goals.pane == .unassigned || goals.selected != nil {
-                        if onBoard {
-                            GoalPaneBar().section().shotRegion(.goalPaneBar)
-                        } else {
-                            GoalPaneBar().shotRegion(.goalPaneBar)
-                        }
+                        GoalPaneBar().padding(.horizontal, 6).shotRegion(.goalPaneBar)
                     }
                     Group {
                         if goals.pane == .unassigned {
@@ -79,8 +77,8 @@ struct GoalsView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     .clipped()
+                    .modifier(PaneSection(onBoard: onBoard))
                 }
-                .modifier(PaneSection(onBoard: onBoard))
                 .frame(maxWidth: .infinity)
                 .frame(height: geometry.size.height, alignment: .top)
             }
@@ -301,7 +299,7 @@ private struct GoalOverviewPane: View {
     }
 }
 
-/// The goal's title, version and statement, and the goal's keys.
+/// The goal's status, its TLDR and keys, and its statement. The title and version are the object header's, once.
 struct GoalHeader: View {
     @Environment(AppModel.self) private var model
     let goal: HeedGoal
@@ -311,9 +309,6 @@ struct GoalHeader: View {
         let scope = model.goals.scope
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(goal.title).font(Theme.ui(24, weight: .semibold)).lineLimit(1)
-                Text("v\(goal.version)").font(Theme.mono(12)).foregroundStyle(Theme.fg3)
-                    .help("GOAL.md, version \(goal.version)")
                 if goal.status != .active { PullWord(state: goal.status.rawValue) }
                 if model.tldrBadge(goal.id) != nil { TLDRChip(goal: goal.id) }
                 Spacer(minLength: 12)

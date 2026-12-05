@@ -239,7 +239,8 @@ struct SegmentedControl<Value: Hashable>: View {
     }
 }
 
-/// A filter or search field's frame: a glyph and its content on a raised fill, with a ring while it takes input
+/// A filter or search field's frame: a glyph and its content on the brighter field fill, with a ring while it takes
+/// input
 /// (blue in FILTER, violet in COMMAND, as the mode pills are).
 struct CalmField<Content: View>: View {
     var glyph = "magnifyingglass"
@@ -254,11 +255,7 @@ struct CalmField<Content: View>: View {
         }
         .padding(.horizontal, 12)
         .frame(height: 36)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(ring ?? Theme.hairline, lineWidth: ring == nil ? 1 : 1.5)
-        )
+        .fieldSurface(ring: ring)
     }
 }
 
@@ -395,7 +392,8 @@ extension AppView {
     /// The views that lay their own sections on the canvas, rather than being one section holding the view.
     var drawsItsOwnSections: Bool {
         switch self {
-        case .goals, .dashboard, .recall: true
+        case .goals, .recall: true
+        case .history, .ledger, .mindmap, .standup, .telemetry, .audit, .log, .dashboard: true
         default: false
         }
     }

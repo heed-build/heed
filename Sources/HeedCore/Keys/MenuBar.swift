@@ -550,6 +550,7 @@ public enum MenuBar {
                 item("Where heed looks on a host…", "host.roots"),
                 .separator,
                 item("Sidebar", "sidebar.toggle", checked: facts.sidebarShown),
+                item("Left rail", "rail.toggle"),
                 item("Session titles in the sidebar", "sidebar.titles", checked: facts.sidebarTitles),
                 item("Group sessions: next", "sessions.group"),
                 item("Sort sessions: next", "sessions.sort"),

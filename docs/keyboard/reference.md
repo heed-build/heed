@@ -183,6 +183,7 @@ This page is generated from the code (`mise run shots`).
 | `inspector.resolve` `<node> <text>` |  | mark a loose end done, on the Mindmap node it lives on |
 | `inspector.copy` `<path>` |  | copy a path to the pasteboard |
 | `sidebar.toggle` | `zs` | collapse / expand the sessions sidebar |
+| `rail.toggle` `[rail]` | `zl` | collapse / expand the left rail of this view to its glyphs (a rail's id names another) |
 | `sidebar.titles` | `zt` | show session titles / worktree names in the sidebar rows |
 | `sessions.group` `[status|repo|goal|none]` | `zG` (sessions), `zG` (sessionshelper), `zG` (sessionshelpers), `zG` (sessionspanel), `zG` (sessionspanelchat), `zG` (sessionspanelpr), `zG` (sessionspromote), `zG` (sessionsside), `zG` (sessionstoolchain) | group the sessions by status, repo, goal or not at all (no argument: the next) |
 | `sessions.sort` `[status|touched|idle|newest|name|size]` | `T` (sessions), `T` (sessionshelper), `T` (sessionshelpers), `T` (sessionspanel), `T` (sessionspanelchat), `T` (sessionspanelpr), `T` (sessionspromote), `T` (sessionsside), `T` (sessionstoolchain) | sort the sessions: status, you recent first, idle longest, newest, name, size (no argument: next) |

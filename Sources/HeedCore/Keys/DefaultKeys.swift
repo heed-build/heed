@@ -61,7 +61,7 @@ public enum DefaultKeys {
             "gi",
             "rail.issues"
         ), ("gx", "rail.ports"), ("zy", "rail.pill"),
-        ("zi", "inspector.toggle"), ("zs", "sidebar.toggle"), ("zt", "sidebar.titles"),
+        ("zi", "inspector.toggle"), ("zs", "sidebar.toggle"), ("zl", "rail.toggle"), ("zt", "sidebar.titles"),
         // The pilot, the same keys everywhere: the PR under the cursor, the open PR, or the session's PRs.
         ("z?", "pilot.why"), ("zv", "pilot.reviewers"), ("gv", "pilot.run"), ("zx", "pilot.run.stop"),
         ("zw", "pilot.watch"), ("zg", "pilot.green"), ("zf", "pilot.green.now"), ("zm", "pilot.merge"), (

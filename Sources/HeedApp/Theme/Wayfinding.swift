@@ -32,7 +32,7 @@ struct ButtonGroup: View {
     let select: (String) -> Void
 
     var body: some View {
-        HStack(spacing: 2) {
+        DroppingRow(spacing: 2) {
             ForEach(items) { item in
                 let on = item.id == selection
                 HStack(spacing: 7) {
@@ -60,11 +60,58 @@ struct ButtonGroup: View {
                 .axID("pane-tab-\(item.id)")
                 .tap(radius: 8, hover: !on) { select(item.id) }
                 .help(item.help ?? item.title)
+                .layoutValue(key: DroppingRow.Pinned.self, value: on)
             }
         }
+        .clipped()
         .padding(3)
         .background(Tray())
-        .fixedSize()
+    }
+
+    /// A row that drops whole buttons from its end when the room is short (mono is wider than the sans it was drawn
+    /// for), never clipping one; the chosen button stays. A dropped button is still reachable by its key.
+    private struct DroppingRow: Layout {
+        struct Pinned: LayoutValueKey { static let defaultValue = false }
+        var spacing: CGFloat
+
+        private func shown(_ sizes: [CGSize], pinned: [Bool], room: CGFloat) -> [Bool] {
+            var keep = Array(repeating: true, count: sizes.count)
+            func width() -> CGFloat {
+                let kept = zip(sizes, keep).filter(\.1).map(\.0.width)
+                return kept.reduce(0, +) + spacing * CGFloat(max(kept.count - 1, 0))
+            }
+            var index = sizes.count - 1
+            while width() > room, index >= 0 {
+                if !pinned[index] { keep[index] = false }
+                index -= 1
+            }
+            return keep
+        }
+
+        func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+            let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+            let room = proposal.width ?? .infinity
+            let keep = shown(sizes, pinned: subviews.map { $0[Pinned.self] }, room: room)
+            let kept = zip(sizes, keep).filter(\.1).map(\.0)
+            let width = kept.map(\.width).reduce(0, +) + spacing * CGFloat(max(kept.count - 1, 0))
+            return CGSize(width: width, height: sizes.map(\.height).max() ?? 0)
+        }
+
+        func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+            let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+            let keep = shown(sizes, pinned: subviews.map { $0[Pinned.self] }, room: bounds.width)
+            var x = bounds.minX
+            for (index, subview) in subviews.enumerated() {
+                if keep[index] {
+                    subview.place(
+                        at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(sizes[index])
+                    )
+                    x += sizes[index].width + spacing
+                } else {
+                    subview.place(at: CGPoint(x: -10000, y: bounds.midY), anchor: .leading, proposal: .zero)
+                }
+            }
+        }
     }
 
     /// The sunken track the buttons sit in.

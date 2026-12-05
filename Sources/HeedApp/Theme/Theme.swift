@@ -164,20 +164,43 @@ enum Theme {
     /// What the FILTER mode's field and pill draw in.
     static let filter = busy
 
-    static func mono(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
-        if NSFont(name: "JetBrains Mono", size: size) != nil {
-            return .custom("JetBrains Mono", size: size).weight(weight)
-        }
-        return .system(size: size, weight: weight, design: .monospaced)
+    // The faces (`CalmFace`, the mono-forward stance): a view picks a role, never a face. `ui` is the chrome role:
+    // the tuned mono face at 92% of the sans size the design names, weights 400 and 600, slashed zero. `prose` is the
+    // sans role, for paragraphs only (Recall answers, the agent's text, summaries, help sentences). `mono` is the same
+    // face as `ui` for the data a view already sized for mono. This is the one place a face is named.
+
+    /// The tuned mono face at `size` as drawn, in `CalmFace`'s weights, with tabular figures and a slashed zero.
+    private static func monoFont(_ size: CGFloat, _ weight: Font.Weight) -> Font {
+        let weight: Font.Weight = CalmFace.weight(weight.css, role: .chrome) >= 600 ? .semibold : .regular
+        let base = NSFont(name: "JetBrains Mono", size: size)
+            ?? NSFont.monospacedSystemFont(ofSize: size, weight: weight.ns)
+        let traits: [NSFontDescriptor.TraitKey: Any] = [.weight: weight.ns]
+        let features: [[NSFontDescriptor.FeatureKey: Int]] = [
+            [.typeIdentifier: 14, .selectorIdentifier: 4], // Typographic extras: slashed zero on.
+            [.typeIdentifier: 6, .selectorIdentifier: 0], // Number spacing: monospaced numbers.
+        ]
+        let descriptor = base.fontDescriptor.addingAttributes([.traits: traits, .featureSettings: features])
+        return Font(NSFont(descriptor: descriptor, size: size) ?? base)
     }
 
+    /// Chrome: mono, at the share of the sans size `CalmFace` sets.
     static func ui(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        monoFont(CGFloat(CalmFace.size(Double(size), role: .chrome)), weight)
+    }
+
+    /// Data a view already sized for mono: the same face, at the size given.
+    static func mono(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        monoFont(size, weight)
+    }
+
+    /// Prose: sans, at the size given, the weight asked for.
+    static func prose(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
         .system(size: size, weight: weight)
     }
 
     /// A step of the type scale (`CalmType`): the size and weight from the one table.
     static func ui(_ step: CalmType.Step) -> Font {
-        .system(size: step.size, weight: step.weight >= 600 ? .semibold : .regular)
+        ui(CGFloat(step.size), weight: step.weight >= 600 ? .semibold : .regular)
     }
 
     /// The deep green of the one primary button, top to bottom, its text and its inner rim.
@@ -375,5 +398,33 @@ enum AppearanceControl {
         #if HEED_GHOSTTY
             GhosttyRuntime.setAppearance(dark: dark)
         #endif
+    }
+}
+
+private extension Font.Weight {
+    /// The CSS weight this rounds to: 600 from semibold up, else 400.
+    var css: Int { self == .semibold || self == .bold || self == .heavy || self == .black ? 600 : 400 }
+
+    var ns: NSFont.Weight { css >= 600 ? .semibold : .regular }
+}
+
+extension Text {
+    /// Prose in a `Text`: sans at `size`, with no tracking.
+    func prose(_ size: CGFloat = 13, weight: Font.Weight = .regular) -> Text {
+        font(Theme.prose(size, weight: weight)).tracking(0)
+    }
+}
+
+extension View {
+    /// Chrome tracking (-0.015 em of a 12 pt face), set once near the root; the descendants' text inherits it.
+    func calmTracking() -> some View { tracking(CGFloat(CalmFace.trackingPoints(size: 12, weight: 400, role: .chrome)))
+    }
+
+    /// A paragraph: sans at `size`, line height 1.5, no tracking, wrapping at the 68-character measure.
+    func proseBlock(_ size: CGFloat = 13, weight: Font.Weight = .regular) -> some View {
+        font(Theme.prose(size, weight: weight))
+            .tracking(0)
+            .lineSpacing(CGFloat(size) * CGFloat(CalmFace.proseLineHeight - 1.2))
+            .frame(maxWidth: CGFloat(CalmFace.proseWidth(size: size)), alignment: .leading)
     }
 }

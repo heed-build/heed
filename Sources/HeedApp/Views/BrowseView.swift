@@ -827,6 +827,7 @@ private extension BrowseCount {
         return HStack(spacing: 6) {
             Circle().fill(tint).frame(width: 6, height: 6)
             Text("\(browse.count(of: filter)) \(filter.title)").font(Theme.ui(12, weight: on ? .semibold : .regular))
+                .lineLimit(1).fixedSize()
         }
         .foregroundStyle(on ? Theme.fg : Theme.fg2)
         .padding(.horizontal, 8).padding(.vertical, 3)

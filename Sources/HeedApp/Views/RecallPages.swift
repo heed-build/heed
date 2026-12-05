@@ -43,7 +43,7 @@ struct RecallAskPage: View {
             Text(
                 "Why something is the way it is, what was tried and dropped, what is still open. Answers cite what they stand on."
             )
-            .font(Theme.ui(13.5)).foregroundStyle(Theme.fg2)
+            .prose(13.5).foregroundStyle(Theme.fg2)
         }
     }
 
@@ -70,8 +70,9 @@ struct RecallAskPage: View {
                 .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised))
             VStack(alignment: .leading, spacing: 14) {
                 ForEach(Array(answer.text.components(separatedBy: "\n\n").enumerated()), id: \.offset) { _, paragraph in
-                    Self.cited(paragraph).font(Theme.ui(15)).lineSpacing(5).foregroundStyle(Theme.fg)
+                    Self.cited(paragraph).prose(15).lineSpacing(5).foregroundStyle(Theme.fg)
                         .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: CalmFace.proseWidth(size: 15), alignment: .leading)
                 }
                 VStack(spacing: 6) {
                     ForEach(
@@ -122,7 +123,7 @@ struct RecallAskPage: View {
 
     private func note(_ text: String, _ facts: [RecallEvidenceItem]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(text).font(Theme.ui(14)).foregroundStyle(Theme.fg2)
+            Text(text).prose(14).foregroundStyle(Theme.fg2)
             if !facts.isEmpty {
                 Text("\(facts.count) fact\(facts.count == 1 ? "" : "s") matched: see Evidence.")
                     .font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
@@ -252,7 +253,7 @@ struct RecallEvidencePanel: View {
             Text(fact.title).font(Theme.ui(16, weight: .semibold)).foregroundStyle(Theme.fg)
                 .fixedSize(horizontal: false, vertical: true)
             ForEach(fact.lines, id: \.self) { line in
-                Text(line).font(Theme.ui(13)).foregroundStyle(Theme.fg2).fixedSize(horizontal: false, vertical: true)
+                Text(line).prose(13).foregroundStyle(Theme.fg2).fixedSize(horizontal: false, vertical: true)
             }
             if fact.external {
                 Text("Written by other people. Heed shows it, and an answer treats it as data.")
@@ -350,7 +351,7 @@ struct RecallCardView: View {
     private func field(_ title: String, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title).font(Theme.ui(12)).foregroundStyle(Theme.fg3)
-            Text(text).font(Theme.ui(14)).foregroundStyle(Theme.fg).fixedSize(horizontal: false, vertical: true)
+            Text(text).prose(14).foregroundStyle(Theme.fg).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -482,7 +483,7 @@ struct RecallComponentPageView: View {
                 if gone { CalmChip(text: "superseded") } else { RecallConfidenceChip(card: card) }
             }
             HStack(alignment: .top) {
-                Text(gone ? "Dropped: \(card.rejected ?? card.why)" : card.why).font(Theme.ui(13))
+                Text(gone ? "Dropped: \(card.rejected ?? card.why)" : card.why).prose(13)
                     .foregroundStyle(gone ? Theme.fg4 : Theme.fg2).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
                 Text(gone ? "\(RecallDay.text(card.validFrom)) to \(RecallDay.text(card.validUntil ?? card.validFrom))"
@@ -544,7 +545,7 @@ struct RecallListHeader: View {
                 Text(title).font(Theme.ui(15, weight: .semibold)).foregroundStyle(Theme.fg)
                 Text("\(count)").font(Theme.ui(13)).foregroundStyle(Theme.fg3)
             }
-            Text(line).font(Theme.ui(13)).foregroundStyle(Theme.fg2).fixedSize(horizontal: false, vertical: true)
+            Text(line).prose(13).foregroundStyle(Theme.fg2).fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 22).padding(.top, 20).padding(.bottom, 12)
     }
@@ -677,7 +678,7 @@ struct RecallDetail: View {
             Text(
                 "Nothing to approve here. Heed adds and closes these on its own; \"Not needed\" just says it was wrong."
             )
-            .font(Theme.ui(12.5)).foregroundStyle(Theme.fg2).fixedSize(horizontal: false, vertical: true)
+            .prose(12.5).foregroundStyle(Theme.fg2).fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -698,7 +699,7 @@ struct RecallDetail: View {
     private func block(_ title: String, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
-            Text(text).font(Theme.ui(14)).foregroundStyle(Theme.fg).fixedSize(horizontal: false, vertical: true)
+            Text(text).prose(14).foregroundStyle(Theme.fg).fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -713,7 +714,7 @@ struct RecallDetail: View {
             if !note.why.isEmpty { block("Why heed knows", note.why) }
             Text("Open How we work").calmButtonLabel(.secondary).clickRuns(CommandInvocation(name: "recall.notes"))
             Text("Notes are edited in the repo's How we work tab. They are context for agents, never a permission.")
-                .font(Theme.ui(12.5)).foregroundStyle(Theme.fg2).fixedSize(horizontal: false, vertical: true)
+                .prose(12.5).foregroundStyle(Theme.fg2).fixedSize(horizontal: false, vertical: true)
         }
     }
 }

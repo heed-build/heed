@@ -171,7 +171,7 @@ struct RecallEmpty: View {
     var body: some View {
         VStack(spacing: 8) {
             Text(title).font(Theme.ui(15, weight: .semibold)).foregroundStyle(Theme.fg)
-            Text(text).font(Theme.ui(13)).foregroundStyle(Theme.fg3).multilineTextAlignment(.center)
+            Text(text).prose(13).foregroundStyle(Theme.fg3).multilineTextAlignment(.center)
                 .frame(maxWidth: 420)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -273,7 +273,7 @@ private struct RecallHomePage: View {
                 Text("You decided: \(card.text).").font(Theme.ui(17, weight: .semibold)).foregroundStyle(Theme.fg)
                     .fixedSize(horizontal: false, vertical: true)
                 if !card.why.isEmpty {
-                    Text(card.why).font(Theme.ui(13.5)).foregroundStyle(Theme.fg2)
+                    Text(card.why).prose(13.5).foregroundStyle(Theme.fg2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Text("Still standing since \(RecallDay.text(card.validFrom))."
@@ -296,7 +296,7 @@ private struct RecallHomePage: View {
             } else {
                 Text("Remember when").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
                 Text(scope.org.isEmpty ? "" : "Nothing from a month or more ago still stands yet.")
-                    .font(Theme.ui(13.5)).foregroundStyle(Theme.fg2)
+                    .prose(13.5).foregroundStyle(Theme.fg2)
             }
         }
         .padding(18).frame(maxWidth: .infinity, alignment: .topLeading)

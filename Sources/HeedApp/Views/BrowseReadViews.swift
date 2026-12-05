@@ -202,7 +202,7 @@ struct BrowseReadCard: View {
             .help("Local to heed on this Mac. Never written to GitHub.")
             if let read {
                 facts(read, stale: stale)
-                Text(verbatim: read.tldr).font(Theme.ui(13.5)).foregroundStyle(stale ? Theme.fg2 : Theme.fg)
+                Text(verbatim: read.tldr).prose(13.5).foregroundStyle(stale ? Theme.fg2 : Theme.fg)
                     .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
                 ForEach(read.duplicates, id: \.self) { id in duplicate(id) }
             }

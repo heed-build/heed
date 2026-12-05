@@ -43,7 +43,9 @@ struct MainWindow: View {
         }
     }
 
-    var body: some View {
+    var body: some View { content.calmTracking() }
+
+    private var content: some View {
         // Rounded sections on a darker canvas, ten points apart, with no divider between them.
         VStack(spacing: Theme.gap) {
             TitleBar().shotRegion(.titleBar)

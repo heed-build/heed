@@ -120,4 +120,21 @@ struct CalmPaletteTests {
         #expect(CalmPalette.onAccent.dark == 0x08150E)
         #expect(CalmPalette.adaptive(0x8FB4FF).dark == 0x8FB4FF)
     }
+
+    @Test("mono-forward: chrome is mono at 92 percent, weights 400 and 600, prose is untouched")
+    func monoForward() {
+        #expect(CalmFace.size(13, role: .chrome) == 11.96)
+        #expect(CalmFace.size(12.5, role: .chrome) == 11.5)
+        #expect(CalmFace.size(13, role: .prose) == 13)
+        #expect(CalmFace.weight(700, role: .chrome) == 600 && CalmFace.weight(500, role: .chrome) == 400)
+        #expect(CalmFace.weight(600, role: .chrome) == 600 && CalmFace.weight(300, role: .chrome) == 400)
+        #expect(CalmFace.weight(700, role: .prose) == 700)
+        #expect(CalmFace.weights == [400, 600])
+        #expect(abs(CalmFace.trackingPoints(size: 12, weight: 400, role: .chrome) - -0.18) < 1e-9)
+        #expect(abs(CalmFace.trackingPoints(size: 15, weight: 600, role: .chrome) - -0.3) < 1e-9)
+        #expect(CalmFace.trackingPoints(size: 15, weight: 600, role: .prose) == 0)
+        #expect(CalmFace.rowLineHeight == 1.35 && CalmFace.proseLineHeight == 1.5 && CalmFace.proseMeasure == 68)
+        // The title ceiling survives the scale: 20 pt sans is 18.4 pt mono, never above 20.
+        #expect(CalmFace.size(CalmType.pageTitle.size, role: .chrome) <= CalmType.pageTitle.size)
+    }
 }

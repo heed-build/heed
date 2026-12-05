@@ -339,3 +339,47 @@ public enum CalmType {
     public static let headerRowHeight = 40.0
     public static let buttonGroupHeight = 28.0
 }
+
+/// The type faces (the owner's mono-forward stance, 2026-12-06): chrome, ids, numbers, counts, rows, list titles,
+/// headers and button labels are set in the tuned mono face; long prose (Recall answers, the agent's text, summaries,
+/// help sentences) stays sans. A view picks a `Role`, never a face; the tuning lives here and `Theme` applies it.
+public enum CalmFace {
+    public enum Role: Equatable, Sendable {
+        /// Mono, tuned: everything that is not a paragraph.
+        case chrome
+        /// Sans: text read as sentences.
+        case prose
+    }
+
+    /// Mono is drawn at this share of the sans size it replaces (12 where the sans was 13).
+    public static let monoScale = 0.92
+    /// Tracking, in em, for chrome and for headings (weight 600 and above).
+    public static let tracking = -0.015
+    public static let headingTracking = -0.02
+    /// Line height as a multiple of the size: rows, and prose.
+    public static let rowLineHeight = 1.35
+    public static let proseLineHeight = 1.5
+    /// A paragraph wraps at this many characters.
+    public static let proseMeasure = 68
+    /// Weights a mono face uses; 700 is too heavy in mono.
+    public static let weights = [400, 600]
+
+    /// The size a role draws at, given the sans size the design names.
+    public static func size(_ sans: Double, role: Role) -> Double {
+        role == .chrome ? (sans * monoScale * 100).rounded() / 100 : sans
+    }
+
+    /// The nearest allowed weight: 600 and above become 600, the rest 400. Prose keeps the weights it asks for.
+    public static func weight(_ css: Int, role: Role) -> Int {
+        role == .chrome ? (css >= 600 ? 600 : 400) : css
+    }
+
+    /// Tracking in points for a size and weight, as the text draws it.
+    public static func trackingPoints(size: Double, weight: Int, role: Role) -> Double {
+        guard role == .chrome else { return 0 }
+        return size * (weight >= 600 ? headingTracking : tracking)
+    }
+
+    /// The width of a paragraph's measure at a sans size (an average advance is about half an em).
+    public static func proseWidth(size: Double) -> Double { Double(proseMeasure) * size * 0.5 }
+}

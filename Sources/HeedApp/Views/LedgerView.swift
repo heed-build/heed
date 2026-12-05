@@ -211,7 +211,7 @@ private struct LedgerDetail: View {
             Theme.hairline.frame(height: 1)
             StackTitle(title: "Summary")
             Text(summary ?? (writing ? "Writing…" : "No summary yet."))
-                .font(Theme.ui(shown.isStructured ? 15 : 14, weight: shown.isStructured ? .medium : .regular))
+                .prose(shown.isStructured ? 15 : 14, weight: shown.isStructured ? .medium : .regular)
                 .foregroundStyle(summary == nil ? Theme.fg3 : Theme.fg)
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
@@ -295,7 +295,7 @@ private struct LedgerDetail: View {
         HStack(alignment: .top, spacing: 12) {
             Text(label).font(Theme.ui(12, weight: .medium)).foregroundStyle(Theme.fg3)
                 .frame(width: 50, alignment: .leading).padding(.top, 1)
-            content().font(Theme.ui(13.5)).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+            content().font(Theme.prose(13.5)).tracking(0).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }

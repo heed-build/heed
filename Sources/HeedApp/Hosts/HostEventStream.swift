@@ -71,8 +71,9 @@ final class HostEventStream {
         process.standardOutput = out
         process.standardError = FileHandle.nullDevice
         process.standardInput = FileHandle.nullDevice
-        out.fileHandleForReading.readabilityHandler = { [weak self] handle in
-            let data = handle.availableData
+        let descriptor = out.fileHandleForReading.fileDescriptor
+        out.fileHandleForReading.readabilityHandler = { [weak self] _ in
+            let data = readAvailable(descriptor: descriptor)
             guard !data.isEmpty else { return }
             Task { @MainActor in self?.received(data) }
         }

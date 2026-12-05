@@ -14,6 +14,35 @@ struct CalmPaletteTests {
         #expect(abs(Contrast.ratio(0x767676, 0xFFFFFF) - 4.54) < 0.01)
     }
 
+    @Test("the type scale is the one in the design and nothing is above a page title")
+    func typeScale() {
+        #expect(CalmType.pageTitle == .init(size: 20, line: 26, weight: 600))
+        #expect(CalmType.paneTitle == .init(size: 15, line: 20, weight: 600))
+        #expect(CalmType.sectionTitle == .init(size: 13.5, line: 18, weight: 600))
+        #expect(CalmType.body.size == 13 && CalmType.secondary.size == 12.5 && CalmType.meta.size == 12)
+        #expect(CalmType.key.size == 11)
+        #expect(CalmType.modalTitle.size == 17)
+        #expect(CalmType.headerRowHeight == 40 && CalmType.buttonGroupHeight == 28)
+        for step in [
+            CalmType.modalTitle,
+            CalmType.paneTitle,
+            CalmType.sectionTitle,
+            CalmType.body,
+            CalmType.secondary,
+            CalmType.meta,
+            CalmType.key,
+        ] {
+            #expect(step.size <= CalmType.pageTitle.size)
+        }
+    }
+
+    @Test("the primary button is deep green with light text and is not the status green")
+    func primaryGreen() {
+        #expect(CalmPalette.primaryTop.dark == 0x2F9A63 && CalmPalette.primaryBottom.dark == 0x237A4D)
+        #expect(CalmPalette.primaryText.dark == 0xF2FFF7)
+        #expect(CalmPalette.primaryTop != CalmPalette.done && CalmPalette.primaryBottom != CalmPalette.done)
+    }
+
     @Test("blend mixes per channel")
     func blending() {
         #expect(Contrast.blend(0xFFFFFF, over: 0x000000, alpha: 0.5) == 0x808080)

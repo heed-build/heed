@@ -77,9 +77,7 @@ struct GoalGuideCard: View {
                         Text("\(guide.done) of \(guide.steps.count) done").font(Theme.mono(11))
                             .foregroundStyle(Theme.fg3)
                     }
-                    Text(next.step.title).font(Theme.ui(17, weight: .semibold))
-                    Text(next.step.why).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Text(next.step.title).font(Theme.ui(CalmType.modalTitle)).help(next.step.why)
                     if case let .waiting(what, _) = next.state {
                         Text(what).font(Theme.ui(12.5)).foregroundStyle(Theme.block)
                     }

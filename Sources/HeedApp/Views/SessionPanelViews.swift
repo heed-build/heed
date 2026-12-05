@@ -513,7 +513,7 @@ struct PersonasInSessions: View {
         let settings = model.config.personas
         VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text("Personas in sessions").font(Theme.ui(20, weight: .semibold)).foregroundStyle(Theme.fg)
+                Text("Personas in sessions").font(Theme.ui(CalmType.pageTitle)).foregroundStyle(Theme.fg)
                 Text("quiet by default: heed only offers a look when one of these happens")
                     .font(Theme.ui(12.5)).foregroundStyle(Theme.fg2).lineLimit(1)
             }

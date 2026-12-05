@@ -25,7 +25,6 @@ struct RailSummaryView: View {
                 Text(lead).font(Theme.ui(13.5, weight: .medium)).foregroundStyle(Theme.fg)
                     .lineLimit(RailSummary.lines).fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .help(lead)
                     .axID("rail-summary-lead")
             } else {
                 Text("Nothing to say yet: a summary shows once its agent has finished a turn.")
@@ -223,11 +222,12 @@ struct RailSummaryFlyout: View {
             HStack(spacing: 10) {
                 SummaryStepper(session: session)
                 Spacer(minLength: 0)
-                HStack(spacing: 5) {
+                HStack(spacing: 6) {
+                    Image(systemName: "list.bullet.indent").font(.system(size: 11))
                     Text("Timeline")
-                    Image(systemName: "arrow.up.forward.square").font(.system(size: 11))
                 }
-                .font(Theme.ui(12.5)).foregroundStyle(Theme.busy)
+                .calmButtonLabel(.secondary, height: CalmType.buttonGroupHeight)
+                .help("Open the timeline")
                 .clickRuns(CommandInvocation(name: "rail.timeline"))
             }
             if let lead = summary.lead { block("What", lead, size: 14, color: Theme.fg) }

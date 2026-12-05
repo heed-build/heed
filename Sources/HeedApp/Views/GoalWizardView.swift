@@ -130,7 +130,7 @@ struct StepHeader<Trailing: View>: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 14) {
-            Text(title).font(Theme.ui(22, weight: .bold)).foregroundStyle(Theme.fg).lineLimit(1)
+            Text(title).font(Theme.ui(CalmType.pageTitle)).foregroundStyle(Theme.fg).lineLimit(1)
                 .layoutPriority(1)
             Text(subtitle).font(Theme.ui(13)).foregroundStyle(Theme.fg3).lineLimit(1).truncationMode(.tail)
             Spacer(minLength: 8)
@@ -198,13 +198,14 @@ struct WizardButton: View {
             Text(model.keyText(for: command, in: scope))
                 .font(Theme.mono(10))
                 .padding(.horizontal, 5).padding(.vertical, 1)
-                .background(RoundedRectangle(cornerRadius: 3).fill(primary ? Theme.ink : Theme.keyCap))
-                .foregroundStyle(primary ? Theme.inverse : Theme.fg2)
+                .background(RoundedRectangle(cornerRadius: 3).fill(primary ? Theme.primaryBottom : Theme.keyCap))
+                .foregroundStyle(primary ? Theme.primaryText : Theme.fg2)
         }
-        .foregroundStyle(primary ? Theme.ink : Theme.fg)
+        .foregroundStyle(primary ? Theme.primaryText : Theme.fg)
         .padding(.horizontal, 14)
         .frame(height: 34)
-        .background(RoundedRectangle(cornerRadius: 5).fill(primary ? Theme.inverse : Theme.bg2))
+        .background(RoundedRectangle(cornerRadius: 5).fill(primary ? Color.clear : Theme.bg2))
+        .background { if primary { PrimaryFill(radius: 5) } }
         .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(primary ? .clear : Theme.keyCapBorder))
         .fixedSize()
         .clickRuns(CommandInvocation(name: command, arguments: arguments))
@@ -518,7 +519,7 @@ private struct WizardPanelStep: View {
         let panel = wizard.panel
         VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .firstTextBaseline, spacing: 20) {
-                Text("The panel").font(Theme.ui(22, weight: .bold)).foregroundStyle(Theme.fg)
+                Text("The panel").font(Theme.ui(CalmType.pageTitle)).foregroundStyle(Theme.fg)
                 if !panel.latest.isEmpty {
                     HStack(spacing: 14) {
                         tally(panel.count(.happy), "checkmark", Theme.done)

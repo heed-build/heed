@@ -443,12 +443,18 @@ struct DialogButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(Theme.ui(12.5, weight: primary ? .medium : .regular))
-            .foregroundStyle(primary ? Theme.ink : Theme.fg)
+            .foregroundStyle(primary ? Theme.primaryText : Theme.fg)
             .padding(.horizontal, 12)
             .padding(.vertical, 5)
-            .background(RoundedRectangle(cornerRadius: 6).fill(primary ? Theme.inverse : Theme.bg3))
+            .background {
+                if primary { PrimaryFill(radius: 6) } else { RoundedRectangle(cornerRadius: 6).fill(Theme.bg3) }
+            }
             .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(primary ? .clear : Theme.keyCapBorder))
-            .heedHover(radius: 6, wash: primary ? Theme.ink.opacity(0.12) : Theme.fg.opacity(0.09), placement: .over)
+            .heedHover(
+                radius: 6,
+                wash: primary ? Theme.primaryText.opacity(0.14) : Theme.fg.opacity(0.09),
+                placement: .over
+            )
             .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.45)
     }
 }

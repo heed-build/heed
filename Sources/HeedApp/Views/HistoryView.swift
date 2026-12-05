@@ -175,8 +175,7 @@ private struct HistoryLines: View {
             EmptyState(
                 title: "Nothing ended yet",
                 detail: "A session lands here when you close it (\(model.keyText(for: "session.close"))) or its "
-                    + "worktree is removed, with its prompt, branch, PRs, what happened to it and how it ended; "
-                    + "\(model.keyText(for: "history.reopen", in: "history")) brings one back.",
+                    + "worktree is removed.",
                 actions: [
                     .init("every event: sessions, worktrees and PRs as they happened", "history.events"),
                     .init("the ledger: a summary of each piece of work", "history.ledger"),

@@ -30,7 +30,7 @@ private struct AddLeft: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionHeader(title: "Add a persona").padding(.bottom, 12)
-            Text("Who should heed ask?").font(Theme.ui(20, weight: .bold)).padding(.bottom, 10)
+            Text("Who should heed ask?").font(Theme.ui(CalmType.modalTitle)).padding(.bottom, 10)
             Text("heed reads your repos and proposes the people they serve. Pick some, or describe one yourself.")
                 .font(Theme.ui(13.5)).foregroundStyle(Theme.fg2).fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 22)

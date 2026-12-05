@@ -259,6 +259,18 @@ struct CalmField<Content: View>: View {
     }
 }
 
+/// The fill of the one primary button of a dialog or form: deep green, a bright inner rim, a 1 pt shadow.
+struct PrimaryFill: View {
+    var radius: CGFloat = Theme.Radius.control
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        shape.fill(LinearGradient(colors: [Theme.primaryTop, Theme.primaryBottom], startPoint: .top, endPoint: .bottom))
+            .overlay(shape.strokeBorder(Theme.primaryRim, lineWidth: 1))
+            .shadow(color: Theme.shadow(0.4), radius: 0, y: 1)
+    }
+}
+
 /// The button set. One primary per section; `blue` and `green` are the two PR actions (make it green, get it merged).
 struct CalmButtonStyle: ButtonStyle {
     enum Kind { case primary, secondary, quiet, blue, green }
@@ -274,7 +286,11 @@ struct CalmButtonStyle: ButtonStyle {
             .foregroundStyle(foreground)
             .padding(.horizontal, small ? 11 : 13)
             .frame(height: small ? 26 : 30)
-            .background(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous).fill(fill))
+            .background {
+                if kind == .primary { PrimaryFill() } else {
+                    RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous).fill(fill)
+                }
+            }
             .overlay {
                 if kind == .secondary {
                     RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
@@ -295,7 +311,7 @@ struct CalmButtonStyle: ButtonStyle {
     /// The wash over the button's own fill: dark on the light primary, light on the others.
     private var wash: Color {
         switch kind {
-        case .primary: Theme.ink.opacity(0.12)
+        case .primary: Theme.primaryText.opacity(0.14)
         case .blue, .green: Theme.onAccent.opacity(0.14)
         case .secondary, .quiet: Theme.fg.opacity(0.09)
         }
@@ -303,7 +319,7 @@ struct CalmButtonStyle: ButtonStyle {
 
     private var foreground: Color {
         switch kind {
-        case .primary: Theme.ink
+        case .primary: Theme.primaryText
         case .secondary: Theme.fg
         case .quiet: Theme.fg2
         case .blue, .green: Theme.onAccent
@@ -312,7 +328,7 @@ struct CalmButtonStyle: ButtonStyle {
 
     private var fill: Color {
         switch kind {
-        case .primary: Theme.inverse
+        case .primary: Theme.primaryBottom
         case .secondary: Theme.raised
         case .quiet: .clear
         case .blue: Theme.busy
@@ -324,14 +340,16 @@ struct CalmButtonStyle: ButtonStyle {
 extension View {
     /// A label drawn as one of the button set's buttons, for the places a click is wired by `tap` or `clickRuns` rather
     /// than a `Button` (the inspector's cards sit inside a clickable card).
-    func calmButtonLabel(_ kind: CalmButtonStyle.Kind = .secondary, small: Bool = false) -> some View {
+    func calmButtonLabel(
+        _ kind: CalmButtonStyle.Kind = .secondary, small: Bool = false, height: CGFloat? = nil
+    ) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
         return font(Theme.ui(small ? 12 : 12.5, weight: .medium))
-            .foregroundStyle(kind == .primary ? Theme.ink : Theme.fg)
+            .foregroundStyle(kind == .primary ? Theme.primaryText : Theme.fg)
             .padding(.horizontal, small ? 11 : 13)
-            .frame(height: small ? 26 : 30)
-            .background(shape.fill(kind == .primary ? Theme.inverse : Theme.raised2))
-            .overlay(shape.strokeBorder(Theme.hairline2, lineWidth: 1))
+            .frame(height: height ?? (small ? 26 : 30))
+            .background { if kind == .primary { PrimaryFill() } else { shape.fill(Theme.raised2) } }
+            .overlay { if kind != .primary { shape.strokeBorder(Theme.hairline2, lineWidth: 1) } }
             .contentShape(Rectangle())
             .fixedSize()
             .heedHover(radius: Theme.Radius.control, placement: .over)

@@ -186,7 +186,7 @@ private struct LedgerDetail: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 10) {
                     LedgerGlyph(outcome: entry.outcome)
-                    Text(title).font(Theme.ui(22, weight: .semibold)).foregroundStyle(Theme.fg)
+                    Text(title).font(Theme.ui(CalmType.pageTitle)).foregroundStyle(Theme.fg)
                 }
                 meta
                 card {

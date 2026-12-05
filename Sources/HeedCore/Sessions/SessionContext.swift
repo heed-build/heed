@@ -13,28 +13,89 @@ public enum SessionContext {
         }
         guard let last = session.lastMessage?.trimmingCharacters(in: .whitespacesAndNewlines), !last.isEmpty
         else { return entry?.summary.map(clip) }
-        return clip(last)
+        let said = clip(last)
+        return said.isEmpty ? entry?.summary.map(clip) : said
     }
 
-    /// At most three sentences, at most 280 characters, one paragraph.
+    /// At most three sentences, at most 280 characters, one paragraph, from plain prose: no markdown marks, no bullets,
+    /// no table rows, and it starts where a sentence starts. A text that opens with an ellipsis is a tail of something
+    /// longer, so what comes before its first sentence end is a fragment and goes.
     static func clip(_ text: String) -> String {
-        let flat = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty && !$0.hasPrefix("#") && !$0.hasPrefix("```") }.joined(separator: " ")
-        var sentences: [String] = []
-        var current = ""
-        for character in flat {
-            current.append(character)
-            if ".!?".contains(character) {
-                sentences.append(current.trimmingCharacters(in: .whitespaces))
-                current = ""
-                if sentences.count == 3 { break }
-            }
+        var lines = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
+        var inFence = false
+        lines = lines.filter { line in
+            if line.hasPrefix("```") { inFence.toggle(); return false }
+            return !inFence && !line.isEmpty && !line.hasPrefix("#") && !line.hasPrefix("|") && !line.hasPrefix(">")
+                && !isRule(line)
         }
-        if sentences.count < 3, !current.trimmingCharacters(in: .whitespaces).isEmpty {
-            sentences.append(current.trimmingCharacters(in: .whitespaces))
+        let prose = lines.filter { !isBullet($0) }
+        // Only bullets: say them as sentences rather than say nothing.
+        var flat = (prose.isEmpty ? lines.map(stripBullet) : prose).map(plain).filter { !$0.isEmpty }
+            .joined(separator: " ")
+        if flat.hasPrefix("…") || flat.hasPrefix("...") {
+            flat = String(flat.drop { $0 == "…" || $0 == "." || $0 == " " })
+            guard let end = boundaries(in: flat).first else { return "" }
+            flat = String(flat[end...]).trimmingCharacters(in: .whitespaces)
+        }
+        var sentences: [String] = []
+        var from = flat.startIndex
+        for end in boundaries(in: flat) {
+            let sentence = flat[from ..< end].trimmingCharacters(in: .whitespaces)
+            if !sentence.isEmpty { sentences.append(sentence) }
+            from = end
+            if sentences.count == 3 { break }
+        }
+        if sentences.count < 3 {
+            let rest = flat[from...].trimmingCharacters(in: .whitespaces)
+            if !rest.isEmpty { sentences.append(rest) }
         }
         let joined = sentences.joined(separator: " ")
         return joined.count > 280 ? String(joined.prefix(279)) + "…" : joined
+    }
+
+    /// The index just past each sentence end: `.`, `!` or `?` followed by a space or the end ("v1.2" and "e.g." in the
+    /// middle of a word do not end one).
+    private static func boundaries(in text: String) -> [String.Index] {
+        var result: [String.Index] = []
+        var index = text.startIndex
+        while index < text.endIndex {
+            let next = text.index(after: index)
+            if ".!?".contains(text[index]), next == text.endIndex || text[next] == " " { result.append(next) }
+            index = next
+        }
+        return result
+    }
+
+    private static func isRule(_ line: String) -> Bool {
+        line.count >= 3 && line.allSatisfy { "-*_= ".contains($0) }
+    }
+
+    private static func isBullet(_ line: String) -> Bool { stripBullet(line) != line }
+
+    private static func stripBullet(_ line: String) -> String {
+        for mark in ["- ", "* ", "• ", "+ "] where line.hasPrefix(mark) {
+            return String(line.dropFirst(mark.count)).trimmingCharacters(in: .whitespaces)
+        }
+        if let dot = line.firstIndex(where: { $0 == "." || $0 == ")" }), dot != line.startIndex,
+           line[..<dot].allSatisfy(\.isNumber), line[line.index(after: dot)...].hasPrefix(" ")
+        {
+            return String(line[line.index(after: dot)...]).trimmingCharacters(in: .whitespaces)
+        }
+        return line
+    }
+
+    /// Inline markdown said plainly: links keep their text; emphasis and code marks go.
+    private static func plain(_ line: String) -> String {
+        var text = line
+        text = text.replacingOccurrences(of: #"!?\[([^\]]*)\]\([^)]*\)"#, with: "$1", options: .regularExpression)
+        text = text.replacingOccurrences(of: #"(\*\*|__)(.+?)\1"#, with: "$2", options: .regularExpression)
+        text = text.replacingOccurrences(
+            of: #"(?<![\w*])\*(?!\s)([^*]+?)\*(?![\w*])"#,
+            with: "$1",
+            options: .regularExpression
+        )
+        text = text.replacingOccurrences(of: "`", with: "")
+        return text.trimmingCharacters(in: .whitespaces)
     }
 
     /// The decisions that stand where the session's work is placed: its campaign's (and what rose to it), else its own

@@ -54,7 +54,7 @@ struct ButtonGroup: View {
                 .lineLimit(1)
                 .fixedSize()
                 .padding(.horizontal, 12)
-                .frame(height: 30)
+                .frame(height: CalmType.buttonGroupHeight - 6)
                 .liftedSelection(on)
                 .contentShape(Rectangle())
                 .axID("pane-tab-\(item.id)")
@@ -95,7 +95,7 @@ struct ObjectHeader<Trailing: View>: View {
     var body: some View {
         HStack(spacing: 16) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(title).font(Theme.ui(22, weight: .bold)).lineLimit(1).truncationMode(.tail)
+                Text(title).font(Theme.ui(CalmType.pageTitle)).lineLimit(1).truncationMode(.tail)
                 if let version {
                     Text(version).font(Theme.mono(12)).foregroundStyle(Theme.fg3).fixedSize()
                         .help(versionHelp ?? version)
@@ -109,7 +109,7 @@ struct ObjectHeader<Trailing: View>: View {
             Spacer(minLength: 8)
             trailing().layoutPriority(1)
         }
-        .frame(minHeight: 44)
+        .frame(minHeight: CalmType.headerRowHeight)
     }
 }
 

@@ -41,7 +41,7 @@ struct SettingsPageHeader: View {
 
     private var titles: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(page.title).font(Theme.ui(24, weight: .semibold)).tracking(-0.2)
+            Text(page.title).font(Theme.ui(CalmType.pageTitle))
             if model.settingsFilter.onlyModified {
                 let changes = SettingsCatalog.changes(on: page, in: model.config, problems: model.configProblems)
                 HStack(spacing: 4) {

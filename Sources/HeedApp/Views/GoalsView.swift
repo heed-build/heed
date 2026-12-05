@@ -428,7 +428,7 @@ private struct GoalDocPane: View {
             // A reading page: on the canvas, in a column that reads, with nothing around it.
             VStack(alignment: .leading, spacing: 16) {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Text("GOAL.md").font(Theme.ui(22, weight: .bold))
+                    Text("GOAL.md").font(Theme.ui(CalmType.pageTitle))
                     Text("v\(goal.version) · \(goal.updatedAt.formatted(.dateTime.day().month(.abbreviated)))")
                         .font(Theme.mono(12)).foregroundStyle(Theme.fg3)
                     Spacer(minLength: 12)

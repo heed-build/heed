@@ -24,7 +24,7 @@ struct BrowseRepoHeader: View {
             actions(record, onWorktrees: onWorktrees)
         }
         .padding(.horizontal, 6)
-        .frame(minHeight: 44)
+        .frame(minHeight: CalmType.headerRowHeight)
         .shotRegion(.repoHeader)
     }
 

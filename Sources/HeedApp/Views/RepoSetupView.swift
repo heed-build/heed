@@ -82,10 +82,10 @@ struct RepoSetupView: View {
                 Text(last ? "Write config" : "Next").fontWeight(.semibold)
                 KeyCap(text: "↩")
             }
-            .foregroundStyle(Theme.ink)
+            .foregroundStyle(Theme.primaryText)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .background(RoundedRectangle(cornerRadius: 6).fill(Theme.inverse))
+            .background(PrimaryFill(radius: 6))
             .opacity(wizard.sample == nil ? 0.4 : 1)
             .contentShape(Rectangle())
             .tap { model.repoSetupNext() }

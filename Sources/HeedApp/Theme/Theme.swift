@@ -172,6 +172,17 @@ enum Theme {
     static func ui(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
         .system(size: size, weight: weight)
     }
+
+    /// A step of the type scale (`CalmType`): the size and weight from the one table.
+    static func ui(_ step: CalmType.Step) -> Font {
+        .system(size: step.size, weight: step.weight >= 600 ? .semibold : .regular)
+    }
+
+    /// The deep green of the one primary button, top to bottom, its text and its inner rim.
+    static let primaryTop = Color(CalmPalette.primaryTop)
+    static let primaryBottom = Color(CalmPalette.primaryBottom)
+    static let primaryText = Color(CalmPalette.primaryText)
+    static let primaryRim = Color(CalmPalette.primaryRim).opacity(CalmPalette.primaryRimOpacity)
 }
 
 /// Org and repo colors: hues away from the state hues, so a chip is never mistaken for a status.

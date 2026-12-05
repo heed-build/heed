@@ -243,7 +243,7 @@ struct SettingsSearchPane: View {
         let quoted = "“\(search.query.trimmingCharacters(in: .whitespaces))”"
         VStack(alignment: .leading, spacing: 4) {
             if search.isEmpty {
-                Text("Search").font(Theme.ui(24, weight: .semibold)).tracking(-0.2)
+                Text("Search").font(Theme.ui(CalmType.pageTitle))
                 Text("No settings match \(quoted)").font(Theme.ui(13)).foregroundStyle(Theme.fg2)
                 if model.settingsFilter.onlyModified {
                     HStack(spacing: 4) {
@@ -261,7 +261,7 @@ struct SettingsSearchPane: View {
                 }
             } else {
                 let count = search.matches.count
-                Text("Search").font(Theme.ui(24, weight: .semibold)).tracking(-0.2)
+                Text("Search").font(Theme.ui(CalmType.pageTitle))
                 Text("\(count) setting\(count == 1 ? "" : "s")\(model.settingsFilter.onlyModified ? " modified" : "") "
                     + "match\(count == 1 ? "es" : "") \(quoted). Changes apply here, in place.")
                     .font(Theme.ui(13)).foregroundStyle(Theme.fg2)

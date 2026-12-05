@@ -133,7 +133,7 @@ struct SparkLine: View {
                 )
             }
         }
-        .frame(width: 150, height: 44)
+        .frame(minWidth: 40, idealWidth: 150, maxWidth: 150, minHeight: 44, maxHeight: 44)
         .accessibilityLabel(summary)
     }
 

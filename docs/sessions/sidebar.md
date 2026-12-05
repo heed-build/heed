@@ -24,6 +24,12 @@ Pinned a pin. Click a header, or fold with `za`.
 | **Chats** | [Chats](chats.md): sessions with no repo or worktree. One that asks or is blocked is in Needs you instead. |
 | **Parked** | Sessions you set aside with `zz`, and finished ones. |
 
+A session whose agent is working shows three short bars, green, blue and violet, that draw left to right one after
+another and start over, the last with a cursor at its end: the same glyph is on the agent's tab, in the inspector's
+events line and on a helper's line. With reduced motion on, the bars stand still at about four fifths. Heed uses three
+different signs for three different things: those bars for an agent working, a ring for the app itself waiting on
+something (one to a pane, never one to a row) and a still lit dot for a session that waits on you.
+
 Each row has one shape: the session's state glyph, its title (`zt` shows worktree names instead; hover for the other) and,
 at the end, a pin and how long it has been since you touched it, in quiet grey: colour on a row means state, so only a
 row that waits on you takes its state's colour on the age. A title heed just renamed has a small blue dot until the cursor
@@ -157,7 +163,7 @@ A swarm's question notifies as an agent asking does ([Notifications](../outside-
 
 A session is in Watching while heed is doing something about one of its PRs: feedback sent and not yet addressed, get
 it green on `auto` with checks failing or threads open, or merging on and the PR on its way. A small bolt on that PR's pip
-says so, and hovering the pips names it; the cursor row shows everything. The agent's spinner still shows while it works
+says so, and hovering the pips names it; the cursor row shows everything. The agent's typing bars still show while it works
 on what heed sent.
 
 ![Watching and Stalled in the sidebar](../images/shots/sessions/watching.png)

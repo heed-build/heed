@@ -104,7 +104,7 @@ private struct TalkStage: View {
             }
             if talk.working {
                 HStack(spacing: 8) {
-                    ProgressView().controlSize(.small).scaleEffect(0.7)
+                    WorkingGlyphView()
                     Text("The helper is reading").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
                 }
             }

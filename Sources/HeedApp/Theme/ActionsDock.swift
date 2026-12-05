@@ -10,12 +10,12 @@ import SwiftUI
 //         chips and an open list, at most `room` tall
 //     }
 
-/// The state mark of the dock's tab. The working glyph is one swap away: change `DockWorkingGlyph` and every dock
+/// The state mark of the dock's tab. The working glyph is the typed bars (`WorkingGlyphView`); every dock
 /// follows.
 struct DockWorkingGlyph: View {
     var size: CGFloat = 11
 
-    var body: some View { StateGlyph(state: .working, size: size) }
+    var body: some View { WorkingGlyphView(size: size) }
 }
 
 /// The optional single line above the buttons.

@@ -23,7 +23,7 @@ struct StateGlyph: View {
     @ViewBuilder private var shape: some View {
         switch state {
         case .working:
-            Spinner(size: size)
+            WorkingGlyphView(size: size)
         case .idle:
             Circle().strokeBorder(Theme.fg3, lineWidth: 1.5)
         case .blocked:
@@ -40,25 +40,6 @@ struct StateGlyph: View {
             Circle().strokeBorder(Theme.block, style: StrokeStyle(lineWidth: 1.5, dash: [2, 2]))
         case .exited:
             RoundedRectangle(cornerRadius: 2).strokeBorder(Theme.fg2, lineWidth: 1.5)
-        }
-    }
-}
-
-/// The working spinner. Driven by the render clock rather than a repeating animation, so it costs nothing when the
-/// window is hidden. Shots draw it at rest, so two renders of the same shot are the same picture.
-private struct Spinner: View {
-    let size: CGFloat
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: ShotMode.active)) { context in
-            let angle = ShotMode.active ? 0
-                : context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1) * 360
-            ZStack {
-                Circle().stroke(Theme.busy.opacity(0.3), lineWidth: 2)
-                Circle().trim(from: 0, to: 0.25).stroke(Theme.busy, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                    .rotationEffect(.degrees(angle))
-            }
-            .padding(1)
         }
     }
 }

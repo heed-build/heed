@@ -164,7 +164,7 @@ struct SessionPanelLineView: View {
         case let .looking(milestone):
             PersonaStack(personas: model.panelAvatars(for: session), size: 22)
             lead("The panel is reading", details: milestone.kind == .asked ? "" : milestone.kind.title.lowercased())
-            ProgressView().controlSize(.small).scaleEffect(0.7)
+            WorkingGlyphView()
             Spacer(minLength: 8)
         case let .verdict(look):
             PersonaStack(seats: look.seats, size: 22)
@@ -191,7 +191,7 @@ struct SessionPanelLineView: View {
                 VerdictCounts(look: look)
             } else {
                 Text("reading…").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3).fixedSize()
-                ProgressView().controlSize(.small).scaleEffect(0.7)
+                WorkingGlyphView()
             }
             Spacer(minLength: 8)
             // Redrawn every second: how long the PR is held.

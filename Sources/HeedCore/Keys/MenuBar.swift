@@ -620,6 +620,7 @@ public enum MenuBar {
                 ], in: ["issue"]),
                 scoped("In Repos", [
                     ("Start work in this repo", "worktree.new"), ("Open or import", "select.open"),
+                    ("Open a shell in it", "select.shell"), ("Show it in Finder", "select.reveal"),
                     ("Copy path", "select.copy"), ("Pin its session", "select.pin"), ("Remove…", "select.remove"),
                     ("Review the repo's setup…", "setup.review"), ("Approve the setup", "setup.approve"),
                     ("No setup, ever", "setup.never"), ("Edit the setup…", "setup.edit"),

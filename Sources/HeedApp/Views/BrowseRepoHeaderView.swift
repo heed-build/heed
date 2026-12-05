@@ -1,9 +1,10 @@
 import HeedCore
 import SwiftUI
 
-/// The one slim row over a repo's lists: its tile and name, the tabs (Issues & PRs, Worktrees), then how it stands as
-/// quiet facts (main against origin, merging, green, the hosts that also have it) and its actions as glyphs, each with
-/// its key in the tooltip. The list under it gets the height.
+/// Two rows over a repo's lists: the sub-pages as a button group (Issues & PRs, Worktrees, Autopilot, How we work), and
+/// under it the repo's tile and name (20 pt) with, at the right, how it stands as one group of quiet glyph-led items
+/// (the branch against origin, merging, green, the hosts that also have it) beside its actions as glyphs, each with its
+/// key in the tooltip (boards review3). The list under it gets the height.
 struct BrowseRepoHeader: View {
     @Environment(AppModel.self) private var model
     /// Half and third widths: the facts go, the tabs and the actions stay.
@@ -16,15 +17,19 @@ struct BrowseRepoHeader: View {
         let onNotes = model.view == .notes
         let record = repoRecord(scope)
         let selected = onWorktrees ? BrowseTab.worktrees : onAutopilot ? .autopilot : onNotes ? .notes : .issues
-        HStack(spacing: 14) {
-            title(scope)
-            ButtonGroup(items: items(scope), selection: selected.rawValue) { model.openBrowseTab($0) }
-            Spacer(minLength: 8)
-            if !compact, let record { facts(record) }
-            actions(record, onWorktrees: onWorktrees)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 0) {
+                ButtonGroup(items: items(scope), selection: selected.rawValue) { model.openBrowseTab($0) }
+                Spacer(minLength: 8)
+            }
+            HStack(spacing: 14) {
+                title(scope)
+                Spacer(minLength: 8)
+                if !compact, let record { facts(record) }
+                actions(record, onWorktrees: onWorktrees)
+            }
         }
         .padding(.horizontal, 6)
-        .frame(minHeight: CalmType.headerRowHeight)
         .shotRegion(.repoHeader)
     }
 
@@ -70,10 +75,10 @@ struct BrowseRepoHeader: View {
             switch scope {
             case let .repo(repo)?:
                 OrgTile(org: repo.org, color: repo.color, size: 24)
-                Text(repo.name).font(Theme.ui(16, weight: .semibold)).lineLimit(1)
+                Text(repo.name).font(Theme.ui(20, weight: .semibold)).lineLimit(1)
             case let scope?:
                 OrgTile(org: scope.owner, color: Repo(org: scope.owner, name: "").color, size: 24)
-                Text(scope.title).font(Theme.ui(16, weight: .semibold)).lineLimit(1)
+                Text(scope.title).font(Theme.ui(20, weight: .semibold)).lineLimit(1)
             case nil:
                 Image(systemName: "square.stack.3d.up").font(.system(size: 12, weight: .bold))
                     .foregroundStyle(Theme.fg2)
@@ -81,48 +86,61 @@ struct BrowseRepoHeader: View {
                     .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(
                         Theme.fg2, style: StrokeStyle(lineWidth: 1.2, dash: [2, 2])
                     ))
-                Text("All checkouts").font(Theme.ui(16, weight: .semibold)).lineLimit(1)
+                Text("All checkouts").font(Theme.ui(20, weight: .semibold)).lineLimit(1)
             }
         }
         .fixedSize()
     }
 
-    /// main against origin, merging, green, and the hosts that also have the repo: facts, not buttons. Each one is
-    /// whole
-    /// or gone: when the row is tight the hosts go first, then main, then the readiness, then everything, never a
-    /// clipped `mai…`.
+    /// main against origin, merging, green, and the hosts that also have the repo: one group of quiet items, each led
+    /// by a glyph. Facts, not buttons. Each item is whole or gone: when the row is tight the hosts go first, then
+    /// main, then the readiness, then everything, never a clipped `mai…`.
     private func facts(_ record: RepoRecord) -> some View {
         let summary = model.repoSummary(of: record)
         return ViewThatFits(in: .horizontal) {
-            factsRow(record, summary, readiness: true, hosts: true)
-            factsRow(record, summary, readiness: true, hosts: false)
-            factsRow(record, summary, readiness: true, hosts: false, main: false)
-            factsRow(record, summary, readiness: false, hosts: false)
+            cluster(record, summary, readiness: true, hosts: true)
+            cluster(record, summary, readiness: true, hosts: false)
+            cluster(record, summary, readiness: true, hosts: false, main: false)
+            cluster(record, summary, readiness: false, hosts: false)
             Color.clear.frame(width: 0, height: 0)
         }
-        .help(summary.mainLong ?? "main: not read yet")
     }
 
-    private func factsRow(
-        _ record: RepoRecord,
-        _ summary: RepoSummary,
-        readiness: Bool,
-        hosts: Bool,
-        main: Bool = true
+    private func cluster(
+        _ record: RepoRecord, _ summary: RepoSummary, readiness: Bool, hosts: Bool, main: Bool = true
     ) -> some View {
-        let onGitHub = record.repo.org != "local"
-        return HStack(spacing: 14) {
-            if main, let main = summary.main { Text(main.text).foregroundStyle(ReposTone.color(main.tone)) }
-            if onGitHub, readiness {
-                let status = model.setupStatus(for: record.repo)
-                ReadinessText(line: status.merging)
-                ReadinessText(line: status.green)
-            }
-            if hosts, !summary.hosts.isEmpty {
-                Text("also " + summary.hosts.map { "@\($0)" }.joined(separator: " ")).foregroundStyle(Theme.fg3)
+        var items: [StatusItem] = []
+        if main, let main = summary.main {
+            items.append(StatusItem(
+                glyph: "arrow.triangle.branch", text: main.text, tint: ReposTone.color(main.tone),
+                help: summary.mainLong ?? "main: not read yet"
+            ))
+        }
+        if readiness, record.repo.org != "local" {
+            let status = model.setupStatus(for: record.repo)
+            for line in [status.merging, status.green] {
+                items.append(StatusItem(
+                    glyph: RepoStatusCluster.glyph(line.state), text: RepoStatusCluster.short(line.text),
+                    tint: Self.tint(line.state), help: line.text
+                ))
             }
         }
-        .font(Theme.ui(12.5)).foregroundStyle(Theme.fg2).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+        if hosts, !summary.hosts.isEmpty {
+            items.append(StatusItem(
+                glyph: "desktopcomputer", text: "also " + summary.hosts.map { "@\($0)" }.joined(separator: " "),
+                tint: Theme.fg3, help: "Also on these hosts"
+            ))
+        }
+        return StatusCluster(items: items)
+    }
+
+    private static func tint(_ state: RepoSetupStatus.State) -> Color {
+        switch state {
+        case .notSetUp: Theme.fg3
+        case .off: Theme.fg2
+        case .ok: Theme.done
+        case .warning: Theme.block
+        }
     }
 
     private func actions(_ record: RepoRecord?, onWorktrees: Bool) -> some View {
@@ -140,6 +158,39 @@ struct BrowseRepoHeader: View {
                     GlyphButton(symbol: "gearshape", command: "repo.setup", target: .repo(record.repo))
                 }
             }
+        }
+    }
+}
+
+/// One item of the status cluster: a glyph and a few words, its tooltip the whole line.
+struct StatusItem: Identifiable {
+    var id: String { glyph + text }
+    let glyph: String
+    let text: String
+    let tint: Color
+    let help: String
+}
+
+/// The repo header's status: one group, its items led by a glyph and set apart by hairlines.
+struct StatusCluster: View {
+    let items: [StatusItem]
+
+    var body: some View {
+        if !items.isEmpty {
+            HStack(spacing: 0) {
+                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                    if index > 0 { Theme.hairline2.frame(width: 1, height: 14) }
+                    HStack(spacing: 6) {
+                        Image(systemName: item.glyph).font(.system(size: 11.5)).foregroundStyle(item.tint)
+                        Text(item.text).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2).lineLimit(1)
+                    }
+                    .padding(.horizontal, 12)
+                    .help(item.help)
+                }
+            }
+            .frame(height: 32)
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.hairline2, lineWidth: 1))
+            .fixedSize()
         }
     }
 }

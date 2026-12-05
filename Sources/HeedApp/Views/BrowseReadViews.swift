@@ -310,139 +310,145 @@ struct BrowseReadCard: View {
     }
 }
 
-// MARK: Work on it
+// MARK: The dock
 
-/// "Work on it with an agent": all four verbs, the suggested one outlined in its colour with the reason, those that do
-/// not fit dashed and dimmed with why, and the line to say it in your own words.
-struct BrowseWorkSection: View {
+/// The foot of the reader: the item's actions as the shared `ActionsDock` (boards review3, sections 4 and 5), with the
+/// tab carrying `#4937 · open`. An issue has Chat, Fix, Implement and Review and the line to say it in your own words;
+/// an open pull request has Get it green, Get it merged, Review and Chat. All are the same weight, with no default.
+struct BrowseItemDock: View {
     @Environment(AppModel.self) private var model
     let item: BrowseItem
-    /// Third width: the four verbs in a 2x2 grid.
-    var compact = false
 
     var body: some View {
         let verbs = model.browseVerbs(item)
-        VStack(alignment: .leading, spacing: 12) {
-            Text(verbs.headline).font(Theme.ui(12.5)).foregroundStyle(Theme.fg3).lineLimit(2)
-            // One primary: the verb heed recommends; the rest are quiet buttons with their keys.
-            let cards = workCards(verbs)
-            FlowLayout(spacing: 8, lineSpacing: 8) {
-                ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
-                    workButton(card, primary: index == 0 && card.availability == .recommended)
+        let telling = model.browse.runs.input.flatMap { $0.run == "tell:" + item.id ? $0 : nil }
+        let pull = Self.isOpenPull(item, verbs)
+        ActionsDock(
+            tab: BrowseDock.tab(number: item.number, state: item.state.rawValue, detail: verbs.headline),
+            actions: Self.actions(item, verbs),
+            input: pull ? nil : DockInput(
+                placeholder: "or tell it what to do…", command: "browse.tell", typing: telling?.box
+            ),
+            under: { _ in
+                if let footer = Self.footer(item, verbs, cloned: model.browseIsCloned(item.repo)) {
+                    Text(footer).font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            let telling = model.browse.runs.input.flatMap { $0.run == "tell:" + item.id ? $0 : nil }
-            HStack {
-                if let telling {
-                    CaretText(input: telling.box, caret: Theme.busy).font(Theme.ui(13))
-                } else {
-                    Text("or tell it what to do…").font(Theme.ui(13)).foregroundStyle(Theme.fg3)
-                }
-                Spacer()
-                Image(systemName: "return").font(.system(size: 10)).foregroundStyle(Theme.fg3)
-                    .frame(width: 22, height: 18)
-                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.keyCapBorder))
-            }
-            .padding(.horizontal, 14).padding(.vertical, 10)
-            .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(telling == nil ? Theme.line : Theme.busy))
-            .contentShape(Rectangle())
-            .clickRuns(CommandInvocation(name: "browse.tell"))
-            // Agent edits off is said by the locked buttons' tooltips (`BrowseVerbs.editsOff`), not by a line.
-            if let footer {
-                Text(footer).font(Theme.ui(12)).foregroundStyle(Theme.fg3).fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(.horizontal, compact ? 16 : 28).padding(.vertical, 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        )
         .shotRegion(.browseWork)
     }
 
-    private var isOpenPull: Bool { item.kind == .pull && item.state == .open }
-
-    /// What one button shows: the four verbs, or on an open pull request Get it green, Get it merged, Review and Chat
-    /// (the PR tracking's modes, not runs of an agent).
-    private struct WorkCard {
-        var id: String
-        var symbol: String
-        var tint: Color
-        var title: String
-        var key: String
-        var summary: String
-        var availability: BrowseAvailability
-        var reason: String
-        var command: String
-        /// How the tracking is set on this pull request now, when it is on.
-        var mode: String?
+    private static func isOpenPull(_ item: BrowseItem, _ verbs: BrowseVerbs) -> Bool {
+        item.kind == .pull && item.state == .open && verbs.merge != nil
     }
 
-    private func workCards(_ verbs: BrowseVerbs) -> [WorkCard] {
-        func verbCard(_ advice: BrowseVerbAdvice) -> WorkCard {
-            WorkCard(
-                id: advice.verb.rawValue, symbol: advice.verb.symbol, tint: advice.verb.tint, title: advice.verb.title,
-                key: advice.verb.key, summary: advice.verb.summary, availability: advice.availability,
-                reason: advice.reason, command: advice.verb.command, mode: nil
-            )
-        }
-        guard isOpenPull, let merge = verbs.merge else { return verbs.ordered.map(verbCard) }
-        let ref = PullRef(repo: item.repo, number: item.number)
-        let tracking = model.pilot(for: ref)
-        let fix = verbs[.fix]
-        let green = WorkCard(
-            id: "green", symbol: "checkmark.circle", tint: Theme.done, title: "Get it green",
-            key: model.keyText(for: "pilot.green"),
-            summary: "An agent fixes failing checks and review feedback in a worktree of its own, and heed shows you before it pushes.",
-            availability: fix.availability, reason: fix.reason, command: "pilot.green",
-            mode: tracking.green == .off ? nil : tracking.green.configName
-        )
-        let merged = WorkCard(
-            id: "merge", symbol: "arrow.triangle.merge", tint: Theme.busy, title: "Get it merged",
-            key: model.keyText(for: "pilot.merge"),
-            summary: "heed watches the PR and merges it by your rules once it is green.",
-            availability: merge.availability, reason: merge.reason, command: "pilot.merge",
-            mode: tracking.merge == .off ? nil : tracking.merge.configName
-        )
-        let rest = [verbCard(verbs[.review]), verbCard(verbs[.chat])]
-        let all = [green, merged] + rest
-        return all.filter { $0.availability == .recommended } + all.filter { $0.availability != .recommended }
+    private static func actions(_ item: BrowseItem, _ verbs: BrowseVerbs) -> [DockAction] {
+        isOpenPull(item, verbs) ? BrowseDock.pullActions(verbs) : BrowseDock.issueActions(verbs)
     }
 
     /// Only what blocks: a clone comes first.
-    private var footer: String? {
-        guard !isOpenPull, !model.browseIsCloned(item.repo) else { return nil }
+    private static func footer(_ item: BrowseItem, _ verbs: BrowseVerbs, cloned: Bool) -> String? {
+        guard !isOpenPull(item, verbs), item.kind == .issue, !cloned else { return nil }
         return "\(item.repo.slug) is not on this Mac: a clone comes first."
     }
 
-    /// Why a button does what it does: what it reasons, and for an agent run where it works.
-    private func tooltip(_ card: WorkCard, _ why: String) -> String {
-        let runs = !isOpenPull || card.id == "review" || card.id == "chat"
-        guard runs else { return why }
-        return why + " Runs in a temporary worktree that is removed when you close it; what it pushes stays on its branch."
+    /// The height the dock takes, for a layout that must reserve it (an offscreen render).
+    @MainActor static func height(of item: BrowseItem, model: AppModel) -> CGFloat {
+        let verbs = model.browseVerbs(item)
+        let footer = footer(item, verbs, cloned: model.browseIsCloned(item.repo))
+        let body = ActionsDockLayout.height(
+            plan: ActionsDockLayout.plan(actions(item, verbs)), input: !isOpenPull(item, verbs),
+            extra: footer == nil ? 0 : 32
+        )
+        return CGFloat(body + ActionsDockLayout.tabHeight - 1)
+    }
+}
+
+// MARK: Checks
+
+/// A pull request's checks in the reader: one quiet line for what passed, then only what failed or still runs, and a
+/// helper at work on it as one line with the working glyph (not a box).
+struct BrowseChecksSection: View {
+    @Environment(AppModel.self) private var model
+    let item: BrowseItem
+    @State private var showPassed = false
+
+    var body: some View {
+        let ref = PullRef(repo: item.repo, number: item.number)
+        let detail = model.pullDetails[ref.description]
+        let summary = detail?.checks ?? model.github.pull(ref)?.checks
+        let checks = summary.map(BrowseChecks.init)
+        let helper = model.helpers.live(on: ref)
+        if (checks?.isEmpty == false) || helper != nil {
+            VStack(alignment: .leading, spacing: 10) {
+                if let checks, !checks.isEmpty {
+                    HStack {
+                        Text("Checks").font(Theme.ui(14, weight: .semibold))
+                        Spacer(minLength: 8)
+                        if let count = checks.notPassing {
+                            Text(count).font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                        }
+                    }
+                    if let passed = checks.passedLine { passedLine(passed, names: detail?.passedChecks ?? []) }
+                    ForEach(checks.rows) { row in
+                        HStack(spacing: 8) {
+                            if row.kind == .failed {
+                                Image(systemName: "xmark").font(.system(size: 10, weight: .bold))
+                                    .foregroundStyle(Theme.err)
+                                    .frame(width: 14)
+                            } else {
+                                DockWorkingGlyph(size: 11).frame(width: 14)
+                            }
+                            Text(row.name).font(Theme.ui(13))
+                                .foregroundStyle(row.kind == .failed ? Theme.err : Theme.busy)
+                                .lineLimit(1)
+                            Spacer(minLength: 8)
+                            Text(row.word).font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                        }
+                    }
+                }
+                if let helper {
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        HStack(spacing: 8) {
+                            DockWorkingGlyph(size: 11).frame(width: 14)
+                            Text(BrowseChecks.helperLine(
+                                kind: helper.kind, seconds: (ShotMode.active ? Clock.now : context.date)
+                                    .timeIntervalSince(helper.startedAt)
+                            ))
+                            .font(Theme.ui(12.5)).foregroundStyle(Theme.busy).lineLimit(1)
+                            Spacer(minLength: 0)
+                        }
+                    }
+                    .help("A helper is on this pull request")
+                    .axID("browse-helper-line")
+                }
+            }
+            .padding(.top, 14)
+            .overlay(alignment: .top) { Theme.hairline2.frame(height: 1) }
+            .shotRegion(.browseChecks)
+        }
     }
 
-    private func workButton(_ card: WorkCard, primary: Bool) -> some View {
-        let off = card.availability == .unavailable
-        let why = off || (card.availability == .available && card.reason != card.summary) ? card.reason : card.summary
-        return HStack(spacing: 7) {
-            Text(card.title).font(Theme.ui(12.5, weight: primary ? .semibold : .medium))
-                .foregroundStyle(primary ? Theme.ink : Theme.fg)
-            if let mode = card.mode {
-                Text(mode).font(Theme.ui(11.5)).foregroundStyle(primary ? Theme.ink.opacity(0.6) : Theme.fg3)
+    private func passedLine(_ text: String, names: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.done)
+                    .frame(width: 14)
+                Text(text).font(Theme.ui(13)).foregroundStyle(Theme.fg2)
+                Spacer(minLength: 8)
+                if !names.isEmpty {
+                    Image(systemName: showPassed ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.fg3)
+                }
             }
-            KeyCap(text: card.key)
+            .contentShape(Rectangle())
+            .tap { if !names.isEmpty { showPassed.toggle() } }
+            if showPassed {
+                ForEach(names, id: \.self) { name in
+                    Text(name).font(Theme.ui(12.5)).foregroundStyle(Theme.fg3).padding(.leading, 22).lineLimit(1)
+                }
+            }
         }
-        .fixedSize()
-        .padding(.horizontal, 14)
-        .frame(height: 32)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
-            .fill(primary ? Theme.inverse : Theme.raised))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
-            .strokeBorder(
-                primary ? .clear : Theme.hairline2,
-                style: StrokeStyle(lineWidth: 1, dash: off ? [4, 3] : [])
-            ))
-        .opacity(off ? 0.5 : 1)
-        .contentShape(Rectangle())
-        .help(tooltip(card, why))
-        .clickRuns(CommandInvocation(name: card.command))
     }
 }

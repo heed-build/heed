@@ -16,6 +16,7 @@ struct ReposView: View {
                 ToolchainPageView(repo: repo)
             } else {
                 table.shotRegion(.worktreeTable)
+                WorktreeDock()
                 CleanupBar(plan: model.sweepPlan).shotRegion(.cleanupBar)
             }
         }
@@ -125,6 +126,33 @@ struct ReposView: View {
               let proposal = model.setupProposal(for: record)
         else { return nil }
         return (record, proposal)
+    }
+}
+
+/// The worktree under the cursor, as the shared actions dock at the table's foot: Open session, Open shell and Reveal
+/// in
+/// one row, and Remove in red under a hairline (boards review3, section 4). Nothing while the cursor is on no row.
+private struct WorktreeDock: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let rows = model.worktreeRows
+        if rows.indices.contains(model.repoCursor) {
+            let worktree = rows[model.repoCursor]
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
+                ActionsDock(
+                    tab: nil,
+                    actions: BrowseDock.worktreeActions(
+                        isMain: worktree.isMain, local: worktree.location.isLocal,
+                        hasSession: model.session(for: worktree) != nil
+                    ),
+                    under: { _ in EmptyView() }
+                )
+                .frame(maxWidth: 560)
+            }
+            .padding(.top, Theme.gap)
+        }
     }
 }
 

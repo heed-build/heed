@@ -42,6 +42,7 @@ enum ShotRegion: String, CaseIterable {
     case autopilotCards, autopilotDetail, autopilotMatrix, autopilotNow, autopilotDone, autopilotRail,
          autopilotStalled
     case ledgerVersions, browseRail, browseList, browseDetail, browsePalette, browseBuilder, browseRead, browseWork,
+         browseChecks,
          browseRun,
          browseBulk
     case goalsList, goalsOverview, goalsDoc, goalVersions, goalForm, inspectorGoal

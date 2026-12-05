@@ -1394,6 +1394,8 @@ public enum Commands {
         .init("select.pin", "pin selected", .selection),
         .init("select.copy", "copy paths", .selection),
         .init("select.open", "open the worktree's session, importing it when it has none", .selection),
+        .init("select.shell", "open a shell, in a new tab, in the worktree under the cursor", .selection),
+        .init("select.reveal", "show the worktree under the cursor in Finder", .selection),
     ] + WizardKeys.commands + RecallKeys.commands + PersonaKeys.commands + PanelKeys.commands + HelperKeys
         .commands + SettingsKeys.commands + StatusKeys.commands + RailKeys.commands + GlanceKeys
         .commands + SessionsMenuKeys.commands

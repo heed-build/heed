@@ -18,11 +18,28 @@ struct DockWorkingGlyph: View {
     var body: some View { WorkingGlyphView(size: size) }
 }
 
-/// The optional single line above the buttons.
+/// The optional single line above the buttons: a field typed into here, or one that hands the typing to a command (the
+/// line runs it when clicked, and shows the words the command's own input holds, with the caret).
 struct DockInput {
     var placeholder: String
-    var text: Binding<String>
-    var submit: () -> Void
+    var text: Binding<String>?
+    var submit: () -> Void = {}
+    /// The command a click on the line runs; the line is then a stand-in for the input that command opens.
+    var command: String?
+    /// The words that input holds while it is being typed into.
+    var typing: EditableText?
+
+    init(placeholder: String, text: Binding<String>, submit: @escaping () -> Void) {
+        self.placeholder = placeholder
+        self.text = text
+        self.submit = submit
+    }
+
+    init(placeholder: String, command: String, typing: EditableText? = nil) {
+        self.placeholder = placeholder
+        self.command = command
+        self.typing = typing
+    }
 }
 
 struct ActionsDock<Under: View>: View {
@@ -71,12 +88,32 @@ struct ActionsDock<Under: View>: View {
         .shotRegion(.railDock)
     }
 
-    private func field(_ input: DockInput) -> some View {
-        TextField(input.placeholder, text: input.text)
-            .textFieldStyle(.plain).font(Theme.ui(12.5))
+    @ViewBuilder private func field(_ input: DockInput) -> some View {
+        if let command = input.command {
+            HStack(spacing: 6) {
+                if let typing = input.typing {
+                    CaretText(input: typing, caret: Theme.busy).font(Theme.ui(12.5))
+                } else {
+                    Text(input.placeholder).font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "return").font(.system(size: 9.5)).foregroundStyle(Theme.fg3)
+                    .frame(width: 22, height: 18)
+                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.keyCapBorder))
+            }
+            .lineLimit(1)
             .padding(.horizontal, 10).frame(height: ActionsDockLayout.inputHeight)
             .fieldSurface(radius: 9)
-            .onSubmit(input.submit)
+            .contentShape(Rectangle())
+            .clickRuns(CommandInvocation(name: command, target: target))
+            .axID("dock-input")
+        } else if let text = input.text {
+            TextField(input.placeholder, text: text)
+                .textFieldStyle(.plain).font(Theme.ui(12.5))
+                .padding(.horizontal, 10).frame(height: ActionsDockLayout.inputHeight)
+                .fieldSurface(radius: 9)
+                .onSubmit(input.submit)
+        }
     }
 }
 
@@ -129,6 +166,7 @@ private struct DockButton: View {
     var body: some View {
         let invocation = CommandInvocation(name: action.command, arguments: action.arguments, target: target)
         let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        let key = action.scope.map { model.keyText(for: action.command, in: $0) } ?? model.keyText(for: action.command)
         HStack(spacing: 6) {
             if !bare || action.isLocked {
                 Image(systemName: action.isLocked ? "lock" : action.glyph).font(.system(size: 11.5))
@@ -138,7 +176,7 @@ private struct DockButton: View {
                 .foregroundStyle(action.destructive ? Theme.err : Theme.fg)
                 .lineLimit(1).minimumScaleFactor(0.8).truncationMode(.tail)
             Spacer(minLength: 2)
-            KeyCap(text: model.keyText(for: action.command)).layoutPriority(1)
+            KeyCap(text: key).layoutPriority(1)
         }
         .padding(.horizontal, 8)
         .frame(maxWidth: .infinity)

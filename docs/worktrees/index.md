@@ -28,6 +28,13 @@ touched it. A worktree with no session says so, and `↩` [imports](importing.md
 | `]o` `[o` | Next and previous scope in the rail |
 | `a` | [Add or clone](repos.md#add-or-clone) a repo |
 | `↩` | Open the worktree's session, or [import](importing.md) it when it has none |
+| `s` | Open a shell in the worktree, in a new tab |
+| `R` | Show the worktree in Finder |
+| `dd` | [Remove](removing.md) it |
+
+The same four are the dock at the foot of the list, for the worktree under the cursor: **Open session**, **Open shell** and
+**Reveal** in one row, and **Remove** in red under a line of its own. The repo's own checkout is never removed, so its
+Remove shows a lock.
 | `o` | Start work in the repo under the cursor |
 | `dd` | [Remove](removing.md) the worktree (asks first) |
 | `v` | Select rows, then `d` remove, `y` copy paths, `o` open or import |

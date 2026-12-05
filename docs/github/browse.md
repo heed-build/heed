@@ -81,10 +81,11 @@ Three panes, left to right:
 - **The rail.** For you on top, then Autopilot, Queries and your repos. The button in its header, or `zl`, folds it to glyphs with a dot where something is new, and it stays folded after a relaunch. Each of its groups (For you, Autopilot, Queries, Repos) folds on its own too: click the header, and a folded group shows how many rows it hides (`4 ›`). Which groups are folded is kept on this Mac.
 - **The list.** Above it, the filter field comes first, then the chosen filters as chips and **+ filter**. One row per issue or pull request, a branch glyph for a pull request and a dotted circle for an issue, newest update first. A list of one repo leaves the repo's pill off
   its rows, since the header names it; a list of several repos (All checkouts, an org, a query of your own) keeps it.
-- **The reader.** The thread under the cursor, as GitHub renders it, with heed's read and the agent buttons.
+- **The reader.** The thread under the cursor, as GitHub renders it, with heed's read, and under it the dock: the agent buttons, pinned at the foot. On a pull request the thread also lists its checks: one line for what passed, then only the ones that failed or still run.
 
-Over the list and the reader, a repo has one slim header row: its tile and name, the tabs **Issues & PRs**,
-**Worktrees** and **Autopilot** as one group of buttons, then how it stands (main against origin, merging, green, the hosts that also have it) and its actions as
+Over the list and the reader, a repo has a two-row header: the tabs **Issues & PRs**, **Worktrees**, **Autopilot** and
+**How we work** as one group of buttons, and under them the repo's tile and name. At the right of the name is how the repo stands, as one group
+of quiet items each led by a glyph (the branch against origin, merging, green, the hosts that also have it), then its actions as
 glyphs, each with its key in the tooltip: refresh (`r`), the repo on GitHub (`gR`), its folder in Finder (`⌘O`) and
 **Set up** (`M`). `⇥` (or a click) switches to the repo's [Worktrees](../worktrees/index.md), the old Repos view, which
 keeps the rail and the header; the rail then picks which repo's worktrees it lists. See [Repos](../worktrees/repos.md)
@@ -301,8 +302,10 @@ they stop when model calls are off and ahead and on-open reads stop at the daily
 
 ## Fix, Implement, Chat, Review
 
-Four buttons sit under every item, always all four, with one primary (filled) when heed has a suggestion; a line above
-them says why. A button that does not fit is dashed and says why on hover.
+The dock at the foot of the reader holds the item's actions, all of the same weight (heed marks none as the default).
+Its tab, at the top right, names the item (`#4937 · open`). An issue has **Chat**, **Fix**, **Implement** and **Review** as
+two by two, with a line under them to say what to do in your own words. A button that does not fit shows a lock in place of its
+glyph and says why on hover.
 
 | Key | Does |
 |---|---|
@@ -327,11 +330,12 @@ them says why. A button that does not fit is dashed and says why on hover.
 | A PR whose review is requested of you | Review (not on a draft) |
 | Your PR with failing checks or changes requested | Fix, addressing the feedback |
 
-Implement never fits a PR, and Review is off on your own PR. An agent action works on one item: with several picked,
+heed's suggestion (above) is in the button's tooltip and in the tab's, not in a button's look. Implement never fits a PR, and Review is off on your own PR. An agent action works on one item: with several picked,
 `F` `I` `C` `R` say so.
 
-**On a pull request** the buttons are the PR tracking's own: **Get it green** (`zg`, and `F`), **Get it merged** (`zm`),
-Review and Chat. Get it green and Get it merged are not runs in the reader. They turn on the modes
+**On a pull request** the dock has **Get it green** (`zg`, and `F`), **Get it merged** (`zm`),
+Review and Chat, two by two, and no line to type in; the checks are listed in the thread above it. A helper at work on the PR shows
+there as one quiet line with the working glyph, not a box. Get it green and Get it merged are not runs in the reader. They turn on the modes
 [get it green and get it merged](../autopilot/green-and-merged.md) already has (each press cycles off, ask, auto; the card shows the mode that is on), so the PR
 also shows in Autopilot, and heed asks before it pushes. heed suggests Get it green on your PR with
 failing checks or requested changes, and Get it merged on your PR once checks are green and nobody asks for changes.

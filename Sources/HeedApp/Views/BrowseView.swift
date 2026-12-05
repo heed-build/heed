@@ -85,7 +85,6 @@ struct BrowseView: View {
                     BrowseReaderBar(layout: layout, index: cursor, count: rows.count)
                     BrowseReader(item: item, compact: layout == .third).id(item.id)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                        .island()
                         .shotRegion(.browseDetail)
                 }
             } else {
@@ -96,15 +95,14 @@ struct BrowseView: View {
                 if layout == .wide {
                     Group {
                         if picked.count >= 2 {
-                            BrowseBulkPanel()
+                            BrowseBulkPanel().island()
                         } else if let item {
                             BrowseReader(item: item).id(item.id)
                         } else {
-                            Text("").frame(maxWidth: .infinity, maxHeight: .infinity)
+                            Text("").frame(maxWidth: .infinity, maxHeight: .infinity).island()
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .island()
                     .shotRegion(.browseDetail)
                 }
             }
@@ -1101,20 +1099,32 @@ struct BrowseReader: View {
                     BrowseRunPanel(run: run).frame(maxWidth: 900).frame(maxWidth: .infinity)
                 }
             }
+            .island()
         } else {
-            let work = if let run { AnyView(BrowseCloneCard(run: run).frame(maxWidth: 900)) } else {
-                AnyView(BrowseWorkSection(item: item, compact: compact).frame(maxWidth: 900))
+            // Islands stacked: the thread, then the dock pinned at the foot (the clone card where the repo is not on
+            // this Mac yet).
+            let dock = BrowseItemDock(item: item)
+            let foot = if let run { AnyView(BrowseCloneCard(run: run).frame(maxWidth: 900).island()) } else {
+                AnyView(dock)
             }
             if ShotMode.active {
-                // An offscreen render lays the thread out at its whole height: the buttons sit over its bottom instead.
+                // An offscreen render lays the thread out at its whole height: it keeps what the foot leaves.
                 GeometryReader { geometry in
-                    thread.frame(height: geometry.size.height, alignment: .top).clipped()
-                        .overlay(alignment: .bottom) { work.background(Theme.bg2) }
+                    VStack(spacing: Theme.gap) {
+                        thread.frame(
+                            height: max(
+                                geometry.size.height - BrowseItemDock.height(of: item, model: model) - Theme.gap,
+                                0
+                            ), alignment: .top
+                        )
+                        .clipped().island()
+                        foot
+                    }
                 }
             } else {
-                VStack(spacing: 0) {
-                    thread.frame(maxHeight: .infinity)
-                    work
+                VStack(spacing: Theme.gap) {
+                    thread.frame(maxHeight: .infinity).island()
+                    foot
                 }
             }
         }
@@ -1141,6 +1151,7 @@ struct BrowseReader: View {
                     openCommand: "open.browser"
                 )
                 BrowseReadCard(item: item)
+                if item.kind == .pull { BrowseChecksSection(item: item) }
                 // A GitHub write or "open many" started from this one item (a right-click): its step shows here.
                 if let form = model.browse.bulk { BrowseBulkStep(form: form) }
                 if actions, model.browse.runs.current(for: item.id) == nil {

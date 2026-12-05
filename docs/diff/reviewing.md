@@ -70,6 +70,8 @@ suggested change as code), and whether it is open or resolved. A thread whose li
 on, or the line was never in a hunk) sits at the top of its file, under **Comments on lines this diff does not
 show**. Opening the diff this way puts the cursor on the first open thread.
 
+![The PR in the diff: the first review thread under its line, with Send to the agent and Skip](../images/shots/diff/threads.png)
+
 The header counts the open threads (`2 open threads`; resolved ones do not count). Each open thread has two actions,
 with their keys on the card:
 
@@ -83,6 +85,8 @@ with their keys on the card:
 A picked thread is an amber card and is counted in the header with your notes (`1 in the batch`). Once sent it stays as
 a grey **sent** card, like a sent note; a skipped one is grey too, and `␣` brings it back. Review comments you posted
 from the diff appear here as grey cards once GitHub returns them as threads.
+
+![A thread in the batch: an amber card, and the header's Send 1 to the agent](../images/shots/diff/threads-picked.png)
 
 ### Who wrote it
 

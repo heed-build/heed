@@ -393,6 +393,12 @@ enum Shots {
             id: "sessions/one-line", size: CGSize(width: 1440, height: 640),
             keys: typed(":sessions.sort idle") + "<CR>" + typed(":sessions.rows one") + "<CR>", crop: .sidebar
         ),
+        // Select mode with its bar; a folded group's `› N`.
+        Shot(id: "sessions/select-mode", size: CGSize(width: 1440, height: 640), keys: "vjj", crop: .sidebar),
+        Shot(
+            id: "sessions/folded", size: CGSize(width: 1440, height: 640),
+            keys: typed(":sessions.rows dense") + "<CR>za", crop: .sidebar
+        ),
         Shot(id: "sessions/moving", size: CGSize(width: 1440, height: 640), keys: "2j", crop: .sidebar),
         Shot(id: "sessions/attention", size: CGSize(width: 1440, height: 640), keys: "ga", crop: .sidebar),
         Shot(id: "sessions/insert-before", crop: .panes),
@@ -1304,9 +1310,10 @@ enum Shots {
         Shot(id: "diff/pull", keys: "gd]s"),
         Shot(id: "diff/pull-comment", keys: "gd]sjja<Tab>" + typed(noteText)),
         // The PR's review threads under their lines: the diff opens on the first one (`go`, or the PR card's count).
-        Shot(id: "diff/threads", keys: "go"),
+        // Opening it picks the thread for the agent (an amber card); space takes it back out.
+        Shot(id: "diff/threads", keys: "go<Space>"),
         // One picked for the agent: an amber card, and the header counts it with "Send 1 to the agent".
-        Shot(id: "diff/threads-picked", keys: "go<Space>"),
+        Shot(id: "diff/threads-picked", keys: "go"),
     ]
 
     static let noteText = "Lowercase the slug once in the helper instead of at each call site."

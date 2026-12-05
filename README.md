@@ -68,7 +68,7 @@ first screen for the tour, or `:tutor` any time.
   for days, never dirty or unpushed work, and saves each one's commits and changes as a git ref first, so History can
   reopen it.
 - **Needs you.** Agents asking or blocked, and what goals and swarms ask of you (a which-goal question, a swarm's
-  question, a spawn held past its cap), in one queue at the top of Sessions (`gN`).
+  question, a spawn held past its cap), in one queue: the sessions that need you in Sessions, the rest on `gN`.
 - **Chats.** `gc` starts an agent in a folder, no repo or branch, for a question; `:promote` turns it into work.
 - **History.** What ended, with its outcome (`gh`), and from there a timeline of what happened by day (`T`), a ledger
   with a short summary of each piece of work (`L`), and a dashboard of what it amounted to (`D`).

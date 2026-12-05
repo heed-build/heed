@@ -134,7 +134,8 @@ row as `↩` does. A right-click opens a menu of what you can do with it, each i
 ## Needs you
 
 Needs you is one queue with several sources. The sessions whose agents ask or are blocked are the group above. What
-heed asks you that is not a session comes first in the list, under **Needs you · asks**, newest first:
+heed asks you that is not a session is not in the list: the rail shows sessions only, and these asks have no row there
+(where they surface is open, see the plan). `gN` goes to them, newest first:
 
 - a goal's proposals to `GOAL.md`, and a goal heed marked done (`:goal.reopen` undoes it);
 - heed's which-goal question for a new session or chat ([Attach](../goals/attach.md));
@@ -144,7 +145,7 @@ heed asks you that is not a session comes first in the list, under **Needs you �
 - a colleague's change to one of a goal's sub-issues on GitHub ([the mirror](../goals/github.md)).
 
 `gN` goes to the first ask (`:asks.focus <text>` to the one with the text in its title), `j` and `k` move through them
-and on to the sessions, a click chooses one, and `⎋` goes back to the session. The center shows the ask in place of a
+and on to the sessions, and `⎋` goes back to the session. The center shows the ask in place of a
 session's panes, with its card and its keys: `y` `n` `m` `i` answer a which-goal question, `1`…`9` `i` `c` `A` answer a
 swarm's, `y` and `n` the limits, the held spawns and the colleague's change, `↩` goes to the goal. `x`, `zz` and the
 other keys that act on a session do nothing while an ask is chosen. `ga` goes to the next session that needs you, and

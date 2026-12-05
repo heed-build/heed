@@ -263,122 +263,123 @@ private struct MindmapDetail: View {
         let facts = MindmapFacts(of: node.id, in: tree, ledger: model.ledger.entries)
         let decided = tree.decisions(of: node.id)
         let open = tree.stillOpen(under: node.id)
-        ListScroll {
-            VStack(alignment: .leading, spacing: 14) {
-                Text(([node.kind.rawValue, MindmapInstance.title(model.mindmap.instance)] + tree.path(to: node.id)
-                        .map(\.title)).joined(separator: " · "))
-                    .font(Theme.mono(11.5)).foregroundStyle(Theme.fg3).lineLimit(1)
-                Text(node.title).font(Theme.ui(18, weight: .semibold))
-                if let intent = node.intent { Text(intent).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2) }
-                if node.suggested || node.unconfirmed, let placement = node.placement {
-                    Text("heed put it here, \(Int((placement.confidence * 100).rounded()))% sure (\(placement.route)): "
-                        + "\(model.keyText(for: "mindmap.accept", in: "mindmap")) or ✓ says it is right, "
-                        + "\(model.keyText(for: "mindmap.move", in: "mindmap")) or ↦ moves it")
+        let actions = InsightsDock.mindmap(hasEntry: node.entry != nil, isWork: node.kind == .work)
+        DockedIsland(tab: InsightsDock.tab(id: nil, word: node.kind.rawValue), actions: actions) {
+            ListScroll {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text(([node.kind.rawValue, MindmapInstance.title(model.mindmap.instance)] + tree.path(to: node.id)
+                            .map(\.title)).joined(separator: " · "))
+                        .font(Theme.mono(11.5)).foregroundStyle(Theme.fg3).lineLimit(1)
+                    Text(node.title).font(Theme.ui(18, weight: .semibold))
+                    if let intent = node.intent { Text(intent).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2) }
+                    if node.suggested || node.unconfirmed, let placement = node.placement {
+                        Text(
+                            "heed put it here, \(Int((placement.confidence * 100).rounded()))% sure (\(placement.route)): "
+                                + "\(model.keyText(for: "mindmap.accept", in: "mindmap")) or ✓ says it is right, "
+                                + "\(model.keyText(for: "mindmap.move", in: "mindmap")) or ↦ moves it"
+                        )
                         .font(Theme.ui(12)).foregroundStyle(node.suggested ? Theme.ask : Theme.fg3)
-                }
-                section("Facts") {
-                    HStack(spacing: 6) {
-                        tile("\(facts.pieces)", "pieces of work")
-                        tile("\(facts.pulls)", facts.openPulls > 0 ? "PRs · \(facts.openPulls) open" : "PRs")
-                        tile(facts.agentTime > 0 ? Durations.short(facts.agentTime) : "–", "agent time")
-                        tile(span(facts), "span")
                     }
-                    if !facts.repos.isEmpty { fact(
-                        "Repos · agents",
-                        (facts.repos + facts.agents).joined(separator: " · ")
-                    ) }
-                    if let touched = facts.mostTouched { fact("Most touched", "\(touched.file) ×\(touched.times)") }
-                }
-                if let synopsis = node.synopsis {
-                    section("Synopsis" + (node.synopsisStale ? " · being rewritten" : "")) {
-                        Text(synopsis).font(Theme.ui(13)).fixedSize(horizontal: false, vertical: true)
+                    section("Facts") {
+                        HStack(spacing: 6) {
+                            tile("\(facts.pieces)", "pieces of work")
+                            tile("\(facts.pulls)", facts.openPulls > 0 ? "PRs · \(facts.openPulls) open" : "PRs")
+                            tile(facts.agentTime > 0 ? Durations.short(facts.agentTime) : "–", "agent time")
+                            tile(span(facts), "span")
+                        }
+                        if !facts.repos.isEmpty { fact(
+                            "Repos · agents",
+                            (facts.repos + facts.agents).joined(separator: " · ")
+                        ) }
+                        if let touched = facts.mostTouched { fact("Most touched", "\(touched.file) ×\(touched.times)") }
                     }
-                }
-                if !decided.shown.isEmpty || decided.inside > 0 {
-                    section(decisionsTitle(decided)) {
-                        ForEach(decided.shown, id: \.self) { decision in
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text((decision.pinned ? "📌 " : "") + decision.text)
-                                    .strikethrough(decision.supersededBy != nil)
-                                    .foregroundStyle(decision.supersededBy != nil ? Theme.fg3 : Theme.fg)
-                                    .font(Theme.ui(12.5))
-                                Text(source(decision.source) +
-                                    (decision.supersededBy.map { " · superseded by: \($0)" } ?? ""))
-                                    .font(Theme.mono(10.5)).foregroundStyle(Theme.fg3)
-                            }
+                    if let synopsis = node.synopsis {
+                        section("Synopsis" + (node.synopsisStale ? " · being rewritten" : "")) {
+                            Text(synopsis).font(Theme.ui(13)).fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                }
-                if !node.proposals.isEmpty {
-                    section("Proposed by agents · \(node.proposals.count) · "
-                        + "\(model.keyText(for: "mindmap.accept", in: "mindmap")) keeps them, "
-                        + "\(model.keyText(for: "mindmap.decline", in: "mindmap")) drops them")
-                    {
-                        ForEach(node.proposals, id: \.self) { decision in
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(decision.text).font(Theme.ui(12.5)).foregroundStyle(Theme.ask)
-                                Text(source(decision.source) + " · told to no session until you keep it")
-                                    .font(Theme.mono(10.5)).foregroundStyle(Theme.fg3)
-                            }
-                        }
-                    }
-                }
-                if !open.isEmpty {
-                    section("Open · \(open.count)") {
-                        ForEach(open, id: \.self) { item in
-                            VStack(alignment: .leading, spacing: 1) {
-                                HStack(spacing: 6) {
-                                    if item
-                                        .kind != .followUp { MindmapTag(text: item.kind.rawValue, tint: Theme.block) }
-                                    Text(item.text).font(Theme.ui(12.5))
+                    if !decided.shown.isEmpty || decided.inside > 0 {
+                        section(decisionsTitle(decided)) {
+                            ForEach(decided.shown, id: \.self) { decision in
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text((decision.pinned ? "📌 " : "") + decision.text)
+                                        .strikethrough(decision.supersededBy != nil)
+                                        .foregroundStyle(decision.supersededBy != nil ? Theme.fg3 : Theme.fg)
+                                        .font(Theme.ui(12.5))
+                                    Text(source(decision.source) +
+                                        (decision.supersededBy.map { " · superseded by: \($0)" } ?? ""))
+                                        .font(Theme.mono(10.5)).foregroundStyle(Theme.fg3)
                                 }
-                                Text(source(item.source)).font(Theme.mono(10.5)).foregroundStyle(Theme.fg3)
                             }
-                            .padding(.leading, 8)
-                            .overlay(alignment: .leading) { Theme.block.frame(width: 2) }
                         }
                     }
-                }
-                let links = MindmapLinks.of(node.id, in: tree, ledger: model.ledger.entries)
-                if !links.isEmpty {
-                    section("Linked · \(links.count)") {
-                        ForEach(links, id: \.self) { link in
-                            HStack(spacing: 6) {
-                                MindmapTag(text: link.label, tint: Theme.fg2)
-                                Text(tree[link.target]?.title ?? link.target).font(Theme.ui(12.5)).lineLimit(1)
+                    if !node.proposals.isEmpty {
+                        section("Proposed by agents · \(node.proposals.count) · "
+                            + "\(model.keyText(for: "mindmap.accept", in: "mindmap")) keeps them, "
+                            + "\(model.keyText(for: "mindmap.decline", in: "mindmap")) drops them")
+                        {
+                            ForEach(node.proposals, id: \.self) { decision in
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(decision.text).font(Theme.ui(12.5)).foregroundStyle(Theme.ask)
+                                    Text(source(decision.source) + " · told to no session until you keep it")
+                                        .font(Theme.mono(10.5)).foregroundStyle(Theme.fg3)
+                                }
                             }
-                            .contentShape(Rectangle())
-                            .tap { model.mindmap.focus = link.target }
                         }
                     }
-                }
-                if let brief = model.memoryBrief(on: node) {
-                    section("A session started here is told") {
-                        Text(brief).font(Theme.ui(11.5)).foregroundStyle(Theme.fg2)
-                            .fixedSize(horizontal: false, vertical: true)
+                    if !open.isEmpty {
+                        section("Open · \(open.count)") {
+                            ForEach(open, id: \.self) { item in
+                                VStack(alignment: .leading, spacing: 1) {
+                                    HStack(spacing: 6) {
+                                        if item
+                                            .kind !=
+                                            .followUp { MindmapTag(text: item.kind.rawValue, tint: Theme.block) }
+                                        Text(item.text).font(Theme.ui(12.5))
+                                    }
+                                    Text(source(item.source)).font(Theme.mono(10.5)).foregroundStyle(Theme.fg3)
+                                }
+                                .padding(.leading, 8)
+                                .overlay(alignment: .leading) { Theme.block.frame(width: 2) }
+                            }
+                        }
+                    }
+                    let links = MindmapLinks.of(node.id, in: tree, ledger: model.ledger.entries)
+                    if !links.isEmpty {
+                        section("Linked · \(links.count)") {
+                            ForEach(links, id: \.self) { link in
+                                HStack(spacing: 6) {
+                                    MindmapTag(text: link.label, tint: Theme.fg2)
+                                    Text(tree[link.target]?.title ?? link.target).font(Theme.ui(12.5)).lineLimit(1)
+                                }
+                                .contentShape(Rectangle())
+                                .tap { model.mindmap.focus = link.target }
+                            }
+                        }
+                    }
+                    if let brief = model.memoryBrief(on: node) {
+                        section("A session started here is told") {
+                            Text(brief).font(Theme.ui(11.5)).foregroundStyle(Theme.fg2)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    Theme.line.frame(height: 1).padding(.top, 6)
+                    FlowLayout(spacing: 18, lineSpacing: 6) {
+                        hint("mindmap.in", "in")
+                        hint("mindmap.out", "out")
+                        if node.suggested || !node.proposals.isEmpty { hint("mindmap.accept", "keep") }
+                        if !node.proposals.isEmpty { hint("mindmap.decline", "drop") }
+                        hint("mindmap.move", "move")
+                        hint("mindmap.nest", "group")
+                        hint("mindmap.rename", "rename")
+                        if !open.isEmpty { hint("mindmap.done", "done") }
+                        if !links.isEmpty { hint("mindmap.link.next", "linked") }
                     }
                 }
-                Theme.line.frame(height: 1).padding(.top, 6)
-                FlowLayout(spacing: 18, lineSpacing: 6) {
-                    hint("mindmap.session", "session here")
-                    hint("mindmap.in", "in")
-                    hint("mindmap.out", "out")
-                    if node.suggested || !node.proposals.isEmpty { hint("mindmap.accept", "keep") }
-                    if !node.proposals.isEmpty { hint("mindmap.decline", "drop") }
-                    hint("mindmap.move", "move")
-                    hint("mindmap.nest", "group")
-                    hint("mindmap.rename", "rename")
-                    if !open.isEmpty { hint("mindmap.done", "done") }
-                    if node.entry != nil { hint("mindmap.open", "ledger") }
-                    if !links.isEmpty { hint("mindmap.link.next", "linked") }
-                    if node.kind != .work { hint("mindmap.goal", "make a goal") }
-                }
+                .padding(24)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(24)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .island()
     }
 
     private func decisionsTitle(_ decided: (shown: [MindNode.Decision], inside: Int)) -> String {

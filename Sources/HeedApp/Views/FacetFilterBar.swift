@@ -20,6 +20,8 @@ struct FacetFilterBar: View {
     var kept: [KeptFilter] = []
     /// After the count: `last 30 days`.
     var suffix: String?
+    /// What the count counts, said after it in the filter row: `8 ended`, `5 entries`.
+    var noun: String?
     @State private var menu = false
     @State private var facet: String?
 
@@ -50,7 +52,8 @@ struct FacetFilterBar: View {
     private func control(_ scope: FilterScope, _ query: FacetQuery, typing: Bool) -> some View {
         let total = model.filterTotal(view)
         let narrowed = !query.isEmpty || !kept.isEmpty
-        let reading = typing || narrowed ? "\(model.filterMatches) of \(total)" : "\(total)"
+        let said = noun.map { " " + $0 } ?? ""
+        let reading = (typing || narrowed ? "\(model.filterMatches) of \(total)" : "\(total)") + said
         return HStack(spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(Theme.fg3)
@@ -71,7 +74,7 @@ struct FacetFilterBar: View {
                     countSlot(typed, widest: typed, lit: true)
                 }
             } else {
-                countSlot(reading, widest: "\(total) of \(total)", lit: typing || narrowed)
+                countSlot(reading, widest: "\(total) of \(total)" + said, lit: typing || narrowed)
             }
             Rectangle().fill(Theme.hairline).frame(width: 1, height: 18)
             addButton

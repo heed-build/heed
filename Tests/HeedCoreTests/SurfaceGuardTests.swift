@@ -257,7 +257,11 @@ struct SurfaceGuardTests {
         }
         for page in ["History", "Ledger", "Mindmap", "Standup", "Audit", "CallLog"] {
             let text = try source("Sources/HeedApp/Views/\(page)View.swift")
-            #expect(text.contains(".island()"), "\(page)'s detail is an island")
+            // An island of its own, or the stack and the docked island, which draw it with the dock under it.
+            #expect(
+                text.contains(".island()") || text.contains("InsightsStack(") || text.contains("DockedIsland("),
+                "\(page)'s detail is an island"
+            )
             #expect(!text.contains("Theme.bg2"), "\(page) fills nothing itself")
         }
         // The call log's filter row starts with the input, then the chips.
@@ -365,6 +369,7 @@ struct SurfaceGuardTests {
         let body = pages[page.lowerBound...].prefix(1800)
         #expect(body.contains(".well(radius: 14)") && body.contains(".island(radius: 14)"))
         #expect(!pages.contains("Text(\"Component · "))
-        #expect(view.contains("RecallEvidencePanel().frame(width: 410).island()"))
+        #expect(view.contains("RecallEvidencePanel()"))
+        #expect(pages.contains("InsightsStack(") && pages.contains(".island()"))
     }
 }

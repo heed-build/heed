@@ -14,8 +14,11 @@ struct LedgerView: View {
         GeometryReader { geometry in
             HStack(alignment: .top, spacing: 0) {
                 VStack(spacing: 0) {
-                    FacetFilterBar(view: .ledger, stacked: true)
-                        .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 6)
+                    FacetFilterBar(
+                        view: .ledger, stacked: geometry.size.width < 900,
+                        noun: model.filterTotal(.ledger) == 1 ? "entry" : "entries"
+                    )
+                    .padding(.horizontal, 16).padding(.bottom, 6)
                     ListBody(
                         count: rows.count, cursor: ledger.cursor, ids: rows.map(\.id), empty: empty,
                         hintView: .ledger,
@@ -33,7 +36,7 @@ struct LedgerView: View {
                     }
                     .shotRegion(.ledgerList)
                 }
-                .frame(width: geometry.size.width >= 1000 ? 470 : geometry.size.width)
+                .frame(maxWidth: .infinity, alignment: .top)
                 .frame(height: geometry.size.height, alignment: .top)
                 .clipped()
                 if geometry.size.width >= 1000, let entry = ledger.selected {
@@ -43,7 +46,6 @@ struct LedgerView: View {
                         versions: ledger.selectedVersions, shownIndex: ledger.shownIndex
                     )
                     .frame(height: geometry.size.height)
-                    .island()
                     .padding(.leading, Theme.gap)
                     .shotRegion(.ledgerDetail)
                 }
@@ -182,92 +184,98 @@ private struct LedgerDetail: View {
     private var followUps: [String] { version?.entry.followUps ?? entry.followUps }
 
     var body: some View {
-        ListScroll {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 10) {
-                    LedgerGlyph(outcome: entry.outcome)
-                    Text(title).font(Theme.ui(CalmType.pageTitle)).foregroundStyle(Theme.fg)
-                }
-                meta
-                card {
-                    summaryHeader
-                    Text(summary ?? (writing ? "Writing…" : "No summary yet."))
-                        .font(Theme.ui(shown.isStructured ? 15 : 14, weight: shown.isStructured ? .medium : .regular))
-                        .foregroundStyle(summary == nil ? Theme.fg3 : Theme.fg)
-                        .lineSpacing(3)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if shown.isStructured { fields }
-                    if isLatest, let failure = entry.failure {
-                        Text("The last attempt failed: \(failure)")
-                            .font(Theme.ui(12))
-                            .foregroundStyle(Theme.block)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Text(sourceLine.replacingOccurrences(of: "Summary · ", with: "").capitalizedFirst)
-                        .font(Theme.ui(12)).foregroundStyle(Theme.fg3)
-                }
-                if !decisions.isEmpty || !followUps.isEmpty {
-                    HStack(alignment: .top, spacing: 14) {
-                        if !decisions.isEmpty { card { cardTitle("Decisions"); marks(decisions, done: true) } }
-                        if !followUps.isEmpty { card { cardTitle("Follow-ups"); marks(followUps, done: false) } }
-                    }
-                }
-                if !versions.isEmpty { versionsSection.shotRegion(.ledgerVersions) }
-                card {
-                    cardTitle("Facts")
-                    VStack(spacing: 7) {
-                        fact("Lifetime", lifetime)
-                        if let time = entry.agentTime {
-                            fact(
-                                "Agent time",
-                                (entry.agentTimeEstimated ? "≈ " : "") + Durations.short(time)
-                                    + " · \(entry.agent)"
-                            )
-                        }
-                        if let diff = entry.diff { fact("Diff", diff.text) }
-                        if !entry.pulls.isEmpty {
-                            fact("PRs", entry.pulls.map { "#\($0.number)" }.joined(separator: ", "))
-                        }
-                        if let usage = entry.usage, !usage.tokens.isEmpty {
-                            fact(
-                                "Used",
-                                [
-                                    usage.model,
-                                    Counts.text(usage.tokens.allInput + usage.tokens.output)
-                                        + " tokens",
-                                    usage.costUSD.map { String(format: "$%.2f", $0) },
-                                ]
-                                .compactMap(\.self).joined(separator: " · ")
-                            )
-                        }
-                        fact("Outcome", entry.outcome)
-                    }
-                }
-                if !entry.files.isEmpty {
-                    card {
-                        cardTitle("Files")
-                        ForEach(entry.files, id: \.self) { file in
-                            Text(file).font(Theme.mono(11.5)).foregroundStyle(Theme.fg2).lineLimit(1)
-                                .truncationMode(.head)
-                        }
-                    }
-                }
-                FlowLayout(spacing: 18, lineSpacing: 6) {
-                    keyHint("ledger.summarize", writing ? "writing…" : "write again")
-                    keyHint("ledger.edit", "edit")
-                    if versions.count > 1 {
-                        keyHint("ledger.version.older", "older")
-                        keyHint("ledger.version.newer", "newer")
-                    }
-                    if reopenable { keyHint("history.reopen", "reopen") }
-                    keyHint("history.ledger", "list")
-                }
-                .padding(.top, 4)
+        let actions = InsightsDock.ledger(writing: writing, reopenable: reopenable)
+        InsightsStack(
+            actions: actions,
+            dock: { ActionsDock(tab: InsightsDock.tab(id: nil, word: entry.outcome), actions: actions) },
+            entry: { summaryIsland },
+            clamped: { rest }
+        )
+    }
+
+    /// The version switcher and when it was written, the title, who and what, and the summary with its fields.
+    @ViewBuilder private var summaryIsland: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                if versions.count > 1, let index = shownIndex { switcher(index) }
+                Spacer(minLength: 0)
+                Text(Clock.relative(version?.writtenAt ?? entry.summarizedAt ?? entry.updatedAt, named: true))
+                    .font(Theme.ui(12)).foregroundStyle(Theme.fg3)
             }
-            .padding(24)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 10) {
+                LedgerGlyph(outcome: entry.outcome)
+                Text(title).font(Theme.ui(CalmType.pageTitle)).foregroundStyle(Theme.fg)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            meta
+            Theme.hairline.frame(height: 1)
+            StackTitle(title: "Summary")
+            Text(summary ?? (writing ? "Writing…" : "No summary yet."))
+                .font(Theme.ui(shown.isStructured ? 15 : 14, weight: shown.isStructured ? .medium : .regular))
+                .foregroundStyle(summary == nil ? Theme.fg3 : Theme.fg)
+                .lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
+            if shown.isStructured { fields }
+            if isLatest, let failure = entry.failure {
+                Text("The last attempt failed: \(failure)")
+                    .font(Theme.ui(12))
+                    .foregroundStyle(Theme.block)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Text(sourceLine.replacingOccurrences(of: "Summary · ", with: "").capitalizedFirst)
+                .font(Theme.ui(12)).foregroundStyle(Theme.fg3)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /// Decisions, follow-ups, the versions, the numbers and the files: the clamped island.
+    @ViewBuilder private var rest: some View {
+        if !decisions.isEmpty {
+            StackTitle(title: "Decisions", note: "\(decisions.count)")
+            marks(decisions, done: true)
+        }
+        if !followUps.isEmpty {
+            if !decisions.isEmpty { Theme.hairline.frame(height: 1) }
+            StackTitle(title: "Follow-ups", note: "\(followUps.count)")
+            marks(followUps, done: false)
+        }
+        if !versions.isEmpty {
+            if !decisions.isEmpty || !followUps.isEmpty { Theme.hairline.frame(height: 1) }
+            versionsSection.shotRegion(.ledgerVersions)
+        }
+        if !decisions.isEmpty || !followUps.isEmpty || !versions.isEmpty { Theme.hairline.frame(height: 1) }
+        StackTitle(title: "Numbers")
+        VStack(spacing: 7) {
+            fact("Lifetime", lifetime)
+            if let time = entry.agentTime {
+                fact("Agent time", (entry.agentTimeEstimated ? "≈ " : "") + Durations.short(time) + " · \(entry.agent)")
+            }
+            if let diff = entry.diff { fact("Diff", diff.text) }
+            if !entry.pulls.isEmpty { fact("PRs", entry.pulls.map { "#\($0.number)" }.joined(separator: ", ")) }
+            if let usage = entry.usage, !usage.tokens.isEmpty {
+                fact(
+                    "Used",
+                    [
+                        usage.model,
+                        Counts.text(usage.tokens.allInput + usage.tokens.output) + " tokens",
+                        usage.costUSD.map { String(format: "$%.2f", $0) },
+                    ]
+                    .compactMap(\.self).joined(separator: " · ")
+                )
+            }
+            fact("Outcome", entry.outcome)
+        }
+        .padding(14)
+        .well(radius: 12)
+        if !entry.files.isEmpty {
+            Theme.hairline.frame(height: 1)
+            StackTitle(title: "Files", note: "\(entry.files.count)")
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(entry.files, id: \.self) { file in
+                    Text(file).font(Theme.mono(11.5)).foregroundStyle(Theme.fg2).lineLimit(1)
+                        .truncationMode(.head)
+                }
+            }
+        }
     }
 
     /// Why, the components it affects and how, under the what: the structured summary's other three fields.
@@ -292,54 +300,39 @@ private struct LedgerDetail: View {
         }
     }
 
-    /// `docs-toolkit · claude · PR #2841 merged · 2 h 8 m · agent time 1 h 41 m · $0.12`.
+    /// `docs-toolkit  claude  PR #2841 merged  2 h 8 m  agent time 1 h 41 m  $0.12`.
     private var meta: some View {
-        HStack(spacing: 8) {
-            if let repo = entry.repos.first.flatMap(LedgerRow.repo) {
-                OrgTile(org: repo.org, color: repo.color, size: 14)
-                Text(repo.name)
-            } else {
-                ChatGlyph(size: 11)
-                Text("chat")
-            }
-            Text("·").foregroundStyle(Theme.fg4)
-            Text(entry.agent)
-            if let pull = entry.pulls.last {
-                Text("·").foregroundStyle(Theme.fg4)
-                Text("PR #\(pull.number) \(entry.outcome)")
-            }
-            if let end = entry.endedAt {
-                Text("·").foregroundStyle(Theme.fg4)
-                Text(Durations.short(end.timeIntervalSince(entry.startedAt)))
-            }
-            if let time = entry.agentTime {
-                Text("·").foregroundStyle(Theme.fg4)
-                Text("agent time \(Durations.short(time))")
-            }
-            if let cost = entry.usage?.costUSD {
-                Text("·").foregroundStyle(Theme.fg4)
-                Text(String(format: "$%.2f", cost))
-            }
-        }
-        .font(Theme.ui(12.5)).foregroundStyle(Theme.fg3).lineLimit(1)
-    }
-
-    /// `Summary`, and at the right the version stepper: `‹ version 3 of 3 ›`, as `<` and `>` step.
-    private var summaryHeader: some View {
-        HStack(spacing: 8) {
-            cardTitle("Summary")
-            Spacer(minLength: 0)
-            if versions.count > 1, let index = shownIndex {
-                HStack(spacing: 10) {
-                    stepper("chevron.left", "ledger.version.older", enabled: index > 0)
-                    Text("version \(index + 1) of \(versions.count)")
-                        .font(Theme.ui(12.5, weight: .semibold)).foregroundStyle(Theme.fg)
-                        .padding(.horizontal, 10).padding(.vertical, 3)
-                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised2))
-                    stepper("chevron.right", "ledger.version.newer", enabled: index < versions.count - 1)
+        // Wraps: in a 400 pt stack a line of six parts does not fit, and a cut part says nothing.
+        FlowLayout(spacing: 10, lineSpacing: 4) {
+            HStack(spacing: 6) {
+                if let repo = entry.repos.first.flatMap(LedgerRow.repo) {
+                    OrgTile(org: repo.org, color: repo.color, size: 14)
+                    Text(repo.name)
+                } else {
+                    ChatGlyph(size: 11)
+                    Text("chat")
                 }
             }
+            Text(entry.agent)
+            if let pull = entry.pulls.last { Text(verbatim: "PR #\(pull.number) \(entry.outcome)") }
+            if let end = entry.endedAt { Text(Durations.short(end.timeIntervalSince(entry.startedAt))) }
+            if let time = entry.agentTime { Text("agent time \(Durations.short(time))") }
+            if let cost = entry.usage?.costUSD { Text(String(format: "$%.2f", cost)) }
         }
+        .font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+    }
+
+    /// The version switcher: `‹ v2 of 2 ›`, as `<` and `>` step.
+    private func switcher(_ index: Int) -> some View {
+        HStack(spacing: 6) {
+            stepper("chevron.left", "ledger.version.older", enabled: index > 0)
+            Text("v\(index + 1)").font(Theme.ui(12.5, weight: .semibold)).foregroundStyle(Theme.fg)
+            Text("of \(versions.count)").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+            stepper("chevron.right", "ledger.version.newer", enabled: index < versions.count - 1)
+        }
+        .padding(.horizontal, 4)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised2))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.hairline2))
     }
 
     private func stepper(_ symbol: String, _ command: String, enabled: Bool) -> some View {
@@ -354,7 +347,7 @@ private struct LedgerDetail: View {
     /// click shows one, as `<` and `>` step.
     private var versionsSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            cardTitle(LedgerVersioning.count(versions.count)).padding(.leading, 2)
+            StackTitle(title: LedgerVersioning.count(versions.count))
             FlowLayout(spacing: 8, lineSpacing: 8) {
                 ForEach(Array(versions.enumerated()), id: \.element.id) { index, item in
                     let on = index == shownIndex
@@ -425,19 +418,6 @@ private struct LedgerDetail: View {
         return Durations.short(end.timeIntervalSince(entry.startedAt)) + " · " + LedgerDates.span(entry)
     }
 
-    /// A raised card: the ledger's detail is a column of these.
-    private func card(@ViewBuilder _ content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 10) { content() }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.raised.opacity(0.6)))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.hairline))
-    }
-
-    private func cardTitle(_ title: String) -> some View {
-        Text(title).font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
-    }
-
     /// Decisions with a check, follow-ups with an empty box.
     private func marks(_ items: [String], done: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -464,10 +444,6 @@ private struct LedgerDetail: View {
             Text(value).foregroundStyle(Theme.fg).lineLimit(1)
         }
         .font(Theme.ui(12.5))
-    }
-
-    private func keyHint(_ command: String, _ text: String) -> some View {
-        KeyHint(command, scope: "ledger", label: text, color: Theme.fg2)
     }
 }
 

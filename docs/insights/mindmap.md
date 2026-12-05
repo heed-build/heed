@@ -122,3 +122,5 @@ A note is a proposal. The campaign shows the note under **Proposed by agents**, 
 | `↩` | A piece of work's ledger entry |
 
 What you moved, grouped or renamed stays when heed places work again.
+
+The detail has an actions dock at its foot: **Open** (the ledger entry; locked on a node that is not a piece of work), **Start work here** and **Make a goal** (locked on a piece of work). Each is the command on the key in the tables above.

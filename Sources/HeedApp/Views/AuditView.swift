@@ -41,19 +41,22 @@ struct AuditView: View {
                     Group {
                         switch audit.section {
                         case .actions:
-                            if let row = audit.selected { ActionDetail(row: row) } else { Color.clear }
+                            if let row = audit.selected { ActionDetail(row: row) } else { emptyDetail }
                         case .grants:
-                            if let row = audit.selectedGrant { GrantDetail(row: row) } else { Color.clear }
+                            if let row = audit.selectedGrant { GrantDetail(row: row) } else { emptyDetail }
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .island()
                     .padding(.leading, Theme.gap)
                     .shotRegion(.auditDetail)
                 }
             }
             .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
         }
+    }
+
+    private var emptyDetail: some View {
+        Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity).island()
     }
 
     private var emptyActions: String {
@@ -252,7 +255,10 @@ private struct ActionDetail: View {
 
     var body: some View {
         let action = row.action
-        ListScroll {
+        DockedIsland(
+            tab: InsightsDock.tab(id: nil, word: action.outcome.rawValue),
+            actions: InsightsDock.audit(hasSession: action.session != nil, hasURL: action.url != nil)
+        ) { ListScroll {
             VStack(alignment: .leading, spacing: 16) {
                 Text(
                     [action.repo, action.at.formatted(.dateTime.day().month(.abbreviated).hour().minute())]
@@ -292,18 +298,14 @@ private struct ActionDetail: View {
                             .url { fact("On GitHub", url.replacingOccurrences(of: "https://", with: "")) }
                     }
                 }
-                Theme.line.frame(height: 1).padding(.top, 4)
-                FlowLayout(spacing: 18, lineSpacing: 6) {
-                    if action.url != nil { keyHint("open.browser", "on GitHub") }
-                    if action.session != nil { keyHint("audit.session", "its session") }
-                    keyHint("audit.grants", "grants")
-                    keyHint("audit.export", "export")
-                }
+                // Export has no key of its own, so it is not a dock button.
+                keyHint("audit.export", "export")
             }
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
     }
 
     private var actor: String {
@@ -446,7 +448,13 @@ private struct GrantDetail: View {
 
     var body: some View {
         let grant = row.grant
-        ListScroll {
+        DockedIsland(
+            tab: InsightsDock.tab(id: nil, word: grant.kind.label.lowercased()),
+            actions: InsightsDock.grant(
+                canRevoke: row.state.canRevoke && grant.kind.revocable,
+                failedBefore: row.state.revocation?.failed == true
+            )
+        ) { ListScroll {
             VStack(alignment: .leading, spacing: 16) {
                 Text(grant.kind.label + " · " + (grant.beforeAudit ? "before Audit"
                         : grant.at.formatted(.dateTime.day().month(.abbreviated).hour().minute())))
@@ -477,19 +485,12 @@ private struct GrantDetail: View {
                             .font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
                     }
                 }
-                Theme.line.frame(height: 1).padding(.top, 4)
-                FlowLayout(spacing: 18, lineSpacing: 6) {
-                    if row.state.canRevoke, grant.kind.revocable {
-                        let again = row.state.revocation?.failed == true
-                        KeyHint("audit.revoke", scope: "audit", label: again ? "try again" : "revoke", color: Theme.fg2)
-                    }
-                    KeyHint("audit.grants", scope: "audit", label: "actions", color: Theme.fg2)
-                }
             }
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
     }
 
     private func section(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {

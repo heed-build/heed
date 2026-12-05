@@ -8,8 +8,7 @@ description: What each piece of work did, why, how and which components it affec
 History.
 
 The list is the [filter every list shares](../sessions/filtering.md) (facets `outcome`, `repo`, `agent`, `followups`,
-`decisions`, `version`, `component`) over entries grouped by week, each in three lines. The detail is a column of cards: the summary (what, why, affects, how)
-with its version stepper, decisions, follow-ups, the versions, then the facts and files.
+`decisions`, `version`, `component`) over entries grouped by week, each in three lines. The right side is a stack: the entry's island (the summary: what, why, affects, how, with its `‹ v2 of 2 ›` version stepper), an island that scrolls with the decisions, follow-ups, versions, numbers and files, and the actions dock with **Write again**, **Edit**, **Reopen** (locked once the session is gone from History) and **List**. The count (`5 entries`) sits in the filter row.
 
 ![The ledger: the filter bar and week groups on the left, the selected entry as a column of cards on the right](../images/shots/history/ledger.png)
 

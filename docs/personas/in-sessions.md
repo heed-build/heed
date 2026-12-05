@@ -1,26 +1,26 @@
 ---
-description: "Personas in sessions: the Second opinions row of the Helpers card, an offer at milestones, a look held before a PR opens, and asking by hand."
+description: "Personas in sessions: the Second opinion button of the dock, an offer at milestones, a look held before a PR opens, and asking by hand."
 ---
 
 # Personas in sessions
 
 A [persona](../agents/index.md) can look at a session's work. Personas look at the work only when something happened that is worth a look, and they never type into the session.
-While the agent works, the only sign of the personas is the **Second opinions** row of the
-[Helpers card](../sessions/inspector.md) in the inspector: their tiles (up to three personas whose scope covers the
-session's repos and that join sessions, **before a PR** or **every session's plan**, the most relevant first: a repo's
-before an org's before everywhere, then learned and from your repos before yours and heed's) and one button, **Ask**.
+The personas are the ones whose scope covers the session's repos and that join sessions, **before a PR** or **every
+session's plan**, the most relevant first: a repo's before an org's before everywhere, then learned and from your repos
+before yours and heed's. Their one place in the session is the **Second opinion** button of the
+[dock](../sessions/inspector.md) in the inspector (`gL`).
 The terminal's foot and the sidebar's rows carry nothing for them.
 Out of the box the Skeptic and the Purist join sessions (before a PR and every session's plan), so a fresh library has
 someone to offer. heed's other built-ins join goal panels only. This is a default, not a file: the personas' **Joins**
 switches show it, and turning one off writes the built-in's file saying so. An offer only asks. heed calls no persona
-until you say yes. With `[personas] offers = "never"` the row is not there at all.
+until you say yes. With `[personas] offers = "never"` the dock offers nothing and the button only asks when you press it.
 
-![The Sessions view with a session that has a milestone to offer a look on: the Second opinions row of the Helpers card in the inspector, and nothing at the foot of the panes](../images/shots/sessions/personas-scene.png)
+![The Sessions view with a session that has a milestone to offer a look on: the dock in the inspector, and nothing at the foot of the panes](../images/shots/sessions/personas-scene.png)
 
-At a **milestone**, the row says what happened in a few words (`a lot got built`); **Ask** (`gL`) asks the personas.
-**Never here** is in the card's `⋯` menu.
+At a **milestone**, the **Second opinion** button's tooltip says what happened in a few words (`Offered: a lot got built`);
+the button (`gL`) asks the personas, and once there is a verdict its tooltip counts the concerns.
 
-![The Second opinions row: the tiles of three personas, "a lot got built" and the Ask button](../images/shots/sessions/personas-offer.png)
+![The dock with a milestone to offer a look on](../images/shots/sessions/personas-offer.png)
 
 | Milestone | When | Default |
 |---|---|---|
@@ -30,8 +30,8 @@ At a **milestone**, the row says what happened in a few words (`a lot got built`
 | A second repo | The session starts changing a repo it had not | Off |
 | Long without a look | `long_hours` (4) of work since the panel last looked | Off |
 
-heed offers each milestone once. **Ask** (`gL`) asks the personas. **Never here** in the card's `⋯` menu takes the row
-out of this session, and you can still ask by hand with `gL`. The only line left at the foot of the panes is a PR held
+heed offers each milestone once. The button (`gL`) asks the personas.
+`helpers.never second-opinions` (`:`) stops the offers in this session, and you can still ask by hand with `gL`. The only line left at the foot of the panes is a PR held
 for the panel: it waits for you, so it stacks with the [helpers' line](../sessions/sidebar.md), most urgent first.
 
 **The look** is one model call for every persona at once, as a goal panel's look is. The personas read the

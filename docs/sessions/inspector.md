@@ -5,7 +5,7 @@ description: "The inspector: what the selected session is about, its PRs and iss
 # The inspector
 
 The inspector, on the right of the Sessions view, shows the selected session's surroundings. Each fact shows one line and
-opens on demand. The top part scrolls; the **dock** at the bottom (Helpers, Ports, Agent events) stays put.
+opens on demand. The top part scrolls; the **dock** at the bottom (four actions, with the session's ports and loose ends) stays put.
 
 ![The inspector: summary and goal, PRs and issues, then loose ends and agent events at the bottom](../images/shots/sessions/inspector.png)
 
@@ -22,7 +22,7 @@ At the top, scrolling:
   entry yet, what its agent said last. The goal line: click it to go there; right-click to move it to another goal or
   take it off; the [Mindmap](../insights/mindmap.md) campaign's stage sits beside it.
 
-![The compact rail: What in three lines, pills, a goal line, pull requests, issues, and the dock with Helpers, Ports and Events](../images/shots/sessions/rail-compact.png)
+![The compact rail: What in three lines, pills, a goal line, pull requests, issues, and the dock](../images/shots/sessions/rail-compact.png)
 
 ![The Affects pill's popover: the components and the Why line, beside the pills](../images/shots/sessions/rail-affects.png)
 
@@ -60,7 +60,7 @@ with its retry). From **four or more** tracked PRs, the merged and closed ones f
 on a click. The merged count is said once, on that line; the header says what needs you: `1 failing · 1 review · 2 green`.
 When every PR is merged, the rail shows the header and the `32 merged` line only.
 
-![A session with seven PRs: the four open ones are full cards, most urgent first, and three merged ones are a count; below, the Helpers card](../images/shots/sessions/many-pulls.png)
+![A session with seven PRs: the four open ones are full cards, most urgent first, and three merged ones are a count; below, the dock](../images/shots/sessions/many-pulls.png)
 
 ![The inspector's Pull requests section: three PR cards in a well, the open one with its check bar, its review row and Make it green, the merged one dimmed to its title](../images/shots/sessions/inspector-prs.png)
 
@@ -71,28 +71,30 @@ When every PR is merged, the rail shows the header and the `32 merged` line only
 - **Issues**, open first. From four, the open ones are a line each (four at most, then `N more open`) and the closed ones
   fold into a count (`3 closed`) that opens on a click. The header counts them and has a popout glyph.
 
-At the bottom, the **dock**, which never scrolls away:
+At the bottom, the **dock**, which never scrolls away. It is a plum island of its own, so it reads as the place you act:
 
-- **Helpers**, a row each for the first two: its name, a count and one button, and nothing else (the detail waits in the
-  helper's pane). **Second opinions** shows when personas may look at the session (it is the persona panel's offer, so
-  `[personas] offers = "never"` leaves it out) and **Ask** (`gL`) asks them; with a verdict the button reads **Open** and
-  the count is the concerns. **Loose ends** counts what is left on the work, says how many are over a week old, and
-  **Tackle** (`ge`) opens the [loose-ends pane](loose-ends.md). More than two say so; `helpers.menu` has **Never here** for
-  each helper and **Show it again** for the ones you hid. The row is absent when nothing is left and no persona may look.
-- **Ports**, a chip for each TCP port in LISTEN state under the session's terminals, and each address a terminal printed
-  that answers (`:5173 vite`). A dot says whether anything answered (green, amber for a 4xx, red for a 5xx); a page's
-  favicon replaces it. A click on a chip opens it in your default browser; `gx` (or the label) opens the popover: each
-  port's address, process, pid, what answered (a page, or an API with no page and its status), how long it has been up,
-  and **Open** and **Copy** (`↩` and `y` on the row under `j` `k`). A port goes when its process stops. heed only looks
-  while the session is on screen, only at processes under its own panes, and only at loopback; a session on a host lists
-  none, because what listens is on the host. Page titles are other people's text and are shown as text.
-- **Agent events**: the latest state the agent reported, on one line, with how many subagents it has running. Click it
-  for the rest: the agent's model and what it used, as far as its [hooks](../agents/hooks.md#model-and-usage) tell
-  (`claude · model-a · 12.3k in / 4.1k out · ≈$0.42 · ctx 38%`), its subagents, and the latest states, newest first.
+- A **tab** at its top right carries the session's id and what it is doing now: `pa · working` with the working glyph,
+  `pa · needs you` with a lit dot. A click on the tab opens the agent's events: the model and what it used, as far as its
+  [hooks](../agents/hooks.md#model-and-usage) tell (`claude · model-a · 12.3k in / 4.1k out · ≈$0.42 · ctx 38%`), its
+  subagents, and the latest states, newest first.
+- Four buttons of equal weight, each a named command with its key: **Open diff** (`gd`), **Second opinion** (`gL`, which
+  asks the persona panel for a look, or opens its verdict), **Tackle loose ends** (`ge`, which opens the
+  [loose-ends pane](loose-ends.md)) and **Park** (`zz`; **Unpark** on a parked session). With nothing left to tackle,
+  Tackle loose ends wears a lock and its tooltip says so.
+- Under the tab line, up to two chips, both closed to start with: **`N ports`** (green dot) and **`N loose ends`** (amber).
+  A click opens the list inside the dock, which grows and scrolls inside. Ports are each TCP port in LISTEN state under
+  the session's terminals, and each address a terminal printed that answers, as `:5173`, what is behind it and **Open**,
+  which opens it in your default browser; the dot says whether anything answered (green, amber for a 4xx, red for a
+  5xx), and a page's favicon replaces it. A port goes when its process stops. `gx` opens the Ports popover, with each
+  port's process, pid, status and age, and **Open** and **Copy**. Loose ends are the same set **Tackle loose ends** works
+  through, so the count and the button agree; a dot is amber once one is over a week old. With nothing to show, there are
+  no chips. heed only looks while the session is on screen, only at processes under its own panes, and only at loopback;
+  a session on a host lists none, because what listens is on the host. Page titles are other people's text and are shown
+  as text.
 
 ![The Ports popover over the dock](../images/shots/sessions/rail-ports.png)
 
-![The Helpers card: Second opinions with the Skeptic and the Purist and its Ask button, Loose ends 4 with two over a week old and Tackle](../images/shots/sessions/helpers-card.png)
+![The dock: four actions and the ports and loose ends chips](../images/shots/sessions/helpers-card.png)
 
 Two sections scroll with the rest when they have something to say: **Learned decisions** (what was decided in the
 session's campaign and still stands, pinned ones first; three lines show) and **Overlapping sessions** (other open

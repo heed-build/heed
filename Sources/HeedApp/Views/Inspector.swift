@@ -51,7 +51,7 @@ struct Inspector: View {
                 }
             }
             .frame(maxHeight: .infinity, alignment: .top)
-            RailDock(session: session)
+            SessionsDock(session: session)
         }
     }
 
@@ -619,7 +619,7 @@ private struct LinkCard: View {
 
 /// `claude · model-a · 12.3k in / 4.1k out · ≈$0.42 · ctx 38%`: the agent's model and what it used, as far as its
 /// hooks told; while rate limited, when the limit lifts.
-private struct UsageLine: View {
+struct UsageLine: View {
     @Environment(AppModel.self) private var model
     let session: Session
 
@@ -833,102 +833,6 @@ struct CappedScroll<Content: View>: View {
 private struct ContentHeight: PreferenceKey {
     static let defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
-}
-
-/// The docked footer of the rail: Helpers (two rows), Ports (chips) and Agent events. It never scrolls away: what
-/// scrolls is above it.
-struct RailDock: View {
-    @Environment(AppModel.self) private var model
-    let session: Session
-
-    var body: some View {
-        let ports = model.railPorts
-        VStack(alignment: .leading, spacing: 10) {
-            HelpersCard(session: session, docked: true)
-            if !ports.isEmpty { RailPortsRow(ports: ports) }
-            AgentEventsLine(session: session)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .flatIsland()
-        .shotRegion(.railDock)
-        .onAppear { model.railDockShown(session) }
-        .onChange(of: session.id) { model.railDockShown(session) }
-        .onDisappear { model.railDockShown(nil) }
-    }
-}
-
-/// The agent's latest event on one line: `Events  ◌ working  2 subagents · 10:38`; a click opens the rest (up to
-/// eight).
-private struct AgentEventsLine: View {
-    @Environment(AppModel.self) private var model
-    let session: Session
-    @State private var open = false
-
-    var body: some View {
-        let log = model.events[session.id] ?? []
-        let subagents = model.liveSubagents(of: session)
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                Text("Events").font(Theme.ui(11.5)).foregroundStyle(Theme.fg3).frame(width: 46, alignment: .leading)
-                if let first = log.first {
-                    StateGlyph(state: first.state)
-                    Text(first.state.rawValue).font(Theme.mono(11)).foregroundStyle(Theme.fg)
-                    Text(first.reason ?? "").font(Theme.mono(11)).foregroundStyle(Theme.fg3).lineLimit(1)
-                        .truncationMode(.tail)
-                } else {
-                    StateGlyph(state: session.state.state, guessed: session.state.source == .guessed)
-                    Text(session.state.state.rawValue).font(Theme.mono(11)).foregroundStyle(Theme.fg)
-                    Text(session.state.reason ?? (session.state.source == .guessed ? "not reported yet" : ""))
-                        .font(Theme.mono(11)).foregroundStyle(Theme.fg3).lineLimit(1)
-                }
-                Spacer(minLength: 4)
-                if !subagents.isEmpty {
-                    Text("\(subagents.count) subagent\(subagents.count == 1 ? "" : "s")")
-                        .font(Theme.mono(11)).foregroundStyle(Theme.fg3)
-                        .help(subagents.map { $0.type ?? "subagent" }.joined(separator: ", "))
-                }
-                if let first = log.first {
-                    Text(first.at, format: .dateTime.hour().minute()).font(Theme.mono(11)).foregroundStyle(Theme.fg3)
-                }
-                if log.count > 1 || session.usage != nil {
-                    Image(systemName: open ? "chevron.down" : "chevron.right").font(.system(size: 8, weight: .semibold))
-                        .foregroundStyle(Theme.fg3)
-                }
-            }
-            .contentShape(Rectangle())
-            .tap { open.toggle() }
-            .help(open ? "Fold the agent's events" : "The agent's latest events and what it used")
-            if open {
-                CappedScroll(cap: 150) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        UsageLine(session: session)
-                        ForEach(subagents) { subagent in
-                            HStack(spacing: 8) {
-                                StateGlyph(state: .working)
-                                Text(subagent.type ?? "subagent").foregroundStyle(Theme.fg).lineLimit(1)
-                                Spacer(minLength: 4)
-                                Text(Ages.short(subagent.startedAt)).foregroundStyle(Theme.fg3)
-                            }
-                            .font(Theme.mono(11))
-                        }
-                        ForEach(Array(log.dropFirst().prefix(7).enumerated()), id: \.offset) { _, event in
-                            HStack(spacing: 8) {
-                                StateGlyph(state: event.state)
-                                Text(event.state.rawValue).foregroundStyle(Theme.fg)
-                                Text(event.reason ?? "").foregroundStyle(Theme.fg3).lineLimit(1).truncationMode(.tail)
-                                Spacer(minLength: 4)
-                                Text(event.at, format: .dateTime.hour().minute()).foregroundStyle(Theme.fg3)
-                            }
-                            .font(Theme.mono(11))
-                        }
-                    }
-                }
-                .padding(.leading, 54)
-            }
-        }
-    }
 }
 
 /// An open PR's rows: how its checks stand (a word and a bar, one segment per check), its review (state, open threads,

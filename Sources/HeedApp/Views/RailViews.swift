@@ -104,7 +104,7 @@ struct RailPillPopover: View {
 // MARK: Ports
 
 /// A port's icon: its favicon when it had one, else a dot that says whether anything answered.
-private struct PortMark: View {
+struct PortMark: View {
     let port: PortEntry
 
     var body: some View {
@@ -119,56 +119,6 @@ private struct PortMark: View {
     private var tint: Color {
         guard let answer = port.answer else { return port.speaksHTTP ? Theme.fg3 : Theme.block }
         return answer.status >= 500 ? Theme.err : answer.status >= 400 ? Theme.block : Theme.done
-    }
-}
-
-/// The dock's Ports row: a chip for each listening port. A click on a chip opens it in the default browser (a port
-/// with no page opens the popover); the label opens the popover.
-struct RailPortsRow: View {
-    @Environment(AppModel.self) private var model
-    let ports: [PortEntry]
-
-    var body: some View {
-        let split = PortChips.split(ports)
-        HStack(alignment: .center, spacing: 8) {
-            Text("Ports").font(Theme.ui(11.5)).foregroundStyle(Theme.fg3).frame(width: 46, alignment: .leading)
-                .clickRuns(CommandInvocation(name: "rail.ports"))
-            FlowLayout(spacing: 6, lineSpacing: 6) {
-                ForEach(split.shown) { port in chip(port) }
-                if split.more > 0 {
-                    Text("+\(split.more)").font(Theme.ui(11.5)).foregroundStyle(Theme.fg2)
-                        .padding(.horizontal, 8).frame(height: 24)
-                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised))
-                        .clickRuns(CommandInvocation(name: "rail.ports"))
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .anchorPreference(key: RailAnchorKey.self, value: .bounds) { ["ports": $0] }
-        .axID("rail-ports")
-    }
-
-    private func chip(_ port: PortEntry) -> some View {
-        HStack(spacing: 6) {
-            PortMark(port: port)
-            Text(PortChips.chip(port)).font(Theme.mono(11.5)).lineLimit(1).truncationMode(.tail)
-            if PortChips.opens(port) {
-                Image(systemName: "arrow.up.forward.square").font(.system(size: 9.5)).foregroundStyle(Theme.fg3)
-            }
-        }
-        .foregroundStyle(Theme.fg)
-        .padding(.horizontal, 9).frame(height: 24)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.hairline))
-        .frame(maxWidth: 150)
-        .tap(radius: 8) {
-            let opens = PortChips.opens(port)
-            if opens { model.open(port: port) } else { model.perform(CommandInvocation(name: "rail.ports")) }
-        }
-        .help(
-            "\(PortChips.address(port))\n\(PortChips.detail(port))\nClick opens it in your browser; \(model.keyText(for: "rail.ports")) lists them"
-        )
-        .axID("rail-port-\(port.port)")
     }
 }
 

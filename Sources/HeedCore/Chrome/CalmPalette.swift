@@ -116,6 +116,10 @@ public enum CalmPalette {
     /// A text field's fill: a step lighter than a raised control, with a clearer edge, so a field reads as one you type
     /// in.
     public static let field = HexPair(dark: 0x22262C, light: 0xFFFFFF)
+    /// The actions dock: a plum body, the one surface with a hue, so it reads as a different material from the content
+    /// islands. The tab flush to its top right is the body's top colour. Its buttons do not inherit the hue.
+    public static let dockTop = HexPair(dark: 0x241F2E, light: 0xEFEBF6)
+    public static let dockBottom = HexPair(dark: 0x18141F, light: 0xE4DFEE)
 
     // Text, four steps. fg and fg2 carry reading; fg3 is for what you read once (a path, a subtitle); fg4 is the
     // faintest (ages, counts, a folded chevron): a glance, never the only carrier of a fact.
@@ -223,7 +227,8 @@ public enum CalmPalette {
             "flat island",
             flatTop
         ),
-        ("well", well), ("card", cardTop), ("field", field), ("lift", liftTop),
+        ("well", well), ("card", cardTop), ("field", field), ("lift", liftTop), ("dock", dockTop),
+        ("dock foot", dockBottom),
     ]
 
     /// Every pair the chrome draws text or marks in, with its floor. Tertiary text (`fg4`) is held to 3:1 in light: it
@@ -237,7 +242,7 @@ public enum CalmPalette {
             add("fg on \(surface)", fg, fill, .text)
             add("fg2 on \(surface)", fg2, fill, .text)
             // The brighter surfaces hold what they measure: dark text one step down is quieter there.
-            let quiet3 = ["selected": 4.0, "card": 4.2, "field": 3.9, "lift": 3.5][surface] ?? 4.4
+            let quiet3 = ["selected": 4.0, "card": 4.2, "field": 3.9, "lift": 3.5, "dock": 4.1][surface] ?? 4.4
             let quiet4 = ["lift": 2.0][surface] ?? 2.2
             add("fg3 on \(surface)", fg3, fill, .quiet(dark: quiet3, light: 4.5))
             add("fg4 on \(surface)", fg4, fill, .quiet(dark: quiet4, light: 3.0))

@@ -33,6 +33,8 @@ final class SideHelperModel {
     var mergedOpen: Set<String> = []
     /// The card's `⋯` menu is open.
     var menuOpen = false
+    /// What is open inside the Sessions dock (`SessionsDock.Section`'s raw value); one list at a time.
+    var dockOpen: String?
     /// The helper's ACP conversation for the open pane.
     var conversation: AgentConversation?
 

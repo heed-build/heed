@@ -5,8 +5,8 @@ description: "Loose ends: a helper's pane beside the terminal that works through
 # Loose ends
 
 What a session leaves unfinished is easy to lose: a follow-up the summary wrote down, a review thread nobody answered,
-a check left red, work saved when a worktree went away. The **Loose ends** row of the
-[Helpers card](inspector.md) counts them; **Tackle** (`ge`) opens a **temporary pane beside the terminal** where a helper
+a check left red, work saved when a worktree went away. The **loose ends** chip of the
+[dock](inspector.md) counts them; **Tackle loose ends** (`ge`) opens a **temporary pane beside the terminal** where a helper
 works through them with you. Nothing is typed into the session while you talk.
 
 ![The loose-ends pane beside the terminal: four loose ends, each with Ask the agent, Open an issue and Dismiss, and the helper's reading under them](../images/shots/sessions/helper-pane.png)

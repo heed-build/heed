@@ -136,7 +136,7 @@ struct SurfaceGuardTests {
         let surfaces = try source("Sources/HeedApp/Theme/Surfaces.swift")
         for modifier in [
             "func island(", "func flatIsland(", "func well(", "func raisedCard(", "func liftedSelection(",
-            "func fieldSurface(",
+            "func fieldSurface(", "func dockSurface(",
         ] {
             #expect(surfaces.contains(modifier), "\(modifier) is missing")
         }
@@ -144,6 +144,33 @@ struct SurfaceGuardTests {
         #expect(surfaces.contains(".init(color: Theme.canvas, location: 1)"))
         #expect(surfaces.contains("location: 0.72"))
         #expect(surfaces.contains("Theme.wellShade"))
+    }
+
+    @Test func theActionsDockIsOneComponentWithItsOwnSurfaceAndButtonsThatDoNotTakeItsHue() throws {
+        let surfaces = try source("Sources/HeedApp/Theme/Surfaces.swift")
+        // The body is plum with an inset highlight and a shadow thrown upward; the corner under the tab is square.
+        #expect(surfaces.contains("colors: [Theme.dockTop, Theme.dockBottom]"))
+        #expect(surfaces.contains("y: -8"))
+        #expect(surfaces.contains("topTrailingRadius: tabbed ? 0 : radius"))
+        let palette = try source("Sources/HeedCore/Chrome/CalmPalette.swift")
+        #expect(palette.contains("dockTop = HexPair(dark: 0x241F2E") && palette
+            .contains("dockBottom = HexPair(dark: 0x18141F"))
+        let dock = try source("Sources/HeedApp/Theme/ActionsDock.swift")
+        #expect(dock.contains(".dockSurface(tabbed: tab != nil)"))
+        // A button: the normal bordered secondary, every one the same, locked ones in place with a lock.
+        #expect(dock.contains("Theme.dockButtonFill") && dock.contains("Theme.dockButtonEdge"))
+        #expect(dock.contains("action.isLocked ? \"lock\" : action.glyph"))
+        #expect(dock.contains(".help(action.locked ?? [action.help"))
+        let buttonStart = try #require(dock.range(of: "private struct DockButton"))
+        let buttonEnd = try #require(dock.range(of: "struct DockChipView"))
+        let button = dock[buttonStart.lowerBound ..< buttonEnd.lowerBound]
+        #expect(!button.contains(".opacity("), "a locked action is never faded")
+        // No filled primary: the fill is the one shared fill, whatever the button is.
+        #expect(!button.contains("Theme.done") && !button.contains("Theme.inverse") && !button.contains("onAccent"))
+        // The working glyph is one swap.
+        #expect(dock.contains("struct DockWorkingGlyph: View") && dock.contains("case .working: DockWorkingGlyph()"))
+        // Keys come from the keymap, never typed into the dock.
+        #expect(dock.contains("model.keyText(for: action.command)"))
     }
 
     @Test func theWayfindingComponentsExist() throws {

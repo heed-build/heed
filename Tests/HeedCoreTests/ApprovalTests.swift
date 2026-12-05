@@ -447,29 +447,37 @@ struct PermissionHookTests {
         let path = Self.path()
         let gone = Gone()
         let clock = ManualClock()
-        let asked = Mutex(false)
-        let answered = Mutex(false)
-        // Heed answers only after ten real seconds, a hang guard: a hook that ignored its ceiling would get this
-        // answer.
+        // Heed's own time, a clock nobody advances until the test is over: its answer is never late or early by the
+        // machine's speed, it simply does not come while the hook is waiting. A hook that ignored its ceiling would
+        // block on it and fail the hang guard in `finished`.
+        let heedsTime = ManualClock()
+        let received = Mutex(false)
         let server = ControlServer(path: path) { _ in
-            asked.withLock { $0 = true }
-            try? await Task.sleep(for: .seconds(10))
-            answered.withLock { $0 = true }
+            ControlServer.receipt("ask-1")
+            try? await heedsTime.sleep(for: .seconds(10))
             return ControlReply(permission: PermissionAnswer(.allow), permissionID: "ask-1")
         }
         server.permissionGone = { id in gone.add(id) }
         try server.start()
-        defer { server.stop() }
+        defer {
+            server.stop()
+            heedsTime.advance(by: .seconds(10))
+        }
         let ask = ask
         let hook = Task {
-            try await onThread { PermissionHook.wait(for: ask, socket: path, ceiling: 0.3, clock: clock) }
+            try await onThread {
+                PermissionHook.exchange(
+                    ask, socket: path, ceiling: 0.3, clock: clock, received: { received.withLock { $0 = true } }
+                )
+            }
         }
-        try await waitUntil { asked.withLock { $0 } }
-        // The ceiling is reached because time moved to it, not because the machine was quick or slow.
+        // Only once the hook holds heed's receipt does time move, so what ends the wait is the ceiling: not the
+        // receipt window, and not how quickly this machine got there.
+        try await waitUntil { received.withLock { $0 } }
         clock.advance(by: .milliseconds(300))
-        let answer = try await finished(hook)
-        #expect(answer == .pass)
-        #expect(!answered.withLock { $0 }, "the hook waited for heed's answer past its ceiling")
+        let outcome = try await finished(hook)
+        #expect(outcome.answer == .pass)
+        #expect(outcome.fallback == .ceiling)
         try await waitUntil { gone.ids == ["ask-1"] }
     }
 

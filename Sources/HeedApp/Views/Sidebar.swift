@@ -208,37 +208,47 @@ struct Sidebar: View {
         let folded: Bool? = section.foldable ? section.collapsed : nil
         let dense = model.sessionsView.rows == .dense
         let count = section.sessions.count
+        VStack(spacing: 0) {
+            // The space above a group is a spacer, outside the header's hit and hover area.
+            Color.clear.frame(height: SessionListLayout.gapAbove(first: first, dense: dense))
+            header(section, count: count, folded: folded, dense: dense)
+                .padding(.horizontal, 6)
+                .tap(radius: SessionListLayout.hoverRadius) { if section.foldable { model.toggleFold(section.id) } }
+                .help(section.foldable ? (section.collapsed ? "Open the group" : "Fold the group") : "")
+            Color.clear.frame(height: dense ? 0 : 2)
+        }
+    }
+
+    @ViewBuilder
+    private func header(_ section: SessionList.Section, count: Int, folded: Bool?, dense: Bool) -> some View {
         Group {
             switch section.header {
             case let .status(group):
                 SessionGroupHeader(
                     title: group.rawValue, tile: Self.tile(group), count: count, note: nil,
-                    keyCap: group == .pinned ? "'" : nil, folded: folded, dense: dense, first: first,
+                    keyCap: group == .pinned ? "'" : nil, folded: folded, dense: dense,
                     tone: group == .needsYou ? .warn : group == .stalled ? .bad : .plain
                 )
             case let .repo(repo):
                 SessionGroupHeader(
                     title: repo.name, tile: .repo(repo), count: count, note: idleNote(section, dense: dense),
                     folded: folded,
-                    dense: dense, first: first
+                    dense: dense
                 )
             case let .goal(title):
                 SessionGroupHeader(
                     title: title ?? "No goal", tile: .symbol("flag.fill", Theme.fg3), count: count,
-                    note: idleNote(section, dense: dense), folded: folded, dense: dense, first: first
+                    note: idleNote(section, dense: dense), folded: folded, dense: dense
                 )
             case .all:
                 EmptyView()
             case .canClose:
                 SessionGroupHeader(
                     title: "Can close", tile: .symbol("checkmark", Theme.done), count: count, note: "merged",
-                    closeAll: true, folded: folded, dense: dense, first: first
+                    closeAll: true, folded: folded, dense: dense
                 )
             }
         }
-        .padding(.horizontal, 6)
-        .tap { if section.foldable { model.toggleFold(section.id) } }
-        .help(section.foldable ? (section.collapsed ? "Open the group" : "Fold the group") : "")
     }
 
     /// Needs you is a violet hand, Pinned a pin; the rest a small glyph in their own tint.
@@ -316,7 +326,7 @@ struct SessionRow: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .top, spacing: SessionListLayout.glyphGap) {
             // The relative number is a key's: it shows while keys do (HINT), as `3j` counts by it.
             if keyVisibility != .hidden {
                 Text("\(number)")
@@ -326,16 +336,17 @@ struct SessionRow: View {
                     .background(RoundedRectangle(cornerRadius: 4).fill(isCursor ? Theme.inverse : .clear))
                     .frame(width: 22, alignment: .trailing)
                     .padding(.top, 1)
+                    .padding(.trailing, 10 - SessionListLayout.glyphGap)
             }
             // Unheard: the state is the last one heed heard, so it draws as a guess.
             if let picked {
-                SelectBox(on: picked).frame(width: 14).padding(.top, 2)
+                SelectBox(on: picked).frame(width: SessionListLayout.glyphColumn).padding(.top, 2)
             } else {
                 StateGlyph(
                     state: session.state.state, guessed: session.state.source == .guessed || session.unheard != nil
                 )
                 .shadow(color: glow, radius: 4)
-                .frame(width: 14)
+                .frame(width: SessionListLayout.glyphColumn)
                 .padding(.top, 3)
             }
             VStack(alignment: .leading, spacing: 4) {
@@ -343,7 +354,7 @@ struct SessionRow: View {
                 if !folded { phraseLine }
             }
         }
-        .padding(.leading, 10)
+        .padding(.leading, SessionListLayout.leadingInset)
         .padding(.trailing, 10)
         .padding(.vertical, folded ? 0 : 9)
         .frame(height: folded ? 28 : nil)

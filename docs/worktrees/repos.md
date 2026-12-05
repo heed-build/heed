@@ -15,8 +15,8 @@ A rescan keeps what is on screen and commits only what changed. It reads the ope
 you are looking at, then the rest, with about one git process per core at a time; hosts are asked beside it, so a slow
 host never delays the local ones. `r` again starts it over.
 
-Pick a repo and one slim row heads its lists. From the left: its tile and name, the tabs **Issues & PRs** and
-**Worktrees** (`⇥` switches), then how it stands, as quiet facts:
+Pick a repo and two rows head its lists. On the first, the tabs **Issues & PRs** and **Worktrees** (`⇥` switches); under
+them the repo's tile and name, and at the right how it stands, as one group of quiet items each led by a glyph:
 
 ![A repo's header: its tabs, main against origin, merging and green, the hosts, and its actions](../images/shots/worktrees/repo-header.png)
 

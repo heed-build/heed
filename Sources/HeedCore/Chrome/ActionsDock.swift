@@ -17,10 +17,13 @@ public struct DockAction: Identifiable, Hashable, Sendable {
     public var help: String?
     /// It cannot be undone or it removes something: laid out in its own row under a hairline, in red, never first.
     public var destructive: Bool
+    /// The keymap scope its key is read from (`browse`, `repos`), when the command's key is that view's own; nil:
+    /// the global one.
+    public var scope: String?
 
     public init(
         _ label: String, glyph: String, command: String, arguments: [String] = [], locked: String? = nil,
-        help: String? = nil, destructive: Bool = false
+        help: String? = nil, destructive: Bool = false, scope: String? = nil
     ) {
         self.label = label
         self.glyph = glyph
@@ -29,6 +32,7 @@ public struct DockAction: Identifiable, Hashable, Sendable {
         self.locked = locked
         self.help = help
         self.destructive = destructive
+        self.scope = scope
     }
 
     public var isLocked: Bool { locked != nil }

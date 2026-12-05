@@ -252,4 +252,26 @@ extension AppModel {
         guard !isFixture else { return flash = "fixture: would show \(record.path) in Finder" }
         NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: record.path)])
     }
+
+    /// The worktree under the cursor in Repos, when it is on this Mac.
+    private var localWorktreeUnderCursor: Worktree? {
+        guard worktreeRows.indices.contains(repoCursor) else { return nil }
+        let worktree = worktreeRows[repoCursor]
+        return worktree.location.isLocal ? worktree : nil
+    }
+
+    /// `s` in Repos (the worktree dock's Open shell): a shell tab in the worktree's folder, and the panes shown.
+    func openWorktreeShell() {
+        guard let worktree = localWorktreeUnderCursor else { return flash = "no worktree on this Mac under the cursor" }
+        guard !isFixture else { return flash = "fixture: would open a shell in \(worktree.path)" }
+        newTab(in: worktree.path)
+        view = .sessions
+    }
+
+    /// `R` in Repos (the worktree dock's Reveal): the worktree's folder in Finder.
+    func revealWorktree() {
+        guard let worktree = localWorktreeUnderCursor else { return flash = "no worktree on this Mac under the cursor" }
+        guard !isFixture else { return flash = "fixture: would show \(worktree.path) in Finder" }
+        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: worktree.path)])
+    }
 }

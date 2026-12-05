@@ -3511,6 +3511,8 @@ final class AppModel {
         case "repo.add":
             if command.arguments.isEmpty { openAddRepo() } else { addRepo(command.arguments.joined(separator: " ")) }
         case "repo.reveal": revealRepo()
+        case "select.shell": openWorktreeShell()
+        case "select.reveal": revealWorktree()
         case "browse.tab": openBrowseTab(command.arguments.first)
         case "notes.open", "notes.add", "notes.edit", "notes.toggle", "notes.addnow", "notes.remove", "notes.more",
              "notes.fewer", "notes.auto", "notes.card.edit", "notes.card.undo", "notes.card.dismiss",

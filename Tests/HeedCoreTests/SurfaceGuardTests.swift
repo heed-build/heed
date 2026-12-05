@@ -377,7 +377,8 @@ struct SurfaceGuardTests {
         // The repo header's facts drop whole parts when the row is tight (`mai…` was the clipped alternative).
         let header = try source("Sources/HeedApp/Views/BrowseRepoHeaderView.swift")
         #expect(header.contains("ViewThatFits(in: .horizontal)"))
-        #expect(header.contains(".fixedSize(horizontal: true, vertical: false)"))
+        // The cluster keeps its natural width, so a fallback is chosen whole.
+        #expect(header.contains("struct StatusCluster") && header.contains(".fixedSize()"))
         // A dashboard tile's number never wraps (`4 4 h`): the sparkline shrinks instead of a fixed 150 pt.
         let tiles = try source("Sources/HeedApp/Views/DashboardView.swift")
         #expect(tiles.contains(".lineLimit(1).fixedSize()"))

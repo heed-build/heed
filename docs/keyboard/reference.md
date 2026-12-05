@@ -625,6 +625,8 @@ This page is generated from the code (`mise run shots`).
 | `select.pin` | `m` (VISUAL) | pin selected |
 | `select.copy` | `y` (VISUAL) | copy paths |
 | `select.open` | `o` (VISUAL), `<CR>` (repos) | open the worktree's session, importing it when it has none |
+| `select.shell` | `s` (repos) | open a shell, in a new tab, in the worktree under the cursor |
+| `select.reveal` | `R` (repos) | show the worktree under the cursor in Finder |
 | `wizard.leave` | `<Esc>` (wizardcareful), `<Esc>` (wizarddone), `<Esc>` (wizardgo), `<Esc>` (wizardpanel), `<Esc>` (wizardplan), `<Esc>` (wizardsplit) | wizard: back to the goals; it keeps its place |
 | `wizard.discard` | `D` (splitfold), `D` (wizardcareful), `D` (wizarddone), `D` (wizardgo), `D` (wizardpanel), `D` (wizardplan), `D` (wizardsplit) | wizard: discard this goal: deleted for good when nothing is attached to it, else archived (a in the Goals list brings it back); asks first |
 | `wizard.next` | `<D-CR>` (splitfold), `<D-CR>` (wizardcareful), `<D-CR>` (wizarddone), `<D-CR>` (wizardpanel), `<D-CR>` (wizardplan), `<D-CR>` (wizardsplit) | wizard: on to the next step (Plan: good enough; Panel: worth it, take the fixes; Done looks like: looks right) |

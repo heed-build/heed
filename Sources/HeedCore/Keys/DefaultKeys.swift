@@ -149,6 +149,8 @@ public enum DefaultKeys {
             // [o move the rail's scope as in the issues.
             ("<Tab>", "browse.tab"), ("<S-Tab>", "browse.tab"), ("a", "repo.add"), ("<D-o>", "repo.reveal"),
             ("]o", "browse.scope.next"), ("[o", "browse.scope.prev"),
+            // The worktree's dock: a shell in it, and it in Finder (not v: that is VISUAL).
+            ("s", "select.shell"), ("R", "select.reveal"),
         ],
         // Insights › History: ↩ and a double-click reopen, as R does. e unfolds every event as its own line (the old
         // timeline); t r w K c narrow it by outcome, repo, where, kind and removed worktrees.

@@ -14,6 +14,14 @@ public struct RailCollapse: Hashable, Sendable, Codable {
 
     public func isCollapsed(_ rail: String) -> Bool { collapsed.contains(rail) }
 
+    /// The name a group of a rail is kept under (`browse/foryou`): groups share the rail state's storage, and a `/`
+    /// keeps them apart from the rail ids. `rail.toggle` takes it as it takes a rail's id.
+    public static func groupKey(rail: String, group: String) -> String { "\(rail)/\(group)" }
+
+    public func isGroupFolded(rail: String, group: String) -> Bool {
+        isCollapsed(Self.groupKey(rail: rail, group: group))
+    }
+
     /// Collapses an open rail, opens a collapsed one.
     public mutating func toggle(_ rail: String) { set(rail, collapsed: !isCollapsed(rail)) }
 

@@ -1,59 +1,126 @@
 import HeedCore
 import SwiftUI
 
-// The sessions rail's two pieces under the filter (boards tree-v2 and tree-v3b): the Group, Sort and View buttons, and
-// the one header every group wears. What a button offers and when it shows its dot is `SessionsView.Control`.
+// The sessions rail's two pieces under the filter (boards review 3, controls C): the segmented bar of Group, Sort,
+// Filter and View, and the one header every group wears. What a cell offers and when it is tinted is
+// `SessionsView.Control`.
 
-/// Three equal glyph buttons in one raised track. Hover names the current value; a blue dot marks a value that is not
-/// the default; a click opens the button's choices under it, and the open button sits sunken.
+/// One full-width segmented bar: each cell shows its glyph and its current value (`Status`, `Idle`, `All`), so the
+/// list's order reads without opening anything. A click opens the cell's choices under it; the open cell sits sunken.
+/// Filter opens the same menu as the `+` in the input and says `All` until filters narrow the list, then how many. View
+/// has two values only, so it is one narrow last cell that flips quiet and dense on a click: its glyph is the mode. A
+/// cell whose value is not the default is tinted.
 struct SessionsControls: View {
+    /// The View cell's width: a glyph and nothing else.
+    static let toggleWidth: CGFloat = 40
+    static let height: CGFloat = 34
+
     @Environment(AppModel.self) private var model
+    @State private var filterMenu = false
+    @State private var facet: String?
 
     var body: some View {
         if model.sessionSelectActive {
             SessionSelectionBar()
         } else {
-            buttons
+            bar
         }
     }
 
-    private var buttons: some View {
+    private var bar: some View {
         let view = model.sessionsView
-        return HStack(spacing: 2) {
-            ForEach(SessionsView.Control.allCases, id: \.self) { control in
-                button(control, view)
-            }
+        return HStack(spacing: 0) {
+            cell(.group, view)
+            divider
+            cell(.sort, view)
+            divider
+            filterCell
+            divider
+            toggleCell(view)
         }
         .padding(2)
+        .frame(height: Self.height)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.hairline2))
         .padding(.horizontal, 16)
         .padding(.bottom, 4)
+        .axID("sessions-controls")
+    }
+
+    private var divider: some View {
+        Rectangle().fill(Theme.hairline).frame(width: 1, height: 16)
     }
 
     private func isOpen(_ control: SessionsView.Control) -> Bool { model.railPopover == .sessionsMenu(control) }
 
-    private func button(_ control: SessionsView.Control, _ view: SessionsView) -> some View {
-        let open = isOpen(control)
-        return Image(systemName: Self.symbol(control))
-            .font(.system(size: 13))
-            .foregroundStyle(open ? Theme.fg : Theme.fg2)
-            .frame(maxWidth: .infinity, minHeight: 30, maxHeight: 30)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(open ? Theme.canvas : .clear))
-            .overlay(alignment: .topTrailing) {
-                if control.isChanged(view) {
-                    Circle().fill(Theme.filter).frame(width: 6, height: 6).padding(.top, 5).padding(.trailing, 14)
-                }
+    /// One cell's face: glyph, then its word, tinted when `changed`; sunken while `open`.
+    private func face(_ symbol: String, _ word: String?, changed: Bool, open: Bool) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: symbol).font(.system(size: 12))
+            if let word {
+                Text(word).font(Theme.ui(13)).lineLimit(1).minimumScaleFactor(0.8)
             }
-            .contentShape(Rectangle())
+        }
+        .foregroundStyle(changed ? Theme.filter : open ? Theme.fg : Theme.fg2)
+        .padding(.horizontal, 6)
+        .frame(maxWidth: .infinity, minHeight: Self.height - 4, maxHeight: Self.height - 4)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .fill(changed ? Theme.filter.opacity(0.14) : open ? Theme.canvas : .clear))
+        .contentShape(Rectangle())
+    }
+
+    private func cell(_ control: SessionsView.Control, _ view: SessionsView) -> some View {
+        face(Self.symbol(control), control.value(view), changed: control.isChanged(view), open: isOpen(control))
             .tap(radius: 8) { model.perform(CommandInvocation(name: "sessions.menu", arguments: [control.rawValue])) }
             .help(control.hover(view))
             .axID("sessions-\(control.rawValue)")
-            .popover(isPresented: Binding(
-                get: { isOpen(control) },
-                set: { if !$0, isOpen(control) { model.railPopover = nil } }
-            ), arrowEdge: .bottom) {
+            .popover(isPresented: menuBinding(control), arrowEdge: .bottom) {
                 SessionsMenu(control: control).environment(model)
             }
+    }
+
+    /// View: two values, so a click flips them. `sessions.rows` with no word is "the next one"; `:sessions.menu view`
+    /// still opens the two choices under this cell.
+    private func toggleCell(_ view: SessionsView) -> some View {
+        let control = SessionsView.Control.view
+        return face(
+            view.rows == .dense ? "line.3.horizontal" : "rectangle.grid.1x2", nil,
+            changed: control.isChanged(view), open: isOpen(control)
+        )
+        .frame(width: Self.toggleWidth)
+        .tap(radius: 8) { model.perform(CommandInvocation(name: control.command)) }
+        .help(view.rowsHover(key: model.keyText(for: control.command)))
+        .axID("sessions-view")
+        .popover(isPresented: menuBinding(control), arrowEdge: .bottom) {
+            SessionsMenu(control: control).environment(model)
+        }
+    }
+
+    /// Filter: the funnel and `All`, or how many filters narrow the list, tinted. It opens what the input's `+` opens.
+    private var filterCell: some View {
+        let query = model.filterQuery(for: .sessions)
+        let active = SessionsView.filterCount(
+            tokens: query?.tokens.count ?? 0, hasText: !(query?.freeText.isEmpty ?? true)
+        )
+        return face(
+            "line.3.horizontal.decrease.circle",
+            SessionsView.filterValue(active: active),
+            changed: active > 0,
+            open: filterMenu
+        )
+        .tap(radius: 8) { facet = nil; filterMenu.toggle() }
+        .help(active == 0 ? "Filter: all sessions" : "Filter: \(active) active")
+        .axID("sessions-filter")
+        .popover(isPresented: $filterMenu, arrowEdge: .bottom) {
+            FilterMenu(view: .sessions, facet: $facet).environment(model)
+        }
+    }
+
+    private func menuBinding(_ control: SessionsView.Control) -> Binding<Bool> {
+        Binding(
+            get: { isOpen(control) },
+            set: { if !$0, isOpen(control) { model.railPopover = nil } }
+        )
     }
 
     private static func symbol(_ control: SessionsView.Control) -> String {
@@ -214,23 +281,9 @@ struct SessionGroupHeader: View {
     /// The fixed slot at the right: a quiet chevron while open, a bordered button with the hidden count while folded.
     @ViewBuilder private var chevron: some View {
         if let folded {
-            if folded {
-                HStack(spacing: 4) {
-                    Image(systemName: "chevron.right").font(.system(size: 8, weight: .semibold))
-                    Text("\(count)").font(Theme.ui(dense ? 11.5 : 12, weight: .semibold))
-                }
-                .foregroundStyle(Theme.fg2)
-                .padding(.horizontal, 8).frame(height: dense ? 20 : 24)
-                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.raised))
-                .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Theme.hairline2))
-                .fixedSize()
-                .help("\(count) hidden. Open the group")
-            } else {
-                Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.fg3)
-                    .frame(width: 18)
-            }
+            FoldSlot(folded: folded, count: count, dense: dense)
         } else {
-            Color.clear.frame(width: 18, height: 1)
+            Color.clear.frame(width: FoldSlot.openWidth, height: 1)
         }
     }
 

@@ -22,6 +22,17 @@ public enum SessionListLayout {
     /// The corner of a header's hover surface, the same as a row's.
     public static let hoverRadius: Double = 10
 
+    /// The hairline in that gap: 1 pt, centred in it, inset from both edges, fading from white at 8% to nothing. The
+    /// first group has none. It lives in the margin, so it takes no hover and no tap.
+    public static let hairlineHeight: Double = 1
+    public static let hairlineInset: Double = 10
+    public static let hairlineAlpha: Double = 0.08
+
+    public static func hasHairline(first: Bool) -> Bool { !first }
+
+    /// Where the hairline's top sits inside a gap of `gap`, so it is centred in it.
+    public static func hairlineOffset(gap: Double) -> Double { (gap - hairlineHeight) / 2 }
+
     public static func gapAbove(first: Bool, dense: Bool) -> Double {
         switch (first, dense) {
         case (true, true): firstGroupGapDense

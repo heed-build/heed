@@ -127,6 +127,9 @@ public enum CalmPalette {
     public static let fg2 = HexPair(dark: 0xA9AEB6, light: 0x40464E)
     public static let fg3 = HexPair(dark: 0x7C838C, light: 0x5A616A)
     public static let fg4 = HexPair(dark: 0x565C64, light: 0x767D86)
+    /// A session's id, the one thing you type to jump: mono at 600 in a secondary ink a step above fg2, so it reads as
+    /// text and not as a chip.
+    public static let idInk = HexPair(dark: 0xC9CDD3, light: 0x2C3238)
 
     /// State hues. In light they are the same hues darkened until they read as text on white.
     public static let busy = HexPair(dark: 0x67B0F9, light: 0x1560BD)
@@ -250,6 +253,7 @@ public enum CalmPalette {
         for (surface, fill) in surfaces {
             add("fg on \(surface)", fg, fill, .text)
             add("fg2 on \(surface)", fg2, fill, .text)
+            add("idInk on \(surface)", idInk, fill, .text)
             // The brighter surfaces hold what they measure: dark text one step down is quieter there.
             let quiet3 = ["selected": 4.0, "card": 4.2, "field": 3.9, "lift": 3.5, "dock": 4.1][surface] ?? 4.4
             let quiet4 = ["lift": 2.0][surface] ?? 2.2

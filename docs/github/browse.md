@@ -78,7 +78,7 @@ when it changed after you looked and the last comment or review on it is not you
 
 Three panes, left to right:
 
-- **The rail.** For you on top, then Autopilot, Queries and your repos. The button in its header, or `zl`, folds it to glyphs with a dot where something is new, and it stays folded after a relaunch.
+- **The rail.** For you on top, then Autopilot, Queries and your repos. The button in its header, or `zl`, folds it to glyphs with a dot where something is new, and it stays folded after a relaunch. Each of its groups (For you, Autopilot, Queries, Repos) folds on its own too: click the header, and a folded group shows how many rows it hides (`4 ›`). Which groups are folded is kept on this Mac.
 - **The list.** Above it, the filter field comes first, then the chosen filters as chips and **+ filter**. One row per issue or pull request, a branch glyph for a pull request and a dotted circle for an issue, newest update first. A list of one repo leaves the repo's pill off
   its rows, since the header names it; a list of several repos (All checkouts, an org, a query of your own) keeps it.
 - **The reader.** The thread under the cursor, as GitHub renders it, with heed's read and the agent buttons.

@@ -192,7 +192,7 @@ private struct FilterList: View {
 
 /// The `+ Filter` popover: the facets of the view, then the values of the one picked with how many rows hold each.
 /// A value toggles; several values of a facet read as any of them.
-private struct FilterMenu: View {
+struct FilterMenu: View {
     @Environment(AppModel.self) private var model
     let view: AppView
     @Binding var facet: String?

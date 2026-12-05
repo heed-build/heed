@@ -25,7 +25,7 @@ In Browse, `space` picks items without VISUAL, for
 ## On the Sessions list
 
 `v` on a session starts with that row picked. Rows tint amber and show a check where the state glyph sits, in the
-quiet and the dense list alike, and the Group, Sort and View buttons become a bar: how many are selected, then Pin,
+quiet and the dense list alike, and the segmented bar under the filter becomes a bar: how many are selected, then Pin,
 Delete, a divider and a Done button (an x) that only leaves select mode. `j` and `k` extend from where you started; `space` or a click picks a row or drops it. To pick rows
 that are not next to each other, press `space` on the first to drop it, move, and `space` on each.
 

@@ -178,9 +178,11 @@ off it. What you do yourself (pin, park) and what needs you show at once.
 
 ## Grouping and sorting
 
-The three buttons under the filter say how the list is grouped, sorted and drawn, and change it. Hover names the current
-value, and a blue dot marks a value that is not the default. A click opens that button's choices under it, the button
-sunk while they are open; with keys shown (`F`) each choice has its number, and `r` reverses the sort. Each choice is a
+One segmented bar under the filter says how the list is grouped, sorted, filtered and drawn, and changes it. Each cell
+shows its glyph and its current value (`Status`, `Idle`, `All`); a cell whose value is not the default is tinted blue.
+Filter says `All` until something narrows the list, then how many filters do (`2 filters`), and opens the menu the `+` in
+the input opens. View has only two values, so it is the narrow last cell: its glyph is the current mode and a click flips
+between quiet and dense (`zR`). A click on Group or Sort opens that cell's choices under it, the cell sunk while they are open; with keys shown (`F`) each choice has its number, and `r` reverses the sort. Each choice is a
 command too, with a key in the sidebar, and `:sessions.group`, `:sessions.sort` and `:sessions.rows` complete their choices:
 
 | | Key | Choices |
@@ -188,6 +190,9 @@ command too, with a key in the sidebar, and `:sessions.group`, `:sessions.sort` 
 | Group | `zG` (`:sessions.group repo`) | **status** (the groups above), **repo** (each session's first repo), **goal** (the goal it serves; the rest last), **none** |
 | Sort | `T` (`:sessions.sort idle`) | **status** (as they came, Parked last touched first), **idle** (longest first), **newest**, **name**; **Reverse** (`r`, `:sessions.reverse`) turns it round. `:sessions.sort touched` and `size` remain |
 | View | `zR` (`:sessions.rows dense`) | **Quiet**, two lines a row, or **Dense**: one 28 pt line with the state, the title, the PRs as bare glyphs, `+N` other repos, the age and the id last |
+
+The id (`ka`, `mo`) is plain monospace text after the age, in one column at the right edge of every row, quiet and dense.
+A fading hairline in the gap above each group (not the first) separates the groups.
 
 Whatever groups the rest, **Pinned** and **Needs you** stay on top. Grouped by repo, a parked session stays
 in its group, after the live ones, dimmed; a group sits where its first live session comes in the sort.
@@ -200,7 +205,7 @@ A stored grouping by campaign (an older version) reads as status. The choice is 
 ## Folding
 
 Click a group's header, or press `za` (`:sessions.fold`) on a session in it, to fold the group: its header stays with its
-count, its rows go, and `j` and `k` skip them. A folded group shows its hidden count on a bordered button (`› 3`) in place of its
+count, its rows go, and `j` and `k` skip them. A folded group shows its hidden count on a bordered button (`3 ›`) in place of its
 count pill, and `}` and `{` open a folded group next to the one you are in. **Parked** starts folded. Folding the group the cursor is in first moves the cursor
 to the nearest row outside it, so what you look at never disappears; selecting a session in a folded group (from History, a
 goal or `ga`) opens it. Pinned and Needs you fold too: `'1` and `ga` open the group to reach their row. Which groups you folded is kept on
@@ -211,7 +216,7 @@ this Mac. The status card counts what is shown: `1 of 7`.
 ## Selecting several
 
 `v` starts select mode on the row under the cursor, `j` and `k` extend it, and `space` or a click picks or drops a row.
-Picked rows tint amber with a check in place of the state glyph. The three buttons under the filter become the selection
+Picked rows tint amber with a check in place of the state glyph. The bar under the filter becomes the selection
 bar: how many are selected, then Pin, Delete, a divider and a Done button (an x). `m` pins (or unpins when all are
 pinned), `zz` parks (or unparks) and `x` closes, asking once for all; the Delete button deletes, asking once for all.
 `⎋` or Done leaves select mode and does nothing to the picks.

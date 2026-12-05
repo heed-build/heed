@@ -193,6 +193,29 @@ struct SessionsControlTests {
         #expect(!SessionsView.Control.group.isChanged(SessionsView(sort: .idle, rows: .dense)))
     }
 
+    @Test func eachCellShowsItsCurrentValueAndTheFilterCellACountOnlyWhenFiltered() {
+        let view = SessionsView(grouping: .repo, sort: .idle, rows: .dense)
+        #expect(SessionsView.Control.group.value(view) == "Repo")
+        #expect(SessionsView.Control.sort.value(view) == "Idle")
+        #expect(SessionsView.Control.group.value(.standard) == "Status")
+        #expect(SessionsView.Control.sort.value(.standard) == "Status")
+        #expect(SessionsView.filterValue(active: 0) == "All")
+        #expect(SessionsView.filterValue(active: 1) == "1 filter")
+        #expect(SessionsView.filterValue(active: 3) == "3 filters")
+        #expect(SessionsView.filterCount(tokens: 2, hasText: true) == 3)
+        #expect(SessionsView.filterCount(tokens: 0, hasText: false) == 0)
+    }
+
+    @Test func viewIsTheOneToggleCellWithTwoValues() {
+        #expect(SessionsView.Control.view.toggles)
+        #expect(!SessionsView.Control.group.toggles && !SessionsView.Control.sort.toggles)
+        #expect(SessionsView.Rows.quiet.other == .dense)
+        #expect(SessionsView.Rows.dense.other == .quiet)
+        #expect(SessionsView.Rows.allCases.count == 2)
+        #expect(SessionsView.standard.rowsHover(key: "zR") == "Quiet rows. Click for dense (zR)")
+        #expect(SessionsView(rows: .dense).rowsHover(key: "zR") == "Dense rows. Click for quiet (zR)")
+    }
+
     @Test func hoverNamesTheCurrentValue() {
         #expect(SessionsView.Control.group.hover(SessionsView(grouping: .repo)) == "Group: repo")
         #expect(SessionsView.Control.sort

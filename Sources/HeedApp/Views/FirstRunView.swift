@@ -7,27 +7,39 @@ struct FirstRunView: View {
 
     var body: some View {
         if let report = model.firstRun {
-            ZStack {
-                Theme.scrim.opacity(0.6)
-                ListScroll {
-                    dialog(report).frame(width: 760).shotRegion(.dialog).padding(.vertical, 40)
+            // Esc, ↩ and the glyph all finish it; a click on the scrim does not, a first run is not dismissed by
+            // accident.
+            HeedModal(
+                title: "Welcome to Heed", size: .form, dismissOnScrim: false,
+                onClose: { model.press([.escape]) }
+            ) {
+                dialog(report)
+            } actions: {
+                HStack(spacing: 6) {
+                    Text("Start").fontWeight(.medium)
+                    KeyCap(text: "↩")
                 }
-                .scrollIndicators(.never)
+                .foregroundStyle(Theme.ink)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(RoundedRectangle(cornerRadius: 6).fill(Theme.inverse))
+                .contentShape(Rectangle())
+                .tap { model.press([KeyStroke("CR")]) }
+                .pointerStyle(.link)
+                .help("Close this and start")
             }
+            .shotRegion(.dialog)
         }
     }
 
     private func dialog(_ report: FirstRunReport) -> some View {
         VStack(alignment: .leading, spacing: 22) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Welcome to Heed").font(Theme.ui(20, weight: .semibold))
-                Text(
-                    "Here is what it found. Everything can be changed later in Settings "
-                        + "(\(model.keyText(for: "settings.open"))) or config.toml."
-                )
-                .font(Theme.ui(13))
-                .foregroundStyle(Theme.fg2)
-            }
+            Text(
+                "Here is what it found. Everything can be changed later in Settings "
+                    + "(\(model.keyText(for: "settings.open"))) or config.toml."
+            )
+            .font(Theme.ui(13))
+            .foregroundStyle(Theme.fg2)
             step("GitHub", done: report.githubUser != nil) {
                 if let user = report.githubUser {
                     Text("Signed in to gh as \(user). Browse and PRs sync through gh only.")
@@ -103,25 +115,10 @@ struct FirstRunView: View {
                 action("r", "check now", help: "Check git, gh and the agents again")
                 action("e", "open config", help: "Open config.toml")
                 action("t", "show me around", help: "Start the tour")
-                HStack(spacing: 6) {
-                    Text("Start").fontWeight(.medium)
-                    KeyCap(text: "↩")
-                }
-                .foregroundStyle(Theme.ink)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Theme.inverse))
-                .contentShape(Rectangle())
-                .tap { model.press([KeyStroke("CR")]) }
-                .pointerStyle(.link)
-                .help("Close this and start")
             }
             .font(Theme.ui(12.5))
         }
-        .padding(28)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.line))
-        .shadow(color: Theme.shadow(0.5), radius: 30)
+        .padding(24)
     }
 
     private func action(_ key: String, _ label: String, help: String) -> some View {

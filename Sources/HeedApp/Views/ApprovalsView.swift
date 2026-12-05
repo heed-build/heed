@@ -9,11 +9,13 @@ struct ApprovalsView: View {
     var body: some View {
         let groups = model.approvalGroups
         let selected = model.selectedApproval
-        ZStack {
-            Theme.scrim.opacity(0.5)
+        let answerable = groups.count(where: \.answerable)
+        HeedModal(
+            title: "\(groups.count) waiting for your OK", subtitle: subtitle, size: .form,
+            hints: [StatusHint("⎋", "closes, they keep waiting")], scrolls: false,
+            onClose: { model.perform(CommandInvocation(name: "overlay.close")) }
+        ) {
             VStack(spacing: 0) {
-                header(groups.count)
-                Theme.line.frame(height: 1)
                 HStack(spacing: 0) {
                     // Plain stacks, not scroll views: the list keeps the selected row in sight by starting there.
                     VStack(spacing: 0) {
@@ -27,55 +29,33 @@ struct ApprovalsView: View {
                         }
                         Spacer(minLength: 0)
                     }
-                    .frame(width: 460)
+                    .frame(width: 360)
                     .frame(maxHeight: .infinity, alignment: .top)
                     .clipped()
-                    .background(Theme.bg2)
                     Theme.line.frame(width: 1)
                     if let selected { ApprovalDetail(group: selected).axID("approval-detail") } else { Spacer() }
                 }
                 .frame(height: 360)
-                Theme.line.frame(height: 1)
-                footer(groups)
+                Text("each answer goes back through the agent's own hook or helper")
+                    .font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 24).padding(.bottom, 12)
             }
-            .frame(width: 1040)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Theme.bg))
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.line))
-            .shadow(color: Theme.shadow(0.5), radius: 30)
-            .shotRegion(.dialog)
-            .axID("approvals")
-        }
-    }
-
-    private func header(_ count: Int) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text("\(count) waiting for your OK").font(Theme.ui(16, weight: .semibold)).foregroundStyle(Theme.fg)
-            Text(
-                "oldest first · \(key("approvals.allow")) \(key("approvals.deny")) answer the selected one and move on"
-                    + " · \(key("approvals.allow.all")) \(key("approvals.deny.all")) all of them"
-            )
-            .font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
-            Spacer()
-        }
-        .padding(.horizontal, 22)
-        .padding(.vertical, 16)
-    }
-
-    private func footer(_ groups: [ApprovalGroup]) -> some View {
-        let answerable = groups.count(where: \.answerable)
-        return HStack(spacing: 10) {
-            ApprovalButton(label: "Allow all \(answerable)", command: "approvals.allow.all")
-            ApprovalButton(label: "Deny all", command: "approvals.deny.all")
+        } actions: {
             if groups.contains(where: \.safeRead) {
                 ApprovalButton(label: "Allow all read only", command: "approvals.allow.read")
             }
-            Spacer()
-            Text("each answer goes back through the agent's own hook or helper · ⎋ closes, they keep waiting")
-                .font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+            ApprovalButton(label: "Deny all", command: "approvals.deny.all")
+            ApprovalButton(label: "Allow all \(answerable)", command: "approvals.allow.all", primary: true)
         }
-        .padding(.horizontal, 22)
-        .padding(.vertical, 14)
+        .shotRegion(.dialog)
+        .axID("approvals")
+    }
+
+    /// Which keys answer, and the order the rows come in.
+    private var subtitle: String {
+        "oldest first · \(key("approvals.allow")) \(key("approvals.deny")) answer the selected one and move on"
+            + " · \(key("approvals.allow.all")) \(key("approvals.deny.all")) all of them"
     }
 
     private func key(_ command: String) -> String { model.keyText(for: command, in: "approvals") }

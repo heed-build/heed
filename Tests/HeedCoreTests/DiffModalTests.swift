@@ -347,11 +347,12 @@ struct DiffModalTests {
         #expect(after.contains("scope.argument"))
     }
 
-    @Test func theBottomActionBarIsGone() throws {
+    /// The diff draws no bar of its own: its keys are the shared modal's footer (key hints, no buttons).
+    @Test func theDiffHasNoBottomBarOfItsOwnOnlyTheModalsFooter() throws {
         let source = try viewSource
         #expect(!source.contains("private var footer"))
-        #expect(!source.contains("select lines"))
-        #expect(!source.contains("open in editor"))
+        #expect(source.contains("hints: modalHints"), "the diff's keys are the modal's footer hints")
+        #expect(source.contains("HeedModal("))
     }
 
     @Test func everyNoteButtonIsWiredToTheModel() throws {

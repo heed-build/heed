@@ -12,71 +12,59 @@ struct StartWorkView: View {
         if standalone {
             if let form = model.startWork {
                 let screen = NSScreen.main?.visibleFrame.height ?? 900
-                dialog(form, promptCap: max(96, min(320, screen * 0.3)))
+                card(form, promptCap: max(96, min(320, screen * 0.3)), maxHeight: nil)
                     .frame(width: 780)
                     .shotRegion(.dialog)
                     .padding(30) // room for the shadow inside the transparent panel
             }
         } else if let form = model.startWork {
             GeometryReader { geometry in
-                ZStack {
-                    // A click on the backdrop cancels, as a click away from the floating panel does.
-                    Theme.scrim.opacity(0.55)
-                        // hover-exempt: backdrop: a click away cancels
-                        .onTapGesture { model.cancelStartWork() }
-                    // Up to the design's 780pt wide, never wider than the window; the prompt grows with what is typed
-                    // up to a cap and scrolls past it, and the whole dialog scrolls only if the window is very short.
-                    ListScroll {
-                        dialog(form, promptCap: max(96, min(320, geometry.size.height * 0.35)))
-                            .frame(width: min(780, max(geometry.size.width - 48, 360)))
-                            .shotRegion(.dialog)
-                            .axID("start-work")
-                            .padding(.vertical, 24)
-                            .frame(maxWidth: .infinity, minHeight: geometry.size.height)
-                            .contentShape(Rectangle())
-                            // hover-exempt: backdrop: a click away cancels
-                            .onTapGesture { model.cancelStartWork() }
-                    }
-                    .scrollIndicators(.never)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // The shared modal: a click on the scrim cancels, as a click away from the floating panel does. The
+                // prompt grows with what is typed up to a cap and scrolls past it, and the body scrolls only if the
+                // window is very short.
+                HeedModal(
+                    title: title(form), chip: chip(form), size: .form,
+                    hints: StartWorkFoot.hints(editing: form.editing),
+                    onClose: { model.cancelStartWork() }
+                ) {
+                    content(form, promptCap: max(96, min(320, geometry.size.height * 0.35)))
+                } actions: {
+                    actions(form)
                 }
+                .shotRegion(.dialog)
+                .axID("start-work")
             }
         }
     }
 
-    private func dialog(_ form: StartWorkForm, promptCap: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text(form.promotion != nil ? "Promote chat" : form.chat == nil ? "Start work" : "New chat")
-                    .font(Theme.ui(20, weight: .semibold))
-                Spacer()
-                ModePill(
-                    text: StartWorkFoot.pill(editing: form.editing),
-                    color: form.editing ? Theme.done : Theme.inverse
-                )
-                .axID("start-work-mode")
-            }
-            .padding(.horizontal, 24)
-            .padding(.top, 22)
-            .padding(.bottom, 14)
+    private func title(_ form: StartWorkForm) -> String {
+        form.promotion != nil ? "Promote chat" : form.chat == nil ? "Start work" : "New chat"
+    }
 
-            if let promotion = form.promotion { promotionNote(promotion, form).padding(.horizontal, 24) }
-            promptBox(form, cap: promptCap).padding(.horizontal, 24).padding(.bottom, 18)
+    private func chip(_ form: StartWorkForm) -> ModalChip {
+        ModalChip(StartWorkFoot.pill(editing: form.editing), form.editing ? Theme.done : Theme.inverse)
+    }
+
+    /// The same card in its own panel over other apps: no scrim, sized to its content.
+    private func card(_ form: StartWorkForm, promptCap: CGFloat, maxHeight: CGFloat?) -> some View {
+        ModalCard(
+            title: title(form), chip: chip(form), hints: StartWorkFoot.hints(editing: form.editing), scrolls: false,
+            maxHeight: maxHeight, onClose: { model.cancelStartWork() }
+        ) {
+            content(form, promptCap: promptCap)
+        } actions: {
+            actions(form)
+        }
+    }
+
+    private func content(_ form: StartWorkForm, promptCap: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let promotion = form
+                .promotion { promotionNote(promotion, form).padding(.horizontal, 24).padding(.top, 16) }
+            promptBox(form, cap: promptCap).padding(.horizontal, 24).padding(.vertical, 18)
                 .shotRegion(.startWorkPrompt)
             VStack(spacing: 0) { fields(form) }.shotRegion(.startWorkChips)
-            footer(form)
         }
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous).fill(Theme.section)
-                .shadow(color: Theme.shadow(0.5), radius: 30)
-        )
-        // A click on the dialog where nothing answers it stays in the dialog: it never reaches the backdrop.
-        .contentShape(Rectangle())
-        // hover-exempt: shield: keeps a click in the dialog
-        .onTapGesture {}
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous)
-            .strokeBorder(Theme.hairline2))
-        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous))
     }
 
     @ViewBuilder private func fields(_ form: StartWorkForm) -> some View {
@@ -572,28 +560,6 @@ struct StartWorkView: View {
                 .opacity(model.startingWork ? 0.5 : 1)
                 .disabled(model.startingWork)
         }
-    }
-
-    /// Three hints at the foot, their keys always shown, and the buttons for the mouse.
-    private func footer(_ form: StartWorkForm) -> some View {
-        HStack(spacing: 18) {
-            ForEach(Array(StartWorkFoot.hints(editing: form.editing).enumerated()), id: \.offset) { _, hint in
-                HStack(spacing: 7) {
-                    HStack(spacing: 3) {
-                        ForEach(Array(hint.key.split(separator: " ").enumerated()), id: \.offset) { _, part in
-                            KeyCap(text: String(part), always: true)
-                        }
-                    }
-                    Text(hint.label).foregroundStyle(Theme.fg3)
-                }
-                .fixedSize()
-            }
-            Spacer(minLength: 12)
-            actions(form)
-        }
-        .font(Theme.ui(12.5))
-        .padding(.horizontal, 24)
-        .padding(.vertical, 16)
     }
 
     /// What the work is, one chip each; the pick sets the branch prefix.

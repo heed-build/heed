@@ -46,6 +46,8 @@ enum Theme {
     static let fg = Color(CalmPalette.fg)
     static let fg2 = Color(CalmPalette.fg2)
     static let fg3 = Color(CalmPalette.fg3)
+    /// A session's id: secondary ink, a step above `fg2`.
+    static let idInk = Color(CalmPalette.idInk)
     /// The faintest text: ages, counts and other things you only read when you look for them.
     static let fg4 = Color(CalmPalette.fg4)
     static let dim = Color(dark: 0x7B828A, light: 0x6A717A)

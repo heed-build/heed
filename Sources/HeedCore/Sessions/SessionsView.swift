@@ -98,6 +98,9 @@ public struct SessionsView: Hashable, Sendable, Codable {
 
         public var title: String { self == .quiet ? "Quiet" : "Dense" }
 
+        /// The mode a click on the View cell switches to: there are only two.
+        public var other: Rows { self == .quiet ? .dense : .quiet }
+
         /// A word typed for a row style. `two` and `one` are what an earlier version called them.
         public static func named(_ word: String) -> Rows? {
             switch word.lowercased() {
@@ -160,7 +163,20 @@ public struct SessionsView: Hashable, Sendable, Codable {
             }
         }
 
-        /// A blue dot on the button while its value is not the default.
+        /// The word the button's cell shows: its current value (`Status`, `Idle`), not only a glyph. The View cell is
+        /// the one narrow toggle: it shows no word, its glyph is the mode.
+        public func value(_ view: SessionsView) -> String {
+            switch self {
+            case .group: view.grouping.title.capitalized
+            case .sort: view.sort.menuTitle
+            case .view: view.rows.title
+            }
+        }
+
+        /// Whether a click flips the value in place (View: quiet or dense) instead of opening choices.
+        public var toggles: Bool { self == .view }
+
+        /// A tint on the cell while its value is not the default.
         public func isChanged(_ view: SessionsView) -> Bool {
             switch self {
             case .group: view.grouping != SessionsView.standard.grouping
@@ -194,6 +210,25 @@ public struct SessionsView: Hashable, Sendable, Codable {
             let all = choices(view)
             return all.indices.contains(number - 1) ? all[number - 1] : nil
         }
+    }
+
+    /// The Filter cell's word: `All` while nothing narrows the list, else how many filters do (`1 filter`, `2
+    /// filters`).
+    /// A count shows only when filters are active.
+    public static func filterValue(active: Int) -> String {
+        switch active {
+        case ...0: "All"
+        case 1: "1 filter"
+        default: "\(active) filters"
+        }
+    }
+
+    /// How many filters narrow the list: each token, and the typed text as one more.
+    public static func filterCount(tokens: Int, hasText: Bool) -> Int { max(tokens, 0) + (hasText ? 1 : 0) }
+
+    /// What hovering the View cell says: the mode it shows and the one a click switches to.
+    public func rowsHover(key: String) -> String {
+        "\(rows.title) rows. Click for \(rows.other.title.lowercased()) (\(key))"
     }
 
     public struct Choice: Hashable, Sendable {

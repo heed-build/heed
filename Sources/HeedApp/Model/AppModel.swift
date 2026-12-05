@@ -724,6 +724,9 @@ final class AppModel {
 
     func isRailCollapsed(_ rail: String) -> Bool { railCollapse.isCollapsed(rail) }
 
+    /// A foldable group of a rail (`RailGroupLabel`), folded by its header; kept with the rails' state.
+    func isRailGroupFolded(rail: String, group: String) -> Bool { railCollapse.isGroupFolded(rail: rail, group: group) }
+
     /// What waits on you in each of the main switcher's views, by `AppView` raw value: the dot on its item.
     var switcherNeedsYou: [String: Int] {
         [

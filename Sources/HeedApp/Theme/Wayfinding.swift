@@ -301,16 +301,94 @@ struct RailRow: View {
     }
 }
 
+/// The slot at the right of a foldable group's header, shared by the Sessions groups and the Browse rail's: a quiet
+/// chevron while the group is open, a bordered button with the hidden count while it is folded (`4 ›`). The whole
+/// header is the hit area; this only draws.
+struct FoldSlot: View {
+    /// The open chevron's width, so a header that does not fold keeps the same slot.
+    static let openWidth: CGFloat = 18
+
+    let folded: Bool
+    let count: Int
+    var dense = false
+
+    var body: some View {
+        if folded {
+            HStack(spacing: 4) {
+                Text("\(count)").font(Theme.ui(dense ? 11.5 : 12, weight: .semibold))
+                Image(systemName: "chevron.right").font(.system(size: 8, weight: .semibold))
+            }
+            .foregroundStyle(Theme.fg2)
+            .padding(.horizontal, 8).frame(height: dense ? 20 : 24)
+            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.raised))
+            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Theme.hairline2))
+            .fixedSize()
+            .help("\(count) hidden. Open the group")
+        } else {
+            Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.fg3)
+                .frame(width: Self.openWidth)
+        }
+    }
+}
+
+/// A group of a rail that folds: which rail and group (the state is kept per Mac, `RailCollapse.groupKey`) and how
+/// many rows it holds, shown on the folded header.
+struct RailGroupFold {
+    let rail: String
+    let group: String
+    let count: Int
+}
+
 /// A navigation rail's group label: quiet, aligned with the rows' content, a faint hairline under it. Shut, only a
-/// short
-/// hairline, so the groups still read.
+/// short hairline, so the groups still read. With `fold` it is a header like the Sessions groups: the gap above it
+/// (none for the `first`) carries the fading hairline, the whole 30 pt header is the hit area and folds the group, and
+/// the chevron slot shows the hidden count while folded. Shut, a rail does not fold: its glyphs stay.
 struct RailGroupLabel: View {
     @Environment(\.railCollapsed) private var shut
+    @Environment(AppModel.self) private var model
     let title: String
     /// Something quiet at the label's right end (an add glyph, a count of what is new); not drawn shut.
     var trailing: AnyView?
+    var fold: RailGroupFold?
+    var first = false
 
     var body: some View {
+        if let fold, !shut {
+            foldable(fold)
+        } else {
+            plain
+        }
+    }
+
+    private func foldable(_ fold: RailGroupFold) -> some View {
+        let folded = model.isRailGroupFolded(rail: fold.rail, group: fold.group)
+        return VStack(spacing: 0) {
+            GroupGapHairline(
+                gap: first ? 4 : CGFloat(SessionListLayout.groupGap),
+                hairline: SessionListLayout.hasHairline(first: first)
+            )
+            HStack(spacing: 6) {
+                Text(title).font(Theme.ui(13, weight: .semibold)).foregroundStyle(Theme.fg).lineLimit(1)
+                if !folded { Text("\(fold.count)").font(Theme.ui(12)).foregroundStyle(Theme.fg3) }
+                Spacer(minLength: 4)
+                if !folded, let trailing { trailing }
+                FoldSlot(folded: folded, count: fold.count)
+            }
+            .padding(.horizontal, 12)
+            .frame(height: CGFloat(SessionListLayout.headerHeight))
+            .padding(.horizontal, 6)
+            .contentShape(Rectangle())
+            .tap(radius: CGFloat(SessionListLayout.hoverRadius)) {
+                model.perform(CommandInvocation(
+                    name: "rail.toggle", arguments: [RailCollapse.groupKey(rail: fold.rail, group: fold.group)]
+                ))
+            }
+            .help(folded ? "Open the group" : "Fold the group")
+            .axID("rail-group-\(fold.group)")
+        }
+    }
+
+    private var plain: some View {
         VStack(alignment: .leading, spacing: 6) {
             if !shut {
                 HStack(spacing: 6) {
@@ -325,5 +403,27 @@ struct RailGroupLabel: View {
         }
         .padding(.top, 12)
         .padding(.bottom, 6)
+    }
+}
+
+/// The space above a group: empty margin with a fading hairline centred in it (not above the first group). It is a
+/// margin, never part of the header's hover or hit area, so place it outside whatever takes the tap.
+struct GroupGapHairline: View {
+    let gap: CGFloat
+    var hairline = true
+
+    var body: some View {
+        Color.clear.frame(height: gap)
+            .overlay {
+                if hairline {
+                    LinearGradient(
+                        colors: [Theme.fg.opacity(SessionListLayout.hairlineAlpha), .clear],
+                        startPoint: .leading, endPoint: .trailing
+                    )
+                    .frame(height: SessionListLayout.hairlineHeight)
+                    .padding(.horizontal, SessionListLayout.hairlineInset)
+                    .allowsHitTesting(false)
+                }
+            }
     }
 }

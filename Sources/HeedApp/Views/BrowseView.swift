@@ -329,38 +329,58 @@ struct BrowseRail: View {
     var body: some View {
         let browse = model.browse
         CollapsibleRail(id: "browse", title: "Browse", forceShut: compact) {
-            RailGroupLabel(title: "For you", trailing: AnyView(KeyCap(text: model.keyText(for: "browse.foryou"))))
-            ForEach(BrowseForYou.Kind.allCases) { kind in forYouRow(kind) }
-            RailGroupLabel(title: "Autopilot")
-            AutopilotRailSection()
-            RailGroupLabel(
-                title: "Queries",
+            group(
+                "foryou",
+                "For you",
+                count: BrowseForYou.Kind.allCases.count,
+                first: true,
+                trailing: AnyView(KeyCap(text: model.keyText(for: "browse.foryou")))
+            ) {
+                ForEach(BrowseForYou.Kind.allCases) { kind in forYouRow(kind) }
+            }
+            group("autopilot", "Autopilot", count: 3) { AutopilotRailSection() }
+            group(
+                "queries", "Queries", count: browse.queries.count,
                 trailing: browse.newCount > 0 ? AnyView(
                     Text("\(browse.newCount) NEW").font(Theme.mono(9.5)).foregroundStyle(Theme.fg3)
                         .padding(.horizontal, 5).padding(.vertical, 1)
                         .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.line))
                 ) : nil
-            )
-            ForEach(browse.queries) { saved in queryRow(saved) }
-            RailGroupLabel(title: "Repos", trailing: AnyView(AddRepoGlyph()))
-            allCheckoutsRow
+            ) {
+                ForEach(browse.queries) { saved in queryRow(saved) }
+            }
             let rail = browse.railScopes
             let shown = showEmptyRepos
                 ? (rows: rail.rows, hidden: 0)
                 : BrowseRailScopes.hidingEmpty(
                     rail.rows, count: { model.browse.count(of: $0) }, keeping: model.browse.scope
                 )
-            // Shut, the rail keeps its one square per scope: no chevron, no "Only my N repos" row, no toggle row.
-            ForEach(shown.rows.filter { !shut || !$0.scope.isOwnRepos }) { row in scopeRow(row) }
-            if !shut, shown.hidden > 0 || showEmptyRepos { emptyReposRow(shown.hidden) }
-            if rail.more > 0 { moreRow(rail.more) }
-            if rail.rows.isEmpty {
-                Text("Nothing is checked out yet: Add or clone a repo.").font(Theme.ui(12))
-                    .foregroundStyle(Theme.fg3)
-                    .padding(.horizontal, 18).padding(.top, 4)
+            group("repos", "Repos", count: shown.rows.count + 1, trailing: AnyView(AddRepoGlyph())) {
+                allCheckoutsRow
+                // Shut, the rail keeps its one square per scope: no chevron, no "Only my N repos" row, no toggle row.
+                ForEach(shown.rows.filter { !shut || !$0.scope.isOwnRepos }) { row in scopeRow(row) }
+                if !shut, shown.hidden > 0 || showEmptyRepos { emptyReposRow(shown.hidden) }
+                if rail.more > 0 { moreRow(rail.more) }
+                if rail.rows.isEmpty {
+                    Text("Nothing is checked out yet: Add or clone a repo.").font(Theme.ui(12))
+                        .foregroundStyle(Theme.fg3)
+                        .padding(.horizontal, 18).padding(.top, 4)
+                }
             }
             foot
         }
+    }
+
+    /// One group of the rail: its header folds it (the whole header is the hit area, the state is kept per list), and
+    /// folded it shows how many rows it holds. A shut rail keeps every glyph.
+    @ViewBuilder private func group(
+        _ id: String, _ title: String, count: Int, first: Bool = false, trailing: AnyView? = nil,
+        @ViewBuilder rows: () -> some View
+    ) -> some View {
+        RailGroupLabel(
+            title: title, trailing: trailing, fold: .init(rail: "browse", group: id, count: count), first: first
+        )
+        if shut || !model.isRailGroupFolded(rail: "browse", group: id) { rows() }
     }
 
     /// Where heed looks for repos, and the way to look again. Shut, the search glyph opens the jump instead (the icon

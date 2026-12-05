@@ -69,11 +69,81 @@ struct SessionListLayoutTests {
         #expect(!header.contains("var first"))
         let sidebar = try source("Sources/HeedApp/Views/Sidebar.swift")
         let fn = try #require(sidebar.range(of: "private func groupHeader"))
-        let body = String(sidebar[fn.lowerBound...].prefix(900))
-        let spacer = try #require(body.range(of: "Color.clear.frame(height: SessionListLayout.gapAbove"))
+        let body = String(sidebar[fn.lowerBound...].prefix(1200))
+        let spacer = try #require(body.range(of: "GroupGapHairline("))
         let tap = try #require(body.range(of: ".tap(radius: SessionListLayout.hoverRadius)"))
         // The spacer comes before, and outside, the view that takes the hover and the tap.
         #expect(spacer.lowerBound < tap.lowerBound)
         #expect(!body[..<spacer.lowerBound].contains(".tap("))
+    }
+
+    @Test func theGapCarriesAFadingHairlineExceptAboveTheFirstGroup() throws {
+        #expect(SessionListLayout.hasHairline(first: false))
+        #expect(!SessionListLayout.hasHairline(first: true))
+        #expect(SessionListLayout.hairlineHeight == 1)
+        #expect(SessionListLayout.hairlineInset == 10)
+        #expect(SessionListLayout.hairlineAlpha == 0.08)
+        // Centred in the gap, Quiet (20) and Dense (12).
+        #expect(SessionListLayout.hairlineOffset(gap: SessionListLayout.groupGap) == 9.5)
+        #expect(SessionListLayout.hairlineOffset(gap: SessionListLayout.groupGapDense) == 5.5)
+        let wayfinding = try source("Sources/HeedApp/Theme/Wayfinding.swift")
+        let view = try #require(wayfinding.range(of: "struct GroupGapHairline"))
+        let body = String(wayfinding[view.lowerBound...])
+        #expect(body.contains("SessionListLayout.hairlineAlpha"))
+        #expect(body.contains("startPoint: .leading, endPoint: .trailing"))
+        #expect(body.contains(".frame(height: SessionListLayout.hairlineHeight)"))
+        #expect(body.contains(".padding(.horizontal, SessionListLayout.hairlineInset)"))
+        let sidebar = try source("Sources/HeedApp/Views/Sidebar.swift")
+        #expect(sidebar.contains("hairline: SessionListLayout.hasHairline(first: first)"))
+    }
+
+    @Test func theSessionIdIsPlainMonoTextInOneFixedColumnAfterTheAge() throws {
+        let sidebar = try source("Sources/HeedApp/Views/Sidebar.swift")
+        let chip = try #require(sidebar.range(of: "struct SessionIDChip"))
+        let rest = String(sidebar[chip.lowerBound...])
+        let body = String(rest[..<(rest.range(of: "struct HintBadge")?.lowerBound ?? rest.endIndex)])
+        #expect(body.contains("static let fontSize: CGFloat = 12"))
+        #expect(body.contains("Theme.mono(SessionIDChip.fontSize, weight: .semibold)"))
+        #expect(body.contains("Theme.idInk"))
+        #expect(body.contains(".frame(width: SessionIDChip.columnWidth, alignment: .trailing)"))
+        // No box: no fill behind it.
+        #expect(!body.contains(".background("))
+        // After the age, in the title line, quiet and dense alike: one place, no overlay.
+        let line = try #require(sidebar.range(of: "private var titleLine"))
+        let title = String(sidebar[line.lowerBound...].prefix(2400))
+        let age = try #require(title.range(of: "            age\n"))
+        let id = try #require(title.range(of: "            idChip\n"))
+        #expect(age.lowerBound < id.lowerBound)
+        #expect(!sidebar.contains(".overlay(alignment: .bottomTrailing) {\n            // Under the age"))
+        #expect(CalmPalette.idInk.dark == 0xC9CDD3)
+    }
+
+    @Test func theSegmentedBarHasFourCellsAndTheViewCellToggles() throws {
+        let controls = try source("Sources/HeedApp/Views/SessionsControls.swift")
+        let start = try #require(controls.range(of: "struct SessionsControls"))
+        let end = try #require(controls.range(of: "struct SessionSelectionBar"))
+        let bar = String(controls[start.lowerBound ..< end.lowerBound])
+        let order = ["cell(.group", "cell(.sort", "filterCell\n", "toggleCell(view)"]
+            .compactMap { bar.range(of: $0)?.lowerBound }
+        #expect(order.count == 4 && order == order.sorted())
+        #expect(bar.contains("CommandInvocation(name: control.command)"))
+        #expect(bar.contains("SessionsView.filterValue(active: active)"))
+        #expect(bar.contains("static let toggleWidth"))
+    }
+
+    @Test func theBrowseRailGroupsFoldThroughTheSharedHeader() throws {
+        let browse = try source("Sources/HeedApp/Views/BrowseView.swift")
+        for group in ["\"foryou\"", "\"autopilot\"", "\"queries\"", "\"repos\""] {
+            #expect(browse.contains("\(group), ") || browse.contains("\(group),\n"), "\(group)")
+            #expect(
+                browse.contains("group(\n                \(group)") || browse.contains("group(\(group)"),
+                "\(group)"
+            )
+        }
+        let wayfinding = try source("Sources/HeedApp/Theme/Wayfinding.swift")
+        #expect(wayfinding.contains("FoldSlot(folded: folded, count: fold.count)"))
+        #expect(wayfinding.contains("GroupGapHairline("))
+        let controls = try source("Sources/HeedApp/Views/SessionsControls.swift")
+        #expect(controls.contains("FoldSlot(folded: folded, count: count, dense: dense)"))
     }
 }

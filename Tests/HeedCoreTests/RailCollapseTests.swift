@@ -109,3 +109,26 @@ struct RailForViewTests {
         #expect(RailCollapse.rail(forView: "trace") == nil)
     }
 }
+
+@Suite("A rail's groups fold on their own")
+struct RailGroupFoldTests {
+    @Test func aGroupFoldsIndependentlyOfItsRailAndOfTheOtherGroups() {
+        var state = RailCollapse.standard
+        state.toggle(RailCollapse.groupKey(rail: "browse", group: "foryou"))
+        #expect(state.isGroupFolded(rail: "browse", group: "foryou"))
+        #expect(!state.isGroupFolded(rail: "browse", group: "queries"))
+        #expect(!state.isCollapsed("browse"))
+        state.toggle("browse")
+        #expect(state.isGroupFolded(rail: "browse", group: "foryou"))
+        state.toggle(RailCollapse.groupKey(rail: "browse", group: "foryou"))
+        #expect(!state.isGroupFolded(rail: "browse", group: "foryou"))
+    }
+
+    @Test func aFoldedGroupIsRememberedAcrossARelaunch() {
+        var state = RailCollapse.standard
+        state.toggle(RailCollapse.groupKey(rail: "browse", group: "repos"))
+        let back = RailCollapse.decode(state.encoded())
+        #expect(back.isGroupFolded(rail: "browse", group: "repos"))
+        #expect(!back.isGroupFolded(rail: "browse", group: "autopilot"))
+    }
+}

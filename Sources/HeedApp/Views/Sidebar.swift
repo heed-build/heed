@@ -209,8 +209,11 @@ struct Sidebar: View {
         let dense = model.sessionsView.rows == .dense
         let count = section.sessions.count
         VStack(spacing: 0) {
-            // The space above a group is a spacer, outside the header's hit and hover area.
-            Color.clear.frame(height: SessionListLayout.gapAbove(first: first, dense: dense))
+            // The space above a group is a spacer with a hairline in it, outside the header's hit and hover area.
+            GroupGapHairline(
+                gap: SessionListLayout.gapAbove(first: first, dense: dense),
+                hairline: SessionListLayout.hasHairline(first: first)
+            )
             header(section, count: count, folded: folded, dense: dense)
                 .padding(.horizontal, 6)
                 .tap(radius: SessionListLayout.hoverRadius) { if section.foldable { model.toggleFold(section.id) } }
@@ -386,10 +389,6 @@ struct SessionRow: View {
             }
         }
         .opacity(isOffline ? 0.55 : 1)
-        .overlay(alignment: .bottomTrailing) {
-            // Under the age, at the right; a one-line row has no second line, so its chip sits in the title line.
-            if !folded { idChip.padding(.trailing, 10).padding(.bottom, 9) }
-        }
         .padding(.horizontal, 6)
         .shotRegion(.sessionRow, item: session.id)
     }
@@ -432,7 +431,7 @@ struct SessionRow: View {
             if let host = session.host { HostChip(location: .host(host), color: hostColor) }
             if folded { denseGlance }
             age
-            if folded { idChip }
+            idChip
         }
     }
 
@@ -441,6 +440,9 @@ struct SessionRow: View {
     @ViewBuilder private var idChip: some View {
         if let id = session.shortID {
             SessionIDChip(id: id, hint: hint != nil, typed: model.hintText)
+        } else {
+            // No id yet: the column stays, so the ages above it do not shift.
+            Color.clear.frame(width: SessionIDChip.columnWidth, height: 1)
         }
     }
 
@@ -490,8 +492,6 @@ struct SessionRow: View {
                     Text(note.text).foregroundStyle(Self.color(note.tone)).lineLimit(1).truncationMode(.tail)
                 }
             }
-            // Room for the id chip at the right.
-            .padding(.trailing, session.shortID == nil ? 0 : 30)
             .font(Theme.ui(12))
             .foregroundStyle(Theme.fg3)
         }
@@ -693,9 +693,13 @@ struct HelperChildRow: View {
 }
 
 /// HINT mode's letter badge.
-/// A session's id: a quiet mono chip on its row and in the status card's crumb. In HINT (`hint`) it turns the hint
+/// A session's id: plain mono text on its row and in the status card's crumb. In HINT (`hint`) it turns the hint
 /// colour; with `typed` letters, an id they do not start dims and one they do shows them quiet and the rest in full.
 struct SessionIDChip: View {
+    /// Plain mono text at 600, no box. The column is one width on every row, so the ids line up at the right edge
+    /// whatever the density; two letters fit it.
+    static let fontSize: CGFloat = 12
+    static let columnWidth: CGFloat = 20
     let id: String
     var hint = false
     var typed = ""
@@ -706,16 +710,12 @@ struct SessionIDChip: View {
         let rest = String(id.dropFirst(head.count))
         HStack(spacing: 0) {
             Text(head).foregroundStyle(Theme.hint.opacity(0.55))
-            Text(rest).fontWeight(hint ? .bold : .regular)
+            Text(rest)
         }
-        .font(Theme.mono(10.5))
-        .foregroundStyle(hint ? Theme.hint : Theme.fg4)
-        .padding(.horizontal, 5)
-        .frame(height: 17)
-        .background(RoundedRectangle(cornerRadius: 4, style: .continuous)
-            .fill(hint ? Theme.hint.opacity(0.18) : Theme.raised))
+        .font(Theme.mono(SessionIDChip.fontSize, weight: .semibold))
+        .foregroundStyle(hint ? Theme.hint : Theme.idInk)
+        .frame(width: SessionIDChip.columnWidth, alignment: .trailing)
         .opacity(hint && !matches ? 0.35 : 1)
-        .fixedSize()
         .help("This session's id: F then \(id), or :go \(id)")
         .axID("session-id")
     }

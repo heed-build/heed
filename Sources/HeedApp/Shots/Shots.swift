@@ -1000,6 +1000,14 @@ enum Shots {
         // For you: what waits on you, and what is new since you looked (the blue dots), as ordinary Browse lists.
         Shot(id: "github/browse-foryou", keys: "gF"),
         Shot(id: "github/browse-foryou-new", keys: "gFgF"),
+        // The rail's groups fold on their own: Autopilot and Queries folded, each showing how many rows it hides.
+        Shot(id: "github/browse-rail-folded", keys: "gb", prepare: { model in
+            for group in ["autopilot", "queries"] {
+                model.perform(CommandInvocation(
+                    name: "rail.toggle", arguments: [RailCollapse.groupKey(rail: "browse", group: group)]
+                ))
+            }
+        }),
         // A repo: its header over the list and the reader, the tabs, how it stands, the actions as glyphs.
         Shot(id: "github/browse-repo", keys: "gb", prepare: { model in
             model.browse.go(to: .repo(Repo(org: "acme", name: "docs-toolkit")))

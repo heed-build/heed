@@ -28,24 +28,19 @@ enum SurfaceLint {
         "Sources/HeedApp/Views/AddRepoView.swift": 4,
         "Sources/HeedApp/Views/ApprovalsView.swift": 1,
         "Sources/HeedApp/Views/AsksView.swift": 1,
-        "Sources/HeedApp/Views/AuditView.swift": 2,
         "Sources/HeedApp/Views/AwaySummaryView.swift": 1,
         "Sources/HeedApp/Views/BrowseReadViews.swift": 1,
         "Sources/HeedApp/Views/BrowseRunViews.swift": 4,
         "Sources/HeedApp/Views/BrowseView.swift": 1,
-        "Sources/HeedApp/Views/CallLogView.swift": 4,
         "Sources/HeedApp/Views/CenterArea.swift": 2,
-        "Sources/HeedApp/Views/DashboardView.swift": 1,
         "Sources/HeedApp/Views/DiffView.swift": 4,
         "Sources/HeedApp/Views/FacetFilterBar.swift": 1,
         "Sources/HeedApp/Views/FeedbackViews.swift": 4,
         "Sources/HeedApp/Views/GitHubViews.swift": 2,
         "Sources/HeedApp/Views/HelperViews.swift": 8,
-        "Sources/HeedApp/Views/HistoryView.swift": 5,
         "Sources/HeedApp/Views/Inspector.swift": 3,
         "Sources/HeedApp/Views/LeaderHints.swift": 1,
         "Sources/HeedApp/Views/MainWindow.swift": 11,
-        "Sources/HeedApp/Views/MindmapView.swift": 1,
         "Sources/HeedApp/Views/NotesViews.swift": 2,
         "Sources/HeedApp/Views/NudgeViews.swift": 2,
         "Sources/HeedApp/Views/PilotExplainer.swift": 1,
@@ -58,14 +53,11 @@ enum SurfaceLint {
         "Sources/HeedApp/Views/Settings/PersonaSheets.swift": 2,
         "Sources/HeedApp/Views/Settings/SettingsView.swift": 1,
         "Sources/HeedApp/Views/SidePaneViews.swift": 4,
-        "Sources/HeedApp/Views/StandupView.swift": 1,
         "Sources/HeedApp/Views/StartWorkView.swift": 5,
         "Sources/HeedApp/Views/StatusViews.swift": 2,
         "Sources/HeedApp/Views/SwarmSummaryView.swift": 2,
-        "Sources/HeedApp/Views/TelemetryView.swift": 6,
         "Sources/HeedApp/Views/ThreadReader.swift": 1,
         "Sources/HeedApp/Views/ToolchainViews.swift": 5,
-        "Sources/HeedApp/Views/TraceView.swift": 4,
         "Sources/HeedApp/Views/TutorViews.swift": 3,
     ]
 }
@@ -202,7 +194,28 @@ struct SurfaceGuardTests {
         #expect(!bar.contains("CalmTabs("))
         let window = try source("Sources/HeedApp/Views/MainWindow.swift")
         #expect(!window.contains("HistoryPaneBar"))
-        #expect(window.components(separatedBy: "InsightsPage(").count - 1 == 8)
+        #expect(window.components(separatedBy: "InsightsPage {").count - 1 == 8)
+    }
+
+    @Test func insightsPagesSitOnTheCanvasWithWellsAndIslands() throws {
+        // The page is not wrapped in a section; the figures are wells and the detail of a list page is an island.
+        let bar = try source("Sources/HeedApp/Views/PaneBar.swift")
+        #expect(!bar.contains(".section()") && !bar.contains("sectioned"))
+        for page in ["Dashboard", "Telemetry", "Trace"] {
+            let text = try source("Sources/HeedApp/Views/\(page)View.swift")
+            #expect(text.contains(".well()"), "\(page) draws its data in wells")
+            #expect(!text.contains(".section()"), "\(page) does not nest a section")
+        }
+        for page in ["History", "Ledger", "Mindmap", "Standup", "Audit", "CallLog"] {
+            let text = try source("Sources/HeedApp/Views/\(page)View.swift")
+            #expect(text.contains(".island()"), "\(page)'s detail is an island")
+            #expect(!text.contains("Theme.bg2"), "\(page) fills nothing itself")
+        }
+        // The call log's filter row starts with the input, then the chips.
+        let log = try source("Sources/HeedApp/Views/CallLogView.swift")
+        let input = try #require(log.range(of: "FilterPill(view: .log)"))
+        let chips = try #require(log.range(of: "FilterChip(label: \"All\""))
+        #expect(input.lowerBound < chips.lowerBound)
     }
 
     @Test func browseHasARepoButtonGroupACollapsibleRailAndGlyphMarkers() throws {

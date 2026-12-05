@@ -43,7 +43,6 @@ struct StandupView: View {
             } else {
                 HStack(spacing: 0) {
                     list(standup).frame(width: 260).shotRegion(.standupList)
-                    Theme.line.frame(width: 1)
                     if let report = standup.selected { detail(report).shotRegion(.standupDetail) }
                 }
             }
@@ -99,6 +98,7 @@ struct StandupView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.bg2)
+        .island()
+        .padding(.leading, Theme.gap)
     }
 }

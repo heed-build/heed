@@ -43,6 +43,8 @@ struct LedgerView: View {
                         versions: ledger.selectedVersions, shownIndex: ledger.shownIndex
                     )
                     .frame(height: geometry.size.height)
+                    .island()
+                    .padding(.leading, Theme.gap)
                     .shotRegion(.ledgerDetail)
                 }
             }

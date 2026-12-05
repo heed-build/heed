@@ -167,12 +167,11 @@ struct SessionGroupHeader: View {
     /// Nil: the header does not fold.
     var folded: Bool?
     var dense = false
-    var first = false
     var tone: CalmGroupHeader<EmptyView, EmptyView>.Tone = .plain
 
     var body: some View {
-        HStack(spacing: dense ? 8 : 10) {
-            tileView.frame(width: 22).scaleEffect(dense ? 0.88 : 1)
+        HStack(spacing: SessionListLayout.glyphGap) {
+            tileView.frame(width: SessionListLayout.glyphColumn)
             HStack(spacing: dense ? 6 : 7) {
                 Text(title).font(Theme.ui(dense ? 12 : 13, weight: .semibold)).foregroundStyle(nameColor).lineLimit(1)
                 if folded != true { countView }
@@ -187,10 +186,10 @@ struct SessionGroupHeader: View {
             }
             chevron
         }
-        .padding(.horizontal, 10)
-        .frame(height: dense ? 24 : 30)
-        .padding(.top, first ? (dense ? 0 : 2) : (dense ? 6 : 20))
-        .padding(.bottom, dense ? 0 : 2)
+        .padding(.horizontal, SessionListLayout.leadingInset)
+        // The header is just its row. The space above a group is a spacer in the sidebar, outside the hit and hover
+        // area.
+        .frame(height: dense ? SessionListLayout.headerHeightDense : SessionListLayout.headerHeight)
         .contentShape(Rectangle())
     }
 
@@ -239,12 +238,12 @@ struct SessionGroupHeader: View {
         switch tile {
         case let .symbol(name, color):
             Image(systemName: name)
-                .font(.system(size: 9, weight: .bold))
+                .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(color)
-                .frame(width: 16, height: 16)
-                .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(color.opacity(0.18)))
+                .frame(width: SessionListLayout.tileSize, height: SessionListLayout.tileSize)
+                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(color.opacity(0.18)))
         case let .repo(repo):
-            OrgTile(org: repo.org, color: repo.color, size: 16)
+            OrgTile(org: repo.org, color: repo.color, size: SessionListLayout.tileSize)
         }
     }
 }

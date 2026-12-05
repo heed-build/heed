@@ -76,7 +76,10 @@ when it changed after you looked and the last comment or review on it is not you
 - **`Z`** (or *all done* over the list) looks at everything new at once.
 
 
-Three panes, left to right:
+Three panes, left to right (the first screen above shows them; this is the rail with two of its groups folded):
+
+![The rail with Autopilot and Queries folded, each showing how many rows it hides](../images/shots/github/browse-rail-folded.png)
+
 
 - **The rail.** For you on top, then Autopilot, Queries and your repos. The button in its header, or `zl`, folds it to glyphs with a dot where something is new, and it stays folded after a relaunch. Each of its groups (For you, Autopilot, Queries, Repos) folds on its own too: click the header, and a folded group shows how many rows it hides (`4 ›`). Which groups are folded is kept on this Mac.
 - **The list.** Above it, the filter field comes first, then the chosen filters as chips and **+ filter**. One row per issue or pull request, a branch glyph for a pull request and a dotted circle for an issue, newest update first. A list of one repo leaves the repo's pill off

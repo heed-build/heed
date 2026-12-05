@@ -96,6 +96,14 @@ At the bottom, the **dock**, which never scrolls away. It is a plum island of it
 
 ![The dock: four actions and the ports and loose ends chips](../images/shots/sessions/helpers-card.png)
 
+![The dock at rest: the working tab at its top right, the two chips, the four actions](../images/shots/sessions/dock.png)
+
+![The Ports chip open inside the dock](../images/shots/sessions/dock-ports.png)
+
+![The loose ends chip open inside the dock](../images/shots/sessions/dock-loose-ends.png)
+
+![The dock with nothing to show: no chips, only the actions](../images/shots/sessions/dock-empty.png)
+
 Two sections scroll with the rest when they have something to say: **Learned decisions** (what was decided in the
 session's campaign and still stands, pinned ones first; three lines show) and **Overlapping sessions** (other open
 sessions changing the same files in the same repo; click one to go to it).

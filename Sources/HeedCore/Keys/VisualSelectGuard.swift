@@ -34,7 +34,9 @@ public enum VisualSelectGuard {
             }
         }
         if view == "sessions" {
-            return .say("\(word) works on the Worktrees tab; on sessions, m pins, zz parks and x closes")
+            return .say(
+                "\(word) works on the Worktrees tab; on sessions, m pins, zz parks, x closes and the bar deletes"
+            )
         }
         return .say("\(command) works on the Worktrees tab")
     }
@@ -42,7 +44,7 @@ public enum VisualSelectGuard {
     /// The status line while VISUAL is on in a list that is not Repos.
     public static func hint(
         view: String, selected: Int, open: String?, copy: String?, pin: String? = nil, park: String? = nil,
-        close: String? = nil
+        close: String? = nil, delete: Bool = false
     ) -> String? {
         switch view {
         case "sessions":
@@ -50,6 +52,7 @@ public enum VisualSelectGuard {
             if let pin { parts.append("\(pin) pin") }
             if let park { parts.append("\(park) park") }
             if let close { parts.append("\(close) close") }
+            if delete { parts.append("trash deletes") }
             return (parts + ["⎋ cancel"]).joined(separator: " · ")
         case "browse":
             var parts = ["\(selected) selected", "space toggle"]

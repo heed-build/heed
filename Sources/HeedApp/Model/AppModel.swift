@@ -3417,6 +3417,7 @@ final class AppModel {
         case "session.park": updateCurrent { $0.parked.toggle() }
         case "session.close" where sessionSelectActive: confirmCloseSelectedSessions()
         case "session.close": confirmClose()
+        case "session.delete" where sessionSelectActive: confirmDeleteSelectedSessions()
         case "session.delete": confirmDelete()
         case "session.import.path": openPathImport()
         case "session.import.agent": openAgentImport()
@@ -4885,18 +4886,25 @@ final class AppModel {
     /// `dd` in Sessions: the session and its worktrees. Worktrees with unsaved work are kept (and said so).
     private func confirmDelete() {
         guard let session = currentSession else { return }
+        confirmDelete(of: session, leavingVisual: false)
+    }
+
+    func confirmDelete(of session: Session, leavingVisual: Bool) {
         let (removals, kept, lines) = deletion(of: session)
         ask(Confirmation(
             title: "Delete \(session.title)?",
             lines: ["The agent and its panes stop; the session moves to History"] + lines,
             kept: kept,
             accept: "Delete"
-        ) { [weak self] in self?.deleteSession(session.id, removals: removals, kept: kept) })
+        ) { [weak self] in
+            self?.deleteSession(session.id, removals: removals, kept: kept)
+            if leavingVisual { self?.leaveVisual() }
+        })
     }
 
     /// What deleting a session removes: its worktrees, minus those with work not saved anywhere else. A scratch chat's
     /// folder goes with it (`deleteSession`); a folder you picked never does.
-    private func deletion(of session: Session) -> ([SweepPlan.Removal], [String], [String]) {
+    func deletion(of session: Session) -> ([SweepPlan.Removal], [String], [String]) {
         if let chat = session.chat {
             let scratch = chat.kind == .scratch && session.location.isLocal && Chats.isScratch(chat.path)
             return ([], [], [scratch ? "remove its scratch folder \(Paths.tilde(chat.path))"
@@ -4911,7 +4919,7 @@ final class AppModel {
         return (removals, kept, lines)
     }
 
-    private func deleteSession(_ id: String, removals: [SweepPlan.Removal], kept: [String]) {
+    func deleteSession(_ id: String, removals: [SweepPlan.Removal], kept: [String]) {
         if !isFixture { removeSessionFiles(id) }
         if let session = sessions.first(where: { $0.id == id }), let chat = session.chat, chat.kind == .scratch,
            session.location.isLocal, !isFixture

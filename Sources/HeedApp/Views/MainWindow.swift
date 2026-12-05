@@ -687,7 +687,7 @@ struct StatusBar: View {
             VisualSelectGuard.hint(
                 view: "sessions", selected: model.selectedSessionIDs.count, open: nil, copy: nil,
                 pin: model.keyText(for: "select.pin"), park: model.keyText(for: "session.park"),
-                close: model.keyText(for: "session.close")
+                close: model.keyText(for: "session.close"), delete: true
             ) ?? ""
         case .visual where model.view == .watch || model.view == .prs:
             "\(model.pickedIDs(model.view).count) selected · \(model.keyText(for: "pilot.pause")) pause or resume · space toggle · ⎋ cancel"

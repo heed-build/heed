@@ -85,7 +85,7 @@ struct RecallAskPage: View {
                     ForEach(Array(followUps.enumerated()), id: \.offset) { _, chip in
                         Text(chip).font(Theme.ui(13)).foregroundStyle(Theme.fg2)
                             .padding(.horizontal, 14).frame(height: 32)
-                            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.raised))
+                            .raisedCard(radius: 9)
                             .clickRuns(CommandInvocation(name: "recall.follow", arguments: [chip]))
                     }
                     Spacer(minLength: 0)
@@ -115,8 +115,9 @@ struct RecallAskPage: View {
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 9, style: .continuous)
-            .fill(Theme.raised.opacity(ui.evidenceIndex == shown ? 0.9 : 0.5)))
+        .well(radius: 9)
+        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
+            .strokeBorder(ui.evidenceIndex == shown ? Theme.paneActive : .clear, lineWidth: 1.5))
         .contentShape(Rectangle())
         .tap { model.recallUI.evidenceIndex = shown }
     }
@@ -236,8 +237,7 @@ struct RecallEvidencePanel: View {
             }
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.raised.opacity(0.6)))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.hairline))
+        .raisedCard(radius: 12)
     }
 
     private func row(_ fact: RecallEvidenceItem, index: Int, ui _: RecallModel) -> some View {
@@ -310,8 +310,7 @@ struct RecallCardView: View {
             }
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.raised.opacity(0.6)))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.hairline))
+        .raisedCard(radius: 12)
     }
 
     private func field(_ title: String, _ text: String) -> some View {
@@ -374,9 +373,10 @@ struct RecallComponentPageView: View {
             ListScroll {
                 VStack(alignment: .leading, spacing: 18) {
                     header(page, ui)
-                    HStack(alignment: .top, spacing: 26) {
-                        decisions(page, ui).frame(maxWidth: .infinity, alignment: .topLeading)
-                        side(page).frame(width: 340, alignment: .topLeading)
+                    HStack(alignment: .top, spacing: Theme.gap) {
+                        decisions(page, ui).padding(20).frame(maxWidth: .infinity, alignment: .topLeading)
+                            .well(radius: 14)
+                        side(page).padding(18).frame(width: 340, alignment: .topLeading).island(radius: 14)
                     }
                 }
                 .padding(.horizontal, 30).padding(.vertical, 26)
@@ -388,7 +388,6 @@ struct RecallComponentPageView: View {
 
     private func header(_ page: RecallComponentPage, _ ui: RecallModel) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Component · \(ui.orgTitle)").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
             HStack(spacing: 12) {
                 Text(page.component.name).font(Theme.ui(30, weight: .bold)).foregroundStyle(Theme.fg)
                 ForEach(page.component.aliases, id: \.self) { CalmChip(text: $0) }
@@ -478,8 +477,7 @@ struct RecallComponentPageView: View {
                             .foregroundStyle(tackled.days >= 21 ? Theme.block : Theme.fg3)
                     }
                     .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Theme.raised.opacity(0.6)))
-                    .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Theme.hairline))
+                    .raisedCard(radius: 11)
                 }
             }
             if !page.worksWith.isEmpty {

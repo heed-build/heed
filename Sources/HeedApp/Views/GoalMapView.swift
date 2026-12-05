@@ -63,9 +63,7 @@ struct GoalMapPane: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg2))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
+                .well(radius: 12)
                 .shotRegion(.swarmMap)
                 MapKeys()
             }

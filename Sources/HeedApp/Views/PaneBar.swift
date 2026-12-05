@@ -1,37 +1,6 @@
 import HeedCore
 import SwiftUI
 
-/// One part of a pane bar's breadcrumb; a click runs `runs` when it has one.
-struct PaneCrumb {
-    var text: String
-    var runs: CommandInvocation?
-
-    init(_ text: String, runs: CommandInvocation? = nil) {
-        self.text = text
-        self.runs = runs
-    }
-}
-
-/// A breadcrumb, `Goals › title › pane`: the parts with a command are clickable, the last is where you are.
-struct CrumbLine: View {
-    let crumb: [PaneCrumb]
-
-    var body: some View {
-        HStack(spacing: 7) {
-            ForEach(Array(crumb.enumerated()), id: \.offset) { index, part in
-                if index > 0 { Text("›").foregroundStyle(Theme.fg3) }
-                let last = index == crumb.count - 1
-                Text(part.text)
-                    .foregroundStyle(last ? Theme.fg : Theme.fg2)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .clickRuns(last ? nil : part.runs)
-            }
-        }
-        .font(Theme.ui(13, weight: .medium))
-    }
-}
-
 /// Insights' left navigation rail: a row per view with its glyph, its key (HINT shows it) and how much is in it. The
 /// title bar already says Insights, so there is no breadcrumb; a collapsed rail is its glyphs with a dot where
 /// something is counted.

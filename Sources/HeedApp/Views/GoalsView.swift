@@ -11,7 +11,7 @@ struct GoalsView: View {
         let goals = model.goals
         ZStack(alignment: .top) {
             if let wizard = goals.wizard.current {
-                GoalWizardView(wizard: wizard).section()
+                GoalWizardView(wizard: wizard)
             } else {
                 list
             }
@@ -30,14 +30,9 @@ struct GoalsView: View {
         return GeometryReader { geometry in
             HStack(spacing: Theme.gap) {
                 GoalList()
-                    .frame(width: geometry.size.width < 1000 ? 260 : 320)
                     .frame(height: geometry.size.height)
-                    .section()
                     .shotRegion(.goalsList)
-                // The header sits on the canvas; the board is columns, each its own section on it, and every other pane
-                // is
-                // one section under the header.
-                let onBoard = goals.pane == .board && goals.selected != nil
+                // The header and the page sit on the canvas: data is in wells, objects you act on are raised cards.
                 VStack(spacing: Theme.gap) {
                     if goals.pane == .unassigned || goals.selected != nil {
                         GoalPaneBar().padding(.horizontal, 6).shotRegion(.goalPaneBar)
@@ -77,7 +72,6 @@ struct GoalsView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     .clipped()
-                    .modifier(PaneSection(onBoard: onBoard))
                 }
                 .frame(maxWidth: .infinity)
                 .frame(height: geometry.size.height, alignment: .top)
@@ -86,17 +80,10 @@ struct GoalsView: View {
     }
 }
 
-/// Every pane but the board is one rounded section; the board's columns are sections themselves.
-private struct PaneSection: ViewModifier {
-    let onBoard: Bool
-
-    func body(content: Content) -> some View {
-        if onBoard { content } else { content.section() }
-    }
-}
-
 // MARK: The list
 
+/// The goals as a collapsible list rail: a score ring and where each stands, the Unassigned row at the foot. Shut, it
+/// is the rings alone.
 private struct GoalList: View {
     @Environment(AppModel.self) private var model
 
@@ -104,54 +91,61 @@ private struct GoalList: View {
         let goals = model.goals
         // The keys of the pane that is open: a goal's action shows only where its key acts on the goal.
         let scope = goals.scope
-        VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                SectionHeader(title: "Goals · \(goals.snapshot.goals.count)")
-                Spacer(minLength: 8)
-                FilterPill(view: .goals)
-                if model.binds("goal.new", in: scope) { KeyHint("goal.new", scope: scope, label: "new") }
+        let shut = model.isRailCollapsed("goals")
+        CollapsibleRail(id: "goals", title: "Goals", count: goals.snapshot.goals.count, actions: {
+            FilterPill(view: .goals)
+            if model.binds("goal.new", in: scope) {
+                KeyHint("goal.new", scope: scope) {
+                    Image(systemName: "plus").font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.fg2)
+                        .frame(width: 26, height: 26)
+                }
+                .help("New goal")
             }
-            .padding(.horizontal, 18)
-            .frame(height: 44)
-            .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
-            ListScroll {
-                VStack(spacing: 0) {
-                    ForEach(Array(goals.rows.enumerated()), id: \.element.id) { index, goal in
-                        GoalRow(
-                            goal: goal, links: goals.snapshot.links(of: goal.id),
-                            swarm: goals.snapshot.activeSwarm(of: goal.id), progress: goals.progress(of: goal),
-                            next: goals.shownGuide(of: goal)?.next, page: model.pageRow(goal),
-                            isCursor: index == goals.cursor,
-                            focused: goals.focus == .goals && goals.pane != .unassigned
-                        )
-                        .hint(goals.focus == .goals ? model.hintLabel(for: .row(.goals, index)) : nil)
-                        .contentShape(Rectangle())
-                        .tap { model.clickGoal(index) }
-                        .simultaneousGesture(TapGesture(count: 2).onEnded { model.clickGoal(index, open: true) })
-                        .rightClickMenu {
-                            guard model.clicksReachLists else { return false }
-                            model.clickGoal(index)
-                            return true
-                        } _: { model.goalMenu(index) }
+        }, content: {
+            VStack(spacing: 2) {
+                ForEach(Array(goals.rows.enumerated()), id: \.element.id) { index, goal in
+                    GoalRow(
+                        goal: goal, links: goals.snapshot.links(of: goal.id),
+                        swarm: goals.snapshot.activeSwarm(of: goal.id), progress: goals.progress(of: goal),
+                        next: goals.shownGuide(of: goal)?.next, page: model.pageRow(goal),
+                        isCursor: index == goals.cursor,
+                        focused: goals.focus == .goals && goals.pane != .unassigned
+                    )
+                    .hint(goals.focus == .goals ? model.hintLabel(for: .row(.goals, index)) : nil)
+                    .contentShape(Rectangle())
+                    .tap { model.clickGoal(index) }
+                    .simultaneousGesture(TapGesture(count: 2).onEnded { model.clickGoal(index, open: true) })
+                    .rightClickMenu {
+                        guard model.clicksReachLists else { return false }
+                        model.clickGoal(index)
+                        return true
+                    } _: { model.goalMenu(index) }
+                }
+                // Room for the foot, which is pinned over the rail's bottom.
+                Color.clear.frame(height: shut ? 76 : 150)
+            }
+        })
+        .width(280)
+        .overlay(alignment: .bottom) {
+            VStack(spacing: 0) {
+                UnassignedRow()
+                if !shut {
+                    FlowLayout(spacing: 14, lineSpacing: 6) {
+                        if model.binds("goal.focus", in: scope) {
+                            KeyHint("goal.focus", scope: scope, label: "what is on it")
+                        }
+                        KeyHint("goal.doc", scope: scope, label: "GOAL.md")
+                        KeyHint("goal.reviewers", scope: scope, label: "reviewers")
+                        if model.binds("goal.archive", in: scope) {
+                            KeyHint("goal.archive", scope: scope, label: "archive")
+                        }
+                        KeyHint("session.filter", label: "filter")
                     }
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            Spacer(minLength: 0)
-            Theme.line.frame(height: 1)
-            UnassignedRow()
-            Theme.line.frame(height: 1)
-            FlowLayout(spacing: 14, lineSpacing: 6) {
-                if model.binds("goal.focus", in: scope) {
-                    KeyHint("goal.focus", scope: scope, label: "what is on it")
-                }
-                KeyHint("goal.doc", scope: scope, label: "GOAL.md")
-                KeyHint("goal.reviewers", scope: scope, label: "reviewers")
-                if model.binds("goal.archive", in: scope) { KeyHint("goal.archive", scope: scope, label: "archive") }
-                KeyHint("session.filter", label: "filter")
-            }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
@@ -168,11 +162,26 @@ private struct GoalRow: View {
     let page: AppModel.PageRow?
     let isCursor: Bool
     let focused: Bool
+    @Environment(\.railCollapsed) private var shut
 
     var body: some View {
+        Group {
+            if shut { ring.frame(maxWidth: .infinity).padding(.vertical, 8) } else { row }
+        }
+        .heedSelected(isCursor, radius: 12)
+        .heedFocusRing(isCursor && focused, radius: 12)
+        .heedHover(radius: 12)
+        .padding(.horizontal, shut ? 8 : 6)
+    }
+
+    private var ring: some View {
+        ScoreRing(score: goal.score)
+            .help(goal.score == nil ? "No score yet" : progress.confidence?.basis ?? "")
+    }
+
+    private var row: some View {
         HStack(alignment: .top, spacing: 12) {
-            ScoreRing(score: goal.score)
-                .help(goal.score == nil ? "No score yet" : progress.confidence?.basis ?? "")
+            ring
             VStack(alignment: .leading, spacing: 3) {
                 Text(goal.title)
                     .font(Theme.ui(13, weight: .semibold))
@@ -204,11 +213,9 @@ private struct GoalRow: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(isCursor ? (focused ? Theme.bg3 : Theme.bg2) : .clear)
-        .overlay(alignment: .leading) { if isCursor, focused { Theme.block.frame(width: 2) } }
     }
 
     private var subline: String {
@@ -261,7 +268,10 @@ private struct GoalOverviewPane: View {
                         HowHappy(goal: goal).shotRegion(.goalHappy)
                         GoalSwarmPanel(goal: goal).shotRegion(.goalSwarm)
                         GoalMirrorPanel(goal: goal).shotRegion(.goalMirror)
-                        Panel(title: "Resulting PRs", note: overview.pulls.isEmpty ? "" : "\(overview.pulls.count)") {
+                        GoalPanel(
+                            title: "Resulting PRs",
+                            note: overview.pulls.isEmpty ? "" : "\(overview.pulls.count)"
+                        ) {
                             if overview.pulls.isEmpty {
                                 Quiet("None yet: PRs the goal's sessions open show here.")
                             }
@@ -277,7 +287,7 @@ private struct GoalOverviewPane: View {
                             }
                         }
                         NeedsYou(goal: goal, rows: overview.rows, questions: doc?.openQuestions ?? [])
-                        Panel(title: "Last time", note: overview.lastTime.map { Clock.relative($0.at) } ?? "") {
+                        GoalPanel(title: "Last time", note: overview.lastTime.map { Clock.relative($0.at) } ?? "") {
                             if let last = overview.lastTime {
                                 Text(last.title).font(Theme.mono(11.5)).foregroundStyle(Theme.fg3)
                                 Text(last.summary).font(Theme.ui(12.5)).foregroundStyle(Theme.fg)
@@ -340,7 +350,7 @@ private struct OnTheGoal: View {
 
     var body: some View {
         let goals = model.goals
-        Panel(title: "On this goal", note: "\(rows.count)") {
+        GoalPanel(title: "On this goal", note: "\(rows.count)") {
             if rows.isEmpty {
                 Quiet("Nothing yet. On a session, 'g… :goal.attach puts it here, or right-click it.")
             }
@@ -364,7 +374,7 @@ private struct OnTheGoal: View {
                     }
                     .padding(.horizontal, 8)
                     .frame(height: 44)
-                    .background(isCursor ? Theme.bg3 : .clear)
+                    .heedSelected(isCursor, radius: 8)
                     .overlay(alignment: .leading) { if isCursor { Theme.block.frame(width: 2) } }
                     .hint(goals.focus == .links ? model.hintLabel(for: .row(.goals, index)) : nil)
                     .contentShape(Rectangle())
@@ -414,14 +424,13 @@ private struct GoalDocPane: View {
 
     var body: some View {
         let goals = model.goals
-        HStack(alignment: .top, spacing: 16) {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 10) {
-                    Text("GOAL.md").font(Theme.ui(16, weight: .semibold))
+        HStack(alignment: .top, spacing: 24) {
+            // A reading page: on the canvas, in a column that reads, with nothing around it.
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text("GOAL.md").font(Theme.ui(22, weight: .bold))
                     Text("v\(goal.version) · \(goal.updatedAt.formatted(.dateTime.day().month(.abbreviated)))")
-                        .font(Theme.mono(11)).foregroundStyle(Theme.fg2)
-                        .padding(.horizontal, 6).padding(.vertical, 2)
-                        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.line))
+                        .font(Theme.mono(12)).foregroundStyle(Theme.fg3)
                     Spacer(minLength: 12)
                     if goals.draft != nil {
                         KeyHint(keys: "<Esc>", label: "save", color: Theme.fg2)
@@ -441,17 +450,19 @@ private struct GoalDocPane: View {
                     .font(Theme.mono(11)).foregroundStyle(Theme.fg3).lineLimit(1).truncationMode(.head)
                     .help("Agents on this goal are told to read this file first")
             }
-            .padding(20)
+            .padding(.leading, 8)
+            .frame(maxWidth: 760, maxHeight: .infinity, alignment: .topLeading)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg2))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
-            VStack(alignment: .leading, spacing: 16) {
-                GoalProposals(goal: goal).shotRegion(.goalProposals)
-                GoalVersions(goal: goal).shotRegion(.goalVersions)
+            ListScroll {
+                VStack(alignment: .leading, spacing: 16) {
+                    GoalProposals(goal: goal).shotRegion(.goalProposals)
+                    GoalVersions(goal: goal).shotRegion(.goalVersions)
+                }
             }
             .frame(width: 360)
         }
-        .padding(20)
+        .padding(.horizontal, 8)
+        .padding(.top, 8)
     }
 }
 
@@ -558,8 +569,7 @@ private struct GoalEditor: View {
             .font(Theme.mono(12.5))
             .scrollContentBackground(.hidden)
             .padding(8)
-            .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg))
-            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line))
+            .fieldSurface(radius: 8)
             .focused($focused)
             .onAppear { focused = true }
     }
@@ -571,7 +581,7 @@ private struct GoalVersions: View {
     let goal: HeedGoal
 
     var body: some View {
-        Panel(title: "Versions", note: "\(model.goals.versions.count)") {
+        GoalPanel(title: "Versions", note: "\(model.goals.versions.count)") {
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(Array(model.goals.versions.enumerated()), id: \.element.id) { index, version in
                     let versions = model.goals.versions
@@ -631,8 +641,7 @@ struct GoalFormView: View {
                 }
                 .font(Theme.ui(14))
                 .padding(8)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg))
-                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line))
+                .fieldSurface(radius: 8)
                 .focused($field, equals: .title)
                 FieldNoteView(note: notes.note(for: "title", tried: tried))
                 SectionHeader(title: "The goal")
@@ -650,8 +659,7 @@ struct GoalFormView: View {
                 .font(Theme.ui(13))
                 .padding(6)
                 .frame(height: 110)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg))
-                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line))
+                .fieldSurface(radius: 8)
                 .focused($field, equals: .statement)
                 Text("GOAL.md starts from these, with empty sections for what is not the goal, when it is done, "
                     + "open questions and decisions.")
@@ -670,8 +678,7 @@ struct GoalFormView: View {
                     }
                     .font(Theme.mono(12.5))
                     .padding(8)
-                    .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg))
-                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line))
+                    .fieldSurface(radius: 8)
                     .focused($field, equals: .tracker)
                     let mirror = form?.mirror == true
                     HStack(spacing: 6) {
@@ -703,8 +710,7 @@ struct GoalFormView: View {
             }
             .padding(22)
             .frame(width: 520)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.bg2))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.line))
+            .island(radius: 14)
             .shotRegion(.goalForm)
         }
         .onAppear { field = .title }

@@ -26,7 +26,7 @@ struct GoalPaneBar: View {
             versionHelp: goal.map { "GOAL.md, version \($0.version)" },
             items: onGoal ? tabs.filter { $0.pane != "unassigned" }.map { tab in
                 ButtonGroupItem(
-                    id: tab.pane, title: tab.title, count: tab.count,
+                    id: tab.pane, title: tab.title, glyph: tab.glyph, count: tab.count,
                     key: tab.command == "goal.overview" ? nil : model.keyText(for: tab.command, in: "goals"),
                     help: Commands.spec(tab.command)?.summary
                 )
@@ -123,8 +123,7 @@ struct GoalGuideCard: View {
             }
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg2))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.block.opacity(0.45)))
+            .raisedCard(accent: Theme.block)
         }
     }
 }
@@ -188,7 +187,7 @@ struct GoalLeftPanel: View {
     var body: some View {
         let progress = model.goals.progress(of: goal)
         let left = progress.left
-        Panel(title: "What is left", note: left.isEmpty ? "nothing" : "\(left.count)") {
+        GoalPanel(title: "What is left", note: left.isEmpty ? "nothing" : "\(left.count)") {
             HStack(alignment: .top, spacing: 12) {
                 ScoreRing(score: goal.score, size: 38)
                 VStack(alignment: .leading, spacing: 3) {

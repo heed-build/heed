@@ -11,7 +11,7 @@ struct GoalSourcesPanel: View {
     var body: some View {
         let snapshot = model.goals.snapshot
         let state = snapshot.sources(of: goal.id)
-        Panel(title: "Sources", note: state.sources.isEmpty ? "" : "\(state.sources.count)") {
+        GoalPanel(title: "Sources", note: state.sources.isEmpty ? "" : "\(state.sources.count)") {
             if let proposal = state.proposal { ProposedSource(proposal: proposal) }
             if state.sources.isEmpty, state.proposal == nil {
                 Quiet("Items can come from GitHub: one per PR or issue a query finds, kept in step. "
@@ -161,8 +161,7 @@ struct SourceFormView: View {
             }
             .padding(22)
             .frame(width: 520)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.bg2))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.line))
+            .well(radius: 12)
             .shotRegion(.sourceForm)
         }
         .onAppear { focused = true }

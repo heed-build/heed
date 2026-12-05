@@ -26,8 +26,7 @@ struct WizardSplitStep: View {
                     PartFoldCard(part: part, draft: draft, live: nil)
                 }
                 .padding(.vertical, 6)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg2))
-                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line))
+                .well(radius: 12)
                 .shotRegion(.splitBoard)
                 // A fold-out reaches over what is under the board.
                 .zIndex(2)
@@ -133,8 +132,7 @@ private struct WhoShouldDoIt: View {
                     .frame(width: 270, alignment: .topLeading)
                     .padding(16)
                     .frame(maxHeight: .infinity, alignment: .topLeading)
-                    .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg2))
-                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line))
+                    .well(radius: 12)
                 let ranked = SplitAssign.candidates(
                     for: part, fleet: browser.fleet, records: browser.records, draft: draft
                 )
@@ -149,8 +147,7 @@ private struct WhoShouldDoIt: View {
                 .frame(width: 270, alignment: .topLeading)
                 .padding(16)
                 .frame(maxHeight: .infinity, alignment: .topLeading)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg2))
-                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line))
+                .well(radius: 12)
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -474,8 +471,7 @@ private struct SteerBox: View {
         .font(Theme.ui(13.5))
         .padding(.horizontal, 14)
         .frame(height: 42)
-        .background(RoundedRectangle(cornerRadius: 5).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(mine ? Theme.paneActive : Theme.line))
+        .raisedCard(radius: 10, accent: mine ? Theme.paneActive : nil)
         .contentShape(Rectangle())
         // hover-exempt: text field: a click starts typing
         .onTapGesture { if !mine { model.perform(CommandInvocation(name: "split.note")) } }
@@ -519,8 +515,7 @@ private struct DefinePane: View {
             }
             .frame(maxHeight: .infinity)
         }
-        .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line))
+        .well(radius: 12)
     }
 
     private func minutes(_ seconds: Double) -> String {

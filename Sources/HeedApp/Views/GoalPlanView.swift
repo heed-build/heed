@@ -206,8 +206,7 @@ private struct PlanOutline: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
+        .well(radius: 12)
     }
 
     /// A task's row, at `row` of the tasks shown: click, double-click, right-click and hints as everywhere.
@@ -322,8 +321,8 @@ private struct TaskRow: View {
         .padding(.horizontal, 18)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(isCursor ? (focused ? Theme.bg3 : Theme.bg2) : .clear)
-        .overlay(alignment: .leading) { if isCursor, focused { Theme.block.frame(width: 2) } }
+        .heedSelected(isCursor, radius: 8)
+        .heedFocusRing(isCursor && focused, radius: 8)
     }
 }
 
@@ -413,7 +412,7 @@ private struct LimitAsk: View {
     var body: some View {
         if let limit = swarm.held {
             let more = swarm.settings.limits.raised(limit)
-            Panel(title: "Paused at \(limit.text(swarm.settings.limits))", note: "waits for you") {
+            GoalPanel(title: "Paused at \(limit.text(swarm.settings.limits))", note: "waits for you") {
                 Text(
                     "Nothing more starts; workers at work finish their turn. More time or money is yours to give: "
                         + "Needs you asks too."
@@ -443,7 +442,7 @@ private struct SwarmQuestions: View {
         let open = board.openQuestions.count
         let questions = board.questions
         let first = board.openQuestions.first?.id
-        Panel(
+        GoalPanel(
             title: open == 0 ? "Questions" : "\(open) question\(open == 1 ? "" : "s") open",
             note: questions.isEmpty ? "" : "\(questions.count - open) answered"
         ) {
@@ -568,7 +567,7 @@ private struct AgentLog: View {
     var body: some View {
         let numbers = SwarmPlan.numbers(board.tasks)
         let rows = SwarmMessages.log(of: task.id, board.steering)
-        Panel(title: "Agent to agent · \(numbers[task.id] ?? "") \(task.title)", note: "\(rows.count)") {
+        GoalPanel(title: "Agent to agent · \(numbers[task.id] ?? "") \(task.title)", note: "\(rows.count)") {
             VStack(alignment: .leading, spacing: 7) {
                 ForEach(Array(rows.suffix(12).enumerated()), id: \.offset) { _, row in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -634,7 +633,7 @@ private struct PendingChange: View {
     let pending: SwarmSteer
 
     var body: some View {
-        Panel(title: "The lead proposes a change", note: "waits for you") {
+        GoalPanel(title: "The lead proposes a change", note: "waits for you") {
             Text(pending.text).font(Theme.ui(12.5)).foregroundStyle(Theme.fg)
                 .fixedSize(horizontal: false, vertical: true)
             PlanDiffLines(lines: SwarmPlan.lines(old: board.tasks, new: pending.tasks ?? []), limit: 8)
@@ -655,7 +654,7 @@ private struct PlanVersions: View {
     var body: some View {
         let goals = model.goals
         let versions = board.versions
-        Panel(title: "Versions", note: "\(versions.count)") {
+        GoalPanel(title: "Versions", note: "\(versions.count)") {
             if versions.isEmpty { Quiet("The lead's first proposal is v1. Every change after is a new version.") }
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(Array(versions.enumerated()), id: \.element.id) { index, version in
@@ -695,7 +694,7 @@ private struct PlanVersions: View {
                         }
                     }
                     .padding(6)
-                    .background(isCursor && goals.focus == .versions ? Theme.bg3 : .clear)
+                    .heedSelected(isCursor && goals.focus == .versions, radius: 8)
                     .overlay(alignment: .leading) {
                         if isCursor, goals.focus == .versions { Theme.block.frame(width: 2) }
                     }
@@ -768,7 +767,7 @@ private struct SteeringLog: View {
         let overruled = SwarmSteering.overruled(board.steering)
         let shown = full ? rows : Array(rows.prefix(8))
         let who = goals.logActor.map { AppModel.actorTitle($0) } ?? "everyone"
-        Panel(title: "Steering log", note: "\(who) · \(rows.count)") {
+        GoalPanel(title: "Steering log", note: "\(who) · \(rows.count)") {
             if full {
                 FlowLayout(spacing: 6, lineSpacing: 6) {
                     ForEach([nil] + SwarmSteer.Actor.allCases, id: \.self) { actor in
@@ -804,7 +803,7 @@ private struct SteeringLog: View {
                         Text(Clock.relative(row.at)).font(Theme.mono(10.5)).foregroundStyle(Theme.fg3)
                     }
                     .padding(.vertical, 3).padding(.horizontal, 4)
-                    .background(isCursor ? Theme.bg3 : .clear)
+                    .heedSelected(isCursor, radius: 8)
                     .overlay(alignment: .leading) { if isCursor { Theme.block.frame(width: 2) } }
                     .hint(full && goals.focus == .steering ? model.hintLabel(for: .row(.goals, index)) : nil)
                     .contentShape(Rectangle())
@@ -870,7 +869,7 @@ private struct PlanEditor: View {
 
     var body: some View {
         let notes = model.planDraftNotes(draft)
-        Panel(title: title, note: "") {
+        GoalPanel(title: title, note: "") {
             if draft.isTask {
                 field("Title", \.fields.title, note: "title", notes)
                 HStack(alignment: .top, spacing: 8) {
@@ -998,7 +997,7 @@ private struct RepeatRules: View {
     var body: some View {
         let rules = model.repeatRules(board)
         if !rules.isEmpty {
-            Panel(title: "Repeat rules", note: "\(rules.count)") {
+            GoalPanel(title: "Repeat rules", note: "\(rules.count)") {
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(Array(rules.enumerated()), id: \.offset) { index, rule in
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -1030,7 +1029,10 @@ struct GoalSwarmPanel: View {
         let runs = model.goals.snapshot.swarms(of: goal.id)
         let active = runs.first { $0.status.active }
         let board = model.goals.board.flatMap { $0.swarm.goal == goal.id ? $0 : nil }
-        Panel(title: "Swarm", note: active.map { "swarm \($0.number)" } ?? (runs.isEmpty ? "" : "\(runs.count) past")) {
+        GoalPanel(
+            title: "Swarm",
+            note: active.map { "swarm \($0.number)" } ?? (runs.isEmpty ? "" : "\(runs.count) past")
+        ) {
             if let active {
                 HStack(spacing: 8) {
                     Text(active.stateLine).font(Theme.ui(13, weight: .medium))
@@ -1299,8 +1301,7 @@ struct SwarmFormView: View {
             }
             .padding(22)
             .frame(width: 600)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.bg2))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.line))
+            .well(radius: 12)
             .shotRegion(.swarmForm)
         }
     }
@@ -1446,7 +1447,7 @@ private struct MergeOrder: View {
     var body: some View {
         let rows = model.landingRows(board)
         let merged = rows.count { $0.state == .merged }
-        Panel(title: "Merge order", note: "\(merged) of \(rows.count) merged") {
+        GoalPanel(title: "Merge order", note: "\(merged) of \(rows.count) merged") {
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(rows) { row in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {

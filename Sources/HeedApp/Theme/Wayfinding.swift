@@ -154,6 +154,15 @@ struct CollapsibleRail<Actions: View, Expanded: View, Collapsed: View>: View {
     @ViewBuilder var actions: () -> Actions
     @ViewBuilder var expanded: () -> Expanded
     @ViewBuilder var collapsed: () -> Collapsed
+    /// How wide it is while open; a rail whose rows carry more than a label asks for more.
+    var openWidth: CGFloat = Self.openWidth
+
+    /// The same rail, `width` wide while open.
+    func width(_ width: CGFloat) -> Self {
+        var copy = self
+        copy.openWidth = width
+        return copy
+    }
 
     var body: some View {
         let shut = forceShut || model.isRailCollapsed(id)
@@ -167,7 +176,7 @@ struct CollapsibleRail<Actions: View, Expanded: View, Collapsed: View>: View {
             }
         }
         .environment(\.railCollapsed, shut)
-        .frame(width: shut ? Self.shutWidth : Self.openWidth)
+        .frame(width: shut ? Self.shutWidth : openWidth)
         .frame(maxHeight: .infinity, alignment: .top)
         .island()
         .axID("rail-\(id)")

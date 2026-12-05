@@ -11,7 +11,7 @@ struct GoalMirrorPanel: View {
         let goals = model.goals
         let state = goals.mirror(of: goal.id)
         let repo = goal.tracker?.repo
-        Panel(title: "On GitHub", note: state.on ? "mirrored" : repo == nil ? "" : "off") {
+        GoalPanel(title: "On GitHub", note: state.on ? "mirrored" : repo == nil ? "" : "off") {
             if let repo {
                 HStack(spacing: 8) {
                     Text(repo).font(Theme.mono(11.5)).foregroundStyle(Theme.fg2).lineLimit(1)

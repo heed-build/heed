@@ -1,7 +1,7 @@
 /// What an agent is doing, as reported by its hooks (or guessed from its terminal when it has no hook for it).
 /// Each state has its own glyph shape, not only a color.
 public enum AgentState: String, CaseIterable, Sendable, Codable {
-    /// Prompt submitted or a tool is running. Spinner ring.
+    /// Prompt submitted or a tool is running. the WORKING glyph (bars typed, `WorkingGlyph`).
     case working
     /// Session open, nothing running. Hollow circle.
     case idle

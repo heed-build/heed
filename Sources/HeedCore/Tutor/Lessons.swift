@@ -658,7 +658,7 @@ public extension Tutor {
             ) { _, now, seen in seen.contains { $0.mode == .insert } && now.mode == .normal },
             TutorStep(
                 "Park what can wait",
-                say: "Move to the working session, the one with the spinner, and press {session.park}: parked, it waits at the bottom.",
+                say: "Move to the working session, the one with the typing bars, and press {session.park}: parked, it waits at the bottom.",
                 keys: ["{session.park}"], target: "sidebar",
                 doneLine: "{session.park} again brings it back. A session that needs you stays in sight even parked."
             ) { start, now, _ in now.parked > start.parked },

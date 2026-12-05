@@ -188,7 +188,7 @@ public struct AgentUsage: Codable, Hashable, Sendable {
         return String(name.prefix(head)) + "…" + String(name.suffix(maxLength - 1 - head))
     }
 
-    /// The sidebar's agent line: `claude · model-a · ctx 38%` while working (the spinner says the rest), `claude ·
+    /// The sidebar's agent line: `claude · model-a · ctx 38%` while working (the typing bars say the rest), `claude ·
     /// model-a · idle 4m` otherwise, with `· 2 subagents` before the activity while it has any. Only the parts known;
     /// without usage it is the agent (and activity) alone.
     public struct Line: Equatable, Sendable {

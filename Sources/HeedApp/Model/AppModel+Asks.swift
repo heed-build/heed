@@ -2,8 +2,9 @@ import Foundation
 import HeedCore
 
 /// Needs you's asks that are not sessions: a goal's proposals, heed's which-goal question, a swarm's question, a
-/// colleague's change to a goal's issues. They sit at the top of Sessions' list; j and k go from one to the next and
-/// on to the sessions, and the center shows the ask in place of a session's panes. The keys that answer them are
+/// colleague's change to a goal's issues. The sessions list no longer shows them (TODO(goals-design)); `gN` and `ga`
+/// choose one, j and k go from one to the next and on to the sessions, and the center shows the ask in place of a
+/// session's panes. The keys that answer them are
 /// `asks` scope's, and `swarmask`'s over a swarm's question.
 extension AppModel {
     /// Every ask, newest first: kept until something it reads changes (`Derived`), as the sidebar reads it on every
@@ -68,19 +69,14 @@ extension AppModel {
         askFocus = id
     }
 
-    /// j and k in Sessions while the asks are above the sessions: from the last ask down to the first session, from the
-    /// first session up to the last ask. True when the move was the asks'.
+    /// j and k in Sessions while an ask is chosen: on to the next ask, and from the last one back to the sessions. True
+    /// when the move was the asks'. The list shows no asks, so j and k never enter them from a session.
     func moveAsk(by delta: Int) -> Bool {
         let asks = needsYouAsks
-        guard !asks.isEmpty else { return false }
-        if let id = askFocus, let index = asks.firstIndex(where: { $0.id == id }) {
-            let target = index + delta
-            if target < 0 { return true }
-            askFocus = target < asks.count ? asks[target].id : nil
-            return true
-        }
-        guard delta < 0, cursor == 0 else { return false }
-        askFocus = asks[asks.count - 1].id
+        guard let id = askFocus, let index = asks.firstIndex(where: { $0.id == id }) else { return false }
+        let target = index + delta
+        if target < 0 { return true }
+        askFocus = target < asks.count ? asks[target].id : nil
         return true
     }
 

@@ -91,12 +91,12 @@ struct Sidebar: View {
             ScrollViewReader { proxy in
                 ListScroll {
                     ListStack(alignment: .leading, spacing: 0) {
-                        // Needs you's asks that are not sessions: a goal's, a swarm's.
-                        let asks = model.needsYouAsks
-                        if !asks.isEmpty { AskRows(asks: asks) }
+                        // TODO(goals-design): Needs you's asks that are not sessions (`model.needsYouAsks`: a goal's
+                        // proposals, a swarm's question) had a block here. It is gone from the rail; `gN` and `ga`
+                        // still reach them in the center (`AskDetail`). Decide where they surface.
                         ForEach(Array(list.sections.enumerated()), id: \.element.id) { index, section in
                             VStack(alignment: .leading, spacing: 0) {
-                                groupHeader(section, first: index == 0 && asks.isEmpty)
+                                groupHeader(section, first: index == 0)
                                 if !section.collapsed {
                                     ForEach(section.sessions) { session in
                                         sessionRows(
@@ -116,9 +116,6 @@ struct Sidebar: View {
                 }
                 .onChange(of: model.cursor) {
                     if let id = model.currentSession?.id { proxy.scrollTo(id) }
-                }
-                .onChange(of: model.askFocus) {
-                    if let id = model.askFocus { proxy.scrollTo("ask:\(id)") }
                 }
             }
 

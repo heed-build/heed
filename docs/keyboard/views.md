@@ -10,7 +10,7 @@ Heed has five views, named along the top: Sessions, Browse, Goals, Recall and In
 
 | Key | View |
 |---|---|
-| `gs` | [Sessions](../sessions/index.md); `gN` goes to [Needs you's asks](../sessions/sidebar.md#needs-you) in it |
+| `gs` | [Sessions](../sessions/index.md); `gN` goes to the [asks that are not sessions](../sessions/sidebar.md#needs-you) |
 | `gF` | [Browse](../github/browse.md#for-you)'s For you: what waits on you, what is new |
 | `gb` | [Browse](../github/browse.md): the issues and PRs of an org or a repo, searched on GitHub, and each repo's [Worktrees](../worktrees/index.md) (`⇥`) |
 | `gG` | [Goals](../goals/index.md) |

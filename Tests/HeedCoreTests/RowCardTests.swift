@@ -37,6 +37,50 @@ struct RowCardTests {
         #expect(card.summary == nil)
     }
 
+    private func asking(_ state: AgentState, reason: String?, last: String? = nil) -> Session {
+        var s = session(activity: "\(state.rawValue) · \(reason ?? "")")
+        s.state = ObservedState(state, reason: reason)
+        s.lastMessage = last
+        return s
+    }
+
+    @Test func aPermissionRequestLeadsWithItsCommand() {
+        let s = asking(.blocked, reason: "Bash(dotnet publish -c Release)")
+        let card = RowCard.of(s, summary: nil, pips: [], now: t0, command: "dotnet publish -c Release")
+        #expect(card.ask == RowCard.Ask(kind: .permission, text: "dotnet publish -c Release"))
+        #expect(card.ask?.label == "Wants to run")
+        #expect(card.doing == "Waiting for you")
+        // Without the queue's command, the tool call the hook reported.
+        #expect(RowCard.of(s, summary: nil, pips: [], now: t0).ask?.text == "Bash(dotnet publish -c Release)")
+    }
+
+    @Test func aQuestionLeadsWithTheAgentsWordsCutToTheirEnd() {
+        let short = asking(.asking, reason: TurnEnd.question, last: "Keep the old snapshots, or replace them?")
+        #expect(RowCard.of(short, summary: nil, pips: [], now: t0).ask
+            == RowCard.Ask(kind: .question, text: "Keep the old snapshots, or replace them?"))
+        let long = asking(
+            .asking,
+            reason: TurnEnd.question,
+            last: String(repeating: "word ", count: 200) + "Which one?"
+        )
+        let ask = RowCard.of(long, summary: nil, pips: [], now: t0).ask
+        #expect(ask?.label == "Asked a question")
+        #expect(ask?.text.hasPrefix("…") == true && ask?.text.hasSuffix("Which one?") == true)
+        #expect((ask?.text.count ?? 0) <= RowCard.questionBudget + 1)
+        // A dialog's own message is the question when there is no turn end.
+        let dialog = asking(.asking, reason: "Which database?", last: "old words")
+        #expect(RowCard.of(dialog, summary: nil, pips: [], now: t0).ask?.text == "Which database?")
+    }
+
+    @Test func noAskWhenNothingIsAskedOrNothingIsKnown() {
+        #expect(RowCard.of(session(), summary: nil, pips: [], now: t0).ask == nil)
+        #expect(RowCard.of(session(), summary: nil, pips: [], now: t0).doing == "Running the test suite")
+        #expect(RowCard.of(asking(.asking, reason: TurnEnd.question), summary: nil, pips: [], now: t0).ask == nil)
+        var deaf = asking(.blocked, reason: "Bash(ls)")
+        deaf.unheard = Unheard(pane: "p1", reason: .noToken, firstSeen: t0)
+        #expect(RowCard.of(deaf, summary: nil, pips: [], now: t0).ask == nil)
+    }
+
     @Test func agesAreShort() {
         #expect(RowCard.age(since: at(-20), now: t0) == "now")
         #expect(RowCard.age(since: at(-120), now: t0) == "2m")

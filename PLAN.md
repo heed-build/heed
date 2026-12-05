@@ -121,6 +121,13 @@ decided on top of the brief, and the build order. Keep it true to `Sources/`.
 
 ## Open questions
 
+- **Goals asks have no home in the rail.** The sessions list no longer shows the asks that are not sessions
+  (`AskReason`: goalProposals, goalAttach, goalDone, goalBudget, goalReviewBlocked, goalSpawn, goalPersonaGap, swarmAsk,
+  goalMirror); the owner took the block out because it took prime space and Goals is little used. Everything behind it
+  stays (`NeedsYouAsk`, `AskDetail`, `asks.focus` on `gN`, `ga` falling back to them, the swarm-question notices), so
+  they are reachable by key, but nothing in the rail says one waits. Decide where they surface in the goals design pass
+  (`TODO(goals-design)` in `Sidebar.swift`).
+
 - **Leaving INSERT with Esc.** Today only `<C-\>` (configurable) leaves INSERT; Esc belongs to the terminal (claude's
   interrupt, Esc Esc rewind, vim). Options weighed: Esc twice, Esc with `<C-\>` sending a real Esc, hold Esc. Parked
   by the owner on 2026-10-12, to revisit.

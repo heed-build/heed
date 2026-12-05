@@ -49,7 +49,15 @@ extension AppModel {
         guard let id = rowCardShown, let session = sessions.first(where: { $0.id == id }) else { return nil }
         return RowCard.of(
             session, summary: session.isChat ? nil : railSummary(of: session).lead, pips: glancePips(of: session),
-            now: Clock.now
+            now: Clock.now, command: permissionText(of: session)
         )
+    }
+
+    /// What the session's pending permission request would run: its command, else the first file, else the tool.
+    private func permissionText(of session: Session) -> String? {
+        guard session.state.state == .blocked,
+              let ask = approvals.queue.asks.first(where: { $0.session == session.id && $0.channel != .helper })
+        else { return nil }
+        return ask.command ?? ask.paths.first ?? ask.tool
     }
 }

@@ -1,54 +1,6 @@
 import HeedCore
 import SwiftUI
 
-/// Needs you's asks that are not sessions, at the top of Sessions' list: one row each, newest first. The row under
-/// j and k is the one the center shows (`AskDetail`).
-struct AskRows: View {
-    @Environment(AppModel.self) private var model
-    let asks: [NeedsYouAsk]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 6) {
-                SectionHeader(title: "Needs you · asks · \(asks.count)", tint: Theme.block)
-                Spacer()
-                KeyCap(text: model.keyText(for: "asks.focus"))
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .padding(.bottom, 4)
-            ForEach(asks) { ask in
-                AskRow(ask: ask, isCursor: model.askFocus == ask.id)
-                    .contentShape(Rectangle())
-                    .tap(radius: 10) { model.clickAsk(ask.id) }
-                    .id("ask:\(ask.id)")
-            }
-        }
-    }
-}
-
-private struct AskRow: View {
-    let ask: NeedsYouAsk
-    let isCursor: Bool
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text("?").font(Theme.mono(11, weight: .bold)).foregroundStyle(Theme.block).frame(width: 14)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(ask.title).font(Theme.ui(13, weight: .semibold)).lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("\(ask.reason.text) · \(Ages.short(ask.updatedAt))").font(Theme.ui(11.5))
-                    .foregroundStyle(Theme.fg3).lineLimit(1)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 6)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(isCursor ? Theme.bg3 : Color.clear)
-    }
-}
-
 /// The ask Sessions shows in place of a session's panes: what it is, the card that answers it, and the keys.
 struct AskDetail: View {
     @Environment(AppModel.self) private var model

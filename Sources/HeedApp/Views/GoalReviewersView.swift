@@ -17,7 +17,7 @@ struct GoalReviewersPane: View {
                 if let reviewer = goals.selectedReviewer {
                     ReviewerDetail(goal: goal, reviewer: reviewer, quality: quality)
                 } else {
-                    Panel(title: "No reviewers yet", note: "") {
+                    GoalPanel(title: "No reviewers yet", note: "") {
                         Quiet("heed spawns one per lens the goal's profile requires once a model has read its "
                             + "GOAL.md. Spawn one yourself on the right.")
                     }
@@ -82,8 +82,7 @@ private struct ReviewerList: View {
             }
         }
         .padding(.vertical, 4)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
+        .well(radius: 12)
     }
 
     private func required(_ reviewer: ReviewerState) -> Bool {
@@ -186,7 +185,7 @@ private struct ReviewerDetail: View {
                     ObjectionRow(objection: objection)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 8)
-                        .background(isCursor ? Theme.bg3 : .clear)
+                        .heedSelected(isCursor, radius: 8)
                         .overlay(alignment: .leading) { if isCursor { Theme.block.frame(width: 2) } }
                         .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
                         .hint(goals.focus == .objections ? model.hintLabel(for: .row(.goals, index)) : nil)
@@ -211,8 +210,7 @@ private struct ReviewerDetail: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
+        .well(radius: 12)
     }
 
     /// `reviews: implementation · v3 · acme/docs-toolkit#2841@4be1f20`.
@@ -371,8 +369,7 @@ private struct SpawnPanel: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
+        .well(radius: 12)
     }
 
     private func runsAs(_ spawn: GoalsBrowser.Spawn) -> some View {
@@ -439,7 +436,7 @@ struct QualityBars: View {
     let quality: GoalQuality
 
     var body: some View {
-        Panel(title: "Quality bars", note: quality.profile?.profile.text ?? "profile not decided yet") {
+        GoalPanel(title: "Quality bars", note: quality.profile?.profile.text ?? "profile not decided yet") {
             if quality.lenses.isEmpty {
                 Quiet("No lens required yet.")
             }
@@ -497,7 +494,7 @@ struct HowHappy: View {
 
     var body: some View {
         let quality = model.goals.qualities[goal.id] ?? .empty
-        Panel(title: "How happy are they", note: quality.live.isEmpty ? "" : "\(quality.live.count)") {
+        GoalPanel(title: "How happy are they", note: quality.live.isEmpty ? "" : "\(quality.live.count)") {
             if quality.live.isEmpty {
                 Quiet("No reviewers yet: they come with the goal's profile.")
             }

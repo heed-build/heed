@@ -77,7 +77,7 @@ private struct PersonaTable: View {
                         let isCursor = goals.focus == .personas && index == goals.personas.cursor
                         PersonaTableRow(row: row)
                             .padding(.horizontal, 14).padding(.vertical, 10)
-                            .background(isCursor ? Theme.bg3 : .clear)
+                            .heedSelected(isCursor, radius: 8)
                             .overlay(alignment: .leading) { if isCursor { Theme.block.frame(width: 2) } }
                             .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
                             .hint(goals.focus == .personas ? model.hintLabel(for: .row(.goals, index)) : nil)
@@ -93,8 +93,7 @@ private struct PersonaTable: View {
             }
         }
         .padding(.vertical, 4)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
+        .well(radius: 12)
     }
 
     private var note: String {
@@ -200,10 +199,7 @@ private struct PersonaWhy: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(
-            row.coverage.state == .gap ? Theme.block.opacity(0.6) : Theme.line
-        ))
+        .raisedCard(radius: 12, accent: row.coverage.state == .gap ? Theme.block : nil)
     }
 }
 
@@ -269,8 +265,7 @@ private struct PersonaFile: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
+        .well(radius: 12)
     }
 
     private var agent: String { model.goals.personas.spawn.agent ?? "session's agent" }

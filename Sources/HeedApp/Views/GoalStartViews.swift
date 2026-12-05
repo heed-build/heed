@@ -40,8 +40,7 @@ struct PromotionPopover: View {
         }
         .padding(18)
         .frame(width: 440, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line))
+        .island(radius: 14)
         .shadow(color: Theme.shadow(0.45), radius: 18)
         .shotRegion(.promotion)
     }

@@ -16,7 +16,7 @@ struct GoalEvaluationsPane: View {
                 if let evaluation {
                     EvaluatorCard(evaluation: evaluation)
                 } else {
-                    Panel(title: "No evaluations", note: "") {
+                    GoalPanel(title: "No evaluations", note: "") {
                         VStack(alignment: .leading, spacing: 10) {
                             Quiet("No stranger has walked this goal yet. Its required lenses walk with its reviewers; "
                                 + "pick a lens on the right to walk it now.")
@@ -108,8 +108,7 @@ private struct EvaluatorCard: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
+        .well(radius: 12)
     }
 
     private var draftVersion: Int { evaluation.evaluator?.draft?.goalVersion ?? 0 }
@@ -204,7 +203,7 @@ private struct FrictionLog: View {
                     FrictionRow(row: row)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 9)
-                        .background(isCursor ? Theme.bg3 : .clear)
+                        .heedSelected(isCursor, radius: 8)
                         .overlay(alignment: .leading) { if isCursor { Theme.block.frame(width: 2) } }
                         .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
                         .hint(goals.focus == .friction ? model.hintLabel(for: .row(.goals, index)) : nil)
@@ -227,8 +226,7 @@ private struct FrictionLog: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
+        .well(radius: 12)
     }
 }
 
@@ -317,7 +315,6 @@ private struct LensPicker: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
+        .well(radius: 12)
     }
 }

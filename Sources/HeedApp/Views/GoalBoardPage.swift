@@ -15,7 +15,6 @@ struct GoalBoardPage: View {
         ListScroll {
             VStack(alignment: .leading, spacing: 18) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(goal.title).font(Theme.ui(21, weight: .bold)).foregroundStyle(Theme.fg).lineLimit(1)
                     Text(Set(page.draft.active.compactMap(\.agent)).count.description + " agents")
                         .font(Theme.ui(13)).foregroundStyle(Theme.fg3)
                     Spacer(minLength: 8)
@@ -30,8 +29,7 @@ struct GoalBoardPage: View {
                     PartFoldCard(part: part, draft: page.draft, live: page.states[part.id] ?? .planned)
                 }
                 .padding(.vertical, 6)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg2))
-                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line))
+                .well(radius: 12)
                 .zIndex(2)
                 HStack(spacing: 24) {
                     stat("square.3.layers.3d", "\(page.done) / \(page.total)", "parts done")
@@ -127,7 +125,6 @@ private struct NextStepBanner: View {
                 .clickRuns(CommandInvocation(name: "page.answer"))
         }
         .padding(14)
-        .background(RoundedRectangle(cornerRadius: 6).fill(Theme.block.opacity(0.06)))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.block.opacity(0.55)))
+        .raisedCard(radius: 12, accent: Theme.block)
     }
 }

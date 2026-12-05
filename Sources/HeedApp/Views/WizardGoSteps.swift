@@ -159,8 +159,7 @@ struct WizardGoStep: View {
             WhatHappens(forecast: forecast)
                 .frame(width: 420)
                 .frame(maxHeight: .infinity, alignment: .top)
-                .background(Theme.bg2.opacity(0.4))
-                .overlay(alignment: .leading) { Theme.line.frame(width: 1) }
+                .well(radius: 12)
                 .shotRegion(.goWhatHappens)
         }
         .shotRegion(.wizardGo)

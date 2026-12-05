@@ -184,4 +184,10 @@ struct GoalGuideTests {
         #expect(!GoalPaneTabs.tabs(swarm: false, approved: false).contains { $0.pane == "plan" })
         #expect(!GoalPaneTabs.tabs(swarm: true, approved: false).contains { $0.pane == "map" })
     }
+
+    @Test func everyPaneTabHasItsOwnGlyphForTheButtonGroup() {
+        let all = GoalPaneTabs.tabs(swarm: true, approved: true)
+        #expect(all.allSatisfy { !$0.glyph.isEmpty })
+        #expect(Set(all.map(\.glyph)).count == all.count)
+    }
 }

@@ -15,7 +15,6 @@ struct UnassignedPane: View {
         ListScroll {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text("Unassigned").font(Theme.ui(18, weight: .semibold))
                     Spacer(minLength: 12)
                     Text(settings.enabled ? "you do nothing unless heed asks" : "off: [goals] attach = false")
                         .font(Theme.mono(11)).foregroundStyle(Theme.fg3)
@@ -32,8 +31,7 @@ struct UnassignedPane: View {
                         KeyHint("goal.unassigned.how", scope: "unassigned", label: "show")
                     }
                     .padding(.horizontal, 14).padding(.vertical, 8)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg2))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
+                    .well(radius: 12)
                 }
                 HStack(alignment: .top, spacing: 16) {
                     VStack(alignment: .leading, spacing: 10) {
@@ -138,8 +136,7 @@ private struct Step: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
+        .well(radius: 12)
     }
 }
 
@@ -147,18 +144,14 @@ private struct Step: View {
 private struct Card<Content: View>: View {
     let isCursor: Bool
     var tint: Color?
-    var accent = true
     @ViewBuilder let content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) { content }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 8).fill(isCursor ? Theme.bg3 : Theme.bg2))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(tint ?? Theme.line))
-            .overlay(alignment: .leading) {
-                if isCursor, accent { Theme.block.frame(width: 2).padding(.vertical, 6) }
-            }
+            .raisedCard(radius: 12, accent: tint)
+            .heedSelected(isCursor, radius: 12)
             .contentShape(Rectangle())
     }
 }
@@ -295,7 +288,7 @@ struct AskCard: View {
 
     var body: some View {
         let goal = decision.verdict.goal.flatMap { model.goals.snapshot.goal($0)?.title } ?? "a goal"
-        Card(isCursor: isCursor, tint: ring ?? Theme.block.opacity(isCursor ? 0.8 : 0.4), accent: ring == nil) {
+        Card(isCursor: isCursor, tint: ring ?? Theme.block.opacity(isCursor ? 0.8 : 0.4)) {
             (Text("Put \(decision.subject.kind == .chat ? "chat" : "session") ")
                 + Text("“\(decision.subject.title)”").fontWeight(.semibold) + Text(" on ")
                 + Text(goal).fontWeight(.semibold) + Text("?"))
@@ -333,7 +326,7 @@ private struct Learnt: View {
 
     var body: some View {
         let attach = model.goals.attach
-        Panel(
+        GoalPanel(
             title: "It learns from you",
             note: "\(attach.rules.rules.count) rule\(attach.rules.rules.count == 1 ? "" : "s")"
         ) {
@@ -361,17 +354,35 @@ private struct Learnt: View {
 /// The sidebar's last row: what is on no goal, below the goals.
 struct UnassignedRow: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.railCollapsed) private var shut
 
     var body: some View {
         let goals = model.goals
         let current = goals.pane == .unassigned
+        Group {
+            if shut { ring(goals).frame(maxWidth: .infinity).padding(.vertical, 8) } else { row(goals) }
+        }
+        .heedSelected(current, radius: 12)
+        .heedHover(radius: 12)
+        .padding(.horizontal, shut ? 8 : 6)
+        .padding(.vertical, 6)
+        .contentShape(Rectangle())
+        .tap(hover: false) { model.perform(CommandInvocation(name: "goal.unassigned")) }
+        .help("Unassigned")
+    }
+
+    private func ring(_ goals: GoalsBrowser) -> some View {
+        ZStack {
+            Circle().stroke(Theme.fg3, style: StrokeStyle(lineWidth: 1.5, dash: [2, 3]))
+            Text("\(goals.attach.unassignedCount)").font(Theme.mono(10, weight: .semibold))
+                .foregroundStyle(Theme.fg2)
+        }
+        .frame(width: 30, height: 30)
+    }
+
+    private func row(_ goals: GoalsBrowser) -> some View {
         HStack(spacing: 12) {
-            ZStack {
-                Circle().stroke(Theme.fg3, style: StrokeStyle(lineWidth: 1.5, dash: [2, 3]))
-                Text("\(goals.attach.unassignedCount)").font(Theme.mono(10, weight: .semibold))
-                    .foregroundStyle(Theme.fg2)
-            }
-            .frame(width: 30, height: 30)
+            ring(goals)
             VStack(alignment: .leading, spacing: 3) {
                 Text("Unassigned").font(Theme.ui(13, weight: .semibold))
                 Text(goals.attach.asks.isEmpty ? "work heed left alone"
@@ -382,12 +393,8 @@ struct UnassignedRow: View {
             Spacer(minLength: 0)
             KeyHint("goal.unassigned", scope: "goals") { EmptyView() }
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(current ? Theme.bg3 : .clear)
-        .overlay(alignment: .leading) { if current { Theme.block.frame(width: 2) } }
-        .contentShape(Rectangle())
-        .tap { model.perform(CommandInvocation(name: "goal.unassigned")) }
     }
 }

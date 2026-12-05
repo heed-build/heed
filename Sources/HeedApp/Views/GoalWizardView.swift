@@ -7,12 +7,12 @@ struct GoalWizardView: View {
     let wizard: GoalWizard
 
     var body: some View {
-        VStack(spacing: 0) {
-            WizardCrumb(wizard: wizard)
-            HStack(spacing: 0) {
+        VStack(spacing: Theme.gap) {
+            WizardHeader(wizard: wizard)
+            HStack(spacing: Theme.gap) {
                 WizardRail(wizard: wizard)
                     .frame(width: 232)
-                    .overlay(alignment: .trailing) { Theme.line.frame(width: 1) }
+                    .island()
                     .shotRegion(.wizardRail)
                 Group {
                     switch wizard.step {
@@ -37,29 +37,22 @@ struct GoalWizardView: View {
     }
 }
 
-// MARK: The breadcrumb
+// MARK: The header
 
-/// Over the whole wizard, as the goal's pages have it: `Goals › <goal or New goal> › <step>`. The wizard is a part of
-/// the Goals overview, so "Goals" goes back there (⎋; the wizard keeps its place). One slim line, no tabs.
-private struct WizardCrumb: View {
+/// Over the whole wizard, as a goal's pages have it: the goal (or New goal) as the title with the step quiet beside it,
+/// and a way back to the Goals list (⎋; the wizard keeps its place). No breadcrumb.
+private struct WizardHeader: View {
     let wizard: GoalWizard
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let title = model.goals.snapshot.goal(wizard.goal)?.title ?? ""
-        HStack(spacing: 12) {
-            CrumbLine(crumb: [
-                PaneCrumb("Goals", runs: CommandInvocation(name: "wizard.leave")),
-                PaneCrumb(title.isEmpty ? "New goal" : title),
-                PaneCrumb(wizard.step.title),
-            ])
-            .help("Goals: back to the list; the wizard keeps its place")
-            Spacer(minLength: 12)
-        }
-        .padding(.horizontal, 20)
-        .frame(height: 30)
-        .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
-        .axID("wizard-crumb")
+        ObjectHeader(title: title.isEmpty ? "New goal" : title, version: wizard.step.title, trailing: {
+            KeyHint("wizard.leave", label: "back to Goals", color: Theme.fg2)
+                .help("Goals: back to the list; the wizard keeps its place")
+        })
+        .padding(.horizontal, 6)
+        .axID("wizard-header")
     }
 }
 
@@ -83,7 +76,7 @@ private struct WizardRail: View {
                 }
                 .padding(.horizontal, 8)
                 .frame(height: 40)
-                .background(RoundedRectangle(cornerRadius: 5).fill(state == .now ? Theme.selected : .clear))
+                .liftedSelection(state == .now, radius: 9)
                 .contentShape(Rectangle())
                 .clickRuns(step <= wizard.reach && state != .now
                     ? CommandInvocation(name: "wizard.step", arguments: [step.rawValue]) : nil)
@@ -276,8 +269,7 @@ private struct WizardInput: View {
         .font(Theme.ui(14))
         .padding(.horizontal, 16)
         .frame(height: 50)
-        .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(typing == nil ? Theme.line : Theme.paneActive))
+        .fieldSurface(radius: 8, ring: typing == nil ? nil : Theme.paneActive)
         .contentShape(Rectangle())
         // hover-exempt: text field: a click starts typing, the field keeps the text cursor
         .onTapGesture { if typing == nil { model.perform(CommandInvocation(name: "wizard.answer")) } }
@@ -320,8 +312,7 @@ private struct WizardPlanStep: View {
             PlanSide(wizard: wizard)
                 .frame(width: 440)
                 .frame(maxHeight: .infinity, alignment: .top)
-                .background(Theme.bg2.opacity(0.4))
-                .overlay(alignment: .leading) { Theme.line.frame(width: 1) }
+                .well(radius: 12)
         }
     }
 }
@@ -361,8 +352,7 @@ private struct HandoffCard: View {
         }
         .padding(16)
         .frame(maxWidth: 720, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line))
+        .raisedCard(radius: 12)
         .shotRegion(.handoffCard)
     }
 }
@@ -412,7 +402,7 @@ private struct PlanTurnView: View {
             }
             .padding(16)
             .frame(maxWidth: 720, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg2))
+            .well(radius: 12)
         }
     }
 }
@@ -733,8 +723,7 @@ private struct PersonaChatView: View {
             WizardInput(placeholder: "Ask \(chat.seat.name)…", scope: "wizardchat")
         }
         .padding(14)
-        .background(RoundedRectangle(cornerRadius: 5).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Theme.line))
+        .well(radius: 12)
     }
 }
 
@@ -768,8 +757,7 @@ private struct InvitePicker: View {
         }
         .padding(12)
         .frame(width: 280)
-        .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.keyCapBorder))
+        .island(radius: 12)
         .shadow(color: Theme.shadow(0.4), radius: 12, y: 4)
     }
 }
@@ -794,8 +782,7 @@ private struct WizardDoneStep: View {
                         .font(Theme.ui(15)).foregroundStyle(Theme.fg)
                         .padding(.horizontal, 20).padding(.vertical, 16)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 5).fill(Theme.bg2))
-                        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Theme.line))
+                        .well(radius: 12)
                 }
                 HStack(spacing: 8) {
                     Image(systemName: "checkmark").font(.system(size: 10))
@@ -858,8 +845,7 @@ private struct WizardDoneStep: View {
             ReplacementSide(wizard: wizard)
                 .frame(width: 440)
                 .frame(maxHeight: .infinity, alignment: .top)
-                .background(Theme.bg2.opacity(0.4))
-                .overlay(alignment: .leading) { Theme.line.frame(width: 1) }
+                .well(radius: 12)
                 .shotRegion(.wizardReplacements)
         }
     }
@@ -904,8 +890,8 @@ private struct CriterionRow: View {
         }
         .padding(.horizontal, 16)
         .frame(height: 56)
-        .background(RoundedRectangle(cornerRadius: 5).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(cursor ? Theme.fg : .clear, lineWidth: 1))
+        .raisedCard(radius: 10)
+        .heedFocusRing(cursor, radius: 10)
         .contentShape(Rectangle())
         .tap {
             model.goals.wizard.row = row
@@ -1063,7 +1049,7 @@ struct TLDRChip: View {
         }
         .foregroundStyle(Theme.fg2)
         .padding(.leading, 8).padding(.trailing, 4).frame(height: 24)
-        .background(RoundedRectangle(cornerRadius: 4).fill(Theme.bg2))
+        .background(RoundedRectangle(cornerRadius: 4).fill(Theme.chip))
         .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.line))
         .fixedSize()
         .clickRuns(CommandInvocation(name: "goal.tldr"))

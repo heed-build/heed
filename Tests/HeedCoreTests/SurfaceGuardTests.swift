@@ -40,19 +40,6 @@ enum SurfaceLint {
         "Sources/HeedApp/Views/FacetFilterBar.swift": 1,
         "Sources/HeedApp/Views/FeedbackViews.swift": 4,
         "Sources/HeedApp/Views/GitHubViews.swift": 2,
-        "Sources/HeedApp/Views/GoalAgentsView.swift": 2,
-        "Sources/HeedApp/Views/GoalBoardPage.swift": 1,
-        "Sources/HeedApp/Views/GoalEvaluationsView.swift": 3,
-        "Sources/HeedApp/Views/GoalGuideViews.swift": 1,
-        "Sources/HeedApp/Views/GoalItemsView.swift": 1,
-        "Sources/HeedApp/Views/GoalMapView.swift": 1,
-        "Sources/HeedApp/Views/GoalPersonasView.swift": 3,
-        "Sources/HeedApp/Views/GoalPlanView.swift": 2,
-        "Sources/HeedApp/Views/GoalReviewersView.swift": 3,
-        "Sources/HeedApp/Views/GoalSourcesView.swift": 1,
-        "Sources/HeedApp/Views/GoalStartViews.swift": 1,
-        "Sources/HeedApp/Views/GoalWizardView.swift": 10,
-        "Sources/HeedApp/Views/GoalsView.swift": 2,
         "Sources/HeedApp/Views/HelperViews.swift": 8,
         "Sources/HeedApp/Views/HistoryView.swift": 5,
         "Sources/HeedApp/Views/Inspector.swift": 3,
@@ -80,10 +67,6 @@ enum SurfaceLint {
         "Sources/HeedApp/Views/ToolchainViews.swift": 5,
         "Sources/HeedApp/Views/TraceView.swift": 4,
         "Sources/HeedApp/Views/TutorViews.swift": 3,
-        "Sources/HeedApp/Views/UnassignedView.swift": 2,
-        "Sources/HeedApp/Views/WizardGoSteps.swift": 1,
-        "Sources/HeedApp/Views/WizardSplitStep.swift": 5,
-        "Sources/HeedApp/Views/WizardTLDRView.swift": 1,
     ]
 }
 
@@ -193,6 +176,23 @@ struct SurfaceGuardTests {
         let goals = try source("Sources/HeedApp/Views/GoalsView.swift")
         let header = try #require(goals.range(of: "struct GoalHeader: View"))
         #expect(!goals[header.lowerBound...].prefix(1200).contains("goal.title"))
+    }
+
+    @Test func goalsListsItsGoalsInACollapsibleRailAndDrawsItsDataInWellsAndItsObjectsInRaisedCards() throws {
+        let goals = try source("Sources/HeedApp/Views/GoalsView.swift")
+        #expect(goals.contains("CollapsibleRail(id: \"goals\""))
+        #expect(!goals.contains("PaneSection") && !goals.contains(".section()"))
+        #expect(try source("Sources/HeedApp/Views/GoalPanel.swift").contains(".well()"))
+        #expect(try source("Sources/HeedApp/Views/GoalGuideViews.swift").contains(".raisedCard(accent: Theme.block)"))
+        #expect(try source("Sources/HeedApp/Views/GoalItemsView.swift").contains(".raisedCard(radius: 12)"))
+        // The wizard has no breadcrumb either: an object header, as a goal's pages have.
+        let wizard = try source("Sources/HeedApp/Views/GoalWizardView.swift")
+        #expect(wizard.contains("ObjectHeader("))
+        #expect(!wizard.contains("CrumbLine") && !wizard.contains("PaneCrumb"))
+        // And no breadcrumb is left anywhere: nothing draws one.
+        for file in try appSources() {
+            #expect(!file.text.contains("struct CrumbLine") && !file.text.contains("struct PaneCrumb"), "\(file.path)")
+        }
     }
 
     @Test func insightsPicksItsPageInACollapsibleRailNotAStrip() throws {

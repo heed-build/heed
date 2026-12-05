@@ -14,7 +14,7 @@ struct GoalMatrix: View {
         let items = goals.items.filter { $0.kind == .work }
         let evidence = goals.evidence
         let lenses = goals.requiredLenses
-        Panel(title: "Implementation state", note: items.isEmpty ? "" : "\(items.count) items") {
+        GoalPanel(title: "Implementation state", note: items.isEmpty ? "" : "\(items.count) items") {
             if items.isEmpty {
                 HStack(spacing: 8) {
                     Quiet("No items yet. The planner breaks GOAL.md into them, sessions add what they find.")
@@ -103,7 +103,7 @@ struct NeedsYou: View {
     var body: some View {
         let proposals = model.goals.proposals.count
         let waiting = rows.filter { $0.state == .blocked || $0.state == .asking }
-        Panel(title: "Needs you", note: "") {
+        GoalPanel(title: "Needs you", note: "") {
             if proposals == 0, questions.isEmpty, waiting.isEmpty {
                 Quiet("Nothing: the work runs without you for now.")
             }
@@ -237,7 +237,7 @@ struct GoalBoardPane: View {
         .padding(8)
         .frame(width: width, alignment: .topLeading)
         .frame(maxHeight: .infinity, alignment: .top)
-        .section()
+        .well()
     }
 
     /// Hint labels go on the column under the cursor, as j k move there.
@@ -279,9 +279,9 @@ private struct BoardCard: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(Theme.raised))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-            .strokeBorder(isCursor ? Theme.fg3 : .clear, lineWidth: 1.5))
+        .raisedCard(radius: 12)
+        .heedSelected(isCursor, radius: 12)
+        .heedFocusRing(isCursor, radius: 12)
         .help(item.confidence.map { "\(item.reason ?? item.source.rawValue) · \(Int($0 * 100))% sure it is new" }
             ?? (item.reason ?? item.source.rawValue))
     }
@@ -310,7 +310,7 @@ private struct BoardSide: View {
         let doc = model.goals.snapshot.docs[goal.id]
         let criteria = doc?.doneWhen ?? []
         VStack(alignment: .leading, spacing: Theme.gap) {
-            CalmPanel(
+            GoalPanel(
                 title: "Criteria", note: criteria.isEmpty ? "" : "\(criteria.count { $0.met }) of \(criteria.count)"
             ) {
                 VStack(alignment: .leading, spacing: 11) {
@@ -330,7 +330,7 @@ private struct BoardSide: View {
             .frame(maxHeight: .infinity, alignment: .top)
             .fixedSize(horizontal: false, vertical: true)
             if !model.goals.proposals.isEmpty {
-                CalmPanel(title: "GOAL.md") {
+                GoalPanel(title: "GOAL.md") {
                     Text(
                         "\(model.goals.proposals.count) change\(model.goals.proposals.count == 1 ? "" : "s") wait for you"
                     )
@@ -402,8 +402,7 @@ private struct ProposalCard: View {
             }
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.block.opacity(first ? 0.7 : 0.3)))
+        .raisedCard(radius: 12, accent: first ? Theme.block : nil)
     }
 
     private func word(_ text: String, _ command: String, _ target: CommandTarget?) -> some View {

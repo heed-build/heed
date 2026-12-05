@@ -236,8 +236,7 @@ private struct AgentList: View {
             Spacer(minLength: 0)
         }
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
+        .well(radius: 12)
     }
 }
 
@@ -271,8 +270,8 @@ private struct AgentRow: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(isCursor ? (focused ? Theme.bg3 : Theme.bg2) : .clear)
-        .overlay(alignment: .leading) { if isCursor, focused { Theme.block.frame(width: 2) } }
+        .heedSelected(isCursor, radius: 8)
+        .heedFocusRing(isCursor && focused, radius: 8)
     }
 }
 
@@ -366,8 +365,7 @@ private struct AgentDetail: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
+        .well(radius: 12)
     }
 }
 
@@ -489,7 +487,7 @@ struct SinceYouLooked: View {
 
     var body: some View {
         if let shown = model.digestShown(board) {
-            Panel(title: "Since you last looked", note: Clock.relative(shown.digest.since)) {
+            GoalPanel(title: "Since you last looked", note: Clock.relative(shown.digest.since)) {
                 Text(shown.text).font(Theme.ui(12.5)).foregroundStyle(Theme.fg)
                     .fixedSize(horizontal: false, vertical: true)
                 if !shown.digest.decisions.isEmpty {
@@ -524,7 +522,7 @@ struct NeedsYouQueue: View {
 
     var body: some View {
         let waiting = model.waitingOnYou(board)
-        Panel(title: "Needs you · \(waiting.count)", note: "") {
+        GoalPanel(title: "Needs you · \(waiting.count)", note: "") {
             if waiting.isEmpty {
                 Quiet("Nothing waits for you: what the controller, the lead or a peer may answer, they do.")
             }

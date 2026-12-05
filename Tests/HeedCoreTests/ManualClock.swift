@@ -85,25 +85,30 @@ final class ManualClock: _Concurrency.Clock, Sendable {
     }
 }
 
-/// Waits, in real time, until `condition` holds. Only a hang guard: ten seconds is far past anything these conditions
-/// need, and running out is a failure rather than a hang.
+/// Waits until `condition` holds, polling every 5 ms. Only a hang guard, and it counts polls rather than reading a
+/// deadline off the wall clock: on a loaded runner the cooperative pool can be held by other tests for seconds, so a
+/// wall-clock deadline expires while the task the condition waits on has simply not been scheduled yet, which is the
+/// machine being slow and not the condition never holding. Two thousand polls is ten seconds of sleeping on an idle
+/// machine; a stalled pool only stretches that, and a condition that never holds still fails.
 func waitUntil(
     _ condition: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation
 ) async throws {
-    let guardUntil = ContinuousClock.now + .seconds(10)
+    var polls = 0
     while !condition() {
-        guard ContinuousClock.now < guardUntil else {
+        guard polls < 2000 else {
             Issue.record("condition never held (hang guard)", sourceLocation: sourceLocation)
             throw HangGuard()
         }
+        polls += 1
         try await Task.sleep(for: .milliseconds(5))
     }
 }
 
 struct HangGuard: Error {}
 
-/// `task`'s value, or a recorded failure after ten real seconds. Only a hang guard, far past what the task needs: code
-/// that ignores its own timeout fails here instead of hanging the suite.
+/// `task`'s value, or a recorded failure once the guard's two thousand 5 ms polls pass. Only a hang guard, far past
+/// what the task needs, and counted in polls for the reason `waitUntil` gives: code that ignores its own timeout fails
+/// here instead of hanging the suite, and a pool that is merely busy does not.
 func finished<T: Sendable>(
     _ task: Task<T, any Error>, sourceLocation: SourceLocation = #_sourceLocation
 ) async throws -> T {
@@ -115,7 +120,10 @@ func finished<T: Sendable>(
             once.withLock { $0.take() }?.resume(with: result)
         }
         Task {
-            try? await Task.sleep(for: .seconds(10))
+            for _ in 0 ..< 2000 {
+                guard once.withLock({ $0 != nil }) else { return }
+                try? await Task.sleep(for: .milliseconds(5))
+            }
             guard let continuation = once.withLock({ $0.take() }) else { return }
             Issue.record("never finished (hang guard)", sourceLocation: sourceLocation)
             continuation.resume(throwing: HangGuard())

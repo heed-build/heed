@@ -622,7 +622,7 @@ private struct NothingModified: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(page.map { "Nothing on \($0.title) is modified" } ?? "Nothing is modified")
-                .font(Theme.ui(24, weight: .semibold)).tracking(-0.2)
+                .font(Theme.ui(CalmType.pageTitle))
             Text(page == nil
                 ? "Every setting is at heed's default, and config.toml has nothing heed refused."
                 : "Its settings are at heed's defaults; the tree lists the pages with changes.")

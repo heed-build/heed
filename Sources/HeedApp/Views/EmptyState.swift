@@ -28,7 +28,7 @@ struct EmptyState: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            Text(title).font(Theme.ui(20, weight: .semibold)).foregroundStyle(Theme.fg)
+            Text(title).font(Theme.ui(CalmType.pageTitle)).foregroundStyle(Theme.fg)
             if let detail {
                 Text(detail).font(Theme.ui(13)).foregroundStyle(Theme.fg2)
                     .multilineTextAlignment(.center)

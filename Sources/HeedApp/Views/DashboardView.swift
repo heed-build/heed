@@ -76,7 +76,7 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: 6) {
                 (Text(headline.lead).foregroundColor(Theme.fg) + Text(headline.figure).foregroundColor(Theme.done)
                     + Text(headline.tail).foregroundColor(Theme.fg))
-                    .font(Theme.ui(28, weight: .semibold))
+                    .font(Theme.ui(CalmType.pageTitle))
                     .lineLimit(2)
                 if !headline.detail.isEmpty {
                     Text(headline.detail).font(Theme.ui(14)).foregroundStyle(Theme.fg2)

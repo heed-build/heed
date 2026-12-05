@@ -191,7 +191,7 @@ struct ModalCard<Trailing: View, Content: View, Actions: View>: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            Text(title).font(Theme.ui(20, weight: .semibold)).foregroundStyle(Theme.fg).lineLimit(2)
+            Text(title).font(Theme.ui(CalmType.modalTitle)).foregroundStyle(Theme.fg).lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             if let subtitle { Text(subtitle).font(Theme.ui(13)).foregroundStyle(Theme.fg3).lineLimit(1) }
             Spacer(minLength: 12)

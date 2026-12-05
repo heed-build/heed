@@ -38,7 +38,7 @@ struct NotesTabView: View {
 
     private func header(_ repo: Repo) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("How we work in \(repo.name)").font(Theme.ui(20, weight: .semibold))
+            Text("How we work in \(repo.name)").font(Theme.ui(CalmType.pageTitle))
             Text(
                 "Heed notices how this repo is worked on and adds a note by itself. There is nothing to check back on."
             )
@@ -304,9 +304,9 @@ struct NoteSheetView: View {
                         .padding(.vertical, 12)
                     }
                     HStack {
-                        Text("Done").font(Theme.ui(13, weight: .semibold)).foregroundStyle(Theme.ink)
+                        Text("Done").font(Theme.ui(13, weight: .semibold)).foregroundStyle(Theme.primaryText)
                             .padding(.horizontal, 14).padding(.vertical, 7)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(Theme.inverse))
+                            .background(PrimaryFill(radius: 8))
                             .clickRuns(CommandInvocation(name: "notes.sheet.done"))
                         Spacer()
                         if sheet.noteID != nil {

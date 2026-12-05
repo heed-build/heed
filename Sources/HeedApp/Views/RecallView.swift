@@ -60,7 +60,6 @@ private struct RecallSidebar: View {
             row(.revisit, ui)
             row(.changed, ui)
             row(.howYouWork, ui)
-            RecallRailNote()
         }
     }
 
@@ -137,19 +136,6 @@ private struct RecallOrgCard: View {
     }
 }
 
-/// What the rail says at its foot, open only.
-private struct RecallRailNote: View {
-    @Environment(\.railCollapsed) private var shut
-
-    var body: some View {
-        if !shut {
-            Text("Agents read the same memory through the same rules. Only heed writes to it.")
-                .font(Theme.ui(12)).foregroundStyle(Theme.fg3).fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 18).padding(.top, 22).padding(.bottom, 10)
-        }
-    }
-}
-
 // MARK: Pieces
 
 /// "private · acme" or "public · globex": where a fact may go, and whose it is.
@@ -208,7 +194,7 @@ private struct RecallHomePage: View {
         ListScroll {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("What do you want to remember?").font(Theme.ui(28, weight: .bold)).foregroundStyle(Theme.fg)
+                    Text("What do you want to remember?").font(Theme.ui(CalmType.pageTitle)).foregroundStyle(Theme.fg)
                     Text("Ask your history, or wander through it.").font(Theme.ui(14)).foregroundStyle(Theme.fg2)
                 }
                 RecallAskBox(large: true)
@@ -368,6 +354,7 @@ struct RecallAskBox: View {
                     Text("Only \(ui.orgTitle)").font(Theme.ui(13, weight: .medium))
                 }
                 .foregroundStyle(ui.onlyOrg ? Theme.fg : Theme.fg3)
+                .help(onlyLine(ui))
                 .clickRuns(CommandInvocation(name: "recall.only"))
                 KeyCap(text: model.keyText(for: "recall.ask", in: "recall"))
             }
@@ -376,10 +363,6 @@ struct RecallAskBox: View {
             .contentShape(Rectangle())
             // hover-exempt: text field: a click starts typing
             .onTapGesture { if ui.typing == nil { model.perform(CommandInvocation(name: "recall.ask")) } }
-            if !large {
-                Text(onlyLine(ui)).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
-                    .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
-            }
         }
     }
 

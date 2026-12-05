@@ -854,11 +854,14 @@ struct ConfirmationView: View {
                 Text(confirmation.accept).fontWeight(.semibold)
                 KeyCap(text: "↩")
             }
-            .foregroundStyle(Theme.ink)
+            .foregroundStyle(confirmation.destructive ? Theme.ink : Theme.primaryText)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .background(RoundedRectangle(cornerRadius: 6)
-                .fill(confirmation.destructive ? Theme.err : Theme.inverse))
+            .background {
+                if confirmation.destructive { RoundedRectangle(cornerRadius: 6).fill(Theme.err) } else {
+                    PrimaryFill(radius: 6)
+                }
+            }
             .contentShape(Rectangle())
             .tap { model.acceptConfirmation() }
         }

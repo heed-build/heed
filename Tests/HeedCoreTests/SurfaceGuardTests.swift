@@ -115,6 +115,28 @@ struct SurfaceGuardTests {
         #expect(body.contains("HeedModal(") && !body.contains("Theme.scrim"), "the confirm is not on HeedModal")
     }
 
+    /// Files that set a number (a count, a metric) large; titles are `CalmType.pageTitle` (20) at most, modals 17.
+    static let bigNumbers: Set<String> = [
+        "Sources/HeedApp/Views/BrowseOrgBuilderView.swift", "Sources/HeedApp/Views/BrowseBuilderView.swift",
+        "Sources/HeedApp/Views/RecallView.swift", "Sources/HeedApp/Views/TelemetryView.swift",
+        "Sources/HeedApp/Views/DashboardView.swift",
+    ]
+
+    @Test func noTitleIsSetAboveTwentyPoints() throws {
+        var over: [String] = []
+        for file in try appSources() where !Self.bigNumbers.contains(file.path) {
+            for (number, line) in file.text.components(separatedBy: "\n").enumerated()
+                where line.range(of: #"Theme\.ui\((2[1-9]|[3-9][0-9])[,)]"#, options: .regularExpression) != nil
+            {
+                over.append("\(file.path):\(number + 1)")
+            }
+        }
+        #expect(
+            over.isEmpty,
+            "above 20 pt outside a number tile: use CalmType.pageTitle (\(over.joined(separator: ", ")))"
+        )
+    }
+
     @Test func theCeilingNamesFilesThatExist() throws {
         let paths = try Set(appSources().map(\.path))
         for path in SurfaceLint.ceiling

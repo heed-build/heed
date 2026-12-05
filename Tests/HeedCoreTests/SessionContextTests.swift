@@ -37,6 +37,29 @@ struct SessionContextTests {
         #expect(text.hasSuffix("…"))
     }
 
+    private func said(_ message: String) -> String? {
+        SessionContext.summary(of: session("s", message: message), entry: nil)
+    }
+
+    @Test func theAgentsLastWordsAreProseNotMarkdown() {
+        #expect(said("**Done.** The `lint` rule now passes. See [the PR](https://x.y/1).") ==
+            "Done. The lint rule now passes. See the PR.")
+        // Bullets, table rows, headings and fences are dropped when there is prose.
+        let message = "## Result\nThe redirects resolve.\n- one\n- two\n| a | b |\n|---|---|\n```\ncode.\n```\nIt is pushed."
+        #expect(said(message) == "The redirects resolve. It is pushed.")
+        // Only bullets: they are said as sentences with the marks gone.
+        #expect(said("- Fixed the lint.\n- Pushed it.") == "Fixed the lint. Pushed it.")
+        #expect(said("1. Fixed the lint.\n2) Pushed it.") == "Fixed the lint. Pushed it.")
+        // A dot inside a word does not end a sentence.
+        #expect(said("Bumped to v1.2 and e.g. the docs. Next.") == "Bumped to v1.2 and e.g. the docs. Next.")
+    }
+
+    @Test func aTailStartsAtASentenceBoundary() {
+        #expect(said("…ing the table of contents. The build is green. Merged.") == "The build is green. Merged.")
+        #expect(said("...half a sentence with no end") == nil)
+        #expect(said("A **bold** start. Two. Three. Four.") == "A bold start. Two. Three.")
+    }
+
     private func tree() -> MindmapTree {
         var campaign = MindNode(id: "c", kind: .campaign, title: "Redirects", createdAt: t0)
         campaign.decisions = [

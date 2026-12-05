@@ -144,6 +144,15 @@ public enum CalmPalette {
     /// The NORMAL pill and the primary button.
     public static let inverse = HexPair(dark: 0xDFE3E8, light: 0x23272C)
 
+    /// The one primary button of a dialog or form: a deep green that reads as the action colour, not as a state. The
+    /// same in both appearances (light text on a dark fill). Status green (`done`) stays a glyph or text colour.
+    public static let primaryTop = HexPair(dark: 0x2F9A63, light: 0x2F9A63)
+    public static let primaryBottom = HexPair(dark: 0x237A4D, light: 0x237A4D)
+    public static let primaryText = HexPair(dark: 0xF2FFF7, light: 0xF2FFF7)
+    /// The 1 pt inner rim, as a colour and its opacity.
+    public static let primaryRim = HexPair(dark: 0x72D699, light: 0x72D699)
+    public static let primaryRimOpacity = 0.35
+
     public static let keyCap = HexPair(dark: 0x1A1D20, light: 0xFFFFFF)
     public static let keyCapBorder = HexPair(dark: 0x373C43, light: 0xC2C8CF)
 
@@ -274,6 +283,8 @@ public enum CalmPalette {
         add("pill ink on normal", ink, inverse, .text)
         add("button text on busy", onAccent, busy, .text)
         add("button text on done", onAccent, done, .text)
+        add("primary text on its bottom", primaryText, primaryBottom, .text)
+        add("primary text on its top", primaryText, primaryTop, .mark)
         // Chips and the needs-you pill: a hue as text on its own tint, over a section.
         for (name, hue) in [("busy", busy), ("block", block), ("ask", ask), ("done", done), ("err", err)] {
             add("\(name) chip on tint", hue, section, tint: (hue, 0.14), .mark)
@@ -300,4 +311,27 @@ public enum CalmPalette {
         let opacity = heatOpacities[min(level, heatOpacities.count) - 1]
         return Contrast.blend(chart.hex(appearance), over: section.hex(appearance), alpha: opacity)
     }
+}
+
+/// The type scale, in points: the one place a size lives. Nothing above `pageTitle` outside a modal (`modalTitle`).
+public enum CalmType {
+    /// A size, its line height and its weight (CSS-style 400 or 600).
+    public struct Step: Equatable, Sendable {
+        public var size: Double
+        public var line: Double
+        public var weight: Int
+    }
+
+    public static let pageTitle = Step(size: 20, line: 26, weight: 600)
+    public static let modalTitle = Step(size: 17, line: 22, weight: 600)
+    public static let paneTitle = Step(size: 15, line: 20, weight: 600)
+    public static let sectionTitle = Step(size: 13.5, line: 18, weight: 600)
+    public static let body = Step(size: 13, line: 19, weight: 400)
+    public static let secondary = Step(size: 12.5, line: 18, weight: 400)
+    public static let meta = Step(size: 12, line: 16, weight: 400)
+    public static let key = Step(size: 11, line: 14, weight: 400)
+
+    /// A header row and the sub-page button group inside it.
+    public static let headerRowHeight = 40.0
+    public static let buttonGroupHeight = 28.0
 }

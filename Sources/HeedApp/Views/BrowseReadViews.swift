@@ -198,9 +198,8 @@ struct BrowseReadCard: View {
                 }
                 .foregroundStyle(Theme.busy)
                 Spacer(minLength: 12)
-                Text("local to heed · never written to GitHub").font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
-                    .lineLimit(1)
             }
+            .help("Local to heed on this Mac. Never written to GitHub.")
             if let read {
                 facts(read, stale: stale)
                 Text(verbatim: read.tldr).font(Theme.ui(13.5)).foregroundStyle(stale ? Theme.fg2 : Theme.fg)
@@ -348,15 +347,10 @@ struct BrowseWorkSection: View {
             .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(telling == nil ? Theme.line : Theme.busy))
             .contentShape(Rectangle())
             .clickRuns(CommandInvocation(name: "browse.tell"))
-            if model.config.browse.runs == .chat {
-                // The mode, said where the buttons are, with the way to change it.
-                HStack(spacing: 6) {
-                    Text("Agent edits are off: Chat only. [browse] runs = \"full\" turns the rest on.")
-                        .font(Theme.ui(12)).foregroundStyle(Theme.fg2)
-                    KeyHint("settings.open", ["github"], label: "Settings")
-                }
+            // Agent edits off is said by the locked buttons' tooltips (`BrowseVerbs.editsOff`), not by a line.
+            if let footer {
+                Text(footer).font(Theme.ui(12)).foregroundStyle(Theme.fg3).fixedSize(horizontal: false, vertical: true)
             }
-            Text(footer).font(Theme.ui(12)).foregroundStyle(Theme.fg3).fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, compact ? 16 : 28).padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -412,16 +406,17 @@ struct BrowseWorkSection: View {
         return all.filter { $0.availability == .recommended } + all.filter { $0.availability != .recommended }
     }
 
-    private var footer: String {
-        if isOpenPull {
-            return "Get it green and get it merged follow the PR in heed's tracking, so it shows in Autopilot. "
-                + "Review and Chat run in a temporary worktree that is removed when you close it."
-        }
-        var text = "Runs in a temporary worktree that is removed when you close it. Anything it pushes stays on its branch."
-        if !model.browseIsCloned(item.repo) {
-            text = "\(item.repo.slug) is not on this Mac: a clone comes first. " + text
-        }
-        return text
+    /// Only what blocks: a clone comes first.
+    private var footer: String? {
+        guard !isOpenPull, !model.browseIsCloned(item.repo) else { return nil }
+        return "\(item.repo.slug) is not on this Mac: a clone comes first."
+    }
+
+    /// Why a button does what it does: what it reasons, and for an agent run where it works.
+    private func tooltip(_ card: WorkCard, _ why: String) -> String {
+        let runs = !isOpenPull || card.id == "review" || card.id == "chat"
+        guard runs else { return why }
+        return why + " Runs in a temporary worktree that is removed when you close it; what it pushes stays on its branch."
     }
 
     private func workButton(_ card: WorkCard, primary: Bool) -> some View {
@@ -447,7 +442,7 @@ struct BrowseWorkSection: View {
             ))
         .opacity(off ? 0.5 : 1)
         .contentShape(Rectangle())
-        .help(why)
+        .help(tooltip(card, why))
         .clickRuns(CommandInvocation(name: card.command))
     }
 }

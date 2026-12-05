@@ -183,7 +183,7 @@ private struct PersonasHeader: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text("Personas").font(Theme.ui(22, weight: .bold))
+            Text("Personas").font(Theme.ui(CalmType.pageTitle))
             Text("the people heed asks for a view: in goal panels, and in sessions when you invite them")
                 .font(Theme.ui(13)).foregroundStyle(Theme.fg2).lineLimit(1).truncationMode(.tail)
             Spacer(minLength: 12)
@@ -205,10 +205,10 @@ private struct PersonasHeader: View {
                 Text("Add a persona").font(Theme.ui(13.5, weight: .semibold))
                 KeyCapDark(text: model.keyText(for: "personas.add", in: "personas"))
             }
-            .foregroundStyle(Theme.ink)
+            .foregroundStyle(Theme.primaryText)
             .padding(.horizontal, 14)
             .frame(height: 32)
-            .background(RoundedRectangle(cornerRadius: 5).fill(Theme.inverse))
+            .background(PrimaryFill(radius: 5))
             .fixedSize()
             .clickRuns(CommandInvocation(name: "personas.add"))
         }
@@ -667,10 +667,11 @@ struct SheetButton: View {
             Text(label).font(Theme.ui(13.5, weight: primary ? .semibold : .regular)).lineLimit(1)
             if primary { KeyCapDark(text: key) } else { KeyCap(text: key) }
         }
-        .foregroundStyle(primary ? Theme.ink : Theme.fg)
+        .foregroundStyle(primary ? Theme.primaryText : Theme.fg)
         .padding(.horizontal, 14)
         .frame(height: 34)
-        .background(RoundedRectangle(cornerRadius: 5).fill(primary ? Theme.inverse : Theme.bg2))
+        .background(RoundedRectangle(cornerRadius: 5).fill(primary ? Color.clear : Theme.bg2))
+        .background { if primary { PrimaryFill(radius: 5) } }
         .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(primary ? .clear : Theme.keyCapBorder))
         .fixedSize()
         .contentShape(Rectangle())

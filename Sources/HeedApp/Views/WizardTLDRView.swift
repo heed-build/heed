@@ -16,7 +16,7 @@ struct WizardTLDRView: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
                     SectionHeader(title: "TL;DR · " + (wizard.map { $0.finished ? "goal" : "new goal" } ?? "goal"))
-                    Text(inputs.title).font(Theme.ui(20, weight: .bold)).foregroundStyle(Theme.fg).lineLimit(1)
+                    Text(inputs.title).font(Theme.ui(CalmType.pageTitle)).foregroundStyle(Theme.fg).lineLimit(1)
                 }
                 Spacer()
                 HStack(spacing: 8) {

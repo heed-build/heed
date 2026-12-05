@@ -39,7 +39,7 @@ struct RecallAskPage: View {
 
     private var empty: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Ask your history").font(Theme.ui(20, weight: .semibold)).foregroundStyle(Theme.fg)
+            Text("Ask your history").font(Theme.ui(CalmType.pageTitle)).foregroundStyle(Theme.fg)
             Text(
                 "Why something is the way it is, what was tried and dropped, what is still open. Answers cite what they stand on."
             )
@@ -389,7 +389,7 @@ struct RecallComponentPageView: View {
     private func header(_ page: RecallComponentPage, _ ui: RecallModel) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
-                Text(page.component.name).font(Theme.ui(30, weight: .bold)).foregroundStyle(Theme.fg)
+                Text(page.component.name).font(Theme.ui(CalmType.pageTitle)).foregroundStyle(Theme.fg)
                 ForEach(page.component.aliases, id: \.self) { CalmChip(text: $0) }
             }
             HStack(spacing: 18) {
@@ -617,7 +617,7 @@ struct RecallDetail: View {
                 CalmChip(text: "\(tackled.days) days open", tint: tackled.days >= 21 ? Theme.block : nil)
                 RecallOriginChip(origin: end.origin, org: ui.org)
             }
-            Text(end.text).font(Theme.ui(24, weight: .semibold)).foregroundStyle(Theme.fg)
+            Text(end.text).font(Theme.ui(CalmType.pageTitle)).foregroundStyle(Theme.fg)
                 .fixedSize(horizontal: false, vertical: true)
             block("Since then", since(tackled, end))
             VStack(alignment: .leading, spacing: 6) {
@@ -674,7 +674,7 @@ struct RecallDetail: View {
                 CalmChip(text: note.origin == .heed ? "noticed by heed" : "you wrote it")
                 ForEach(note.repos, id: \.self) { CalmChip(text: $0) }
             }
-            Text(note.text).font(Theme.ui(22, weight: .semibold)).foregroundStyle(Theme.fg)
+            Text(note.text).font(Theme.ui(CalmType.pageTitle)).foregroundStyle(Theme.fg)
                 .fixedSize(horizontal: false, vertical: true)
             if !note.why.isEmpty { block("Why heed knows", note.why) }
             Text("Open How we work").calmButtonLabel(.secondary).clickRuns(CommandInvocation(name: "recall.notes"))

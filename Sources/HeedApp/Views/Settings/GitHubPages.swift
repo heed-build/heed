@@ -398,15 +398,15 @@ struct PilotTabs: View {
         let (tabs, current) = model.settingsFilter.tabs(SettingsPage.pilot.tabs, current: chosen) {
             counts.isChanged(.tab(.pilot, .global, $0))
         }
-        CalmTabs(
-            tabs: tabs.map { tab in
-                CalmTabs.Tab(
-                    id: tab.rawValue, title: tab.pillTitle, count: model.settingsFilter.onlyModified
-                        ? counts.modified(.tab(.pilot, .global, tab)) : 0,
+        ButtonGroup(
+            items: tabs.map { tab in
+                ButtonGroupItem(
+                    id: tab.rawValue, title: tab.pillTitle,
+                    count: model.settingsFilter.onlyModified ? counts.modified(.tab(.pilot, .global, tab)) : 0,
                     help: "\(tab.title) (⌘\(SettingsPage.pilot.tabs.firstIndex(of: tab).map { $0 + 1 } ?? 1))"
                 )
             },
-            active: current.rawValue
+            selection: current.rawValue
         ) { id in
             if let tab = SettingsTab(rawValue: id) { model.pilotTab = tab }
         }

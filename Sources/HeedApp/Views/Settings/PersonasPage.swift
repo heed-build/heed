@@ -36,7 +36,7 @@ struct PersonasPage: View {
     private func library(
         ui: PersonaLibraryBrowser, rows: [PersonaLibrary.Entry], selected: PersonaLibrary.Entry?
     ) -> some View {
-        HStack(spacing: 0) {
+        HStack(spacing: Theme.gap) {
             VStack(alignment: .leading, spacing: 14) {
                 PersonasHeader()
                 PersonaFilters()
@@ -64,7 +64,6 @@ struct PersonasPage: View {
             .padding(.bottom, 12)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .shotRegion(.settingsSection, item: "list")
-            Theme.line.frame(width: 1)
             Group {
                 if let selected {
                     PersonaDetail(entry: selected, editing: ui.drafting == selected.id ? ui.draft : nil)
@@ -74,7 +73,7 @@ struct PersonasPage: View {
             }
             .frame(width: 360)
             .frame(maxHeight: .infinity, alignment: .top)
-            .background(Theme.bg2.opacity(0.5))
+            .island()
             .shotRegion(.settingsSection, item: "detail")
         }
         .overlay {
@@ -294,8 +293,9 @@ private struct PersonaRow: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 11)
         .opacity(persona.on ? 1 : 0.45)
-        .background(RoundedRectangle(cornerRadius: 5).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(cursor ? Theme.paneActive : .clear, lineWidth: 1.5))
+        .liftedSelection(cursor, radius: 12)
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .strokeBorder(cursor ? Theme.paneActive : .clear, lineWidth: 1.5))
         .contentShape(Rectangle())
         .tap { model.clickLibraryPersona(entry.id) }
         .shotRegion(.settingsRow, item: entry.id)
@@ -549,7 +549,7 @@ private struct Joins: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .frame(minHeight: 40)
-                .background(RoundedRectangle(cornerRadius: 5).fill(Theme.bg2))
+                .well(radius: 8)
                 .help(join == .goalPanels ? "Sits on the panel of goals whose repos are in its scope"
                     : "Stored now; sessions ask it once inviting personas into sessions is built")
             }
@@ -602,8 +602,7 @@ struct TrialCard: View {
                 }
             }
             .padding(14)
-            .background(RoundedRectangle(cornerRadius: 5).fill(Theme.bg2))
-            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Theme.line))
+            .well(radius: 8)
             footer
         }
     }

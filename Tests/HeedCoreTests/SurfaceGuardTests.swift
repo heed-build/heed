@@ -73,12 +73,7 @@ enum SurfaceLint {
         "Sources/HeedApp/Views/RunsCardView.swift": 2,
         "Sources/HeedApp/Views/SessionPanelViews.swift": 6,
         "Sources/HeedApp/Views/Settings/ConfigureView.swift": 1,
-        "Sources/HeedApp/Views/Settings/HunchSettings.swift": 1,
-        "Sources/HeedApp/Views/Settings/ModelCallsPage.swift": 1,
         "Sources/HeedApp/Views/Settings/PersonaSheets.swift": 2,
-        "Sources/HeedApp/Views/Settings/PersonasPage.swift": 4,
-        "Sources/HeedApp/Views/Settings/SettingsRowKeys.swift": 1,
-        "Sources/HeedApp/Views/Settings/SettingsRows.swift": 2,
         "Sources/HeedApp/Views/Settings/SettingsView.swift": 1,
         "Sources/HeedApp/Views/SidePaneViews.swift": 4,
         "Sources/HeedApp/Views/StandupView.swift": 1,
@@ -233,6 +228,38 @@ struct SurfaceGuardTests {
         #expect(try source("Sources/HeedApp/Views/FacetFilterBar.swift").contains(".fieldSurface(ring:"))
         #expect(try source("Sources/HeedApp/Views/Settings/SettingsRows.swift").contains(".fieldSurface("))
         #expect(try source("Sources/HeedApp/Theme/Surfaces.swift").contains("static let fieldPlaceholder = fg2"))
+    }
+
+    @Test func settingsKeepsItsTreeAsAnIslandWithRightChevronsAndWellsOfRows() throws {
+        let view = try source("Sources/HeedApp/Views/Settings/SettingsView.swift")
+        #expect(view.contains(".island()"))
+        #expect(view.contains(".liftedSelection(isSelected(node)"))
+        #expect(view.contains(".raisedCard(radius: 12)"))
+        #expect(!view.contains(".section()"))
+        // A group's chevron comes after its name and its marks, on the right.
+        let group = try #require(view.range(of: "case let .group(group):"))
+        let page = try #require(view.range(of: "case let .page(page):"))
+        let body = view[group.upperBound ..< page.lowerBound]
+        let name = try #require(body.range(of: "Text(group.title)"))
+        let chevron = try #require(body.range(of: "Image(systemName: shown.folded"))
+        #expect(name.lowerBound < chevron.lowerBound)
+        // A section's rows are one well; a segmented choice and a tab group are trays with a lifted selection.
+        let rows = try source("Sources/HeedApp/Views/Settings/SettingsRows.swift")
+        #expect(rows.contains(".well(radius: Theme.Radius.card)"))
+        #expect(rows.contains(".liftedSelection(on)"))
+    }
+
+    @Test func settingsTabsAreButtonGroupsAndSearchDrawsNoCrumbLine() throws {
+        for path in [
+            "Sources/HeedApp/Views/Settings/ScopeList.swift", "Sources/HeedApp/Views/Settings/OrgRepoSettings.swift",
+            "Sources/HeedApp/Views/Settings/GitHubPages.swift",
+        ] {
+            let text = try source(path)
+            #expect(text.contains("ButtonGroup("), "\(path) draws its tabs itself")
+            #expect(!text.contains("CalmTabs(") && !text.contains("settingsTabTrack"), "\(path) keeps a strip")
+        }
+        let search = try source("Sources/HeedApp/Views/Settings/SettingsSearchView.swift")
+        #expect(!search.contains("Text(\"›\")"))
     }
 
     @Test func theRailStateIsKeptPerMacThroughTheCommand() throws {

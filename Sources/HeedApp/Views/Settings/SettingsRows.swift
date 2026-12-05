@@ -95,7 +95,7 @@ extension ContainerValues {
     @Entry var settingsLine: SettingsLine = .other
 }
 
-/// A section of a page: its name, a note under it, then its rows in one card (bg2, a hairline between rows), and when
+/// A section of a page: its name, a note under it, then its rows in one well (a hairline between rows), and when
 /// Show advanced hides some of them, "2 advanced hidden · Show" at its foot. Under Only modified it keeps only its
 /// setting rows, and draws nothing when none is left. `bare` sections hold something else than rows (a list, a
 /// status card) and draw no card; under Only modified one shows only while its section holds a change. The tree
@@ -156,7 +156,7 @@ struct SettingsCard<Content: View>: View {
             if search != nil {
                 SettingsBreadcrumb(title: title).padding(.leading, 4)
             } else {
-                Text(title).font(Theme.ui(13, weight: .semibold)).foregroundStyle(Theme.fg).padding(.leading, 4)
+                Text(title).font(Theme.ui(14, weight: .semibold)).foregroundStyle(Theme.fg).padding(.leading, 4)
             }
             if let note, !model.settingsFilter.onlyModified, search == nil {
                 Text(note).font(Theme.ui(12)).foregroundStyle(Theme.fg3)
@@ -311,7 +311,7 @@ struct SettingRow<Control: View>: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 8) {
-                Text(searchHighlighted(label, search)).font(Theme.ui(14))
+                Text(searchHighlighted(label, search)).font(Theme.ui(14, weight: .semibold))
                     .foregroundStyle(problems.isEmpty ? Theme.fg : Theme.err)
                 // Changed from heed's default: the blue dot, and ↺ at the row's end.
                 if !modified.isEmpty, problems.isEmpty {
@@ -629,7 +629,7 @@ struct NumberField: View {
     }
 }
 
-/// A short choice, as segments: a raised track, the chosen one lifted and bold, 30 high. A segment may carry a glyph
+/// A short choice, as segments: a sunken tray, the chosen one lifted and bold, 30 high. A segment may carry a glyph
 /// (Autopilot's levels: a bolt where heed does it on its own, a pointer where you do).
 struct SegmentedChoice<Value: Hashable>: View {
     @Environment(AppModel.self) private var model
@@ -659,14 +659,14 @@ struct SegmentedChoice<Value: Hashable>: View {
                 .lineLimit(1)
                 .padding(.horizontal, 13)
                 .frame(height: 24)
-                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(on ? Theme.raised2 : .clear))
+                .liftedSelection(on)
                 .contentShape(Rectangle())
                 .tap { if !on { writes.set(model, path, .string(name(option.0))) } }
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
         .padding(3)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))
+        .background(SunkenTray())
         .fixedSize()
         .settingsControl(.choice(path: path, options: options.map { name($0.0) }, current: name(value)))
     }
@@ -784,9 +784,7 @@ struct LinesField: View {
             .lineLimit(2 ... 8)
             .font(Theme.ui(12.5))
             .padding(10)
-            .background(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous).fill(Theme.canvas))
-            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
-                .strokeBorder(Theme.hairline2, lineWidth: 1))
+            .fieldSurface(radius: Theme.Radius.control)
             .focused($focused)
             .onAppear { text = values.joined(separator: "\n") }
             .onChange(of: values) { if !focused { text = values.joined(separator: "\n") } }
@@ -817,9 +815,7 @@ struct InstructionsField: View {
             .font(Theme.ui(12.5))
             .textFieldStyle(.plain)
             .padding(10)
-            .background(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous).fill(Theme.canvas))
-            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
-                .strokeBorder(Theme.hairline2, lineWidth: 1))
+            .fieldSurface(radius: Theme.Radius.control)
             .frame(maxWidth: width ?? .infinity)
             .focused($focused)
             .onAppear { text = value }
@@ -951,12 +947,18 @@ struct PageLink: View {
 }
 
 extension View {
-    /// A card's look, for what a bare section draws itself: a rounded card of rows on the page's section.
+    /// A card's look, for what a bare section draws itself: a sunken well of rows on the page.
     func settingsCard() -> some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-        return frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.raised)
-            .clipShape(shape)
-            .overlay(shape.strokeBorder(Theme.hairline))
+        frame(maxWidth: .infinity, alignment: .leading).well(radius: Theme.Radius.card)
+    }
+}
+
+/// The sunken track a segmented choice and a tab group sit in, the button group's tray.
+struct SunkenTray: View {
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        shape.fill(Theme.wellFill)
+            .overlay(shape.strokeBorder(Theme.wellShade, lineWidth: 3).blur(radius: 2).clipShape(shape))
+            .overlay(shape.strokeBorder(Theme.hairline, lineWidth: 1))
     }
 }

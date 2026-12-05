@@ -13,10 +13,7 @@ struct MainWindow: View {
         case .repos, .notes:
             BrowseView()
         case .history:
-            VStack(spacing: 0) {
-                HistoryPaneBar().shotRegion(.historyPaneBar)
-                HistoryView()
-            }
+            InsightsPage(sectioned: true) { HistoryView() }
         case .browse:
             BrowseView()
         case .prs:
@@ -24,40 +21,19 @@ struct MainWindow: View {
         case .watch, .autopilot, .autopilotWhere, .autopilotRepo, .autopilotDone:
             BrowseView()
         case .log:
-            VStack(spacing: 0) {
-                HistoryPaneBar().shotRegion(.historyPaneBar)
-                CallLogView()
-            }
+            InsightsPage(sectioned: true) { CallLogView() }
         case .ledger:
-            VStack(spacing: 0) {
-                HistoryPaneBar().shotRegion(.historyPaneBar)
-                LedgerView()
-            }
+            InsightsPage(sectioned: true) { LedgerView() }
         case .dashboard:
-            VStack(spacing: Theme.gap) {
-                HistoryPaneBar().shotRegion(.historyPaneBar)
-                DashboardView()
-            }
+            InsightsPage(sectioned: false) { DashboardView() }
         case .mindmap:
-            VStack(spacing: 0) {
-                HistoryPaneBar().shotRegion(.historyPaneBar)
-                MindmapView()
-            }
+            InsightsPage(sectioned: true) { MindmapView() }
         case .standup:
-            VStack(spacing: 0) {
-                HistoryPaneBar().shotRegion(.historyPaneBar)
-                StandupView()
-            }
+            InsightsPage(sectioned: true) { StandupView() }
         case .telemetry:
-            VStack(spacing: 0) {
-                HistoryPaneBar().shotRegion(.historyPaneBar)
-                TelemetryView()
-            }
+            InsightsPage(sectioned: true) { TelemetryView() }
         case .audit:
-            VStack(spacing: 0) {
-                HistoryPaneBar().shotRegion(.historyPaneBar)
-                AuditView()
-            }
+            InsightsPage(sectioned: true) { AuditView() }
         case .trace:
             TraceView()
         case .goals:
@@ -310,33 +286,46 @@ struct TitleBar: View {
     private var views: some View {
         HStack(spacing: 4) {
             ForEach(AppView.tabs, id: \.self) { view in
-                ViewTab(view: view, active: model.view.tab == view, key: model.keyCap(for: view.tabCommand))
-                    .axID("view-tab-\(view.rawValue)")
-                    .tap { model.perform(CommandInvocation(name: view.tabCommand)) }
+                ViewTab(
+                    view: view, active: model.view.tab == view, key: model.keyCap(for: view.tabCommand),
+                    dot: MainSwitcher.dot(view.rawValue, needsYou: model.switcherNeedsYou)
+                )
+                .axID("view-tab-\(view.rawValue)")
+                .tap { model.perform(CommandInvocation(name: view.tabCommand)) }
             }
         }
         .shotRegion(.viewTabs)
     }
 }
 
-/// One of the five views in the top bar: a capsule, lit and bold when it is the one shown.
+/// One of the five views in the main switcher: its glyph and name, lifted and bold when it is the one shown, and an
+/// amber dot where something there needs you.
 private struct ViewTab: View {
     let view: AppView
     let active: Bool
     let key: String?
+    let dot: Bool
 
     var body: some View {
         HStack(spacing: 7) {
+            if let item = MainSwitcher.item(view.rawValue) {
+                Image(systemName: item.glyph).font(.system(size: 12.5))
+                    .foregroundStyle(active ? Theme.fg : Theme.fg4)
+            }
             Text(view.tabTitle).foregroundStyle(active ? Theme.fg : Theme.fg3)
             if let key { KeyCap(text: key) }
         }
         .font(Theme.ui(13, weight: active ? .semibold : .regular))
         .lineLimit(1)
         .fixedSize()
-        .padding(.horizontal, 12)
-        .padding(.vertical, 5)
-        .background(Capsule().fill(active ? Theme.raised2 : .clear))
-        .contentShape(Capsule())
+        .padding(.leading, 11)
+        .padding(.trailing, 13)
+        .frame(height: 30)
+        .liftedSelection(active, radius: 10)
+        .overlay(alignment: .topTrailing) {
+            if dot { Circle().fill(Theme.block).frame(width: 6, height: 6).padding(.top, 4).padding(.trailing, 5) }
+        }
+        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
 
@@ -386,9 +375,7 @@ struct StatusBar: View {
         .padding(.leading, 7)
         .padding(.trailing, 16)
         .frame(height: 38)
-        .background(Theme.section)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.hairline))
+        .island(radius: 14)
     }
 
     /// What you are looking at, then a flash or the first thing wrong with the config.

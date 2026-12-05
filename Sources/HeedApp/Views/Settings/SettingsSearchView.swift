@@ -152,7 +152,7 @@ private struct SettingsQueryField: NSViewRepresentable {
         field.textColor = NSColor(Theme.fg)
         field.placeholderAttributedString = NSAttributedString(
             string: "Search settings",
-            attributes: [.foregroundColor: NSColor(Theme.fg3), .font: NSFont.systemFont(ofSize: 13)]
+            attributes: [.foregroundColor: NSColor(Theme.fieldPlaceholder), .font: NSFont.systemFont(ofSize: 13)]
         )
         field.cell?.isScrollable = true
         field.cell?.wraps = false

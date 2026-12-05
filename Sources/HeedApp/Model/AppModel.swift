@@ -704,6 +704,34 @@ final class AppModel {
         didSet { if !isFixture { UserDefaults.standard.set(sidebarShowsTitles, forKey: "sidebarShowsTitles") } }
     }
 
+    /// The left rails collapsed to glyphs (a navigation or list rail's collapse button, `rail.toggle`); kept per Mac.
+    private(set) var railCollapse = RailCollapse.decode(UserDefaults.standard.data(forKey: "railCollapse")) {
+        didSet {
+            guard railCollapse != oldValue, !isFixture else { return }
+            UserDefaults.standard.set(railCollapse.encoded(), forKey: "railCollapse")
+        }
+    }
+
+    /// `rail.toggle`: the named rail, or the one the shown view has. Sessions' own is the sidebar.
+    private func toggleRail(_ named: String?) {
+        if named == nil, view.tab == .sessions {
+            sidebarCollapsed.toggle()
+            return
+        }
+        guard let rail = named ?? RailCollapse.rail(forView: view.rawValue) else { return }
+        railCollapse.toggle(rail)
+    }
+
+    func isRailCollapsed(_ rail: String) -> Bool { railCollapse.isCollapsed(rail) }
+
+    /// What waits on you in each of the main switcher's views, by `AppView` raw value: the dot on its item.
+    var switcherNeedsYou: [String: Int] {
+        [
+            "sessions": blockedCount + askingCount + approvalSummary.asks,
+            "goals": goals.attach.asks.count,
+        ]
+    }
+
     private(set) var sidebarCollapsed = UserDefaults.standard.bool(forKey: "sidebarCollapsed") {
         didSet { if !isFixture { UserDefaults.standard.set(sidebarCollapsed, forKey: "sidebarCollapsed") } }
     }
@@ -3843,6 +3871,7 @@ final class AppModel {
             }
         case "inspector.toggle": inspectorVisible.toggle()
         case "sidebar.toggle": sidebarCollapsed.toggle()
+        case "rail.toggle": toggleRail(command.arguments.first)
         case "sidebar.titles": sidebarShowsTitles.toggle()
         case "inspector.tackle", "inspector.resolve", "inspector.copy": performInspector(command)
         case "sessions.group", "sessions.sort", "sessions.rows", "sessions.reverse": changeSessionsView(command)

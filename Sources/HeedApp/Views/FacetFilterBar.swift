@@ -77,11 +77,7 @@ struct FacetFilterBar: View {
             addButton
         }
         .frame(height: Self.height)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(typing ? Theme.filter : Theme.hairline, lineWidth: typing ? 1.5 : 1)
-        )
+        .fieldSurface(ring: typing ? Theme.filter : nil)
         .overlay(alignment: .topLeading) {
             if typing, let list = model.filterSuggestions {
                 FilterList(list: list)
@@ -108,7 +104,7 @@ struct FacetFilterBar: View {
             if !query.freeText.isEmpty {
                 Text(query.freeText).font(Theme.ui(13)).foregroundStyle(Theme.fg).lineLimit(1)
             } else if query.tokens.isEmpty, kept.isEmpty {
-                Text(scope.placeholder).font(Theme.ui(13)).foregroundStyle(Theme.fg3).lineLimit(1)
+                Text(scope.placeholder).font(Theme.ui(13)).foregroundStyle(Theme.fieldPlaceholder).lineLimit(1)
             }
         }
     }

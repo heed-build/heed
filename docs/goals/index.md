@@ -49,12 +49,12 @@ After sharpening, the card has moved on:
 
 ## Where you are and how far it is
 
-Above every pane of a goal, a line says where you are (`Goals › Anchors survive page moves › Board`; a click on the
-goal's name goes back to its overview) and how far the goal is: its ring and `1/3 criteria · 2/11 items · 1/4 bars`.
-Under it, a tab per pane with its key, and a count where something waits for you: changes in `GOAL.md`, open
-objections in Reviewers, personas no one covers, the lead's questions in Swarm, what needs you in Agents, and asks in
-Unassigned. Swarm shows once the goal has a swarm, Agents and Map once its plan is approved. A click on a tab opens it
-as its key does.
+The header above every pane of a goal holds the goal's name and version, and beside them its panes as one group of buttons,
+each with its key and a count where something waits for you: changes in `GOAL.md`, open objections in Reviewers,
+personas no one covers, and the lead's questions in Swarm, and what needs you in Agents. Swarm shows once the goal has a
+swarm, Agents and Map once its plan is approved. A click on a button opens the pane as its key does. Away from the
+overview, the goal's ring and `1/3 criteria · 2/11 items · 1/4 bars` sit at the right of the header. Unassigned is
+Goals' own page, opened from the row at the foot of the list, with its count of asks.
 
 ![The pane tabs](../images/shots/goals/pane-tabs.png)
 

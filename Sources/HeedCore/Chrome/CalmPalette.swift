@@ -99,6 +99,24 @@ public enum CalmPalette {
     /// A selected row: the second raised step in both appearances.
     public static let selected = raised2
 
+    // The five surfaces of the views system. An island (a rail, a pane, the status bar) fades from a lighter top to the
+    // canvas; a flat island (Sessions only) holds its tone over the first three quarters; a well is sunken and holds
+    // data; a raised card is an object you act on. Light keeps the order: white on top of a canvas a step darker.
+    public static let islandTop = HexPair(dark: 0x16191E, light: 0xFFFFFF)
+    public static let islandMid = HexPair(dark: 0x0F1114, light: 0xF6F7F9)
+    public static let flatTop = HexPair(dark: 0x121519, light: 0xFFFFFF)
+    public static let flatMid = HexPair(dark: 0x111418, light: 0xFBFBFC)
+    public static let well = HexPair(dark: 0x060708, light: 0xDCE0E5)
+    public static let cardTop = HexPair(dark: 0x1D2127, light: 0xFFFFFF)
+    public static let cardBottom = HexPair(dark: 0x15181D, light: 0xF3F5F7)
+    /// What a chosen item of a switcher, a button group or a rail is lifted onto: a short gradient, brighter at the
+    /// top.
+    public static let liftTop = HexPair(dark: 0x2A2E35, light: 0xFFFFFF)
+    public static let liftBottom = HexPair(dark: 0x1E2127, light: 0xEDEFF2)
+    /// A text field's fill: a step lighter than a raised control, with a clearer edge, so a field reads as one you type
+    /// in.
+    public static let field = HexPair(dark: 0x22262C, light: 0xFFFFFF)
+
     // Text, four steps. fg and fg2 carry reading; fg3 is for what you read once (a path, a subtitle); fg4 is the
     // faintest (ages, counts, a folded chevron): a glance, never the only carrier of a fact.
     public static let fg = HexPair(dark: 0xECEDEF, light: 0x15181B)
@@ -200,7 +218,13 @@ public enum CalmPalette {
         public static let mark = PaletteFloor(dark: 3, light: 3)
     }
 
-    private static let surfaces: [(String, HexPair)] = [("section", section), ("raised", raised), ("selected", raised2)]
+    private static let surfaces: [(String, HexPair)] = [
+        ("section", section), ("raised", raised), ("selected", raised2), ("island", islandTop), (
+            "flat island",
+            flatTop
+        ),
+        ("well", well), ("card", cardTop), ("field", field), ("lift", liftTop),
+    ]
 
     /// Every pair the chrome draws text or marks in, with its floor. Tertiary text (`fg4`) is held to 3:1 in light: it
     /// is ages, counts and chevrons, read when looked for and never the only place a fact is. Dark keeps what it had.
@@ -212,8 +236,11 @@ public enum CalmPalette {
         for (surface, fill) in surfaces {
             add("fg on \(surface)", fg, fill, .text)
             add("fg2 on \(surface)", fg2, fill, .text)
-            add("fg3 on \(surface)", fg3, fill, .quiet(dark: surface == "selected" ? 4.0 : 4.4, light: 4.5))
-            add("fg4 on \(surface)", fg4, fill, .quiet(dark: 2.2, light: 3.0))
+            // The brighter surfaces hold what they measure: dark text one step down is quieter there.
+            let quiet3 = ["selected": 4.0, "card": 4.2, "field": 3.9, "lift": 3.5][surface] ?? 4.4
+            let quiet4 = ["lift": 2.0][surface] ?? 2.2
+            add("fg3 on \(surface)", fg3, fill, .quiet(dark: quiet3, light: 4.5))
+            add("fg4 on \(surface)", fg4, fill, .quiet(dark: quiet4, light: 3.0))
             for (name, hue) in [
                 ("busy", busy),
                 ("block", block),

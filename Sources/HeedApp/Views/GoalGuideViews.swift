@@ -18,32 +18,29 @@ struct GoalPaneBar: View {
             counts: goals.tabCounts(needsYou: needsYou)
         )
         let pane = goals.pane.rawValue
-        let parts = GoalPaneTabs.crumb(goal: goal?.title, pane: pane)
-        PaneBar(
-            // The goal's name goes back to its overview.
-            crumb: parts.enumerated().map { index, part in
-                PaneCrumb(
-                    part,
-                    runs: index == 1 && pane != "unassigned" ? CommandInvocation(name: "goal.overview") : nil
+        // Unassigned is Goals', not a goal's: it is a page of its own, reached from the list's foot row.
+        let onGoal = pane != "unassigned" && goal != nil
+        ObjectHeader(
+            title: onGoal ? goal?.title ?? "" : pane == "unassigned" ? "Unassigned" : "Goals",
+            version: onGoal ? goal.map { "v\($0.version)" } : nil,
+            versionHelp: goal.map { "GOAL.md, version \($0.version)" },
+            items: onGoal ? tabs.filter { $0.pane != "unassigned" }.map { tab in
+                ButtonGroupItem(
+                    id: tab.pane, title: tab.title, count: tab.count,
+                    key: tab.command == "goal.overview" ? nil : model.keyText(for: tab.command, in: "goals"),
+                    help: Commands.spec(tab.command)?.summary
                 )
-            },
-            tabs: tabs.map { tab in
-                PaneBarTab(
-                    id: tab.pane, title: tab.title, command: tab.command, count: tab.count,
-                    showsKey: tab.command != "goal.overview",
-                    // Unassigned is Goals', not the goal's.
-                    gapBefore: tab.pane == "unassigned"
-                )
-            },
-            active: pane, scope: "goals", tabsRegion: .goalPaneTabs,
+            } : [],
+            selection: pane,
             select: { selected in
-                if let tab = tabs.first(where: { $0.pane == selected.id }) { model.showGoalPane(tab) }
+                if let tab = tabs.first(where: { $0.pane == selected }) { model.showGoalPane(tab) }
             },
             trailing: {
                 // Not on the overview, where What is left shows it with what it is made of.
                 if let goal, goals.pane != .unassigned, goals.pane != .overview { GoalProgressLine(goal: goal) }
             }
         )
+        .shotRegion(.goalPaneTabs)
     }
 }
 

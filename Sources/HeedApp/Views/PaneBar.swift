@@ -32,81 +32,10 @@ struct CrumbLine: View {
     }
 }
 
-/// One tab of a pane bar's strip.
-struct PaneBarTab: Identifiable {
-    var id: String
-    var title: String
-    /// What opens it: the tooltip is its summary, and its key is shown unless `showsKey` is off.
-    var command: String
-    var count: Int
-    var showsKey = true
-    /// A wider gap before it: a tab that belongs to the view, not to what is selected in it.
-    var gapBefore = false
-}
-
-/// Above a view's panes: where you are (a breadcrumb, with what the view wants on the right), and a tab per pane with
-/// its key and what waits there. A click on a tab opens it as its key does; the keys keep working. With no breadcrumb
-/// there is only the strip.
-struct PaneBar<Trailing: View>: View {
-    @Environment(AppModel.self) private var model
-    let crumb: [PaneCrumb]
-    let tabs: [PaneBarTab]
-    let active: String
-    /// The key scope the tabs' keys are looked up in.
-    let scope: String
-    var tabsRegion: ShotRegion?
-    let select: (PaneBarTab) -> Void
-    @ViewBuilder var trailing: () -> Trailing
-
-    var body: some View {
-        VStack(spacing: 0) {
-            if !crumb.isEmpty {
-                HStack(spacing: 12) {
-                    crumbs
-                    Spacer(minLength: 12)
-                    trailing()
-                }
-                .padding(.horizontal, 20)
-                .frame(height: 44)
-                .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
-            }
-            ViewThatFits(in: .horizontal) {
-                strip(keys: true)
-                strip(keys: false)
-            }
-            .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: 40)
-            .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
-            .shotRegion(tabsRegion)
-        }
-    }
-
-    private var crumbs: some View { CrumbLine(crumb: crumb) }
-
-    private func strip(keys: Bool) -> some View {
-        HStack(spacing: 4) {
-            ForEach(Array(tabs.enumerated()), id: \.element.id) { index, tab in
-                // A hairline between tabs, and a wider gap before one that belongs to the view.
-                if index > 0 {
-                    if tab.gapBefore { Spacer(minLength: 12) }
-                    Theme.line.frame(width: 1, height: 14)
-                }
-                TabLabel(
-                    title: tab.title, active: active == tab.id, count: tab.count > 0 ? "\(tab.count)" : nil,
-                    key: keys && tab.showsKey ? model.keyText(for: tab.command, in: scope) : nil
-                )
-                .axID("pane-tab-\(tab.id)")
-                .tap { select(tab) }
-                .help(Commands.spec(tab.command)?.summary ?? tab.title)
-            }
-        }
-    }
-}
-
-/// Above every Insights view: a tab per view with its key and how much is in it (the title bar already says Insights,
-/// so there is no breadcrumb).
-struct HistoryPaneBar: View {
+/// Insights' left navigation rail: a row per view with its glyph, its key (HINT shows it) and how much is in it. The
+/// title bar already says Insights, so there is no breadcrumb; a collapsed rail is its glyphs with a dot where
+/// something is counted.
+struct InsightsRail: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
@@ -118,31 +47,44 @@ struct HistoryPaneBar: View {
                 audit: model.audit.weekCount()
             )
         )
-        HStack(spacing: 12) {
-            // Every view has its key (shown in HINT); a view's key again comes back to the dashboard.
-            CalmTabs(
-                tabs: tabs.map { tab in
-                    CalmTabs.Tab(
-                        id: tab.pane, title: tab.title, count: tab.count, key: model.keyText(
-                            for: tab.command,
-                            in: pane
-                        ),
-                        help: Commands.spec(tab.command)?.summary
-                    )
-                },
-                active: pane,
-                select: { id in
-                    if let tab = tabs.first(where: { $0.pane == id }) { model.showHistoryPane(
-                        tab.pane,
-                        command: tab.command
-                    ) }
-                }
-            )
-            .shotRegion(.historyPaneTabs)
-            Spacer(minLength: 8)
-            if model.view == .telemetry { TelemetryReceiverPill() }
+        CollapsibleRail(id: "insights", title: HistoryPaneTabs.area) {
+            ForEach(tabs) { tab in
+                // Every view has its key (shown in HINT); a view's key again comes back to the dashboard.
+                RailRow(
+                    title: tab.title, glyph: tab.glyph, count: tab.count, key: model.keyText(
+                        for: tab.command,
+                        in: pane
+                    ),
+                    selected: pane == tab.pane, help: Commands.spec(tab.command)?.summary, axName: tab.pane
+                ) { model.showHistoryPane(tab.pane, command: tab.command) }
+                    .axID("pane-tab-\(tab.pane)")
+            }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
+        .shotRegion(.historyPaneTabs)
+    }
+}
+
+/// Every Insights view: the rail on the left, the page beside it. The dashboard draws its own wells on the canvas; the
+/// others are one section.
+struct InsightsPage<Content: View>: View {
+    @Environment(AppModel.self) private var model
+    let sectioned: Bool
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        HStack(spacing: Theme.gap) {
+            InsightsRail().shotRegion(.historyPaneBar)
+            VStack(spacing: Theme.gap) {
+                if model.view == .telemetry {
+                    HStack { Spacer(minLength: 0); TelemetryReceiverPill() }.padding(.horizontal, 6)
+                }
+                if sectioned {
+                    content().section()
+                } else {
+                    content()
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
     }
 }

@@ -8,6 +8,8 @@ public enum HistoryPaneTabs {
         public var pane: String
         public var title: String
         public var command: String
+        /// An SF Symbol, for the rail's row.
+        public var glyph: String
         public var count: Int
         public var id: String { pane }
     }
@@ -37,15 +39,15 @@ public enum HistoryPaneTabs {
     public static let home = "dashboard"
 
     /// The panes, and the commands every Insights view binds to the same keys.
-    public static let panes: [(pane: String, title: String, command: String)] = [
-        ("dashboard", "Dashboard", "history.dashboard"),
-        ("history", "History", "history.list"),
-        ("ledger", "Ledger", "history.ledger"),
-        ("mindmap", "Mindmap", "history.mindmap"),
-        ("standup", "Standup", "history.standup"),
-        ("telemetry", "OpenTelemetry", "history.telemetry"),
-        ("audit", "Audit", "history.audit"),
-        ("log", "Calls", "history.calls"),
+    public static let panes: [(pane: String, title: String, command: String, glyph: String)] = [
+        ("dashboard", "Dashboard", "history.dashboard", "square.grid.2x2"),
+        ("history", "History", "history.list", "clock"),
+        ("ledger", "Ledger", "history.ledger", "text.alignleft"),
+        ("mindmap", "Mindmap", "history.mindmap", "arrow.triangle.branch"),
+        ("standup", "Standup", "history.standup", "person.2"),
+        ("telemetry", "OpenTelemetry", "history.telemetry", "waveform.path.ecg"),
+        ("audit", "Audit", "history.audit", "checkmark.shield"),
+        ("log", "Calls", "history.calls", "arrow.up.arrow.down"),
     ]
 
     /// Whether the view named `view` (`AppView`'s raw value) is one of Insights' panes, so Insights' tab is lit.
@@ -60,7 +62,7 @@ public enum HistoryPaneTabs {
             case "audit": counts.audit
             default: 0
             }
-            return Tab(pane: pane.pane, title: pane.title, command: pane.command, count: count)
+            return Tab(pane: pane.pane, title: pane.title, command: pane.command, glyph: pane.glyph, count: count)
         }
     }
 }

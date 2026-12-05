@@ -1,0 +1,295 @@
+import HeedCore
+import SwiftUI
+
+// The wayfinding pieces of the views system (`design/system`, "Wayfinding", "Left rail", "Content headers"): the main
+// switcher's glyphs, the button group of an object's sub-pages, the object header that holds it, and the collapsible
+// left rail with its rows and group labels. A view composes these; it does not draw its own strip, crumb or rail.
+
+// MARK: Button group
+
+/// One button of a `ButtonGroup`: a title, an optional glyph, a quiet count, a dot where something there is news.
+struct ButtonGroupItem: Identifiable {
+    let id: String
+    var title: String
+    /// An SF Symbol before the title.
+    var glyph: String?
+    /// A quiet number after the title; nil or 0 shows none.
+    var count: Int?
+    /// News: a blue dot after the title.
+    var dot = false
+    /// The key that opens it; its cap draws only while HINT shows keys.
+    var key: String?
+    var help: String?
+}
+
+/// The sub-pages of one object (a goal's pages, a repo's tabs) as one tray of buttons in the header row, beside the
+/// title. The chosen button is lifted; counts are quiet; a dot means news. Never a strip, never a breadcrumb.
+struct ButtonGroup: View {
+    let items: [ButtonGroupItem]
+    let selection: String?
+    let select: (String) -> Void
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(items) { item in
+                let on = item.id == selection
+                HStack(spacing: 7) {
+                    if let glyph = item.glyph {
+                        Image(systemName: glyph).font(.system(size: 12))
+                            .foregroundStyle(on ? Theme.fg : Theme.fg3)
+                    }
+                    Text(item.title)
+                    if let count = item.count, count > 0 {
+                        Text("\(count)").font(Theme.ui(11.5)).foregroundStyle(on ? Theme.fg2 : Theme.fg3)
+                    }
+                    if item.dot { Circle().fill(Theme.filter).frame(width: 6, height: 6) }
+                    if let key = item.key { KeyCap(text: key) }
+                }
+                .font(Theme.ui(13, weight: on ? .semibold : .regular))
+                .foregroundStyle(on ? Theme.fg : Theme.fg2)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 12)
+                .frame(height: 30)
+                .liftedSelection(on)
+                .contentShape(Rectangle())
+                .axID("pane-tab-\(item.id)")
+                .tap(radius: 8, hover: !on) { select(item.id) }
+                .help(item.help ?? item.title)
+            }
+        }
+        .padding(3)
+        .background(Tray())
+        .fixedSize()
+    }
+
+    /// The sunken track the buttons sit in.
+    private struct Tray: View {
+        var body: some View {
+            let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
+            shape.fill(Theme.canvas)
+                .overlay(shape.strokeBorder(Theme.wellShade, lineWidth: 3).blur(radius: 2).clipShape(shape))
+                .overlay(shape.strokeBorder(Theme.hairline, lineWidth: 1))
+        }
+    }
+}
+
+// MARK: Object header
+
+/// An object page's header row: the title (one line, bold, never decorated), its version quiet beside it, the object's
+/// sub-pages as a `ButtonGroup`, and on the right whatever the page wants (status text, glyph buttons). A long title
+/// truncates; the group keeps the row and never drops to a strip of its own.
+struct ObjectHeader<Trailing: View>: View {
+    let title: String
+    var version: String?
+    var versionHelp: String?
+    var items: [ButtonGroupItem] = []
+    var selection: String?
+    var select: (String) -> Void = { _ in }
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
+        HStack(spacing: 16) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(title).font(Theme.ui(22, weight: .bold)).lineLimit(1).truncationMode(.tail)
+                if let version {
+                    Text(version).font(Theme.mono(12)).foregroundStyle(Theme.fg3).fixedSize()
+                        .help(versionHelp ?? version)
+                }
+            }
+            .frame(minWidth: 140, alignment: .leading)
+            .layoutPriority(0)
+            if !items.isEmpty {
+                ButtonGroup(items: items, selection: selection, select: select).layoutPriority(2)
+            }
+            Spacer(minLength: 8)
+            trailing().layoutPriority(1)
+        }
+        .frame(minHeight: 44)
+    }
+}
+
+extension ObjectHeader where Trailing == EmptyView {
+    init(
+        title: String, version: String? = nil, versionHelp: String? = nil, items: [ButtonGroupItem] = [],
+        selection: String? = nil, select: @escaping (String) -> Void = { _ in }
+    ) {
+        self.init(
+            title: title, version: version, versionHelp: versionHelp, items: items, selection: selection,
+            select: select, trailing: { EmptyView() }
+        )
+    }
+}
+
+// MARK: Collapsible rail
+
+private struct RailCollapsedKey: EnvironmentKey { static let defaultValue = false }
+
+extension EnvironmentValues {
+    /// Whether the rail around a row is collapsed to glyphs: a `RailRow` draws itself accordingly.
+    var railCollapsed: Bool {
+        get { self[RailCollapsedKey.self] }
+        set { self[RailCollapsedKey.self] = newValue }
+    }
+}
+
+/// A left rail on an island: a header with its title, its actions and the collapse glyph, then rows. Collapsed, it
+/// narrows to glyphs (a dot where something is news) and the state persists per Mac (`RailCollapse`, `rail.toggle`).
+/// `id` names the rail in that state. `expanded` is the body while open and `collapsed` the body while shut; the
+/// convenience initializer draws one body for both, and its `RailRow`s adapt themselves.
+struct CollapsibleRail<Actions: View, Expanded: View, Collapsed: View>: View {
+    static var openWidth: CGFloat { 244 }
+    static var shutWidth: CGFloat { 64 }
+
+    @Environment(AppModel.self) private var model
+    let id: String
+    let title: String
+    var count: Int?
+    @ViewBuilder var actions: () -> Actions
+    @ViewBuilder var expanded: () -> Expanded
+    @ViewBuilder var collapsed: () -> Collapsed
+
+    var body: some View {
+        let shut = model.isRailCollapsed(id)
+        VStack(spacing: 0) {
+            header(shut: shut)
+            ListScroll {
+                VStack(spacing: 2) {
+                    if shut { collapsed() } else { expanded() }
+                }
+                .padding(.bottom, 8)
+            }
+        }
+        .environment(\.railCollapsed, shut)
+        .frame(width: shut ? Self.shutWidth : Self.openWidth)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .island()
+        .axID("rail-\(id)")
+    }
+
+    private func header(shut: Bool) -> some View {
+        HStack(spacing: 6) {
+            if !shut {
+                HStack(spacing: 6) {
+                    Text(title).font(Theme.ui(13.5, weight: .bold)).foregroundStyle(Theme.fg).lineLimit(1)
+                    if let count { Text("\(count)").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3) }
+                }
+                Spacer(minLength: 4)
+                actions()
+            }
+            Image(systemName: "sidebar.left").font(.system(size: 13))
+                .foregroundStyle(Theme.fg3)
+                .frame(width: 28, height: 28)
+                .contentShape(Rectangle())
+                .tap(radius: 8) { model.perform(CommandInvocation(name: "rail.toggle", arguments: [id])) }
+                .help("\(shut ? "Expand" : "Collapse") (\(model.keyText(for: "rail.toggle")))")
+                .axID("rail-\(id)-toggle")
+        }
+        .frame(maxWidth: .infinity, alignment: shut ? .center : .leading)
+        .padding(.leading, shut ? 0 : 18)
+        .padding(.trailing, shut ? 0 : 12)
+        .padding(.top, 8)
+        .padding(.bottom, 6)
+    }
+}
+
+extension CollapsibleRail where Expanded == Collapsed {
+    /// One body for both states: its `RailRow`s draw as rows open and as glyphs shut.
+    init(
+        id: String, title: String, count: Int? = nil, @ViewBuilder actions: @escaping () -> Actions,
+        @ViewBuilder content: @escaping () -> Expanded
+    ) {
+        self.init(id: id, title: title, count: count, actions: actions, expanded: content, collapsed: content)
+    }
+}
+
+extension CollapsibleRail where Actions == EmptyView, Expanded == Collapsed {
+    init(id: String, title: String, count: Int? = nil, @ViewBuilder content: @escaping () -> Expanded) {
+        self.init(id: id, title: title, count: count, actions: { EmptyView() }, content: content)
+    }
+}
+
+/// A row of a navigation rail: a glyph, a title, a quiet count and its key. Chosen, it is lifted. Collapsed, only the
+/// glyph, with a dot where something is news.
+struct RailRow: View {
+    @Environment(\.railCollapsed) private var shut
+    let title: String
+    var glyph: String?
+    var count: Int?
+    /// News: a blue dot (beside the count open, on the glyph shut).
+    var news = false
+    var key: String?
+    var selected = false
+    var help: String?
+    var axName: String?
+    let action: () -> Void
+
+    var body: some View {
+        Group {
+            if shut { glyphOnly } else { row }
+        }
+        .contentShape(Rectangle())
+        .tap(radius: 9, hover: !selected, action)
+        .help(help ?? title)
+        .axID("rail-row-\(axName ?? title.lowercased())")
+    }
+
+    private var row: some View {
+        HStack(spacing: 10) {
+            glyphView.frame(width: 22)
+            Text(title).font(Theme.ui(13.5, weight: selected ? .semibold : .regular))
+                .foregroundStyle(selected ? Theme.fg : Theme.fg2).lineLimit(1)
+            Spacer(minLength: 6)
+            if news { Circle().fill(Theme.filter).frame(width: 6, height: 6) }
+            if let count,
+               count > 0 { Text("\(count)").font(Theme.ui(12)).foregroundStyle(selected ? Theme.fg3 : Theme.fg4) }
+            if let key { KeyCap(text: key) }
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 36)
+        .liftedSelection(selected, radius: 9)
+        .padding(.horizontal, 6)
+    }
+
+    private var glyphOnly: some View {
+        glyphView
+            .frame(maxWidth: .infinity)
+            .frame(height: 38)
+            .liftedSelection(selected, radius: 9)
+            .overlay(alignment: .topTrailing) {
+                if news || (count ?? 0) > 0 {
+                    Circle().fill(Theme.filter).frame(width: 6, height: 6).padding(.top, 6).padding(.trailing, 6)
+                }
+            }
+            .padding(.horizontal, 8)
+    }
+
+    @ViewBuilder private var glyphView: some View {
+        if let glyph {
+            Image(systemName: glyph).font(.system(size: 14)).foregroundStyle(selected ? Theme.fg : Theme.fg3)
+        } else {
+            Color.clear.frame(width: 14, height: 14)
+        }
+    }
+}
+
+/// A navigation rail's group label: quiet, aligned with the rows' content, a faint hairline under it. Shut, only a
+/// short
+/// hairline, so the groups still read.
+struct RailGroupLabel: View {
+    @Environment(\.railCollapsed) private var shut
+    let title: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if !shut {
+                Text(title).font(Theme.ui(12)).foregroundStyle(Theme.fg3).lineLimit(1)
+                    .padding(.leading, 18)
+            }
+            Rectangle().fill(Theme.hairline).frame(height: 1)
+                .padding(.horizontal, shut ? 20 : 18)
+        }
+        .padding(.top, 12)
+        .padding(.bottom, 6)
+    }
+}

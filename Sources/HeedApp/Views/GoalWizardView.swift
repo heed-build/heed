@@ -266,7 +266,10 @@ private struct WizardInput: View {
                         .onAppear { focused = true }
                 }
             } else {
-                Text(placeholder).foregroundStyle(Theme.fg3).frame(maxWidth: .infinity, alignment: .leading)
+                Text(placeholder).foregroundStyle(Theme.fieldPlaceholder).frame(
+                    maxWidth: .infinity,
+                    alignment: .leading
+                )
             }
             KeyCap(text: typing == nil ? model.keyText(for: "wizard.answer", in: scope) : "↩")
         }

@@ -419,12 +419,4 @@ public enum GoalPaneTabs {
         tabs.append(Tab(pane: "unassigned", title: "Unassigned", command: "goal.unassigned", count: counts.asks))
         return tabs
     }
-
-    /// The breadcrumb: `Goals › title › pane` (the overview names no pane; Unassigned belongs to no goal).
-    public static func crumb(goal: String?, pane: String) -> [String] {
-        if pane == "unassigned" { return ["Goals", "Unassigned"] }
-        guard let goal else { return ["Goals"] }
-        let title = tabs(swarm: true, approved: true).first { $0.pane == pane }?.title
-        return ["Goals", goal] + (pane == "overview" ? [] : [title ?? pane])
-    }
 }

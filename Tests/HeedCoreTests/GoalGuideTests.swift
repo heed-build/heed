@@ -183,8 +183,5 @@ struct GoalGuideTests {
         #expect(Set(DefaultKeys.goalPanes.map(\.1)).isSubset(of: Set(all.map(\.command))))
         #expect(!GoalPaneTabs.tabs(swarm: false, approved: false).contains { $0.pane == "plan" })
         #expect(!GoalPaneTabs.tabs(swarm: true, approved: false).contains { $0.pane == "map" })
-        #expect(GoalPaneTabs.crumb(goal: "Faster search", pane: "board") == ["Goals", "Faster search", "Board"])
-        #expect(GoalPaneTabs.crumb(goal: "Faster search", pane: "overview") == ["Goals", "Faster search"])
-        #expect(GoalPaneTabs.crumb(goal: "Faster search", pane: "unassigned") == ["Goals", "Unassigned"])
     }
 }

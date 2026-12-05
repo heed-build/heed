@@ -199,7 +199,8 @@ private struct Tiles: View {
                             .foregroundStyle(delta.hasPrefix("=") ? Theme.fg3 : good ? Theme.done : Theme.err)
                     }
                 }
-                Text(label).font(Theme.ui(13)).foregroundStyle(Theme.fg3).lineLimit(2)
+                .lineLimit(1).fixedSize()
+                Text(label).font(Theme.ui(13)).foregroundStyle(Theme.fg3).lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 6)

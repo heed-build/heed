@@ -367,4 +367,17 @@ struct SurfaceGuardTests {
         #expect(!pages.contains("Text(\"Component · "))
         #expect(view.contains("RecallEvidencePanel().frame(width: 410).island()"))
     }
+
+    @Test func headerFactsAndDashboardTilesGiveWayWholeNotClipped() throws {
+        // The repo header's facts drop whole parts when the row is tight (`mai…` was the clipped alternative).
+        let header = try source("Sources/HeedApp/Views/BrowseRepoHeaderView.swift")
+        #expect(header.contains("ViewThatFits(in: .horizontal)"))
+        #expect(header.contains(".fixedSize(horizontal: true, vertical: false)"))
+        // A dashboard tile's number never wraps (`4 4 h`): the sparkline shrinks instead of a fixed 150 pt.
+        let tiles = try source("Sources/HeedApp/Views/DashboardView.swift")
+        #expect(tiles.contains(".lineLimit(1).fixedSize()"))
+        let charts = try source("Sources/HeedApp/Theme/Charts.swift")
+        #expect(charts.contains("minWidth: 40, idealWidth: 150, maxWidth: 150"))
+        #expect(!charts.contains(".frame(width: 150, height: 44)"))
+    }
 }

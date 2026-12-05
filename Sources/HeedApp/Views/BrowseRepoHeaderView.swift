@@ -87,23 +87,42 @@ struct BrowseRepoHeader: View {
         .fixedSize()
     }
 
-    /// main against origin, merging, green, and the hosts that also have the repo: facts, not buttons.
+    /// main against origin, merging, green, and the hosts that also have the repo: facts, not buttons. Each one is
+    /// whole
+    /// or gone: when the row is tight the hosts go first, then main, then the readiness, then everything, never a
+    /// clipped `mai…`.
     private func facts(_ record: RepoRecord) -> some View {
         let summary = model.repoSummary(of: record)
+        return ViewThatFits(in: .horizontal) {
+            factsRow(record, summary, readiness: true, hosts: true)
+            factsRow(record, summary, readiness: true, hosts: false)
+            factsRow(record, summary, readiness: true, hosts: false, main: false)
+            factsRow(record, summary, readiness: false, hosts: false)
+            Color.clear.frame(width: 0, height: 0)
+        }
+        .help(summary.mainLong ?? "main: not read yet")
+    }
+
+    private func factsRow(
+        _ record: RepoRecord,
+        _ summary: RepoSummary,
+        readiness: Bool,
+        hosts: Bool,
+        main: Bool = true
+    ) -> some View {
         let onGitHub = record.repo.org != "local"
         return HStack(spacing: 14) {
-            if let main = summary.main { Text(main.text).foregroundStyle(ReposTone.color(main.tone)) }
-            if onGitHub {
-                let readiness = model.setupStatus(for: record.repo)
-                ReadinessText(line: readiness.merging)
-                ReadinessText(line: readiness.green)
+            if main, let main = summary.main { Text(main.text).foregroundStyle(ReposTone.color(main.tone)) }
+            if onGitHub, readiness {
+                let status = model.setupStatus(for: record.repo)
+                ReadinessText(line: status.merging)
+                ReadinessText(line: status.green)
             }
-            if !summary.hosts.isEmpty {
+            if hosts, !summary.hosts.isEmpty {
                 Text("also " + summary.hosts.map { "@\($0)" }.joined(separator: " ")).foregroundStyle(Theme.fg3)
             }
         }
-        .font(Theme.ui(12.5)).foregroundStyle(Theme.fg2).lineLimit(1)
-        .help(summary.mainLong ?? "main: not read yet")
+        .font(Theme.ui(12.5)).foregroundStyle(Theme.fg2).lineLimit(1).fixedSize(horizontal: true, vertical: false)
     }
 
     private func actions(_ record: RepoRecord?, onWorktrees: Bool) -> some View {

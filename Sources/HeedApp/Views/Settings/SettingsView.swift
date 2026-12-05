@@ -67,7 +67,7 @@ struct SettingsView: View {
                     )
                 }
                 .frame(width: 268)
-                .section()
+                .island()
                 .shotRegion(.settingsTabs)
                 Group {
                     if search == nil, tree.page == .personas, tree.kept == nil {
@@ -173,8 +173,8 @@ struct SettingsView: View {
                         .clipped()
                     }
                 }
+                // The page sits on the canvas: only the tree is an island, and a page's own detail pane.
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .section()
                 .environment(\.settingsFocusedRow, model.settingsRows.focused)
             }
             SettingsStatusBar(
@@ -476,15 +476,16 @@ struct SettingsSidebar: View {
         return HStack(spacing: 8) {
             switch node {
             case let .group(group):
-                Image(systemName: shown.folded.contains(node) ? "chevron.right" : "chevron.down")
-                    .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(Theme.fg4)
-                    .frame(width: 10)
+                // The group's name, then (right) its marks when folded and the chevron, as Sessions' group headers.
                 Text(group.title).font(Theme.ui(12.5, weight: .medium)).foregroundStyle(Theme.fg3)
                 Spacer(minLength: 4)
                 if search == nil, shown.folded.contains(node) {
                     marks(page: nil, group: group, counts: counts)
                 }
+                Image(systemName: shown.folded.contains(node) ? "chevron.right" : "chevron.down")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(Theme.fg4)
+                    .frame(width: 10)
             case let .page(page):
                 Text(page.title).font(Theme.ui(13.5))
                     .foregroundStyle(tree.page == page && search == nil ? Theme.fg : Theme.fg2)
@@ -508,7 +509,7 @@ struct SettingsSidebar: View {
         .padding(.horizontal, 10)
         .padding(.vertical, node.isSection ? 3.5 : 6)
         .padding(.top, node.isGroup && node != shown.visible.first ? 8 : 0)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(background(node)))
+        .liftedSelection(isSelected(node), radius: 10)
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
             .strokeBorder(isCursor ? Theme.fg4 : .clear, lineWidth: 1.5))
         .contentShape(Rectangle())
@@ -531,9 +532,10 @@ struct SettingsSidebar: View {
         }
     }
 
-    private func background(_ node: SettingsNode) -> Color {
-        if search == nil, case let .page(page) = node, page == tree.page { return Theme.selected }
-        return .clear
+    /// The page shown is lifted, as a navigation rail's chosen row.
+    private func isSelected(_ node: SettingsNode) -> Bool {
+        if search == nil, case let .page(page) = node, page == tree.page { return true }
+        return false
     }
 
     /// A quiet amber dot and count where the page has gaps (the settings still worth deciding) or refused values, red
@@ -587,9 +589,7 @@ private struct ConfigureButton: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(Theme.raised))
-            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .strokeBorder(Theme.hairline))
+            .raisedCard(radius: 12)
             .contentShape(Rectangle())
         }
         .buttonStyle(HoverButtonStyle())

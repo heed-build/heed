@@ -120,8 +120,8 @@ private struct CheckpointRow: View {
         }
         .padding(10)
         .frame(maxWidth: 560, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(chosen ? Theme.line : Theme.line.opacity(0.5)))
+        .well(radius: 8)
+        .opacity(chosen ? 1 : 0.8)
     }
 
     @ViewBuilder private func action(_ state: HunchDownloadState) -> some View {

@@ -80,16 +80,15 @@ struct ScopeList: View {
         .padding(.leading, 8 + item.indent)
         .padding(.trailing, 8)
         .padding(.vertical, 6)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .fill(selected == item.id ? Theme.selected : .clear))
+        .liftedSelection(selected == item.id, radius: 10)
         .contentShape(Rectangle())
         .help(item.help ?? item.title)
         .tap { select(item.id) }
     }
 }
 
-/// A two-pane detail's tabs, as the title bar draws its views: each with its count of modified settings, ⌘1… to turn
-/// to one.
+/// A two-pane detail's tabs, as the button group of the page: each with its count of modified settings (quiet), ⌘1… to
+/// turn to one.
 struct SettingsTabStrip: View {
     let tabs: [SettingsTab]
     let current: SettingsTab
@@ -97,50 +96,24 @@ struct SettingsTabStrip: View {
     let pick: (SettingsTab) -> Void
 
     var body: some View {
-        HStack(spacing: 2) {
+        ButtonGroup(
+            items: tabs.enumerated().map { index, tab in
+                let changed = count(tab)
+                return ButtonGroupItem(
+                    id: tab.rawValue, title: tab.title, count: changed,
+                    help: "\(tab.title): \(changed == 0 ? "nothing" : "\(changed)") modified (⌘\(index + 1))"
+                )
+            },
+            selection: current.rawValue
+        ) { id in
+            if let tab = SettingsTab(rawValue: id) { pick(tab) }
+        }
+        .background {
             ForEach(Array(tabs.enumerated()), id: \.element) { index, tab in
-                let count = count(tab)
-                Button { pick(tab) } label: {
-                    SettingsTabLabel(title: tab.title, active: current == tab, count: count > 0 ? count : nil)
-                }
-                .buttonStyle(HoverButtonStyle())
-                .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
-                .help("\(tab.title): \(count == 0 ? "nothing" : "\(count)") modified (⌘\(index + 1))")
+                Button("") { pick(tab) }
+                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
+                    .opacity(0).allowsHitTesting(false)
             }
         }
-        .settingsTabTrack()
-    }
-}
-
-/// One tab of a Settings strip: its name, and the number of changes in it after a blue dot.
-struct SettingsTabLabel: View {
-    let title: String
-    let active: Bool
-    var count: Int?
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Text(title)
-            if let count {
-                Circle().fill(Theme.busy).frame(width: 5, height: 5)
-                Text("\(count)").foregroundStyle(Theme.fg3)
-            }
-        }
-        .font(Theme.ui(12.5, weight: active ? .semibold : .regular))
-        .foregroundStyle(active ? Theme.fg : Theme.fg3)
-        .lineLimit(1)
-        .fixedSize()
-        .padding(.horizontal, 13).padding(.vertical, 4)
-        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(active ? Theme.raised2 : .clear))
-        .contentShape(Rectangle())
-    }
-}
-
-extension View {
-    /// A strip of tabs on its raised track, as the segmented control draws them.
-    func settingsTabTrack() -> some View {
-        padding(3)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))
-            .fixedSize()
     }
 }

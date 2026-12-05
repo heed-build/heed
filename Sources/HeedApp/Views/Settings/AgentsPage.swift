@@ -24,10 +24,9 @@ struct AgentsPage: View {
         } else {
             onlyModified ? agents.first?.name ?? Self.every : Self.every
         }
-        HStack(alignment: .top, spacing: 0) {
+        HStack(alignment: .top, spacing: 24) {
             ScopeList(query: $query, items: items(agents, counts: counts), selected: shown) { selected = $0 }
                 .frame(width: ScopeList.width)
-            Theme.line.frame(width: 1)
             Group {
                 if let agent = agents.first(where: { $0.name == shown }) {
                     AgentDetail(agent: agent, counts: counts)
@@ -37,7 +36,6 @@ struct AgentsPage: View {
                     EveryAgentDetail()
                 }
             }
-            .padding(.leading, 18)
             .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         }
         .onAppear(perform: takeRequestedAgent)

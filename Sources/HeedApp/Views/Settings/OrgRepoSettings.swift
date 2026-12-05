@@ -239,27 +239,28 @@ private struct OverrideTabStrip: View {
     }
 
     private func strip(_ tabs: [OverrideTab], short: Bool) -> some View {
-        HStack(spacing: 2) {
-            ForEach(tabs) { tab in
+        ButtonGroup(
+            items: tabs.map { tab in
                 let index = OverrideTab.allCases.firstIndex(of: tab) ?? 0
                 let count = counts[tab] ?? 0
-                Button {
-                    model.orgRepoTab = tab
-                } label: {
-                    SettingsTabLabel(
-                        title: short ? tab.shortTitle : tab.title,
-                        active: current == tab,
-                        count: count > 0 ? count : nil
-                    )
-                }
-                .buttonStyle(HoverButtonStyle())
-                .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
-                .help(
-                    "\(tab.title): \(count == 0 ? "no" : "\(count)") override\(count == 1 ? "" : "s") here (⌘\(index + 1))"
+                return ButtonGroupItem(
+                    id: tab.rawValue, title: short ? tab.shortTitle : tab.title, count: count,
+                    help: "\(tab.title): \(count == 0 ? "no" : "\(count)") override\(count == 1 ? "" : "s") here "
+                        + "(⌘\(index + 1))"
                 )
+            },
+            selection: current.rawValue
+        ) { id in
+            if let tab = OverrideTab(rawValue: id) { model.orgRepoTab = tab }
+        }
+        .background {
+            ForEach(tabs) { tab in
+                let index = OverrideTab.allCases.firstIndex(of: tab) ?? 0
+                Button("") { model.orgRepoTab = tab }
+                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
+                    .opacity(0).allowsHitTesting(false)
             }
         }
-        .settingsTabTrack()
     }
 }
 

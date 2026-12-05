@@ -270,8 +270,8 @@ struct SettingsSearchPane: View {
     }
 }
 
-/// A card's name while searching: where its rows are (`Model calls › Limits`, `Agents › claude › Sessions ›
-/// Starting`); a click opens the first of them on its page.
+/// A card's name while searching: its title, as a page's section has it; a click opens the first of its rows on its
+/// page, and the hover says where they are (`Model calls, Limits`). No crumb line.
 struct SettingsBreadcrumb: View {
     @Environment(AppModel.self) private var model
     @Environment(\.settingsPage) private var page
@@ -291,17 +291,11 @@ struct SettingsBreadcrumb: View {
                 model.settingsReveal = SettingsReveal(page: page, card: title, target: target)
             }
         } label: {
-            HStack(spacing: 5) {
-                ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
-                    if index > 0 { Text("›").foregroundStyle(Theme.fg3) }
-                    Text(part).foregroundStyle(index == parts.count - 1 ? Theme.fg2 : Theme.fg3)
-                }
-            }
-            .font(Theme.ui(12.5))
-            .contentShape(Rectangle())
+            Text(title).font(Theme.ui(14, weight: .semibold)).foregroundStyle(Theme.fg)
+                .contentShape(Rectangle())
         }
         .buttonStyle(HoverButtonStyle())
-        .help("Open it on its page")
+        .help("Open it on its page: \(parts.joined(separator: ", "))")
     }
 }
 

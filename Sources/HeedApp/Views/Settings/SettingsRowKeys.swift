@@ -136,9 +136,7 @@ struct SettingsStatusBar: View {
         .padding(.leading, 7)
         .padding(.trailing, 16)
         .frame(height: 38)
-        .background(Theme.section)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.hairline))
+        .island(radius: 14)
         .axID("settings-status")
     }
 

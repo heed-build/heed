@@ -46,6 +46,8 @@ in its most urgent state: a red cross for failing checks, a ring for checks runn
 merge, and a quiet check for the rest. A comment count follows the pip when threads are open, in amber when changes were
 requested, and a small bolt on the pip means heed is working on that PR now. From four open PRs the pips become counts by
 state, in the order running, failing, comments, ready, with zero counts left out. Merged and closed PRs never show.
+
+![A row with many open PRs: counts by state in place of pips](../images/shots/sessions/row-prs-many.png)
 Hovering names the states. A click, or `zP`, opens the PR popover: a row for each PR with its state glyph, number, title,
 a short checks bar and its comment count; on the row under the cursor the glyph of the autopilot button (`a` runs it:
 Make it green or Get it merged, as the PR's card does). With many PRs the popover has state chips with the same counts
@@ -57,16 +59,28 @@ repos. A click, or `zB`, opens the repos popover: the prompt the session was giv
 repo with its state (`#1920 approved`, `3 files`, `↑2`, `clean`), most active first. With eight or more repos it gets a
 filter (`/`) and state chips (`c`), and Open all in Browse.
 
+![A row's PR pips and the PR popover: each PR with its state, number, title, checks bar and comments](../images/shots/sessions/prs-popover.png)
+
+![A session with many PRs: the popover's state chips](../images/shots/sessions/prs-popover-many.png)
+
+![The repos popover: the prompt on one line, then a row for each other repo](../images/shots/sessions/repos-popover.png)
+
+![The repos popover with many repos: filter and state chips](../images/shots/sessions/repos-popover-many.png)
+
 **The row card.** Rest the pointer on a row and a card opens to the right of the sidebar, over the terminal and never over
 the list, level with the row. It names what the agent is doing and for how long, the summary and the prompt (each cut to
 three lines, the prompt's links as chips), the first repo and how many more, and every open PR with its checks bar and
 comment count. Moving the pointer off the row, any key, or a dialog, the keys view (`F`) or a popover opening closes it;
 moving to another row while a card shows swaps it at once. `zI` opens the card of the row under the cursor without waiting.
 
+![The row card: what the agent does, the summary, the prompt, the repos and every open PR](../images/shots/sessions/row-card.png)
+
 **Links in a prompt.** Wherever a prompt is quoted, its links are chips. A GitHub issue or PR link is `#88 docs-toolkit`
 (with its title when it is the only thing there and heed knows it), any other site is its host and the end of its path,
 and two or more links lead as chips with `+N` for those past the second. Query strings are never shown, and a chip
 opens its page.
+
+![A prompt's links as chips: #88 docs-website, #2841 docs-toolkit, +1](../images/shots/sessions/prompt-chips.png)
 
 ![One session row: its state glyph and title, how long ago you touched it, then its repo and what heed is doing about its PR](../images/shots/sessions/row.png)
 
@@ -180,7 +194,7 @@ A stored grouping by campaign (an older version) reads as status. The choice is 
 
 ![Sessions grouped by repo: Pinned and Needs you on top, then each repo](../images/shots/sessions/by-repo.png)
 
-![One line a row, idle longest first](../images/shots/sessions/one-line.png)
+![Dense rows: one line a row, idle longest first](../images/shots/sessions/one-line.png)
 
 ## Folding
 
@@ -190,6 +204,17 @@ count pill, and `}` and `{` open a folded group next to the one you are in. **Pa
 to the nearest row outside it, so what you look at never disappears; selecting a session in a folded group (from History, a
 goal or `ga`) opens it. Pinned and Needs you fold too: `'1` and `ga` open the group to reach their row. Which groups you folded is kept on
 this Mac. The status card counts what is shown: `1 of 7`.
+
+![A folded group: its header with the hidden count on a bordered button](../images/shots/sessions/folded.png)
+
+## Selecting several
+
+`v` starts select mode on the row under the cursor, `j` and `k` extend it, and `space` or a click picks or drops a row.
+Picked rows tint amber with a check in place of the state glyph. The three buttons under the filter become the selection
+bar: how many are selected and Pin, Park and Close. `m` pins (or unpins when all are pinned), `zz` parks (or unparks) and
+`x` closes, asking once for all. `⎋` leaves select mode.
+
+![Select mode: rows picked, and the selection bar with Pin, Park and Close](../images/shots/sessions/select-mode.png)
 
 ## Can close
 

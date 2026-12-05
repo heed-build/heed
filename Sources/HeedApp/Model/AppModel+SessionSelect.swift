@@ -2,7 +2,7 @@ import Foundation
 import HeedCore
 
 /// VISUAL on the Sessions list (board `tree-v3b`). Which rows are picked is HeedCore's `SessionSelection`, by session
-/// id; this reads it against the list on screen and runs Pin, Park and Close on all of them through the same
+/// id; this reads it against the list on screen and runs Pin, Park, Close and Delete on all of them through the same
 /// confirmations the keys use on one.
 extension AppModel {
     /// VISUAL is on over the Sessions list, with nothing in front of it.
@@ -14,8 +14,7 @@ extension AppModel {
     }
 
     var selectedSessions: [Session] {
-        let picked = Set(selectedSessionIDs)
-        return list.ordered.filter { picked.contains($0.id) }
+        sessionSelection.sessions(in: list.ordered, cursor: currentSession?.id)
     }
 
     /// `before`: the session the cursor was on before a click moved it to `id` (the cursor's, for space).
@@ -80,6 +79,34 @@ extension AppModel {
                 closeSession(session.id)
             }
             if many { flash = "closed \(targets.count) sessions; worktrees kept · in history (gh)" }
+            leaveVisual()
+        })
+    }
+}
+
+extension AppModel {
+    /// The bar's Delete: one confirmation for all of them, the words of `dd` on one. Cancelling keeps the selection.
+    func confirmDeleteSelectedSessions() {
+        let targets = selectedSessions
+        guard !targets.isEmpty else { return flash = "nothing selected" }
+        guard targets.count > 1 else { return confirmDelete(of: targets[0], leavingVisual: true) }
+        var kept: [String] = []
+        var lines = targets.prefix(8).map(\.title) + (targets.count > 8 ? ["and \(targets.count - 8) more"] : [])
+        lines.append("The agents and their panes stop; the sessions move to History")
+        var plans: [(String, [SweepPlan.Removal], [String])] = []
+        for session in targets {
+            let (sessionRemovals, sessionKept, sessionLines) = deletion(of: session)
+            kept += sessionKept
+            lines += sessionLines
+            plans.append((session.id, sessionRemovals, sessionKept))
+        }
+        ask(Confirmation(
+            title: "Delete \(targets.count) sessions?", lines: lines, kept: kept, accept: "Delete"
+        ) { [weak self] in
+            guard let self else { return }
+            for (id, removals, kept) in plans {
+                deleteSession(id, removals: removals, kept: kept)
+            }
             leaveVisual()
         })
     }

@@ -122,4 +122,28 @@ struct SessionSelectionTests {
         #expect(SessionSelection.pinChange(for: two, pinnedCount: 7) == .pin(["a", "b"]))
         #expect(SessionSelection.pinChange(for: two, pinnedCount: 12) == .noRoom(0))
     }
+
+    @Test func theBarIsPinDeleteThenADoneThatActsOnNothing() {
+        #expect(SessionSelection.BarButton.allCases == [.pin, .delete, .done])
+        #expect(SessionSelection.BarButton.delete.command == "session.delete")
+        #expect(SessionSelection.BarButton.delete.symbol == "trash")
+        #expect(SessionSelection.BarButton.done.command == "mode.normal")
+        #expect(SessionSelection.BarButton.done.symbol == "xmark")
+        #expect(SessionSelection.BarButton.allCases.filter { !$0.acts } == [.done])
+    }
+
+    @Test func bulkDeleteActsOnlyOnPickedSessionsThatAreOnScreen() {
+        var selection = SessionSelection()
+        selection.begin(on: "b")
+        selection.toggle("d", in: rows, cursor: "b")
+        let all = rows.map { session($0) }
+        #expect(selection.sessions(in: all, cursor: "d").map(\.id) == ["b", "d"])
+        // "d" is folded away: only what is on screen is acted on.
+        let shown = all.filter { $0.id != "d" }
+        #expect(selection.sessions(in: shown, cursor: "c").map(\.id) == ["b"])
+        // Nothing picked, or select mode off: nothing to delete.
+        #expect(SessionSelection().sessions(in: all, cursor: "a").isEmpty)
+        selection.end()
+        #expect(selection.sessions(in: all, cursor: "b").isEmpty)
+    }
 }

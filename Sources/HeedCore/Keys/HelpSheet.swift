@@ -111,7 +111,7 @@ public enum HelpSheet {
                 Row("Toggle", [.command("select.toggle")]),
                 Row("Remove", [.command("select.remove")]),
                 Row("Pin", [.command("select.pin")]),
-                Row("Park · close (sessions)", [.command("session.park"), .command("session.close")]),
+                Row("Park · close (sessions; the bar deletes)", [.command("session.park"), .command("session.close")]),
                 Row("Copy path", [.command("select.copy")]),
                 Row("Open", [.command("select.open")]),
                 Row("Back to normal", [.command("mode.normal")]),

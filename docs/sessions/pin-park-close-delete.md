@@ -11,7 +11,8 @@ description: Pinning, parking, closing and deleting sessions, and what each keep
 | `x` | Close: the agent and panes stop, the session goes to History | The worktree and branch |
 | `dd` | Delete: close, and remove its worktrees and their local branches | Unpushed and uncommitted work, saved first |
 
-To pin, park or close several at once, [select them](../keyboard/visual.md#on-the-sessions-list) with `v`.
+To pin, park, close or delete several at once, [select them](../keyboard/visual.md#on-the-sessions-list) with `v`:
+the bar has Pin and Delete, and `zz` and `x` park and close them. Deleting several asks once for all.
 
 Pinned sessions are never removed by [cleanup](../worktrees/cleanup.md).
 

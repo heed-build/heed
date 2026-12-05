@@ -211,10 +211,11 @@ this Mac. The status card counts what is shown: `1 of 7`.
 
 `v` starts select mode on the row under the cursor, `j` and `k` extend it, and `space` or a click picks or drops a row.
 Picked rows tint amber with a check in place of the state glyph. The three buttons under the filter become the selection
-bar: how many are selected and Pin, Park and Close. `m` pins (or unpins when all are pinned), `zz` parks (or unparks) and
-`x` closes, asking once for all. `⎋` leaves select mode.
+bar: how many are selected, then Pin, Delete, a divider and a Done button (an x). `m` pins (or unpins when all are
+pinned), `zz` parks (or unparks) and `x` closes, asking once for all; the Delete button deletes, asking once for all.
+`⎋` or Done leaves select mode and does nothing to the picks.
 
-![Select mode: rows picked, and the selection bar with Pin, Park and Close](../images/shots/sessions/select-mode.png)
+![Select mode: rows picked, and the selection bar with Pin, Delete and Done](../images/shots/sessions/select-mode.png)
 
 ## Can close
 

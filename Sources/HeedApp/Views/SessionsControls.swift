@@ -65,8 +65,9 @@ struct SessionsControls: View {
     }
 }
 
-/// Select mode: the button group gives way to what the picks can do (board `tree-v3b`). No key cap for leaving: the
-/// status bar names Esc. Each button is the command its key runs, on all of the picks.
+/// Select mode: the button group gives way to what the picks can do (board `tree-v3b`): Pin, Delete, then Done, which
+/// only
+/// leaves select mode as Esc does. Park and Close stay keys. Pin and Delete run on all of the picks.
 struct SessionSelectionBar: View {
     @Environment(AppModel.self) private var model
 
@@ -76,9 +77,10 @@ struct SessionSelectionBar: View {
             Text("\(count) selected").font(Theme.ui(12.5, weight: .semibold)).foregroundStyle(Theme.block)
                 .lineLimit(1).padding(.leading, 10)
             Spacer(minLength: 4)
-            button("pin", command: "select.pin", title: "Pin or unpin")
-            button("archivebox", command: "session.park", title: "Park")
-            button("xmark", command: "session.close", title: "Close")
+            button(.pin, title: "Pin or unpin the selected sessions (\(model.keyText(for: "select.pin")))")
+            button(.delete, title: "Delete the selected sessions")
+            Rectangle().fill(Theme.hairline).frame(width: 1, height: 16).padding(.horizontal, 3)
+            button(.done, title: "Done")
         }
         .padding(2)
         .frame(height: 38)
@@ -89,15 +91,15 @@ struct SessionSelectionBar: View {
         .axID("sessions-selection")
     }
 
-    private func button(_ symbol: String, command: String, title: String) -> some View {
-        Image(systemName: symbol)
+    private func button(_ button: SessionSelection.BarButton, title: String) -> some View {
+        Image(systemName: button.symbol)
             .font(.system(size: 13))
             .foregroundStyle(Theme.fg2)
             .frame(width: 34, height: 30)
             .contentShape(Rectangle())
-            .tap(radius: 8) { model.perform(CommandInvocation(name: command)) }
-            .help("\(title) the selected sessions (\(model.keyText(for: command)))")
-            .axID("selection-\(symbol)")
+            .tap(radius: 8) { model.perform(CommandInvocation(name: button.command)) }
+            .help(title)
+            .axID("selection-\(button.symbol)")
     }
 }
 

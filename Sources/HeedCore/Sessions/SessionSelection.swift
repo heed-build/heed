@@ -16,6 +16,32 @@ public struct SessionSelection: Equatable, Sendable {
         case nothing
     }
 
+    /// The buttons of the selection bar, left to right. Pin and Delete act on the picks; Done only leaves select mode,
+    /// as Esc does, with no action and no confirmation. Park (`zz`) and Close (`x`) are keys only.
+    public enum BarButton: CaseIterable, Equatable, Sendable {
+        case pin, delete, done
+
+        /// The command the button runs.
+        public var command: String {
+            switch self {
+            case .pin: "select.pin"
+            case .delete: "session.delete"
+            case .done: "mode.normal"
+            }
+        }
+
+        public var symbol: String {
+            switch self {
+            case .pin: "pin"
+            case .delete: "trash"
+            case .done: "xmark"
+            }
+        }
+
+        /// Whether the button does something to the picked sessions.
+        public var acts: Bool { self != .done }
+    }
+
     public private(set) var isOn = false
     /// Rows picked on their own, outside the live range.
     public private(set) var picked: Set<String> = []
@@ -42,6 +68,12 @@ public struct SessionSelection: Equatable, Sendable {
         guard isOn else { return [] }
         let range = Self.range(anchor, cursor, in: ordered)
         return ordered.filter { picked.contains($0) || range.contains($0) }
+    }
+
+    /// The picked sessions, in list order: what a bulk action (Delete, Close, Park) acts on. Only sessions on screen.
+    public func sessions(in ordered: [Session], cursor: String?) -> [Session] {
+        let picked = Set(ids(in: ordered.map(\.id), cursor: cursor))
+        return ordered.filter { picked.contains($0.id) }
     }
 
     public func contains(_ id: String, in ordered: [String], cursor: String?) -> Bool {

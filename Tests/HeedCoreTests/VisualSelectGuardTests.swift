@@ -53,9 +53,10 @@ struct VisualSelectGuardTests {
                 copy: nil,
                 pin: "m",
                 park: "zz",
-                close: "x"
+                close: "x",
+                delete: true
             )
-                == "2 selected · space toggle · m pin · zz park · x close · ⎋ cancel"
+                == "2 selected · space toggle · m pin · zz park · x close · trash deletes · ⎋ cancel"
         )
     }
 }

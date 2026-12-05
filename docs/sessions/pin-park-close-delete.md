@@ -11,6 +11,8 @@ description: Pinning, parking, closing and deleting sessions, and what each keep
 | `x` | Close: the agent and panes stop, the session goes to History | The worktree and branch |
 | `dd` | Delete: close, and remove its worktrees and their local branches | Unpushed and uncommitted work, saved first |
 
+To pin, park or close several at once, [select them](../keyboard/visual.md#on-the-sessions-list) with `v`.
+
 Pinned sessions are never removed by [cleanup](../worktrees/cleanup.md).
 
 For a [chat](chats.md), `dd` removes its scratch folder instead. A folder you picked for a chat is never removed.

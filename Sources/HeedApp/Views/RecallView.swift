@@ -9,27 +9,28 @@ struct RecallView: View {
     var body: some View {
         let ui = model.recallUI
         HStack(spacing: Theme.gap) {
-            RecallSidebar().frame(width: 290).section()
+            RecallSidebar()
             switch ui.page {
             case .ask:
-                RecallAskPage().section()
-                RecallEvidencePanel().frame(width: 410).section()
+                RecallAskPage()
+                RecallEvidencePanel().frame(width: 410).island()
             case .browse:
-                RecallHomePage().section()
+                RecallHomePage()
             case .components:
                 if ui.openedComponent != nil {
-                    RecallComponentPageView().section()
+                    RecallComponentPageView()
                 } else {
-                    RecallComponentsList().section()
+                    RecallComponentsList()
                 }
             case .gotchas:
-                RecallGotchas().section()
+                RecallGotchas()
             case .decisions, .neverTackled, .revisit, .changed, .howYouWork:
                 if ui.openedComponent != nil {
-                    RecallComponentPageView().section()
+                    RecallComponentPageView()
                 } else {
-                    RecallList().frame(width: 560).section()
-                    RecallDetail().section()
+                    // The list sits on the canvas; what is picked opens in the island beside it.
+                    RecallList().frame(width: 560)
+                    RecallDetail().island()
                 }
             }
         }
@@ -39,36 +40,71 @@ struct RecallView: View {
 
 // MARK: Sidebar
 
+/// Recall's navigation rail: the org, Ask, Browse knowledge, then Knowledge and Lenses, each group labelled with a
+/// hairline under it. Collapsed, the org is its tile and every page its glyph (a dot where Never tackled has some).
 private struct RecallSidebar: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let ui = model.recallUI
-        VStack(alignment: .leading, spacing: 0) {
-            orgCard(ui).padding(.horizontal, 12).padding(.top, 12)
-            VStack(alignment: .leading, spacing: 2) {
-                row(.ask, ui)
-                row(.browse, ui)
-                group("Knowledge")
-                row(.components, ui)
-                row(.decisions, ui)
-                row(.gotchas, ui)
-                group("Lenses")
-                row(.neverTackled, ui)
-                row(.revisit, ui)
-                row(.changed, ui)
-                row(.howYouWork, ui)
-            }
-            .padding(.horizontal, 10).padding(.top, 14)
-            Spacer(minLength: 0)
-            Text("Agents read the same memory through the same rules. Only heed writes to it.")
-                .font(Theme.ui(12)).foregroundStyle(Theme.fg3).fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 18).padding(.bottom, 18)
+        CollapsibleRail(id: "recall", title: "Recall") {
+            RecallOrgCard(ui: ui).padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 8)
+            row(.ask, ui)
+            row(.browse, ui)
+            RailGroupLabel(title: "Knowledge")
+            row(.components, ui)
+            row(.decisions, ui)
+            row(.gotchas, ui)
+            RailGroupLabel(title: "Lenses")
+            row(.neverTackled, ui)
+            row(.revisit, ui)
+            row(.changed, ui)
+            row(.howYouWork, ui)
+            RecallRailNote()
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    private func orgCard(_ ui: RecallModel) -> some View {
+    private func row(_ page: RecallModel.Page, _ ui: RecallModel) -> some View {
+        let count = ui.count(page)
+        return RailRow(
+            title: page.title, glyph: Self.glyph(page), count: count,
+            news: page == .neverTackled && (count ?? 0) > 0, selected: ui.page == page,
+            axName: page.rawValue
+        ) { model.perform(CommandInvocation(name: "recall.page", arguments: [page.rawValue])) }
+    }
+
+    static func glyph(_ page: RecallModel.Page) -> String {
+        switch page {
+        case .ask: "text.bubble"
+        case .browse: "books.vertical"
+        case .components: "square.grid.2x2"
+        case .decisions: "diamond"
+        case .gotchas: "exclamationmark.triangle"
+        case .neverTackled: "circle.dashed"
+        case .revisit: "arrow.counterclockwise"
+        case .changed: "clock.arrow.circlepath"
+        case .howYouWork: "person.crop.circle"
+        }
+    }
+}
+
+/// The org's card at the top of the rail: its tile, its name and what it holds, and the switch to the next org. Shut,
+/// the tile alone.
+private struct RecallOrgCard: View {
+    @Environment(\.railCollapsed) private var shut
+    let ui: RecallModel
+
+    var body: some View {
+        if shut {
+            OrgTile(org: ui.orgTitle, color: OrgPalette.automatic(for: ui.orgTitle), size: 20)
+                .frame(maxWidth: .infinity).padding(.top, 4)
+                .help(ui.orgTitle)
+        } else {
+            card
+        }
+    }
+
+    private var card: some View {
         let home = ui.home
         return HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 6) {
@@ -76,7 +112,7 @@ private struct RecallSidebar: View {
                     OrgTile(org: ui.orgTitle, color: OrgPalette.automatic(for: ui.orgTitle), size: 16)
                     Text(ui.orgTitle).font(Theme.ui(14, weight: .semibold)).foregroundStyle(Theme.fg)
                 }
-                Text(summary(home, ui)).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
+                Text(Self.summary(home, ui)).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
@@ -88,11 +124,10 @@ private struct RecallSidebar: View {
             }
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.raised))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.hairline))
+        .raisedCard(radius: 12)
     }
 
-    private func summary(_ home: RecallHome?, _ ui: RecallModel) -> String {
+    static func summary(_ home: RecallHome?, _ ui: RecallModel) -> String {
         guard let home else { return "Reading what heed remembered…" }
         var text = "\(home.sessions) sessions · \(home.standing.count(where: { $0.org == home.org })) standing decisions."
         if !ui.onlyOrg, !home.publicFrom.isEmpty {
@@ -100,26 +135,18 @@ private struct RecallSidebar: View {
         }
         return text
     }
+}
 
-    private func group(_ title: String) -> some View {
-        Text(title).font(Theme.ui(12)).foregroundStyle(Theme.fg3)
-            .padding(.horizontal, 10).padding(.top, 14).padding(.bottom, 4)
-    }
+/// What the rail says at its foot, open only.
+private struct RecallRailNote: View {
+    @Environment(\.railCollapsed) private var shut
 
-    private func row(_ page: RecallModel.Page, _ ui: RecallModel) -> some View {
-        let selected = ui.page == page
-        let count = ui.count(page)
-        let open = page == .neverTackled && (count ?? 0) > 0
-        return HStack(spacing: 8) {
-            Text(page.title).font(Theme.ui(14, weight: selected ? .medium : .regular))
-                .foregroundStyle(selected ? Theme.fg : Theme.fg2)
-            if open { Circle().fill(Theme.busy).frame(width: 6, height: 6) }
-            Spacer(minLength: 0)
-            if let count { Text("\(count)").font(Theme.ui(12.5)).foregroundStyle(Theme.fg4) }
+    var body: some View {
+        if !shut {
+            Text("Agents read the same memory through the same rules. Only heed writes to it.")
+                .font(Theme.ui(12)).foregroundStyle(Theme.fg3).fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 18).padding(.top, 22).padding(.bottom, 10)
         }
-        .padding(.horizontal, 12).frame(height: 34)
-        .calmRow(selected: selected)
-        .clickRuns(CommandInvocation(name: "recall.page", arguments: [page.rawValue]))
     }
 }
 
@@ -211,7 +238,7 @@ private struct RecallHomePage: View {
             ForEach(questions, id: \.self) { question in
                 Text(question).font(Theme.ui(13)).foregroundStyle(Theme.fg2)
                     .padding(.horizontal, 14).frame(height: 34)
-                    .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.raised))
+                    .raisedCard(radius: 9)
                     .clickRuns(CommandInvocation(name: "recall.follow", arguments: [question]))
             }
         }
@@ -241,8 +268,7 @@ private struct RecallHomePage: View {
             Text(detail).font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
         }
         .padding(18).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.raised.opacity(0.5)))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.hairline))
+        .well(radius: 12)
     }
 
     @ViewBuilder private func remember(_ home: RecallHome, _ ui: RecallModel) -> some View {
@@ -285,8 +311,7 @@ private struct RecallHomePage: View {
             }
         }
         .padding(18).frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.raised.opacity(0.5)))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.hairline))
+        .raisedCard(radius: 12)
     }
 
     private func constellation(_ home: RecallHome) -> some View {
@@ -302,14 +327,13 @@ private struct RecallHomePage: View {
                         if open.contains(component.id) { Circle().fill(Theme.block).frame(width: 6, height: 6) }
                     }
                     .padding(.horizontal, 14).padding(.vertical, 9 + 3 * weight)
-                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))
+                    .raisedCard(radius: 10)
                     .clickRuns(CommandInvocation(name: "recall.component", arguments: [component.name]))
                 }
             }
         }
         .padding(18).frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.raised.opacity(0.5)))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.hairline))
+        .well(radius: 12)
     }
 }
 
@@ -348,12 +372,7 @@ struct RecallAskBox: View {
                 KeyCap(text: model.keyText(for: "recall.ask", in: "recall"))
             }
             .padding(.horizontal, 16).frame(height: large ? 56 : 50)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.raised.opacity(0.6)))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(
-                    ui.typing != nil ? Theme.paneActive : Theme.hairline2,
-                    lineWidth: ui.typing != nil ? 1.5 : 1
-                ))
+            .fieldSurface(radius: 12, ring: ui.typing != nil ? Theme.paneActive : nil)
             .contentShape(Rectangle())
             // hover-exempt: text field: a click starts typing
             .onTapGesture { if ui.typing == nil { model.perform(CommandInvocation(name: "recall.ask")) } }

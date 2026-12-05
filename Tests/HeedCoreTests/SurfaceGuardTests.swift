@@ -222,4 +222,26 @@ struct SurfaceGuardTests {
         #expect(model.contains("RailCollapse.decode(UserDefaults.standard.data(forKey: \"railCollapse\"))"))
         #expect(model.contains("case \"rail.toggle\": toggleRail(command.arguments.first)"))
     }
+
+    @Test func recallIsARailOnTheCanvasWithWellsAnIslandAndARaisedCard() throws {
+        let view = try source("Sources/HeedApp/Views/RecallView.swift")
+        let pages = try source("Sources/HeedApp/Views/RecallPages.swift")
+        // The left rail is a collapsible rail with aligned group labels; no sidebar of its own.
+        #expect(view.contains("CollapsibleRail(id: \"recall\""))
+        #expect(view.contains("RailGroupLabel(title: \"Knowledge\")") && view
+            .contains("RailGroupLabel(title: \"Lenses\")"))
+        #expect(view.contains("RailRow("))
+        // Content sits on the canvas: no pane is a `.section()`.
+        #expect(!view.contains(".section()") && !pages.contains(".section()"))
+        // Figures and the constellation are wells, "Remember when" is raised, the ask field is the bright one.
+        #expect(view.components(separatedBy: ".well(radius: 12)").count - 1 == 2)
+        #expect(view.contains(".raisedCard(radius: 12)"))
+        #expect(view.contains(".fieldSurface(radius: 12"))
+        // The component page: standing decisions a well, open loose ends and works with an island, no kicker.
+        let page = try #require(pages.range(of: "struct RecallComponentPageView"))
+        let body = pages[page.lowerBound...].prefix(1800)
+        #expect(body.contains(".well(radius: 14)") && body.contains(".island(radius: 14)"))
+        #expect(!pages.contains("Text(\"Component · "))
+        #expect(view.contains("RecallEvidencePanel().frame(width: 410).island()"))
+    }
 }

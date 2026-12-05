@@ -67,6 +67,7 @@ struct RowCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
+            if let ask = card.ask { askBox(ask) }
             VStack(alignment: .leading, spacing: 1) {
                 if let doing = card.doing {
                     line("Doing") {
@@ -113,6 +114,28 @@ struct RowCardView: View {
             if let id = card.shortID { SessionIDChip(id: id) }
         }
         .padding(.horizontal, 10).padding(.top, 8).padding(.bottom, 6)
+    }
+
+    /// What the agent asks, in a violet-tinted box as on the board: information only, a click goes to the session.
+    private func askBox(_ ask: RowCard.Ask) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(ask.label).font(Theme.ui(12, weight: .semibold)).foregroundStyle(Theme.ask)
+            switch ask.kind {
+            case .permission:
+                Text(ask.text).font(Theme.mono(12.5)).foregroundStyle(Theme.fg).lineLimit(4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 8).padding(.vertical, 6)
+                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.bg))
+            case .question:
+                Text(ask.text).font(Theme.ui(12.5)).foregroundStyle(Theme.fg).lineLimit(7)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(10)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.ask.opacity(0.08)))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.ask.opacity(0.35)))
+        .padding(.horizontal, 4).padding(.bottom, 6)
     }
 
     private func line(_ name: String, @ViewBuilder _ value: () -> some View) -> some View {

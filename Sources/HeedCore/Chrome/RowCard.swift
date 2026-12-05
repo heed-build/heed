@@ -13,6 +13,30 @@ public struct RowCard: Equatable, Sendable {
         ("mode.visual", "select"),
     ]
 
+    /// The characters of a question the card keeps: its end, where the agent asks.
+    public static let questionBudget = 280
+
+    /// What the agent asks, shown first and as information: the card never answers it, a click goes to the session.
+    public struct Ask: Equatable, Sendable {
+        public enum Kind: Equatable, Sendable {
+            /// The agent wants to run something: `text` is the command, set in mono.
+            case permission
+            /// The agent asked a question: `text` is the question.
+            case question
+        }
+
+        public var kind: Kind
+        public var text: String
+
+        public init(kind: Kind, text: String) {
+            self.kind = kind
+            self.text = text
+        }
+
+        /// The box's small title.
+        public var label: String { kind == .permission ? "Wants to run" : "Asked a question" }
+    }
+
     public var sessionID: String
     public var title: String
     public var shortID: String?
@@ -27,10 +51,13 @@ public struct RowCard: Equatable, Sendable {
     public var repo: String?
     public var moreRepos: Int
     public var pulls: [PullGlance.Pip]
+    /// What the agent asks, when it does.
+    public var ask: Ask?
 
     public init(
         sessionID: String, title: String, shortID: String?, state: AgentState, doing: String?, doingAge: String?,
-        summary: String?, prompt: [PromptExcerpt.Token], repo: String?, moreRepos: Int, pulls: [PullGlance.Pip]
+        summary: String?, prompt: [PromptExcerpt.Token], repo: String?, moreRepos: Int, pulls: [PullGlance.Pip],
+        ask: Ask? = nil
     ) {
         self.sessionID = sessionID
         self.title = title
@@ -43,22 +70,54 @@ public struct RowCard: Equatable, Sendable {
         self.repo = repo
         self.moreRepos = moreRepos
         self.pulls = pulls
+        self.ask = ask
     }
 
-    /// The card of `session`. `summary` is the rail's lead for it; `pips` its open PRs, most urgent first.
+    /// The card of `session`. `summary` is the rail's lead for it; `pips` its open PRs, most urgent first; `command`
+    /// is what a blocked session's permission request would run (the approval queue's), when heed holds it.
     public static func of(
-        _ session: Session, summary: String?, pips: [PullGlance.Pip], now: Date
+        _ session: Session, summary: String?, pips: [PullGlance.Pip], now: Date, command: String? = nil
     ) -> RowCard {
+        let ask = ask(of: session, command: command)
         let activity = session.activity.components(separatedBy: " · ").first?
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let repos = session.involvedRepos
         return RowCard(
             sessionID: session.id, title: session.title, shortID: session.shortID, state: session.state.state,
-            doing: activity.isEmpty ? nil : activity.prefix(1).uppercased() + activity.dropFirst(),
+            // The ask leads the card, so the line under it says only how long the session has waited.
+            doing: ask != nil ? "Waiting for you"
+                : activity.isEmpty ? nil : activity.prefix(1).uppercased() + activity.dropFirst(),
             doingAge: activity.isEmpty ? nil : age(since: session.lastActivity, now: now),
             summary: clean(summary), prompt: excerpt(session.prompt), repo: repos.first?.name,
-            moreRepos: max(repos.count - 1, 0), pulls: pips
+            moreRepos: max(repos.count - 1, 0), pulls: pips, ask: ask
         )
+    }
+
+    /// What a session in the blocked or asking state asks. A permission request names its command (the queue's, else
+    /// the tool call the hook reported); a question gives the agent's last words cut to their end, or the dialog's own
+    /// message. Nil when heed holds nothing to show, and for a session heed cannot hear: what it last said is stale.
+    public static func ask(of session: Session, command: String?) -> Ask? {
+        guard session.unheard == nil else { return nil }
+        let reason = clean(session.state.reason)
+        switch session.state.state {
+        case .blocked:
+            guard let text = clean(command) ?? reason else { return nil }
+            return Ask(kind: .permission, text: String(text.prefix(300)))
+        case .asking:
+            let text = reason == TurnEnd.question ? clean(session.lastMessage) : reason ?? clean(session.lastMessage)
+            guard let text else { return nil }
+            return Ask(kind: .question, text: cutQuestion(text))
+        default:
+            return nil
+        }
+    }
+
+    /// A question cut to `questionBudget` characters from its end, at a word, with an ellipsis in front.
+    public static func cutQuestion(_ text: String, budget: Int = questionBudget) -> String {
+        guard text.count > budget else { return text }
+        let tail = String(text.suffix(budget))
+        let words = tail.split(separator: " ", maxSplits: 1, omittingEmptySubsequences: true)
+        return "…" + (words.count == 2 ? String(words[1]) : tail)
     }
 
     /// `now`, `2m`, `3h`, `4d`.

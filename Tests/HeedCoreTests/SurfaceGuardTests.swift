@@ -29,15 +29,10 @@ enum SurfaceLint {
         "Sources/HeedApp/Views/ApprovalsView.swift": 1,
         "Sources/HeedApp/Views/AsksView.swift": 1,
         "Sources/HeedApp/Views/AuditView.swift": 2,
-        "Sources/HeedApp/Views/AutopilotView.swift": 1,
         "Sources/HeedApp/Views/AwaySummaryView.swift": 1,
-        "Sources/HeedApp/Views/BrowseBuilderView.swift": 1,
-        "Sources/HeedApp/Views/BrowseBulkViews.swift": 1,
-        "Sources/HeedApp/Views/BrowseLayoutViews.swift": 1,
-        "Sources/HeedApp/Views/BrowseOrgBuilderView.swift": 1,
         "Sources/HeedApp/Views/BrowseReadViews.swift": 1,
         "Sources/HeedApp/Views/BrowseRunViews.swift": 4,
-        "Sources/HeedApp/Views/BrowseView.swift": 5,
+        "Sources/HeedApp/Views/BrowseView.swift": 1,
         "Sources/HeedApp/Views/CallLogView.swift": 4,
         "Sources/HeedApp/Views/CenterArea.swift": 2,
         "Sources/HeedApp/Views/DashboardView.swift": 1,
@@ -86,7 +81,6 @@ enum SurfaceLint {
         "Sources/HeedApp/Views/TraceView.swift": 4,
         "Sources/HeedApp/Views/TutorViews.swift": 3,
         "Sources/HeedApp/Views/UnassignedView.swift": 2,
-        "Sources/HeedApp/Views/WatchView.swift": 1,
         "Sources/HeedApp/Views/WizardGoSteps.swift": 1,
         "Sources/HeedApp/Views/WizardSplitStep.swift": 5,
         "Sources/HeedApp/Views/WizardTLDRView.swift": 1,
@@ -209,6 +203,28 @@ struct SurfaceGuardTests {
         let window = try source("Sources/HeedApp/Views/MainWindow.swift")
         #expect(!window.contains("HistoryPaneBar"))
         #expect(window.components(separatedBy: "InsightsPage(").count - 1 == 8)
+    }
+
+    @Test func browseHasARepoButtonGroupACollapsibleRailAndGlyphMarkers() throws {
+        let header = try source("Sources/HeedApp/Views/BrowseRepoHeaderView.swift")
+        #expect(header.contains("ButtonGroup(items:") && header.contains("ButtonGroupItem("))
+        #expect(!header.contains("PaneBar(") && !header.contains("CrumbLine") && !header.contains("PaneCrumb"))
+        let view = try source("Sources/HeedApp/Views/BrowseView.swift")
+        #expect(view.contains("CollapsibleRail(id: \"browse\""))
+        #expect(view.contains("RailRow(") && view.contains("RailGroupLabel("))
+        // The type marker is a glyph, never the two-letter pill.
+        let tag = try #require(view.range(of: "struct TypeTag: View"))
+        let body = view[tag.lowerBound...].prefix(700)
+        #expect(body.contains("Image(systemName:") && !body.contains("\"IS\"") && !body.contains("\"PR\""))
+        // The filter row: the input first, then the chips.
+        let row = try #require(view.range(of: "} else if layout == .wide {"))
+        let wide = view[row.lowerBound...].prefix(900)
+        let input = try #require(wide.range(of: "FacetFilterBar("))
+        let chips = try #require(wide.range(of: "BrowseHeader()"))
+        #expect(input.lowerBound < chips.lowerBound)
+        // The autopilot tab: raised cards for what it does, wells for what runs and what was done.
+        let autopilot = try source("Sources/HeedApp/Views/AutopilotBrowseViews.swift")
+        #expect(autopilot.contains(".raisedCard(radius: 12, accent:") && autopilot.contains(".well()"))
     }
 
     @Test func theSwitcherHasGlyphsAndADotAndTheStatusBarIsAnIsland() throws {

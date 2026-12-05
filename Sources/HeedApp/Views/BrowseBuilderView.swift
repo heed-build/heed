@@ -18,8 +18,7 @@ struct BrowseBuilderView: View {
                 case .save: SaveCard(builder: builder)
                 }
             }
-            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.bg2))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.line))
+            .island(radius: 14)
             .shadow(color: Theme.shadow(0.5), radius: 30)
             .padding(.leading, sheet ? 12 : builder.stage == .fields ? 340 : 470).padding(.trailing, sheet ? 12 : 0)
             .padding(.top, sheet ? 62 : 122)

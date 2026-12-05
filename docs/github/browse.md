@@ -78,13 +78,13 @@ when it changed after you looked and the last comment or review on it is not you
 
 Three panes, left to right:
 
-- **The rail.** For you on top, then Queries, then your repos.
-- **The list.** One row per issue or pull request, newest update first. A list of one repo leaves the repo's pill off
+- **The rail.** For you on top, then Autopilot, Queries and your repos. The button in its header, or `zl`, folds it to glyphs with a dot where something is new, and it stays folded after a relaunch.
+- **The list.** Above it, the filter field comes first, then the chosen filters as chips and **+ filter**. One row per issue or pull request, a branch glyph for a pull request and a dotted circle for an issue, newest update first. A list of one repo leaves the repo's pill off
   its rows, since the header names it; a list of several repos (All checkouts, an org, a query of your own) keeps it.
 - **The reader.** The thread under the cursor, as GitHub renders it, with heed's read and the agent buttons.
 
-Over the list and the reader, a repo has one slim header row: its tile and name, the tabs **Issues & PRs** and
-**Worktrees**, then how it stands (main against origin, merging, green, the hosts that also have it) and its actions as
+Over the list and the reader, a repo has one slim header row: its tile and name, the tabs **Issues & PRs**,
+**Worktrees** and **Autopilot** as one group of buttons, then how it stands (main against origin, merging, green, the hosts that also have it) and its actions as
 glyphs, each with its key in the tooltip: refresh (`r`), the repo on GitHub (`gR`), its folder in Finder (`⌘O`) and
 **Set up** (`M`). `⇥` (or a click) switches to the repo's [Worktrees](../worktrees/index.md), the old Repos view, which
 keeps the rail and the header; the rail then picks which repo's worktrees it lists. See [Repos](../worktrees/repos.md)

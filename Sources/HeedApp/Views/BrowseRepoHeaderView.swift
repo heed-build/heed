@@ -15,24 +15,38 @@ struct BrowseRepoHeader: View {
         let onAutopilot = model.view.isAutopilotTab
         let onNotes = model.view == .notes
         let record = repoRecord(scope)
+        let selected = onWorktrees ? BrowseTab.worktrees : onAutopilot ? .autopilot : onNotes ? .notes : .issues
         HStack(spacing: 14) {
             title(scope)
-            HStack(spacing: 2) {
-                tab(.issues, selected: !onWorktrees && !onAutopilot && !onNotes, count: model.browse.scopeCount(scope))
-                tab(.worktrees, selected: onWorktrees, count: worktreeCount(scope))
-                tab(.autopilot, selected: onAutopilot, count: nil, running: model.autopilotRailCounts.running)
-                if case .repo? = scope { tab(.notes, selected: onNotes, count: nil) }
-            }
-            .padding(3)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))
+            ButtonGroup(items: items(scope), selection: selected.rawValue) { model.openBrowseTab($0) }
             Spacer(minLength: 8)
             if !compact, let record { facts(record) }
             actions(record, onWorktrees: onWorktrees)
         }
-        .padding(.horizontal, 20)
-        .frame(height: 56)
-        .overlay(alignment: .bottom) { Theme.hairline.frame(height: 1) }
+        .padding(.horizontal, 6)
+        .frame(minHeight: 44)
         .shotRegion(.repoHeader)
+    }
+
+    /// The tabs of a repo as the button group's items: Issues & PRs, Worktrees, Autopilot (with `N running` when heed
+    /// is
+    /// working), and How we work on a repo.
+    private func items(_ scope: BrowseScope?) -> [ButtonGroupItem] {
+        var tabs: [(BrowseTab, String)] = [
+            (.issues, "list.bullet"), (.worktrees, "arrow.triangle.branch"), (.autopilot, "bolt"),
+        ]
+        if case .repo? = scope { tabs.append((.notes, "note.text")) }
+        let running = model.autopilotRailCounts.running
+        return tabs.map { tab, glyph in
+            let on = (tab == .worktrees && model.view == .repos) || (tab == .autopilot && model.view.isAutopilotTab)
+                || (tab == .notes && model.view == .notes)
+            return ButtonGroupItem(
+                id: tab.rawValue, title: tab.title, glyph: glyph,
+                count: tab == .issues ? model.browse.scopeCount(scope) : tab == .worktrees ? worktreeCount(scope) : nil,
+                note: tab == .autopilot && running > 0 ? "\(running) running" : nil,
+                help: on ? tab.title : "\(tab.title)  \(model.keyText(for: "browse.tab", in: "browse"))"
+            )
+        }
     }
 
     /// The repo's record, when Browse is on a repo heed has a checkout of.
@@ -71,24 +85,6 @@ struct BrowseRepoHeader: View {
             }
         }
         .fixedSize()
-    }
-
-    private func tab(_ tab: BrowseTab, selected: Bool, count: Int?, running: Int = 0) -> some View {
-        HStack(spacing: 5) {
-            Text(tab.title).font(Theme.ui(12.5, weight: selected ? .semibold : .regular))
-                .foregroundStyle(selected ? Theme.fg : Theme.fg3)
-            if let count { Text(verbatim: BrowseNumber.compact(count)).font(Theme.ui(12)).foregroundStyle(Theme.fg3) }
-            // Autopilot's tab says when heed is working: `1 running`, in the colour of work in progress.
-            if running > 0 {
-                Text(verbatim: "\(running) running").font(Theme.ui(12, weight: .semibold)).foregroundStyle(Theme.busy)
-            }
-        }
-        .fixedSize()
-        .padding(.horizontal, 13).padding(.vertical, 5)
-        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(selected ? Theme.raised2 : .clear))
-        .contentShape(Rectangle())
-        .tap { model.openBrowseTab(tab.rawValue) }
-        .help(selected ? tab.title : "\(tab.title)  \(model.keyText(for: "browse.tab", in: "browse"))")
     }
 
     /// main against origin, merging, green, and the hosts that also have the repo: facts, not buttons.

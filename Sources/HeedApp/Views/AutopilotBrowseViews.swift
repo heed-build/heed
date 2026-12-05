@@ -21,9 +21,9 @@ struct AutopilotLevelButton: View {
                 .foregroundStyle(selected ? Theme.fg : Theme.fg3)
         }
         .padding(.horizontal, 10).frame(height: 26)
-        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(selected ? Theme.raised2 : .clear))
+        .liftedSelection(selected, radius: 7)
         .contentShape(Rectangle())
-        .tap(run)
+        .tap(radius: 7, hover: !selected, run)
         .accessibilityLabel(title)
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
@@ -50,7 +50,10 @@ struct AutopilotLevels: View {
             }
         }
         .padding(2)
-        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.raised))
+        .background(
+            RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.wellFill)
+                .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Theme.hairline2))
+        )
         .fixedSize()
     }
 }
@@ -67,17 +70,14 @@ struct AutopilotRepoTabView: View {
             let rows = model.autopilotRows(of: repo)
             let cursor = model.autopilotBrowser.repoRow
             GeometryReader { geometry in
-                HStack(alignment: .top, spacing: 0) {
+                HStack(alignment: .top, spacing: Theme.gap) {
                     ListScroll {
-                        VStack(alignment: .leading, spacing: 0) {
+                        VStack(alignment: .leading, spacing: 8) {
                             Text("What heed does in \(repo.name). The buttons on a PR always work, whatever the level.")
                                 .font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
-                                .padding(.horizontal, 24).padding(.top, 18).padding(.bottom, 10)
+                                .padding(.horizontal, 6).padding(.bottom, 4)
                             ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                                 AutopilotRepoRow(row: row, selected: index == cursor)
-                                if index < rows.count - 1 {
-                                    Theme.hairline.frame(height: 1).padding(.horizontal, 16)
-                                }
                             }
                         }
                         .padding(.bottom, 16)
@@ -85,7 +85,6 @@ struct AutopilotRepoTabView: View {
                     .frame(maxWidth: .infinity)
                     .shotRegion(.autopilotCards)
                     if geometry.size.width >= 820 {
-                        Theme.line.frame(width: 1)
                         AutopilotHere(repo: repo).frame(width: min(340, geometry.size.width * 0.32))
                             .frame(maxHeight: .infinity, alignment: .top)
                             .shotRegion(.autopilotDetail)
@@ -115,7 +114,11 @@ private struct AutopilotRepoRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
                     Text(capability.title).font(Theme.ui(14.5, weight: .semibold)).foregroundStyle(Theme.fg)
-                    if row.isOverride { CalmChip(text: "override", tint: Theme.ask) }
+                    if row.isOverride {
+                        Text("override").font(Theme.mono(11)).foregroundStyle(Theme.ask)
+                    } else {
+                        Text("inherited").font(Theme.mono(11)).foregroundStyle(Theme.fg3)
+                    }
                 }
                 Text(sentence).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2).lineLimit(1)
                     .truncationMode(.tail)
@@ -127,8 +130,7 @@ private struct AutopilotRepoRow: View {
             }
         }
         .padding(.horizontal, 16).padding(.vertical, 12)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(selected ? Theme.selected : .clear))
-        .padding(.horizontal, 8)
+        .raisedCard(radius: 12, accent: selected ? Theme.filter : nil)
         .contentShape(Rectangle())
         .tap { model.clickAutopilotRow(capability) }
     }
@@ -159,38 +161,44 @@ private struct AutopilotHere: View {
         let stalled = pulls.filter { AutopilotNow.Facet.stalled.matches(model.autopilotPull($0)) }
         let done = model.autopilotWeek.filter { $0.repo == repo.slug }
         ListScroll {
-            VStack(alignment: .leading, spacing: 14) {
-                heading("Running now", count: running.count + stalled.count)
-                if running.isEmpty, stalled.isEmpty {
-                    Text("Nothing is running here.").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
-                }
-                ForEach(running + stalled, id: \.id) { row in
-                    AutopilotRunLine(row: row)
-                }
-                heading("Done here this week", count: done.count).padding(.top, 6)
-                if done.isEmpty {
-                    Text("Nothing yet this week.").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
-                }
-                ForEach(done.prefix(4)) { entry in
-                    HStack(spacing: 10) {
-                        Image(systemName: "checkmark.circle.fill").font(.system(size: 13)).foregroundStyle(Theme.done)
-                        Text(entry.text).font(Theme.ui(12.5)).lineLimit(1)
-                        Spacer(minLength: 6)
-                        Text(entry.at.formatted(.dateTime.weekday(.abbreviated))).font(Theme.ui(12))
-                            .foregroundStyle(Theme.fg3)
+            VStack(alignment: .leading, spacing: Theme.gap) {
+                VStack(alignment: .leading, spacing: 14) {
+                    heading("Running now", count: running.count + stalled.count)
+                    if running.isEmpty, stalled.isEmpty {
+                        Text("Nothing is running here.").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+                    }
+                    ForEach(running + stalled, id: \.id) { row in
+                        AutopilotRunLine(row: row)
                     }
                 }
-                if done.count > 4 {
-                    Text("\(done.count - 4) more ›").font(Theme.ui(12.5)).foregroundStyle(Theme.busy)
-                        .contentShape(Rectangle())
-                        .tap {
-                            model.autopilotBrowser.doneRepo = repo.slug
-                            model.autopilotBrowser.doneCapability = nil
-                            model.perform(CommandInvocation(name: "autopilot.done"))
+                .padding(16).frame(maxWidth: .infinity, alignment: .leading).well()
+                VStack(alignment: .leading, spacing: 14) {
+                    heading("Done here this week", count: done.count)
+                    if done.isEmpty {
+                        Text("Nothing yet this week.").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+                    }
+                    ForEach(done.prefix(4)) { entry in
+                        HStack(spacing: 10) {
+                            Image(systemName: "checkmark.circle.fill").font(.system(size: 13))
+                                .foregroundStyle(Theme.done)
+                            Text(entry.text).font(Theme.ui(12.5)).lineLimit(1)
+                            Spacer(minLength: 6)
+                            Text(entry.at.formatted(.dateTime.weekday(.abbreviated))).font(Theme.ui(12))
+                                .foregroundStyle(Theme.fg3)
                         }
+                    }
+                    if done.count > 4 {
+                        Text("\(done.count - 4) more ›").font(Theme.ui(12.5)).foregroundStyle(Theme.busy)
+                            .contentShape(Rectangle())
+                            .tap {
+                                model.autopilotBrowser.doneRepo = repo.slug
+                                model.autopilotBrowser.doneCapability = nil
+                                model.perform(CommandInvocation(name: "autopilot.done"))
+                            }
+                    }
                 }
+                .padding(16).frame(maxWidth: .infinity, alignment: .leading).well()
             }
-            .padding(.horizontal, 18).padding(.vertical, 18)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -235,7 +243,7 @@ private struct AutopilotRunLine: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.raised))
+        .raisedCard(radius: 12)
         .contentShape(Rectangle())
         .tap { model.openAutopilotRun(row.ref) }
     }
@@ -286,11 +294,11 @@ struct AutopilotMatrixView: View {
             .padding(.horizontal, 16).frame(height: 40)
             line(index: 0, repo: nil, week: week, browser: browser)
             ForEach(Array(repos.enumerated()), id: \.element.slug) { offset, repo in
-                Theme.hairline.frame(height: 1).padding(.horizontal, 8)
+                Theme.hairline.frame(height: 1)
                 line(index: offset + 1, repo: repo, week: week, browser: browser)
             }
         }
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(Theme.raised))
+        .well()
     }
 
     private func line(index: Int, repo: Repo?, week: [AutopilotEntry], browser: AutopilotBrowser) -> some View {
@@ -316,7 +324,8 @@ struct AutopilotMatrixView: View {
                     .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .fill(picked ? Theme.raised2 : .clear))
                     .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .strokeBorder(picked ? Theme.fg4 : .clear, lineWidth: 1.5))
+                        .strokeBorder(picked ? Theme.fg4 : Theme.hairline2, lineWidth: picked ? 1.5 : 1))
+                    .padding(.horizontal, 3).padding(.vertical, 3)
                     .contentShape(Rectangle())
                     .tap { model.clickAutopilotCell(row: index, column: column) }
                     .help(helpText(capability, cell, repo))
@@ -367,8 +376,7 @@ struct AutopilotMatrixView: View {
                     }
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .topLeading)
-                    .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                        .fill(Theme.raised))
+                    .raisedCard(radius: Theme.Radius.card)
                 }
             }
         }
@@ -489,50 +497,32 @@ struct AutopilotRunCard: View {
 /// Browse queries like the others: a click runs one, the list and the run beside it answer.
 struct AutopilotRailSection: View {
     @Environment(AppModel.self) private var model
-    let compact: Bool
 
     var body: some View {
         let counts = model.autopilotRailCounts
         let view = model.view
         let facet = model.autopilotBrowser.nowFacet
-        VStack(alignment: .leading, spacing: 0) {
-            row(
-                "Running now", symbol: "bolt.fill", tint: Theme.busy, count: counts.running, dot: counts.running > 0,
-                active: view == .watch && facet == .running, command: "autopilot.now"
-            )
-            row(
-                "Done this week", symbol: "checkmark", tint: Theme.done, count: counts.done, dot: false,
-                active: view == .autopilotDone, command: "autopilot.done", arguments: ["all"]
-            )
-            row(
-                "Stalled", symbol: "square.fill", tint: Theme.err, count: counts.stalled, dot: false,
-                active: view == .watch && facet == .stalled, command: "autopilot.stalled"
-            )
-        }
-        .padding(.bottom, 8)
+        row(
+            "Running now", symbol: "bolt.fill", count: counts.running, dot: counts.running > 0,
+            active: view == .watch && facet == .running, command: "autopilot.now"
+        )
+        row(
+            "Done this week", symbol: "checkmark", count: counts.done, dot: false,
+            active: view == .autopilotDone, command: "autopilot.done", arguments: ["all"]
+        )
+        row(
+            "Stalled", symbol: "flag", count: counts.stalled, dot: false,
+            active: view == .watch && facet == .stalled, command: "autopilot.stalled"
+        )
     }
 
     private func row(
-        _ title: String, symbol: String, tint: Color, count: Int, dot: Bool, active: Bool, command: String,
+        _ title: String, symbol: String, count: Int, dot: Bool, active: Bool, command: String,
         arguments: [String] = []
     ) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: symbol).font(.system(size: symbol == "square.fill" ? 9 : 12, weight: .semibold))
-                .foregroundStyle(tint).frame(width: 20)
-                .overlay(alignment: .topTrailing) {
-                    if compact, dot { Circle().fill(Theme.busy).frame(width: 6, height: 6).offset(x: 5, y: -3) }
-                }
-            if !compact {
-                Text(title).font(Theme.ui(13)).foregroundStyle(Theme.fg).lineLimit(1)
-                if dot { Circle().fill(Theme.busy).frame(width: 6, height: 6) }
-                Spacer(minLength: 4)
-                Text(verbatim: BrowseNumber.compact(count)).font(Theme.ui(12)).foregroundStyle(Theme.fg4)
-            }
-        }
-        .padding(.horizontal, compact ? 0 : 14).padding(.vertical, 6)
-        .frame(maxWidth: .infinity, alignment: compact ? .center : .leading)
-        .calmRow(selected: active).padding(.horizontal, compact ? 4 : 8)
-        .help(title)
-        .tap { model.perform(CommandInvocation(name: command, arguments: arguments)) }
+        RailRow(
+            title: title, glyph: symbol, countText: BrowseNumber.compact(count), news: dot, selected: active,
+            axName: "autopilot-\(command)"
+        ) { model.perform(CommandInvocation(name: command, arguments: arguments)) }
     }
 }

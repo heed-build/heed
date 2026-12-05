@@ -77,7 +77,7 @@ struct AutopilotCanDoView: View {
         let week = AutopilotDone.counts(model.autopilotWeek)
         let nudges = model.autopilotNudges
         GeometryReader { geometry in
-            HStack(spacing: 0) {
+            HStack(spacing: Theme.gap) {
                 ListScroll {
                     LazyVGrid(
                         columns: Array(
@@ -98,10 +98,9 @@ struct AutopilotCanDoView: View {
                     .padding(Theme.inset - 2)
                 }
                 .shotRegion(.autopilotCards)
-                Theme.line.frame(width: 1)
                 CapabilityDetail(capability: picked, nudge: AutopilotNudges.best(picked, in: nudges))
                     .frame(width: geometry.size.width >= 1300 ? 440 : max(340, geometry.size.width * 0.34))
-                    .background(Theme.bg2)
+                    .island()
                     .shotRegion(.autopilotDetail)
             }
         }
@@ -139,10 +138,7 @@ private struct CapabilityCard: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(Theme.raised))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(
-            picked ? Theme.fg4 : .clear, lineWidth: 1.5
-        ))
+        .raisedCard(radius: Theme.Radius.card, accent: picked ? Theme.filter : nil)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(picked ? [.isButton, .isSelected] : .isButton)

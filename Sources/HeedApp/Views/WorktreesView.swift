@@ -20,7 +20,6 @@ struct ReposView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.bg)
     }
 
     // MARK: The worktree table
@@ -30,30 +29,33 @@ struct ReposView: View {
         let selected = model.selectedRows
         let groupStarts = model.pickedRepo == nil
             ? Dictionary(uniqueKeysWithValues: RepoFilter.groups(rows).map { ($0.index, $0.repo) }) : [:]
-        return VStack(spacing: 0) {
-            FacetFilterBar(view: .repos).padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 8)
-            if !rows.isEmpty {
-                ScrollViewReader { proxy in
-                    ListScroll {
-                        ListStack(spacing: 0) {
-                            ForEach(Array(rows.enumerated()), id: \.element.id) { index, worktree in
-                                VStack(spacing: 0) {
-                                    if let repo = groupStarts[index] { GroupHeader(repo: repo) }
-                                    row(worktree, index: index, selected: selected)
+        return VStack(spacing: Theme.gap) {
+            FacetFilterBar(view: .repos).padding(.horizontal, 6)
+            VStack(spacing: 0) {
+                if !rows.isEmpty {
+                    ScrollViewReader { proxy in
+                        ListScroll {
+                            ListStack(spacing: 0) {
+                                ForEach(Array(rows.enumerated()), id: \.element.id) { index, worktree in
+                                    VStack(spacing: 0) {
+                                        if let repo = groupStarts[index] { GroupHeader(repo: repo) }
+                                        row(worktree, index: index, selected: selected)
+                                    }
+                                    .id(worktree.id)
                                 }
-                                .id(worktree.id)
                             }
                         }
-                    }
-                    .onChange(of: model.repoCursor) {
-                        if rows.indices.contains(model.repoCursor) { proxy.scrollTo(rows[model.repoCursor].id) }
+                        .onChange(of: model.repoCursor) {
+                            if rows.indices.contains(model.repoCursor) { proxy.scrollTo(rows[model.repoCursor].id) }
+                        }
                     }
                 }
+                if rows.isEmpty { empty }
             }
-            if rows.isEmpty { empty }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .well()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.horizontal, 8)
     }
 
     private func row(_ worktree: Worktree, index: Int, selected: Set<String>) -> some View {
@@ -216,10 +218,9 @@ private struct CleanupBar: View {
                 )
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 14)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) { Theme.hairline.frame(height: 1) }
     }
 }
 

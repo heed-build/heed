@@ -316,6 +316,16 @@ struct ACPProcessTests {
         let directory = try temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let transport = try await agent("echo ready\nexit 3", in: directory)
+        // "ready" is read before the process has necessarily exited, and a write to a live agent is accepted, so the
+        // first send could succeed under load. The agent's exit is the condition: it gives its reason once it is gone.
+        let guardUntil = ContinuousClock.now + .seconds(10)
+        while await transport.closedReason() == nil {
+            guard ContinuousClock.now < guardUntil else {
+                Issue.record("the agent never exited (hang guard)")
+                return
+            }
+            try await Task.sleep(for: .milliseconds(5))
+        }
         for _ in 0 ..< 50 {
             await #expect {
                 try await transport.send(#"{"jsonrpc":"2.0","id":0,"method":"initialize"}"#)

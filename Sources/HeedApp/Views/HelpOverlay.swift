@@ -24,34 +24,41 @@ struct HelpOverlay: View {
     }
 
     var body: some View {
-        ZStack {
-            Theme.scrim.opacity(0.55)
+        HeedModal(
+            title: "Keyboard", size: .wide, hints: hints,
+            onClose: { model.perform(CommandInvocation(name: "overlay.close")) },
+            trailing: { tabs }
+        ) {
             card.shotRegion(.help)
+        } actions: {
+            Text("rebind in config.toml").foregroundStyle(Theme.fg3)
         }
+        .axID("help")
+    }
+
+    private var hints: [StatusHint] {
+        [
+            StatusHint(model.keyText(for: "mode.hint"), "shows keys in place"),
+            StatusHint(model.keyText(for: "mode.command"), "runs any command by name"),
+            StatusHint("/", "finds a command or a key"),
+            StatusHint("t", "lesson for this view"),
+            StatusHint("⎋", "close"),
+        ]
     }
 
     private var card: some View {
         let sections = HelpSheet.sections(query)
         return VStack(alignment: .leading, spacing: 16) {
-            header
             Text(blurb).font(Theme.ui(13)).foregroundStyle(Theme.fg3)
             ListScroll {
                 columns(sections)
             }
             .scrollIndicators(.never)
             .frame(maxHeight: .infinity, alignment: .top)
-            footer
         }
         .padding(.horizontal, 28)
-        .padding(.top, 24)
-        .padding(.bottom, 18)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous).fill(Theme.section))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous)
-            .strokeBorder(Theme.hairline))
-        .padding(.top, 52)
-        .padding(.bottom, 60)
-        .padding(.horizontal, 80)
-        .axID("help")
+        .padding(.vertical, 18)
+        .frame(height: 560)
     }
 
     private var blurb: AttributedString {
@@ -62,16 +69,14 @@ struct HelpOverlay: View {
         return lead + tail
     }
 
-    private var header: some View {
-        HStack(spacing: 18) {
-            Text("Keyboard").font(Theme.ui(22, weight: .semibold))
+    private var tabs: some View {
+        HStack(spacing: 14) {
             HStack(spacing: 2) {
                 ForEach(HelpSheet.Tab.allCases, id: \.self) { tabButton($0) }
             }
             .padding(3)
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))
-            Spacer(minLength: 12)
-            search.frame(width: 320)
+            search.frame(width: 260)
         }
     }
 
@@ -209,30 +214,6 @@ struct HelpOverlay: View {
         case let .state(state, guessed): StateGlyph(state: state, guessed: guessed, size: 12)
         case .autopilot: Image(systemName: "bolt.fill").font(.system(size: 11)).foregroundStyle(Theme.busy)
         case .pointer: Image(systemName: "cursorarrow").font(.system(size: 11)).foregroundStyle(Theme.fg2)
-        }
-    }
-
-    // MARK: Foot
-
-    private var footer: some View {
-        HStack(spacing: 22) {
-            hint(model.keyText(for: "mode.hint"), "shows keys in place")
-            hint(model.keyText(for: "mode.command"), "runs any command by name")
-            hint("/", "finds a command or a key")
-            hint("t", "lesson for this view")
-            Text("rebind in config.toml").foregroundStyle(Theme.fg3)
-            Spacer()
-            KeyHint("overlay.close", key: "⎋", spacing: 8, label: "close", color: Theme.fg2, font: Theme.ui(12))
-        }
-        .font(Theme.ui(12.5))
-        .padding(.top, 4)
-        .overlay(alignment: .top) { Theme.hairline.frame(height: 1).offset(y: -10) }
-    }
-
-    private func hint(_ key: String, _ label: String) -> some View {
-        HStack(spacing: 8) {
-            KeyCap(text: key, always: true)
-            Text(label).foregroundStyle(Theme.fg2)
         }
     }
 }

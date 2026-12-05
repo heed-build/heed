@@ -26,7 +26,7 @@ enum SurfaceLint {
     static let ceiling: [String: Int] = [
         "Sources/HeedApp/Shots/ShotSupport.swift": 1,
         "Sources/HeedApp/Views/AddRepoView.swift": 4,
-        "Sources/HeedApp/Views/ApprovalsView.swift": 2,
+        "Sources/HeedApp/Views/ApprovalsView.swift": 1,
         "Sources/HeedApp/Views/AsksView.swift": 1,
         "Sources/HeedApp/Views/AuditView.swift": 2,
         "Sources/HeedApp/Views/AutopilotView.swift": 1,
@@ -44,7 +44,6 @@ enum SurfaceLint {
         "Sources/HeedApp/Views/DiffView.swift": 4,
         "Sources/HeedApp/Views/FacetFilterBar.swift": 1,
         "Sources/HeedApp/Views/FeedbackViews.swift": 4,
-        "Sources/HeedApp/Views/FirstRunView.swift": 1,
         "Sources/HeedApp/Views/GitHubViews.swift": 2,
         "Sources/HeedApp/Views/GoalAgentsView.swift": 2,
         "Sources/HeedApp/Views/GoalBoardPage.swift": 1,
@@ -59,12 +58,11 @@ enum SurfaceLint {
         "Sources/HeedApp/Views/GoalStartViews.swift": 1,
         "Sources/HeedApp/Views/GoalWizardView.swift": 10,
         "Sources/HeedApp/Views/GoalsView.swift": 2,
-        "Sources/HeedApp/Views/HelpOverlay.swift": 1,
         "Sources/HeedApp/Views/HelperViews.swift": 8,
         "Sources/HeedApp/Views/HistoryView.swift": 5,
         "Sources/HeedApp/Views/Inspector.swift": 3,
         "Sources/HeedApp/Views/LeaderHints.swift": 1,
-        "Sources/HeedApp/Views/MainWindow.swift": 12,
+        "Sources/HeedApp/Views/MainWindow.swift": 11,
         "Sources/HeedApp/Views/MindmapView.swift": 1,
         "Sources/HeedApp/Views/NotesViews.swift": 2,
         "Sources/HeedApp/Views/NudgeViews.swift": 2,
@@ -84,7 +82,7 @@ enum SurfaceLint {
         "Sources/HeedApp/Views/Settings/SettingsView.swift": 1,
         "Sources/HeedApp/Views/SidePaneViews.swift": 4,
         "Sources/HeedApp/Views/StandupView.swift": 1,
-        "Sources/HeedApp/Views/StartWorkView.swift": 6,
+        "Sources/HeedApp/Views/StartWorkView.swift": 5,
         "Sources/HeedApp/Views/StatusViews.swift": 2,
         "Sources/HeedApp/Views/SwarmSummaryView.swift": 2,
         "Sources/HeedApp/Views/TelemetryView.swift": 6,
@@ -131,6 +129,26 @@ struct SurfaceGuardTests {
             }
         }
         #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+    }
+
+    /// Dialogs that are the one modal (`Theme/Modal.swift`): they draw no scrim and no card of their own.
+    static let modalFiles = [
+        "Sources/HeedApp/Views/StartWorkView.swift", "Sources/HeedApp/Views/DiffView.swift",
+        "Sources/HeedApp/Views/ApprovalsView.swift", "Sources/HeedApp/Views/HelpOverlay.swift",
+        "Sources/HeedApp/Views/FirstRunView.swift",
+    ]
+
+    @Test func theModalsAreTheSharedComponentNotTheirOwnScrim() throws {
+        for path in Self.modalFiles {
+            let text = try source(path)
+            #expect(!text.contains("Theme.scrim"), "\(path) draws its own scrim: use HeedModal")
+            #expect(text.contains("HeedModal(") || text.contains("ModalCard("), "\(path) is not on HeedModal")
+        }
+        let window = try source("Sources/HeedApp/Views/MainWindow.swift")
+        let confirmation = try #require(window.range(of: "struct ConfirmationView"))
+        let next = try #require(window.range(of: "struct ImportPickerView"))
+        let body = String(window[confirmation.lowerBound ..< next.lowerBound])
+        #expect(body.contains("HeedModal(") && !body.contains("Theme.scrim"), "the confirm is not on HeedModal")
     }
 
     @Test func theCeilingNamesFilesThatExist() throws {

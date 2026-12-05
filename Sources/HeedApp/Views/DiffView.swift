@@ -12,23 +12,37 @@ struct DiffOverlayView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            ZStack {
-                // Over the session, which stays where it was: a click on it closes the modal.
-                Theme.scrim.opacity(0.45)
-                    .contentShape(Rectangle())
-                    // hover-exempt: a backdrop that dismisses, not a button
-                    .onTapGesture { model.perform(CommandInvocation(name: "overlay.close")) }
-                card(width: geometry.size.width)
-                    .padding(.horizontal, max(16, geometry.size.width * 0.09))
-                    .padding(.vertical, 10)
+            // The shared modal, as tall as the window allows: the header names the mode (ZOOM) and closes, the keys of
+            // the diff are at the foot. Over the session, which stays where it was and inert.
+            HeedModal(
+                title: "Changes", chip: ModalChip(model.modeName.pill, Theme.modeColor(model.modeName)), size: .wide,
+                hints: modalHints, onClose: { model.perform(CommandInvocation(name: "overlay.close")) },
+                trailing: { headerStatus }
+            ) {
+                card(width: ModalSize.wide.width(in: geometry.size.width))
             }
+            .filling()
         }
+    }
+
+    /// The diff's own keys, as bound, at the foot.
+    private var modalHints: [StatusHint] {
+        func key(_ command: String) -> String { model.keyText(for: command, in: "diff") }
+        return [
+            StatusHint("\(key("diff.hunk.next")) \(key("diff.hunk.prev"))", "hunk"),
+            StatusHint("\(key("diff.file.next")) \(key("diff.file.prev"))", "file"),
+            StatusHint(key("diff.ask"), "note on this hunk"),
+            StatusHint(key("diff.ask.now"), "ask the agent now"),
+            StatusHint(key("diff.copy"), "copy path:line"),
+            StatusHint(key("diff.edit"), "open in editor"),
+            StatusHint("v", "select lines"),
+        ]
     }
 
     private func card(width: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
             VStack(spacing: 0) {
-                header
+                toolbar
                 HStack(spacing: 0) {
                     if width >= 900 { sidebar.shotRegion(.diffFiles) }
                     content
@@ -39,18 +53,44 @@ struct DiffOverlayView: View {
                 Color.clear.contentShape(Rectangle())
                     // hover-exempt: a backdrop that dismisses, not a button
                     .onTapGesture { model.perform(CommandInvocation(name: "diff.source.menu")) }
-                sourceMenu.padding(.leading, 112).padding(.top, 50)
+                sourceMenu.padding(.leading, 20).padding(.top, 50)
             }
         }
-        .background(Theme.bg)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous).strokeBorder(Theme.hairline2))
-        .shadow(color: Theme.shadow(0.5), radius: 24)
     }
 
-    private var header: some View {
+    /// Open threads and the batch, beside the mode chip.
+    @ViewBuilder private var headerStatus: some View {
+        let threads = model.diffThreadCounts.open
+        if threads > 0 {
+            HStack(spacing: 5) {
+                Image(systemName: "bubble.left").font(.system(size: 11))
+                Text("\(threads) open thread\(threads == 1 ? "" : "s")").font(Theme.ui(12, weight: .medium))
+            }
+            .foregroundStyle(Theme.fg2)
+            .padding(.horizontal, 9)
+            .frame(height: 26)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised))
+            .axID("diff-open-threads")
+        }
+        let queued = model.batchCount
+        if queued > 0 {
+            HStack(spacing: 5) {
+                Image(systemName: "text.bubble").font(.system(size: 11))
+                Text("\(queued) in the batch").font(Theme.ui(12, weight: .medium))
+            }
+            .foregroundStyle(Theme.block)
+            .padding(.horizontal, 9)
+            .frame(height: 26)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.block.opacity(0.16)))
+            Text("Send \(queued) to the agent").calmButtonLabel(.primary)
+                .clickRuns(CommandInvocation(name: "diff.send"))
+                .axID("diff-send")
+        }
+    }
+
+    /// What the modal shows: the source and the scope, under the header.
+    private var toolbar: some View {
         HStack(spacing: 12) {
-            Text("Changes").font(Theme.ui(17, weight: .semibold)).foregroundStyle(Theme.fg)
             sourceButton
             HStack(spacing: 0) {
                 ForEach(DiffScope.cycle, id: \.self) { scope in
@@ -66,41 +106,10 @@ struct DiffOverlayView: View {
             .axID("diff-scope")
             if model.diffLoading { Text("loading…").foregroundStyle(Theme.fg3) }
             Spacer()
-            let threads = model.diffThreadCounts.open
-            if threads > 0 {
-                HStack(spacing: 5) {
-                    Image(systemName: "bubble.left").font(.system(size: 11))
-                    Text("\(threads) open thread\(threads == 1 ? "" : "s")").font(Theme.ui(12, weight: .medium))
-                }
-                .foregroundStyle(Theme.fg2)
-                .padding(.horizontal, 9)
-                .frame(height: 26)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised))
-                .axID("diff-open-threads")
-            }
-            let queued = model.batchCount
-            if queued > 0 {
-                HStack(spacing: 5) {
-                    Image(systemName: "text.bubble").font(.system(size: 11))
-                    Text("\(queued) in the batch").font(Theme.ui(12, weight: .medium))
-                }
-                .foregroundStyle(Theme.block)
-                .padding(.horizontal, 9)
-                .frame(height: 26)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.block.opacity(0.16)))
-                Text("Send \(queued) to the agent").calmButtonLabel(.primary)
-                    .clickRuns(CommandInvocation(name: "diff.send"))
-                    .axID("diff-send")
-            }
-            Image(systemName: "xmark").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.fg2)
-                .frame(width: 30, height: 30)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised))
-                .clickRuns(CommandInvocation(name: "overlay.close"))
-                .axID("diff-close")
         }
         .font(Theme.ui(12))
         .padding(.horizontal, 20)
-        .frame(height: 56)
+        .frame(height: 46)
         .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
     }
 

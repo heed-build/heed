@@ -792,11 +792,12 @@ struct ConfirmationView: View {
     let confirmation: AppModel.Confirmation
 
     var body: some View {
-        ZStack {
-            Theme.scrim.opacity(0.5)
+        // Cancel is always safe, but a click away does not answer a question about something destructive.
+        HeedModal(
+            title: confirmation.title, size: confirmation.alternatives.isEmpty ? .small : .form,
+            dismissOnScrim: false, scrolls: false, onClose: { model.cancelConfirmation() }
+        ) {
             VStack(alignment: .leading, spacing: 14) {
-                Text(confirmation.title).font(Theme.ui(15, weight: .semibold))
-                    .fixedSize(horizontal: false, vertical: true)
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(confirmation.lines, id: \.self) { line in
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -816,53 +817,48 @@ struct ConfirmationView: View {
                         }
                     }
                 }
-                HStack(spacing: 10) {
-                    Spacer()
-                    // Cancelling that does what accepting does (Keep) needs no button of its own; ⎋ still works.
-                    if confirmation.cancel != confirmation.accept {
-                        HStack(spacing: 6) {
-                            Text(confirmation.cancel)
-                            KeyCap(text: "n")
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
-                        .background(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line))
-                        .contentShape(Rectangle())
-                        .tap { model.cancelConfirmation() }
-                    }
-                    ForEach(confirmation.alternatives, id: \.key) { alternative in
-                        HStack(spacing: 6) {
-                            Text(alternative.label)
-                            KeyCap(text: alternative.key)
-                        }
-                        .foregroundStyle(alternative.destructive ? Theme.err : Theme.fg)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
-                        .background(RoundedRectangle(cornerRadius: 6)
-                            .strokeBorder(alternative.destructive ? Theme.err.opacity(0.6) : Theme.line))
-                        .contentShape(Rectangle())
-                        .tap { model.chooseAlternative(alternative.key) }
-                    }
-                    HStack(spacing: 6) {
-                        Text(confirmation.accept).fontWeight(.semibold)
-                        KeyCap(text: "↩")
-                    }
-                    .foregroundStyle(Theme.ink)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
-                    .background(RoundedRectangle(cornerRadius: 6)
-                        .fill(confirmation.destructive ? Theme.err : Theme.inverse))
-                    .contentShape(Rectangle())
-                    .tap { model.acceptConfirmation() }
-                }
-                .font(Theme.ui(12.5))
             }
-            .padding(22)
-            .frame(width: 480)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Theme.bg2))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.line))
-            .shadow(color: Theme.shadow(0.5), radius: 30).shotRegion(.confirm)
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } actions: {
+            // Cancelling that does what accepting does (Keep) needs no button of its own; ⎋ still works.
+            if confirmation.cancel != confirmation.accept {
+                HStack(spacing: 6) {
+                    Text(confirmation.cancel)
+                    KeyCap(text: "n")
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line))
+                .contentShape(Rectangle())
+                .tap { model.cancelConfirmation() }
+            }
+            ForEach(confirmation.alternatives, id: \.key) { alternative in
+                HStack(spacing: 6) {
+                    Text(alternative.label)
+                    KeyCap(text: alternative.key)
+                }
+                .foregroundStyle(alternative.destructive ? Theme.err : Theme.fg)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(RoundedRectangle(cornerRadius: 6)
+                    .strokeBorder(alternative.destructive ? Theme.err.opacity(0.6) : Theme.line))
+                .contentShape(Rectangle())
+                .tap { model.chooseAlternative(alternative.key) }
+            }
+            HStack(spacing: 6) {
+                Text(confirmation.accept).fontWeight(.semibold)
+                KeyCap(text: "↩")
+            }
+            .foregroundStyle(Theme.ink)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(RoundedRectangle(cornerRadius: 6)
+                .fill(confirmation.destructive ? Theme.err : Theme.inverse))
+            .contentShape(Rectangle())
+            .tap { model.acceptConfirmation() }
         }
+        .shotRegion(.confirm)
     }
 }
 

@@ -223,7 +223,7 @@ enum Shots {
             id: "landing/t-offer",
             chrome: false,
             size: CGSize(width: 1440, height: 1500),
-            crop: .helpersCard,
+            crop: .railDock,
             cropPadding: 10,
             prepare: { $0.loadSideHelperFixture(.card, many: false) }
         ),
@@ -434,7 +434,7 @@ enum Shots {
         Shot(
             id: "sessions/personas-offer",
             size: CGSize(width: 1440, height: 1500),
-            crop: .helpersCard,
+            crop: .railDock,
             cropPadding: 6,
             prepare: { $0.loadSessionPanelFixture(.offer) }
         ),
@@ -444,7 +444,7 @@ enum Shots {
         Shot(
             id: "sessions/helpers-card",
             size: CGSize(width: 1440, height: 1500),
-            crop: .helpersCard,
+            crop: .railDock,
             cropPadding: 6,
             prepare: {
                 $0.loadSideHelperFixture(.card, many: false)
@@ -464,6 +464,33 @@ enum Shots {
         Shot(
             id: "sessions/rail-compact", size: CGSize(width: 1440, height: 1500), crop: .inspector, cropPadding: 0,
             prepare: { $0.loadRailFixture() }
+        ),
+        // The Sessions dock (boards review4): closed with its chips, a chip open, and nothing to show.
+        Shot(
+            id: "sessions/dock", size: CGSize(width: 1440, height: 1500), crop: .railDock, cropPadding: 24,
+            prepare: { $0.loadRailFixture() }
+        ),
+        Shot(
+            id: "sessions/dock-ports", size: CGSize(width: 1440, height: 1500), crop: .railDock, cropPadding: 24,
+            prepare: {
+                $0.loadRailFixture()
+                $0.sideHelper.dockOpen = "ports"
+            }
+        ),
+        Shot(
+            id: "sessions/dock-loose-ends", size: CGSize(width: 1440, height: 1500), crop: .railDock, cropPadding: 24,
+            prepare: {
+                $0.loadRailFixture()
+                $0.sideHelper.dockOpen = "looseEnds"
+            }
+        ),
+        Shot(
+            id: "sessions/dock-empty", size: CGSize(width: 1440, height: 1500), crop: .railDock, cropPadding: 24,
+            prepare: {
+                $0.loadRailFixture()
+                $0.sideHelper.looseEnds["s1"] = []
+                $0.ports.showFixture([:])
+            }
         ),
         Shot(
             id: "sessions/rail-affects", size: CGSize(width: 1440, height: 1000),

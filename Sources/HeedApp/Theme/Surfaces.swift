@@ -7,6 +7,8 @@ import SwiftUI
 //   island       chrome and panes: rails, detail panes, the status bar. Fades from a lighter top to the canvas
 //   flatIsland   Sessions only: flat, tapering only over the last quarter
 //   well         holds or shows data: figures, charts, board columns, form sections. Sunken
+//   dockSurface  the actions island: a plum body docked at the foot of a pane, its own material. Buttons on it keep
+//                the normal style (see `ActionsDock`)
 //   raisedCard   an object you act on: a PR, a board card, a decision. Clearly lighter than what it sits in
 //
 // Never nest an island in an island or a well in a well, and never put content in a grey container: a view uses these
@@ -20,6 +22,26 @@ extension Theme {
     static let wellFill = Color(CalmPalette.well)
     static let cardTop = Color(CalmPalette.cardTop)
     static let cardBottom = Color(CalmPalette.cardBottom)
+    static let dockTop = Color(CalmPalette.dockTop)
+    static let dockBottom = Color(CalmPalette.dockBottom)
+    /// The dock's inset top highlight, and the shadow it throws upward.
+    static let dockLight = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(white: 1, alpha: 0.12) : NSColor(white: 1, alpha: 0.9)
+    })
+    static let dockShadow = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(white: 0, alpha: 0.45) : NSColor(white: 0.1, alpha: 0.14)
+    })
+    /// A dock button: the normal bordered secondary, so a hue on the body never tints it.
+    static let dockButtonFill = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(white: 1, alpha: 0.04) : NSColor(white: 0, alpha: 0.04)
+    })
+    static let dockButtonEdge = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(white: 1, alpha: 0.14) : NSColor(white: 0, alpha: 0.16)
+    })
     static let liftTop = Color(CalmPalette.liftTop)
     static let liftBottom = Color(CalmPalette.liftBottom)
     /// A text field's fill, and its edge: lighter than a raised control, the edge clear.
@@ -47,6 +69,10 @@ extension View {
     func flatIsland(radius: CGFloat = Theme.Radius.section) -> some View {
         modifier(IslandSurface(radius: radius, flat: true))
     }
+
+    /// The actions island: a plum body with an inset highlight and a shadow thrown upward, radius 16. `tabbed` squares
+    /// the top right corner, where the tab (`ActionsDock`) joins it. The caller's padding is its own.
+    func dockSurface(tabbed: Bool = false) -> some View { modifier(DockSurface(tabbed: tabbed)) }
 
     /// A well: sunken, with an inner shade at the top, for data (figures, charts, columns, a form's rows). Its padding
     /// is the caller's.
@@ -112,6 +138,32 @@ private struct LitTop: View {
             )
             .frame(height: radius * 2)
             .allowsHitTesting(false)
+    }
+}
+
+private struct DockSurface: ViewModifier {
+    let tabbed: Bool
+
+    func body(content: Content) -> some View {
+        let radius = ActionsDockLayout.radius
+        let shape = UnevenRoundedRectangle(
+            topLeadingRadius: radius, bottomLeadingRadius: radius, bottomTrailingRadius: radius,
+            topTrailingRadius: tabbed ? 0 : radius, style: .continuous
+        )
+        content
+            .background(shape.fill(LinearGradient(
+                colors: [Theme.dockTop, Theme.dockBottom], startPoint: .top, endPoint: .bottom
+            )))
+            .clipShape(shape)
+            .overlay(alignment: .top) {
+                shape.strokeBorder(
+                    LinearGradient(colors: [Theme.dockLight, .clear], startPoint: .top, endPoint: .bottom),
+                    lineWidth: 1
+                )
+                .frame(height: radius * 2)
+                .allowsHitTesting(false)
+            }
+            .shadow(color: Theme.dockShadow, radius: 14, y: -8)
     }
 }
 

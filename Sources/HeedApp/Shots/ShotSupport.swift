@@ -25,7 +25,7 @@ enum ShotRegion: String, CaseIterable {
     case worktreeTable, repoHeader, cleanupBar, setupBanner, addRepo, toolchainCard, toolchainPage, addRepoToolchain
     case list, syncBanner, runs, runsColumn, notesTab, notesCard, undoesCard
     case helperSplit, helperCloseOut, helperTiles, helperLine, helperList
-    case resumeBanner, unheardBanner, quickSettings, promotion, panelLine, panelPopover, sidePane, helpersCard,
+    case resumeBanner, unheardBanner, quickSettings, promotion, panelLine, panelPopover, sidePane,
          pullTriage
     case reader
     case diffFiles, diffBody

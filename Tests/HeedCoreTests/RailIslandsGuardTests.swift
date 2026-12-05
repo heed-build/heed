@@ -29,14 +29,22 @@ struct RailIslandsGuardTests {
         #expect(!inspector.contains("\\(pulls.count) tracked"))
     }
 
-    @Test func theDockAndTheSummaryAreCardsAndPortsNeedAListener() throws {
+    @Test func theSessionsDockIsTheSharedActionsDockAndChipsNeedSomethingToCount() throws {
         let inspector = try source("Sources/HeedApp/Views/Inspector.swift")
-        let dock = try #require(inspector.range(of: "struct RailDock"))
-        let body = inspector[dock.lowerBound...].prefix(1200)
-        #expect(body.contains(".flatIsland()"))
-        #expect(!body.contains("Theme.line"))
-        #expect(body.contains("if !ports.isEmpty { RailPortsRow(ports: ports) }"))
+        #expect(inspector.contains("SessionsDock(session: session)"))
+        #expect(!inspector.contains("struct RailDock") && !inspector.contains("HelpersCard("))
         #expect(inspector.contains("RailSummaryCard(session: session)"))
+        let dock = try source("Sources/HeedApp/Views/SessionsDock.swift")
+        #expect(dock.contains("ActionsDock("))
+        // A chip is drawn from the counts, so none is drawn for nothing; its list and the button read the same sets.
+        #expect(dock.contains("SessionDock.chips(ports: ports.count, looseEnds: ends.count)"))
+        #expect(dock.contains("model.sideHelper.looseEnds[session.id]"))
+        #expect(dock.contains("SessionDock.actions(parked: session.parked, looseEnds: ends.count"))
+        // Ports are the session's own listeners, and Open is the Ports popover's open.
+        #expect(dock.contains("model.railPorts") && dock.contains("model.open(port: port)"))
+        // Nothing is open to start with.
+        #expect(dock.contains("private var open: Section?") && dock.contains("model.sideHelper.dockOpen"))
+        #expect(!dock.contains("dockOpen = \""))
     }
 
     @Test func everyRailPopoverDrawsItsNotchWithThePopoverBox() throws {

@@ -96,9 +96,3 @@ public struct RailSummary: Equatable, Sendable {
         }
     }
 }
-
-/// The two rows of the docked Helpers card: its first rows, and how many more there are.
-public enum RailLayout {
-    /// Helpers are two rows at most in the dock; the pane has the rest.
-    public static let helperRows = 2
-}

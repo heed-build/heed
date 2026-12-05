@@ -9,7 +9,7 @@ struct BrowseOrgBuilderView: View {
     let builder: BrowseOrgBuilder
 
     var body: some View {
-        ZStack(alignment: .top) {
+        ZStack {
             Theme.scrim.opacity(0.5)
             VStack(alignment: .leading, spacing: 0) {
                 switch builder.stage {
@@ -18,12 +18,21 @@ struct BrowseOrgBuilderView: View {
                 }
             }
             .browseCardWidth(700)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.bg2))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.line))
+            .island(radius: 14)
+            .overlay(alignment: .topTrailing) { closeGlyph }
             .shadow(color: Theme.shadow(0.5), radius: 30)
-            .padding(.horizontal, sheet ? 12 : 0).padding(.top, sheet ? 62 : 100)
+            .padding(.horizontal, sheet ? 12 : 0)
             .shotRegion(.browseBuilder)
         }
+    }
+
+    /// The close glyph at the card's corner: the same as Esc.
+    private var closeGlyph: some View {
+        Image(systemName: "xmark").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.fg3)
+            .frame(width: 28, height: 28).contentShape(Rectangle())
+            .tap(radius: 8) { model.browse.orgBuilder = nil }
+            .help("Close (esc)")
+            .padding(10)
     }
 
     /// Below 640 the card is a sheet across the window (the design's third width).
@@ -45,7 +54,7 @@ struct BrowseOrgBuilderView: View {
                 Text("esc").font(Theme.mono(10)).foregroundStyle(Theme.fg3).padding(.horizontal, 5)
                     .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.line))
             }
-            .padding(.horizontal, 20).padding(.vertical, 14)
+            .padding(.leading, 20).padding(.trailing, 52).padding(.vertical, 14)
             Theme.line.frame(height: 1)
             ForEach(Array(BrowseOrgBuilder.Field.allCases.enumerated()), id: \.element) { index, field in
                 HStack(spacing: 14) {

@@ -118,7 +118,6 @@ struct WatchView: View {
                 .frame(width: (geometry.size.width * 0.5).rounded())
                 .frame(height: geometry.size.height, alignment: .top)
                 .shotRegion(.autopilotNow)
-                Theme.line.frame(width: 1)
                 Group {
                     if let repo = model.mergeQueueShown {
                         MergeQueueView(repo: repo).shotRegion(.pilotDetail)
@@ -131,7 +130,7 @@ struct WatchView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .frame(height: geometry.size.height, alignment: .top)
-                .background(Theme.bg2)
+                .island()
             }
             // Sized to what it is given: a list taller than the window must not grow the row (shots draw it
             // unscrolled).

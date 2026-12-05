@@ -92,7 +92,7 @@ struct BrowseBulkPanel: View {
                 if item.id != items.last?.id { Theme.line.opacity(0.6).frame(height: 1) }
             }
         }
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
+        .well(radius: 10)
     }
 
     @ViewBuilder private func note(_ items: [BrowseItem], group: BrowseGroup?) -> some View {
@@ -104,7 +104,7 @@ struct BrowseBulkPanel: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
+        .well(radius: 10)
     }
 
     private func whatNow(_ items: [BrowseItem]) -> some View {
@@ -145,11 +145,7 @@ struct BrowseBulkPanel: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(primary ? Theme.busy.opacity(0.07) : .clear))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(
-            primary ? Theme.busy : Theme.line,
-            lineWidth: primary ? 1.5 : 1
-        ))
+        .raisedCard(radius: 10, accent: primary ? Theme.busy : nil)
         .opacity(dimmed ? 0.5 : 1)
         .contentShape(Rectangle())
         .clickRuns(CommandInvocation(name: command))
@@ -235,8 +231,7 @@ struct BrowseBulkPanel: View {
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.bg2)
-        .overlay(alignment: .top) { Theme.line.frame(height: 1) }
+        .island(radius: 12)
     }
 
     private func button(_ title: String, _ command: String, primary: Bool = false, dimmed: Bool = false) -> some View {

@@ -15,6 +15,8 @@ struct ButtonGroupItem: Identifiable {
     var glyph: String?
     /// A quiet number after the title; nil or 0 shows none.
     var count: Int?
+    /// A word of live state in place of the count (`4 running`), in the colour of work in progress.
+    var note: String?
     /// News: a blue dot after the title.
     var dot = false
     /// The key that opens it; its cap draws only while HINT shows keys.
@@ -39,7 +41,9 @@ struct ButtonGroup: View {
                             .foregroundStyle(on ? Theme.fg : Theme.fg3)
                     }
                     Text(item.title)
-                    if let count = item.count, count > 0 {
+                    if let note = item.note {
+                        Text(verbatim: note).font(Theme.ui(11.5, weight: .semibold)).foregroundStyle(Theme.busy)
+                    } else if let count = item.count, count > 0 {
                         Text("\(count)").font(Theme.ui(11.5)).foregroundStyle(on ? Theme.fg2 : Theme.fg3)
                     }
                     if item.dot { Circle().fill(Theme.filter).frame(width: 6, height: 6) }
@@ -145,12 +149,14 @@ struct CollapsibleRail<Actions: View, Expanded: View, Collapsed: View>: View {
     let id: String
     let title: String
     var count: Int?
+    /// The window is too narrow for the open rail: it draws shut whatever was chosen, and the choice is kept.
+    var forceShut = false
     @ViewBuilder var actions: () -> Actions
     @ViewBuilder var expanded: () -> Expanded
     @ViewBuilder var collapsed: () -> Collapsed
 
     var body: some View {
-        let shut = model.isRailCollapsed(id)
+        let shut = forceShut || model.isRailCollapsed(id)
         VStack(spacing: 0) {
             header(shut: shut)
             ListScroll {
@@ -196,16 +202,24 @@ struct CollapsibleRail<Actions: View, Expanded: View, Collapsed: View>: View {
 extension CollapsibleRail where Expanded == Collapsed {
     /// One body for both states: its `RailRow`s draw as rows open and as glyphs shut.
     init(
-        id: String, title: String, count: Int? = nil, @ViewBuilder actions: @escaping () -> Actions,
-        @ViewBuilder content: @escaping () -> Expanded
+        id: String, title: String, count: Int? = nil, forceShut: Bool = false,
+        @ViewBuilder actions: @escaping () -> Actions, @ViewBuilder content: @escaping () -> Expanded
     ) {
-        self.init(id: id, title: title, count: count, actions: actions, expanded: content, collapsed: content)
+        self.init(
+            id: id, title: title, count: count, forceShut: forceShut, actions: actions, expanded: content,
+            collapsed: content
+        )
     }
 }
 
 extension CollapsibleRail where Actions == EmptyView, Expanded == Collapsed {
-    init(id: String, title: String, count: Int? = nil, @ViewBuilder content: @escaping () -> Expanded) {
-        self.init(id: id, title: title, count: count, actions: { EmptyView() }, content: content)
+    init(
+        id: String, title: String, count: Int? = nil, forceShut: Bool = false,
+        @ViewBuilder content: @escaping () -> Expanded
+    ) {
+        self.init(
+            id: id, title: title, count: count, forceShut: forceShut, actions: { EmptyView() }, content: content
+        )
     }
 }
 
@@ -216,6 +230,8 @@ struct RailRow: View {
     let title: String
     var glyph: String?
     var count: Int?
+    /// A count that is not a plain number (`1.2k`, `–`): drawn open in place of `count`, and never a dot shut.
+    var countText: String?
     /// News: a blue dot (beside the count open, on the glyph shut).
     var news = false
     var key: String?
@@ -241,8 +257,11 @@ struct RailRow: View {
                 .foregroundStyle(selected ? Theme.fg : Theme.fg2).lineLimit(1)
             Spacer(minLength: 6)
             if news { Circle().fill(Theme.filter).frame(width: 6, height: 6) }
-            if let count,
-               count > 0 { Text("\(count)").font(Theme.ui(12)).foregroundStyle(selected ? Theme.fg3 : Theme.fg4) }
+            if let countText {
+                Text(verbatim: countText).font(Theme.ui(12)).foregroundStyle(selected ? Theme.fg3 : Theme.fg4)
+            } else if let count, count > 0 {
+                Text("\(count)").font(Theme.ui(12)).foregroundStyle(selected ? Theme.fg3 : Theme.fg4)
+            }
             if let key { KeyCap(text: key) }
         }
         .padding(.horizontal, 12)
@@ -279,12 +298,18 @@ struct RailRow: View {
 struct RailGroupLabel: View {
     @Environment(\.railCollapsed) private var shut
     let title: String
+    /// Something quiet at the label's right end (an add glyph, a count of what is new); not drawn shut.
+    var trailing: AnyView?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if !shut {
-                Text(title).font(Theme.ui(12)).foregroundStyle(Theme.fg3).lineLimit(1)
-                    .padding(.leading, 18)
+                HStack(spacing: 6) {
+                    Text(title).font(Theme.ui(12)).foregroundStyle(Theme.fg3).lineLimit(1)
+                    Spacer(minLength: 4)
+                    if let trailing { trailing }
+                }
+                .padding(.leading, 18).padding(.trailing, 12)
             }
             Rectangle().fill(Theme.hairline).frame(height: 1)
                 .padding(.horizontal, shut ? 20 : 18)

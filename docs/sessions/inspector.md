@@ -168,4 +168,6 @@ A session's get it green and get it merged runs are the blocks on each PR card's
 agent and the model it was asked to use (and the one it actually ran), how long it took, how it went, its tokens and
 `≈` cost, its branches and its last screen. A running one opens its tab.
 
-`zi` collapses and expands the inspector. It also gives way first when the window is narrow.
+`zi` collapses and expands the inspector. Collapsed, it leaves a slim strip of glyphs for the Summary, the pull requests, the issues and the helpers, with a blue dot on each that has news: a failing or reviewed pull request, an open issue, a helper with something to say, or a Summary older than the newest version. A click on a glyph or on the collapse glyph opens the rail again. The inspector also gives way first when the window is narrow.
+
+A chat has no worktree, so its rail is three cards: Chat (its folder and what kind it is), Goal (the goal it is on, or the two ways to put it on one) and Events (what its agent last reported).

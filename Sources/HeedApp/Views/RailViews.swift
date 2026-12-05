@@ -255,7 +255,7 @@ struct RailSummaryCard<Crumb: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         // The lift sits under the content and above the card's fill: the text keeps its colour.
         .heedHover(radius: Theme.Radius.section)
-        .section()
+        .flatIsland()
         .onHover { model.summaryHover(.card, hot: $0) }
         .anchorPreference(key: RailAnchorKey.self, value: .bounds) { ["pills": $0, "summary": $0] }
     }

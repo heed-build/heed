@@ -53,9 +53,9 @@ struct MainWindow: View {
                     switch model.view {
                     case .sessions:
                         if model.railShown {
-                            SessionRail().section().shotRegion(.rail)
+                            SessionRail().flatIsland().shotRegion(.rail)
                         } else {
-                            Sidebar(width: geometry.size.width < 1000 ? 260 : 330).section().shotRegion(.sidebar)
+                            Sidebar(width: geometry.size.width < 1000 ? 260 : 330).flatIsland().shotRegion(.sidebar)
                         }
                         if let ask = model.askSelected {
                             AskDetail(ask: ask).frame(maxWidth: .infinity).shotRegion(.center).section()
@@ -63,8 +63,12 @@ struct MainWindow: View {
                             CenterColumn()
                         }
                         // The inspector gives way first on narrow windows; `zi` hides it outright.
-                        if model.inspectorVisible, geometry.size.width >= 1180 {
-                            Inspector().shotRegion(.inspector)
+                        if geometry.size.width >= 1180 {
+                            if model.inspectorVisible {
+                                Inspector().shotRegion(.inspector)
+                            } else if model.currentSession != nil {
+                                InspectorStrip().shotRegion(.inspector)
+                            }
                         }
                     case .browse, .repos, .notes, .watch, .autopilot, .autopilotWhere, .autopilotRepo, .autopilotDone:
                         // Browse draws its own two sections: the rail and the repo's lists, Autopilot's tab or one of

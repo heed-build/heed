@@ -33,7 +33,7 @@ struct RailIslandsGuardTests {
         let inspector = try source("Sources/HeedApp/Views/Inspector.swift")
         let dock = try #require(inspector.range(of: "struct RailDock"))
         let body = inspector[dock.lowerBound...].prefix(1200)
-        #expect(body.contains(".section()"))
+        #expect(body.contains(".flatIsland()"))
         #expect(!body.contains("Theme.line"))
         #expect(body.contains("if !ports.isEmpty { RailPortsRow(ports: ports) }"))
         #expect(inspector.contains("RailSummaryCard(session: session)"))
@@ -57,5 +57,27 @@ struct RailIslandsGuardTests {
         for (edge, degrees) in [("top", "45"), ("leading", "-45"), ("trailing", "135"), ("bottom", "225")] {
             #expect(notch.contains("case .\(edge): \(degrees)"), "the \(edge) notch turns \(degrees) degrees")
         }
+    }
+
+    @Test func sessionsIslandsAreFlatAndTheHiddenRailLeavesAStripAndTheChatRailIsCards() throws {
+        let window = try source("Sources/HeedApp/Views/MainWindow.swift")
+        #expect(window.contains("SessionRail().flatIsland()"))
+        #expect(window.contains(".flatIsland().shotRegion(.sidebar)"))
+        #expect(window.contains("InspectorStrip()"))
+        let strip = try source("Sources/HeedApp/Views/InspectorStrip.swift")
+        #expect(strip.contains("static let width: CGFloat = 64"))
+        #expect(strip.contains("model.railNews"))
+        let inspector = try source("Sources/HeedApp/Views/Inspector.swift")
+        let chat = try #require(inspector.range(of: "private func chatSections"))
+        let body = inspector[chat.lowerBound...].prefix(2600)
+        #expect(body.components(separatedBy: "island {").count - 1 == 3)
+        #expect(!body.contains("section {"))
+    }
+
+    @Test func theInsertRingIsOnlyOnTheFocusedPane() throws {
+        let center = try source("Sources/HeedApp/Views/CenterArea.swift")
+        let ring = try #require(center.range(of: "if active, model.mode == .insert {"))
+        #expect(center[ring.lowerBound...].prefix(120).contains("Theme.done"))
+        #expect(center.components(separatedBy: "Theme.done, lineWidth: 1.5").count - 1 == 1)
     }
 }

@@ -18,11 +18,10 @@ struct Inspector: View {
         if let session = model.currentSession, session.chat == nil {
             islands(session)
         } else {
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: Theme.gap) {
                 if let session = model.currentSession, let chat = session.chat { chatSections(session, chat) }
                 Spacer(minLength: 0)
             }
-            .section()
         }
     }
 
@@ -322,7 +321,7 @@ struct Inspector: View {
     /// A chat: its folder where a session's worktree would be, and its agent's events. No links: it has no branch for a
     /// PR to come from.
     @ViewBuilder private func chatSections(_ session: Session, _ chat: ChatFolder) -> some View {
-        section {
+        island {
             HStack {
                 SectionHeader(title: "Chat")
                 Spacer()
@@ -344,9 +343,9 @@ struct Inspector: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        section { GoalCard(session: session) }.shotRegion(.inspectorGoal)
-        section {
-            SectionHeader(title: "Agent events")
+        island { GoalCard(session: session) }.shotRegion(.inspectorGoal)
+        island {
+            SectionHeader(title: "Events")
             UsageLine(session: session)
             let log = model.events[session.id] ?? []
             if log.isEmpty {
@@ -403,21 +402,13 @@ struct Inspector: View {
         }
     }
 
-    /// A card of the rail: the section surface on the canvas, with no divider.
+    /// A card of the rail: a flat island on the canvas, with no divider.
     private func island(inset: CGFloat = 16, @ViewBuilder _ content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 10) { content() }
             .padding(.horizontal, inset)
             .padding(.vertical, 14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .section()
-    }
-
-    private func section(inset: CGFloat = 16, @ViewBuilder _ content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 10) { content() }
-            .padding(.horizontal, inset)
-            .padding(.vertical, 14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
+            .flatIsland()
     }
 }
 
@@ -533,7 +524,7 @@ private struct LinkCard: View {
                 // The card is an island: its hover lifts the surface under the text, then the section fill goes
                 // behind both.
                 .heedHover(radius: Theme.Radius.section)
-                .section()
+                .flatIsland()
                 .opacity(finished ? 0.65 : 1)
         case let .issue(ref):
             issue(ref).frame(maxWidth: .infinity, alignment: .leading)
@@ -860,7 +851,7 @@ struct RailDock: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .section()
+        .flatIsland()
         .shotRegion(.railDock)
         .onAppear { model.railDockShown(session) }
         .onChange(of: session.id) { model.railDockShown(session) }

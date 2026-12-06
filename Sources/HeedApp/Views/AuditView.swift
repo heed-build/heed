@@ -237,8 +237,7 @@ private struct AuditRow: View {
         .padding(.horizontal, 18)
         .padding(.vertical, 9)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(isCursor ? Theme.bg3 : .clear)
-        .overlay(alignment: .leading) { if isCursor { Theme.block.frame(width: 2) } }
+        .heedSelected(isCursor, radius: 6)
         .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
     }
 
@@ -423,8 +422,7 @@ private struct GrantRow: View {
         .padding(.horizontal, 18)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(isCursor ? Theme.bg3 : .clear)
-        .overlay(alignment: .leading) { if isCursor { Theme.block.frame(width: 2) } }
+        .heedSelected(isCursor, radius: 6)
         .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
     }
 

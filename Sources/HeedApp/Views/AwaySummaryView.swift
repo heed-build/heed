@@ -60,7 +60,7 @@ struct AwaySummaryView: View {
                 }
                 .padding(.horizontal, 6)
                 .padding(.vertical, 4)
-                .background(RoundedRectangle(cornerRadius: 5).fill(index == summary.cursor ? Theme.bg3 : .clear))
+                .heedSelected(index == summary.cursor, radius: 5)
                 .contentShape(Rectangle())
                 .tap { model.openAwaySession(item.id) }
             }

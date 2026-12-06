@@ -599,8 +599,7 @@ private struct PartDetail: View {
                         Spacer(minLength: 0)
                     }
                     .padding(.horizontal, 8).frame(height: 30)
-                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(candidate.agent.id == part.agent ? Theme.raised : .clear))
+                    .heedSelected(candidate.agent.id == part.agent, radius: 8)
                     .contentShape(Rectangle())
                     .tap(radius: 8) {
                         model.perform(CommandInvocation(name: "go.pin", arguments: [candidate.agent.id]))

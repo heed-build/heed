@@ -90,7 +90,7 @@ struct HelpOverlay: View {
         .font(Theme.ui(12.5, weight: on ? .semibold : .regular))
         .foregroundStyle(on ? Theme.fg : Theme.fg3)
         .padding(.horizontal, 11).padding(.vertical, 5)
-        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(on ? Theme.raised2 : .clear))
+        .heedSelected(on, radius: 7)
         .tap { model.showHelpTab(item) }
     }
 

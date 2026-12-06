@@ -172,8 +172,7 @@ private struct FilterList: View {
                     if let count = item.count { Text("\(count)").font(Theme.ui(12)).foregroundStyle(Theme.fg3) }
                 }
                 .padding(.horizontal, 10).frame(height: 30)
-                .background(RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(index == chosen ? Theme.raised2 : .clear))
+                .heedSelected(index == chosen, radius: 7)
                 .padding(.horizontal, 4)
                 .contentShape(Rectangle())
                 .tap { model.acceptFilterSuggestion(item) }

@@ -350,7 +350,7 @@ struct SessionPanelPopover: View {
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 5)
-        .background(RoundedRectangle(cornerRadius: 4).fill(cursor ? Theme.selected.opacity(0.7) : .clear))
+        .heedSelected(cursor, radius: 4)
         .contentShape(Rectangle())
         .tap {
             // A click reads the persona; a click on the one being read folds it.
@@ -631,8 +631,8 @@ struct PersonasInSessions: View {
         }
         .padding(.horizontal, 14)
         .frame(height: 54)
+        .heedSelected(cursor, radius: 5)
         .background(RoundedRectangle(cornerRadius: 5).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(cursor ? Theme.paneActive : .clear))
         .contentShape(Rectangle())
         .tap { model.personaUI.signal = index }
     }

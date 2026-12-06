@@ -659,7 +659,7 @@ struct SegmentedChoice<Value: Hashable>: View {
                 .lineLimit(1)
                 .padding(.horizontal, 13)
                 .frame(height: 24)
-                .liftedSelection(on)
+                .heedSelected(on)
                 .contentShape(Rectangle())
                 .tap { if !on { writes.set(model, path, .string(name(option.0))) } }
                 .accessibilityAddTraits(on ? .isSelected : [])
@@ -697,8 +697,7 @@ struct ChipToggles: View {
                         .foregroundStyle(on ? Theme.fg : Theme.fg3)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
-                        .background(RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .fill(on ? Theme.raised2 : .clear))
+                        .heedSelected(on, radius: 6)
                         .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous)
                             .strokeBorder(on ? Theme.hairline2 : Theme.hairline))
                 }

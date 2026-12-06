@@ -375,8 +375,7 @@ struct TutorPickerView: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 9)
-        .background(selected ? Theme.bg3 : .clear)
-        .overlay(alignment: .leading) { if selected { amber.frame(width: 2) } }
+        .heedSelected(selected, radius: 6)
         .contentShape(Rectangle())
         .tap { model.pickTutorRow(index) }
     }

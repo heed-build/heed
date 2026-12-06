@@ -60,7 +60,7 @@ struct RepoSetupView: View {
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
-                    .background(RoundedRectangle(cornerRadius: 6).fill(current ? Theme.bg3 : .clear))
+                    .heedSelected(current, radius: 6)
                     .contentShape(Rectangle())
                     .tap { model.repoSetupGo(step) }
                     if step != .write { Text("›").foregroundStyle(Theme.fg3) }
@@ -226,8 +226,7 @@ private struct ProposeStepView: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 6)
-        .background(isCursor ? Theme.bg3 : .clear)
-        .overlay(alignment: .leading) { if isCursor { Theme.block.frame(width: 2) } }
+        .heedSelected(isCursor, radius: 6)
         .contentShape(Rectangle())
         .tap { model.repoSetupPoint(index) }
     }
@@ -313,9 +312,7 @@ private struct ValidateStepView: View {
                         }
                     }
                     .padding(.vertical, 4).padding(.horizontal, 8)
-                    .background(fix == wizard.cursor && fix != nil ? Theme.bg3 : .clear)
-                    .overlay(alignment: .leading) { if fix == wizard.cursor, fix != nil { Theme.block.frame(width: 2) }
-                    }
+                    .heedSelected(fix == wizard.cursor && fix != nil, radius: 6)
                 }
                 if validation?.checks.isEmpty == true {
                     Text("Merging is off: nothing to check against GitHub.").font(Theme.ui(12))

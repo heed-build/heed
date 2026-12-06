@@ -78,7 +78,6 @@ private struct PersonaTable: View {
                         PersonaTableRow(row: row)
                             .padding(.horizontal, 14).padding(.vertical, 10)
                             .heedSelected(isCursor, radius: 8)
-                            .overlay(alignment: .leading) { if isCursor { Theme.block.frame(width: 2) } }
                             .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
                             .hint(goals.focus == .personas ? model.hintLabel(for: .row(.goals, index)) : nil)
                             .contentShape(Rectangle())

@@ -84,11 +84,6 @@ extension View {
         modifier(RaisedCardSurface(radius: radius, accent: accent))
     }
 
-    /// The chosen item of a switcher, a button group or a rail: lifted onto the short gradient with its lit top.
-    func liftedSelection(_ selected: Bool, radius: CGFloat = 8) -> some View {
-        background { if selected { LiftedFill(radius: radius) } }
-    }
-
     /// A text field's frame: the brighter fill with a clear edge, and a blue ring while it takes input.
     func fieldSurface(radius: CGFloat = 10, ring: Color? = nil) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
@@ -196,13 +191,14 @@ private struct RaisedCardSurface: ViewModifier {
     }
 }
 
-private struct LiftedFill: View {
-    let radius: CGFloat
+/// The selected fill (SEL): the raised gradient with its lit top and a soft shadow, the same in rails, switchers,
+/// button groups, lists and cards. No border: `heedSelected` is the one way to select anything.
+struct SelFill: View {
+    var radius: CGFloat
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         shape.fill(LinearGradient(colors: [Theme.liftTop, Theme.liftBottom], startPoint: .top, endPoint: .bottom))
-            .overlay(shape.strokeBorder(Theme.hairline2, lineWidth: 1))
             .overlay(alignment: .top) { LitTop(radius: radius) }
             .shadow(color: Theme.shadow(0.45), radius: 1.5, y: 1)
     }

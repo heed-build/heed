@@ -77,7 +77,8 @@ struct CloseReadinessTests {
             let list = SessionList([done, live, pinned], view: view, closable: { $0.id != "live" })
             #expect(list.sections.last?.header == .canClose)
             #expect(list.sections.last?.sessions.map(\.id) == ["done"])
-            #expect(list.sections.first?.sessions.map(\.id) == ["pin"])
+            // Pinned has its own group only when grouped by status; by repo it stays among its repo's sessions.
+            #expect(list.sections.first?.sessions.map(\.id) == (view.grouping == .status ? ["pin"] : ["live", "pin"]))
             #expect(list.ordered.count == 3)
         }
     }

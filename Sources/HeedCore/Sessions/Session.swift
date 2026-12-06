@@ -405,7 +405,8 @@ public struct SessionPilot: Equatable, Sendable {
 public struct SessionList: Sendable {
     public struct Section: Sendable {
         public enum Header: Hashable, Sendable {
-            /// One of the status groups (all of them when grouping by status; Pinned, Needs you and Chats otherwise).
+            /// One of the status groups (all of them when grouping by status; Chats, the sessions with no repo,
+            /// otherwise).
             case status(SessionGroup)
             case repo(Repo)
             /// The goal's title; nil for the sessions that serve none.
@@ -420,11 +421,15 @@ public struct SessionList: Sendable {
         public let sessions: [Session]
         /// Folded by you (`sessions.fold`): its header shows, its rows do not, and `ordered` leaves them out.
         public let collapsed: Bool
+        /// How many of its sessions need you: a repo or goal header shows a lit dot for them, since nothing is lifted
+        /// out of its group.
+        public let needing: Int
 
-        public init(header: Header, sessions: [Session], collapsed: Bool = false) {
+        public init(header: Header, sessions: [Session], collapsed: Bool = false, needing: Int = 0) {
             self.header = header
             self.sessions = sessions
             self.collapsed = collapsed
+            self.needing = needing
         }
 
         /// Whether the header can fold. Every group does, Pinned and Needs you too: `'1` and `ga` open a folded group
@@ -499,13 +504,11 @@ public struct SessionList: Sendable {
                 if !members.isEmpty { sections.append(Section(header: .status(group), sessions: members)) }
             }
         } else {
-            // What is yours to act on stays on top, whatever groups the rest.
-            let bands: [SessionGroup] = [.pinned, .needsYou]
-            for group in bands {
-                let members = sorted.filter { groups[$0.id] == group }
-                if !members.isEmpty { sections.append(Section(header: .status(group), sessions: members)) }
-            }
-            let rest = sorted.filter { !bands.contains(groups[$0.id] ?? .working) }
+            // Grouped by where the work is, not by its state: nothing is hoisted out of its group, pinned or needing
+            // you.
+            // The row's own lit state carries that, and the header counts it (`Section.needing`), so a folded group
+            // still signals. Only the status grouping, whose groups are states, has a Pinned and a Needs you group.
+            let rest = sorted
             var order: [Section.Header] = []
             var members: [Section.Header: [Session]] = [:]
             for session in rest {
@@ -535,7 +538,10 @@ public struct SessionList: Sendable {
             for header in byLiveFirst.filter({ !last.contains($0) }) + byLiveFirst.filter(last.contains) {
                 let shown = members[header] ?? []
                 let live = shown.filter { groups[$0.id] != .parked }
-                sections.append(Section(header: header, sessions: live + shown.filter { groups[$0.id] == .parked }))
+                sections.append(Section(
+                    header: header, sessions: live + shown.filter { groups[$0.id] == .parked },
+                    needing: shown.count { groups[$0.id] == .needsYou }
+                ))
             }
         }
         if !done.isEmpty { sections.append(Section(header: .canClose, sessions: done)) }
@@ -544,7 +550,12 @@ public struct SessionList: Sendable {
             guard section.foldable, folded.contains(section.id), hold.map({ held in
                 !section.sessions.contains { $0.id == held.id }
             }) ?? true else { return section }
-            return Section(header: section.header, sessions: section.sessions, collapsed: true)
+            return Section(
+                header: section.header,
+                sessions: section.sessions,
+                collapsed: true,
+                needing: section.needing
+            )
         }
         ordered = self.sections.filter { !$0.collapsed }.flatMap(\.sessions)
         everyone = self.sections.flatMap(\.sessions)

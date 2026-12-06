@@ -333,7 +333,7 @@ private struct ViewTab: View {
         .padding(.leading, 11)
         .padding(.trailing, 13)
         .frame(height: Gutters.switcherHeight)
-        .liftedSelection(active, radius: 10)
+        .heedSelected(active, radius: 10)
         .overlay(alignment: .topTrailing) {
             if dot { Circle().fill(Theme.block).frame(width: 6, height: 6).padding(.top, 4).padding(.trailing, 5) }
         }
@@ -808,7 +808,7 @@ extension CommandLineView {
         }
         .padding(.horizontal, 12)
         .frame(height: Self.rowHeight)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(selected ? Theme.raised : .clear))
+        .heedSelected(selected, radius: 8)
         // A click takes it, as ⇥ to it would; a double-click runs it, as ↩.
         .contentShape(Rectangle())
         .pointerStyle(.link)
@@ -951,7 +951,7 @@ struct ImportPickerView: View {
                                 }
                                 .padding(.horizontal, 18)
                                 .padding(.vertical, 9)
-                                .background(index == picker.cursor ? Theme.bg3 : .clear)
+                                .heedSelected(index == picker.cursor, radius: 6)
                                 .contentShape(Rectangle())
                                 .tap { model.pickImport(worktree) }
                                 .id(index)
@@ -1050,7 +1050,7 @@ struct AgentImportView: View {
                                 }
                                 .padding(.horizontal, 18)
                                 .padding(.vertical, 9)
-                                .background(index == picker.cursor ? Theme.bg3 : .clear)
+                                .heedSelected(index == picker.cursor, radius: 6)
                                 .contentShape(Rectangle())
                                 .tap(radius: 0) { model.pickAgentImport(session) }
                                 .id(index)
@@ -1207,7 +1207,7 @@ struct TaskPickerView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 7)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(selected ? Theme.bg3 : .clear))
+        .heedSelected(selected, radius: 10)
         .padding(.horizontal, 8)
         .contentShape(Rectangle())
         .tap { model.pickTask(task) }
@@ -1288,7 +1288,7 @@ struct PathImportView: View {
                         }
                         .padding(.horizontal, 18)
                         .padding(.vertical, 5)
-                        .background(index == state.cursor ? Theme.bg3 : .clear)
+                        .heedSelected(index == state.cursor, radius: 6)
                     }
                     if state.candidates.isEmpty {
                         Text("No folders here to complete.").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
@@ -1420,10 +1420,7 @@ struct HostsPickerView: View {
                             }
                             .padding(.horizontal, 18)
                             .padding(.vertical, 9)
-                            .background(index == picker.cursor ? Theme.bg3 : .clear)
-                            .overlay(alignment: .leading) {
-                                if index == picker.cursor { Theme.block.frame(width: 2) }
-                            }
+                            .heedSelected(index == picker.cursor, radius: 6)
                             .contentShape(Rectangle())
                             .tap { model.pickHost(row) }
                         }
@@ -1663,8 +1660,7 @@ struct HostRootsView: View {
         HStack(spacing: 10) { content() }
             .padding(.horizontal, 18)
             .padding(.vertical, 7)
-            .background(index == chooser.cursor ? Theme.bg3 : .clear)
-            .overlay(alignment: .leading) { if index == chooser.cursor { Theme.block.frame(width: 2) } }
+            .heedSelected(index == chooser.cursor, radius: 6)
     }
 }
 
@@ -1764,8 +1760,7 @@ struct LinkPickerView: View {
                     }
                     .padding(.horizontal, 18)
                     .padding(.vertical, 8)
-                    .background(index == picker.cursor ? Theme.bg3 : .clear)
-                    .overlay(alignment: .leading) { if index == picker.cursor { Theme.block.frame(width: 2) } }
+                    .heedSelected(index == picker.cursor, radius: 6)
                     .contentShape(Rectangle())
                     .tap { model.open(link, browser: true) }
                 }

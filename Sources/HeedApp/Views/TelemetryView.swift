@@ -519,7 +519,7 @@ private struct SpanRow: View {
         }
         .padding(.horizontal, 16)
         .frame(height: 32)
-        .background(selected ? Theme.bg3 : .clear)
+        .heedSelected(selected, radius: 6)
     }
 }
 

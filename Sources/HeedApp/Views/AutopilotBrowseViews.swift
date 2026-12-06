@@ -21,7 +21,7 @@ struct AutopilotLevelButton: View {
                 .foregroundStyle(selected ? Theme.fg : Theme.fg3)
         }
         .padding(.horizontal, 10).frame(height: 26)
-        .liftedSelection(selected, radius: 7)
+        .heedSelected(selected, radius: 7)
         .contentShape(Rectangle())
         .tap(radius: 7, hover: !selected, run)
         .accessibilityLabel(title)
@@ -321,10 +321,7 @@ struct AutopilotMatrixView: View {
                 let picked = index == browser.row && column == browser.column
                 MatrixGlyph(cell: cell, capability: capability)
                     .frame(maxWidth: .infinity).frame(height: 44)
-                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(picked ? Theme.raised2 : .clear))
-                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .strokeBorder(picked ? Theme.fg4 : Theme.hairline2, lineWidth: picked ? 1.5 : 1))
+                    .heedSelected(picked, radius: 8)
                     .padding(.horizontal, 3).padding(.vertical, 3)
                     .contentShape(Rectangle())
                     .tap { model.clickAutopilotCell(row: index, column: column) }

@@ -166,7 +166,7 @@ struct RailPortsPopover: View {
             glyph("doc.on.doc", help: "Copy the address", enabled: true) { model.copy(port: port) }
         }
         .padding(.horizontal, 6).padding(.vertical, 8)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(selected ? Theme.raised : .clear))
+        .heedSelected(selected, radius: 8)
     }
 
     private func glyph(_ symbol: String, help: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {

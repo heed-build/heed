@@ -164,7 +164,8 @@ private struct PullRow: View {
         }
         .padding(.horizontal, 16)
         .frame(height: 56)
-        .background(isPicked ? Theme.block.opacity(0.18) : index == cursor ? Theme.bg3 : .clear)
+        .heedPicked(isPicked, radius: 6)
+        .heedSelected(index == cursor && !isPicked, radius: 6)
         .shotRegion(.prRow, item: "\(pull.ref.number)")
     }
 
@@ -538,6 +539,7 @@ extension View {
     func rowStyle(isCursor: Bool, isPicked: Bool) -> some View {
         padding(.horizontal, 16)
             .frame(height: 44)
-            .background(isPicked ? Theme.block.opacity(0.16) : isCursor ? Theme.bg3 : .clear)
+            .heedPicked(isPicked, radius: 6)
+            .heedSelected(isCursor && !isPicked, radius: 6)
     }
 }

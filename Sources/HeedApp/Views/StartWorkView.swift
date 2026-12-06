@@ -146,9 +146,8 @@ struct StartWorkView: View {
                         .help("Drop it (x)")
                 }
                 .padding(.horizontal, 10).padding(.vertical, 5)
+                .heedSelected(focused, radius: 8)
                 .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised))
-                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .strokeBorder(focused ? Theme.busy : .clear, lineWidth: 1.5))
                 .contentShape(Rectangle())
                 .tap { model.clickStartWork { $0.inlineAttachment(at: index) } }
                 .help("Sent as a file the agent reads. Click (or P) to put it back in the prompt; x drops it.")
@@ -264,8 +263,7 @@ struct StartWorkView: View {
                 }
                 .padding(.horizontal, 12)
                 .frame(height: 30)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(index == search.cursor ? Theme.raised2 : .clear))
+                .heedSelected(index == search.cursor, radius: 8)
                 .padding(.horizontal, 4)
                 .contentShape(Rectangle())
                 .tap { model.clickStartWork { $0.pickSearchMatch(at: index) } }
@@ -574,11 +572,7 @@ struct StartWorkView: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
                         .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(
-                            Theme.kind(kind).opacity(picked ? 0.2 : 0.1)
-                        ))
-                        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(
-                            picked ? Theme.kind(kind) : .clear,
-                            lineWidth: 1.5
+                            Theme.kind(kind).opacity(picked ? 0.3 : 0.1)
                         ))
                         .tap { model.clickStartWork { $0.pickKind(kind) } }
                 }
@@ -601,9 +595,10 @@ struct StartWorkView: View {
         .foregroundStyle(Theme.fg)
         .padding(.horizontal, 12)
         .padding(.vertical, 7)
-        .background(shape.fill(selected ? Theme.raised2 : Theme.raised.opacity(0.7)))
+        .heedSelected(selected, radius: 9)
+        .background(shape.fill(Theme.raised.opacity(0.7)))
         .overlay(shape.strokeBorder(
-            focused ? Theme.busy : selected ? Theme.fg3 : secondary ? Theme.fg4 : .clear,
+            focused ? Theme.busy : secondary ? Theme.fg4 : .clear,
             style: StrokeStyle(lineWidth: focused ? 1.5 : 1, dash: secondary && !focused ? [3, 2] : [])
         ))
     }

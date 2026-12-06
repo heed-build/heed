@@ -93,13 +93,13 @@ struct AddRepoView: View {
                     .fixedSize(horizontal: true, vertical: false)
             }
         }
-        .foregroundStyle(current ? Theme.ink : Theme.fg2)
+        .foregroundStyle(current ? Theme.fg : Theme.fg2)
         .padding(.horizontal, 12)
         .padding(.vertical, 4)
         .frame(width: capped ? AddRepoChips.maxChipWidth : nil, alignment: .leading)
         .fixedSize(horizontal: !capped, vertical: false)
-        .background(Capsule().fill(current ? Theme.inverse : .clear))
-        .overlay(Capsule().strokeBorder(current ? .clear : Theme.line))
+        .heedSelected(current, radius: 14)
+        .overlay { if !current { Capsule().strokeBorder(Theme.line) } }
         .contentShape(Capsule())
         .help(count.map { "\(tab.title) · \(BrowseNumber.exact($0)) repos" } ?? tab.title)
         .tap { model.editAddRepo { $0.select(tab: index) } }
@@ -115,7 +115,7 @@ struct AddRepoView: View {
         .fixedSize(horizontal: true, vertical: false)
         .padding(.horizontal, 12)
         .padding(.vertical, 4)
-        .background(Capsule().fill(open ? Theme.bg3 : .clear))
+        .heedSelected(open, radius: 14)
         .overlay(Capsule().strokeBorder(Theme.fg3, style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
         .contentShape(Capsule())
         .help("The orgs that have no chip here")
@@ -180,7 +180,7 @@ struct AddRepoView: View {
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-                .background(RoundedRectangle(cornerRadius: 6).fill(index == form.candidate ? Theme.bg3 : .clear))
+                .heedSelected(index == form.candidate, radius: 6)
                 .contentShape(Rectangle())
                 .tap { model.editAddRepo { $0.setQuery(Paths.abbreviate(path) + "/") } }
             }
@@ -263,7 +263,7 @@ private struct AddRepoRow: View {
                 .frame(width: 220, alignment: .leading)
         }
         .padding(.vertical, 8)
-        .background(RoundedRectangle(cornerRadius: 6).fill(isCursor ? Theme.bg3 : .clear))
+        .heedSelected(isCursor, radius: 6)
         .opacity(listing.isArchived ? 0.5 : 1)
     }
 
@@ -313,7 +313,7 @@ private struct OrgMenuView: View {
                 }
                 .foregroundStyle(Theme.fg)
                 .padding(.horizontal, 10).padding(.vertical, 4)
-                .background(RoundedRectangle(cornerRadius: 6).fill(position == cursor ? Theme.bg3 : .clear))
+                .heedSelected(position == cursor, radius: 6)
                 .contentShape(Rectangle())
                 .help(form.tabs[index].title)
                 .tap { model.editAddRepo { $0.chooseFromMenu(tab: index) } }

@@ -206,7 +206,7 @@ private struct SessionsMenu: View {
             KeyCap(text: key)
         }
         .padding(.horizontal, 10).padding(.vertical, 6)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(checked ? Theme.raised2 : .clear))
+        .heedSelected(checked, radius: 8)
         .contentShape(Rectangle())
         .tap(radius: 8, action)
     }
@@ -235,6 +235,9 @@ struct SessionGroupHeader: View {
     var folded: Bool?
     var dense = false
     var tone: CalmGroupHeader<EmptyView, EmptyView>.Tone = .plain
+    /// A repo or goal group's sessions that need you: nothing is lifted out of the group, so the header carries a lit
+    /// dot (and the number when it is more than one), folded or not.
+    var needing = 0
 
     var body: some View {
         HStack(spacing: SessionListLayout.glyphGap) {
@@ -242,6 +245,7 @@ struct SessionGroupHeader: View {
             HStack(spacing: dense ? 6 : 7) {
                 Text(title).font(Theme.ui(dense ? 12 : 13, weight: .semibold)).foregroundStyle(nameColor).lineLimit(1)
                 if folded != true { countView }
+                if needing > 0 { needingMark }
             }
             Spacer(minLength: 4)
             if folded != true {
@@ -266,6 +270,15 @@ struct SessionGroupHeader: View {
         case .warn: Theme.block
         case .bad: Theme.err
         }
+    }
+
+    private var needingMark: some View {
+        HStack(spacing: 3) {
+            Circle().fill(Theme.block).frame(width: 6, height: 6)
+            if needing > 1 { Text("\(needing)").font(Theme.ui(dense ? 11.5 : 12)).foregroundStyle(Theme.block) }
+        }
+        .help(needing == 1 ? "1 needs you" : "\(needing) need you")
+        .accessibilityLabel(needing == 1 ? "1 needs you" : "\(needing) need you")
     }
 
     @ViewBuilder private var countView: some View {

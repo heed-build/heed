@@ -158,7 +158,7 @@ struct DiffOverlayView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(on ? Theme.raised2 : .clear))
+                .heedSelected(on, radius: 8)
                 .padding(.horizontal, 6)
                 .clickRuns(CommandInvocation(name: "diff.source", arguments: [option.source.argument]))
             }
@@ -181,7 +181,7 @@ struct DiffOverlayView: View {
             .foregroundStyle(on ? Theme.fg : Theme.fg2)
             .padding(.horizontal, 12)
             .frame(height: 24)
-            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(on ? Theme.raised2 : .clear))
+            .heedSelected(on, radius: 7)
             .fixedSize()
     }
 
@@ -234,7 +234,7 @@ struct DiffOverlayView: View {
                         }
                         .padding(.horizontal, 14)
                         .padding(.vertical, 6)
-                        .background(index == model.diffFileIndex ? Theme.bg3 : .clear)
+                        .heedSelected(index == model.diffFileIndex, radius: 6)
                         .modifier(DiffRowHover(pointer: true))
                         .tap { model.clickDiffFile(index) }
                         .help(file.path)
@@ -277,7 +277,7 @@ struct DiffOverlayView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(on ? Theme.bg3 : .clear)
+        .heedSelected(on, radius: 6)
     }
 
     private func statusColor(_ status: FileDiff.Status) -> Color {
@@ -597,7 +597,7 @@ private struct NoteComposer: View {
             .foregroundStyle(on ? Theme.fg : Theme.fg2)
             .padding(.horizontal, 10)
             .frame(height: 24)
-            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(on ? Theme.raised2 : .clear))
+            .heedSelected(on, radius: 6)
             .tap(radius: 6) { model.chooseNoteTarget(target) }
     }
 }
@@ -705,13 +705,10 @@ private struct ThreadCardView: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .fill(picked ? Theme.block.opacity(0.10) : Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .strokeBorder(
-                picked ? Theme.block.opacity(0.45) : focused ? Theme.fg2 : Theme.hairline2,
-                lineWidth: focused ? 1.5 : 1
-            ))
+        .heedPicked(picked)
+        .heedSelected(focused && !picked, radius: 10)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.bg2))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.hairline2))
         .padding(.leading, 70)
         .padding(.trailing, 16)
         .padding(.vertical, 5)
@@ -746,7 +743,7 @@ private struct UnifiedLine: View {
         .foregroundStyle(Theme.fg3)
         .frame(minHeight: 21)
         .background(background)
-        .overlay { if isCursor { Rectangle().strokeBorder(Theme.fg2) } }
+        .heedCursorWash(isCursor)
         .overlay(alignment: .leading) {
             // The + in the gutter, on the line under the pointer: click it, or drag it over more lines.
             if hovering {

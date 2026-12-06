@@ -204,8 +204,8 @@ private struct ProposalRow: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
+        .heedSelected(cursor, radius: 5)
         .background(RoundedRectangle(cornerRadius: 5).fill(Theme.bg3.opacity(0.6)))
-        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(cursor ? Theme.paneActive : .clear, lineWidth: 1.5))
         .contentShape(Rectangle())
         .tap { model.clickProposal(proposal.id) }
     }

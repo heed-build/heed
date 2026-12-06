@@ -91,8 +91,7 @@ private struct ApprovalRow: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 11)
-        .background(selected ? Theme.selected : Color.clear)
-        .overlay(alignment: .leading) { if selected { Theme.block.frame(width: 3) } }
+        .heedSelected(selected, radius: 6)
         .shotRegion(.approvalRow, item: group.id)
     }
 }

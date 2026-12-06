@@ -165,7 +165,7 @@ struct ResumeView: View {
         }
         .padding(.horizontal, 22)
         .padding(.vertical, 12)
-        .background(focused ? Theme.bg3 : .clear)
+        .heedSelected(focused, radius: 6)
         .overlay(alignment: .top) { Theme.line.frame(height: 1) }
     }
 }

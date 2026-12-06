@@ -67,7 +67,7 @@ private struct SettingsSearchRow: ViewModifier {
     func body(content: Content) -> some View {
         let key = SettingsSearchSpot.key(ids[0], target)
         content
-            .background(marked == key ? Theme.selected : .clear)
+            .heedSelected(marked == key, radius: 6)
             .animation(.easeOut(duration: 0.6), value: marked == key)
             .background {
                 if search != nil, let page {

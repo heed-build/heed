@@ -218,7 +218,6 @@ private struct TabCloseButton: View {
             .font(.system(size: 8.5, weight: .semibold))
             .foregroundStyle(hovering ? Theme.fg : Theme.fg3)
             .frame(width: 16, height: 16)
-            .background(RoundedRectangle(cornerRadius: 4).fill(hovering ? Theme.bg3 : .clear))
             .contentShape(Rectangle())
             .onHover { hovering = $0 }
             .tap(action)
@@ -650,12 +649,10 @@ private struct PaneToolButton: View {
             .font(.system(size: 12.5))
             .foregroundStyle(hovering && tool.enabled ? Theme.fg : Theme.fg3)
             .frame(width: 28, height: 28)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(hovering && tool.enabled ? Theme.raised : .clear))
             .contentShape(Rectangle())
             .opacity(tool.enabled ? 1 : 0.4)
             .onHover { hovering = $0 }
-            .tap(hover: false, enabled: tool.enabled) { model.clickHint(CommandInvocation(name: tool.command)) }
+            .tap(radius: 8, enabled: tool.enabled) { model.clickHint(CommandInvocation(name: tool.command)) }
             .help("\(tool.title) (\(model.keyText(for: tool.command)))")
             .accessibilityLabel(tool.title)
             .accessibilityAddTraits(.isButton)

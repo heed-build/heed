@@ -733,11 +733,9 @@ struct HelperTile: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: 230, maxHeight: 270, alignment: .topLeading)
+        .heedSelected(isCursor, radius: 10)
         .background(RoundedRectangle(cornerRadius: 10).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(
-            isCursor ? Theme.busy : Theme.line,
-            lineWidth: isCursor ? 1.5 : 1
-        ))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.line))
         .clickRuns(CommandInvocation(name: "helper.watch"))
     }
 
@@ -918,8 +916,7 @@ struct SessionHelperList: View {
         }
         .padding(.horizontal, 12)
         .frame(height: 34)
-        .background(on ? Theme.bg3 : .clear)
-        .overlay(alignment: .leading) { if on { Theme.busy.frame(width: 2) } }
+        .heedSelected(on, radius: 6)
         .contentShape(Rectangle())
         .clickRuns(CommandInvocation(name: "helper.menu.pick", arguments: ["\(index)"]))
     }

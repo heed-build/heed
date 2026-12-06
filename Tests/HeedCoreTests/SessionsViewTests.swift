@@ -46,21 +46,66 @@ struct SessionsViewTests {
         #expect(list.view == .standard)
     }
 
-    @Test func groupingByRepoKeepsPinnedAndNeedsYouOnTop() {
+    @Test func groupingByRepoHoistsNothing() throws {
         let sessions = [
             session("docs-1", touched: 10), session("graph-1", repo: "graph", touched: 1),
             session("pin", repo: "graph", pinned: true), session("ask", .asking, repo: "docs"),
             session("docs-parked", .done, touched: 0), session("chat", repo: nil, touched: 0),
         ]
         let list = SessionList(sessions, view: SessionsView(grouping: .repo, sort: .touched))
-        #expect(list.sections.map(\.id) == [
-            "status:Pinned", "status:Needs you", "repo:acme/graph", "repo:acme/docs", "status:Chats",
-        ])
-        // Parked stays in its repo, after the live work there; its status group still says parked.
-        #expect(list.sections[3].sessions.map(\.id) == ["docs-1", "docs-parked"])
-        #expect(list.groups["docs-parked"] == .parked)
+        // No Pinned and no Needs you group: only a repo's own groups, and Chats, which is a repo of none.
+        #expect(!list.sections.contains { $0.group == .pinned || $0.group == .needsYou })
+        #expect(Set(list.sections.map(\.id)) == ["repo:acme/graph", "repo:acme/docs", "status:Chats"])
+        let docs = try #require(list.sections.first { $0.id == "repo:acme/docs" })
+        let graph = try #require(list.sections.first { $0.id == "repo:acme/graph" })
+        // Each stays in its repo, in the sort's order, the asking one where it was; parked after the live work.
+        #expect(Set(docs.sessions.map(\.id)) == ["docs-1", "ask", "docs-parked"])
+        #expect(docs.sessions.last?.id == "docs-parked")
+        #expect(Set(graph.sessions.map(\.id)) == ["graph-1", "pin"])
+        // The header says it instead: its lit count, the pinned one counting for nothing.
+        #expect(docs.needing == 1)
+        #expect(graph.needing == 0)
+        // The session's own state is still known, for its lit row and its pin glyph.
         #expect(list.group(of: "ask") == .needsYou)
+        #expect(list.group(of: "pin") == .pinned)
         #expect(list.ordered.count == sessions.count)
+    }
+
+    @Test func aWaitingSessionKeepsItsPlaceInItsRepoWhateverTheSort() {
+        let sessions = [
+            session("a", repo: "graph", touched: 5),
+            session("b", .asking, repo: "graph", touched: 9),
+            session("c", repo: "graph", touched: 1),
+        ]
+        for sort in [SessionsView.Sort.touched, .idle, .started, .name, .attention] {
+            let withAsk = SessionList(sessions, view: SessionsView(grouping: .repo, sort: sort))
+            let quiet = SessionList(
+                sessions.map { var copy = $0; copy.state.state = .working; return copy },
+                view: SessionsView(grouping: .repo, sort: sort)
+            )
+            // Asking changes nothing about the order: the signal is the row's, not a move.
+            #expect(withAsk.ordered.map(\.id) == quiet.ordered.map(\.id), "\(sort)")
+            #expect(withAsk.sections.count == 1)
+        }
+    }
+
+    @Test func aFoldedRepoStillCountsWhatNeedsYou() {
+        let sessions = [
+            session("ask", .asking, repo: "docs"),
+            session("block", .blocked, repo: "docs"),
+            session("quiet", repo: "docs"),
+        ]
+        let list = SessionList(sessions, view: SessionsView(grouping: .repo), folded: ["repo:acme/docs"])
+        let docs = list.sections[0]
+        #expect(docs.collapsed && docs.needing == 2)
+        #expect(list.foldedNeedingYou != nil)
+    }
+
+    @Test func groupingByGoalHoistsNothingEither() {
+        let sessions = [session("a"), session("b", .asking), session("c", pinned: true)]
+        let list = SessionList(sessions, view: SessionsView(grouping: .goal), goal: { _ in "ship" })
+        #expect(list.sections.map(\.id) == ["goal:ship"])
+        #expect(list.sections[0].needing == 1)
     }
 
     @Test func aStoredCampaignGroupingReadsAsStatus() throws {
@@ -104,11 +149,21 @@ struct SessionsViewTests {
         #expect(list.sections.map(\.id) == ["repo:acme/graph", "repo:acme/docs"])
     }
 
-    @Test func noGroupingIsOneListUnderTheBands() {
-        let sessions = [session("a"), session("b", .asking), session("c", repo: "graph")]
+    @Test func noGroupingIsOneListInTheSortsOrder() {
+        let sessions = [session("a"), session("b", .asking), session("c", repo: "graph", pinned: true)]
         let list = SessionList(sessions, view: SessionsView(grouping: .none))
-        #expect(list.sections.map(\.id) == ["status:Needs you", "all"])
-        #expect(list.sections[1].sessions.map(\.id) == ["a", "c"])
+        #expect(list.sections.map(\.id) == ["all"])
+        #expect(list.sections[0].sessions.map(\.id) == ["a", "b", "c"])
+    }
+
+    @Test func onlyGroupingByStatusHasPinnedAndNeedsYouGroups() {
+        let sessions = [session("a"), session("b", .asking), session("c", pinned: true)]
+        let status = SessionList(sessions)
+        #expect(status.sections.map(\.group) == [.pinned, .needsYou, .working])
+        for grouping in [SessionsView.Grouping.repo, .goal, .none] {
+            let list = SessionList(sessions, view: SessionsView(grouping: grouping))
+            #expect(!list.sections.contains { $0.group == .pinned || $0.group == .needsYou }, "\(grouping)")
+        }
     }
 
     @Test func theCampaignOfAPieceOfWorkIsTheNearestCampaignAboveIt() {

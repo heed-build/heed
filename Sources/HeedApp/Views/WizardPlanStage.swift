@@ -189,12 +189,7 @@ private struct PlanItemRow: View {
         }
         .padding(.horizontal, 10).padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            if open {
-                RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised.opacity(0.8))
-            }
-        }
-        .heedFocusRing(cursor, radius: 10)
+        .heedSelected(open, radius: 10)
         .contentShape(Rectangle())
         .tap(radius: 10, hover: !open) {
             model.goals.wizard.row = number - 1

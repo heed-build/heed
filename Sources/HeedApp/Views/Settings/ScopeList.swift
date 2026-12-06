@@ -80,7 +80,7 @@ struct ScopeList: View {
         .padding(.leading, 8 + item.indent)
         .padding(.trailing, 8)
         .padding(.vertical, 6)
-        .liftedSelection(selected == item.id, radius: 10)
+        .heedSelected(selected == item.id, radius: 10)
         .contentShape(Rectangle())
         .help(item.help ?? item.title)
         .tap { select(item.id) }

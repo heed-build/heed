@@ -347,7 +347,6 @@ struct GoalListRow: View {
         .padding(.horizontal, CGFloat(SessionListLayout.leadingInset))
         .frame(height: CGFloat(goals.listView.rowHeight))
         .heedSelected(isCursor, radius: 12)
-        .heedFocusRing(isCursor && focused, radius: 12)
         .heedHover(radius: 12)
         .padding(.horizontal, 6)
         .hint(goals.focus == .goals ? model.hintLabel(for: .row(.goals, index)) : nil)

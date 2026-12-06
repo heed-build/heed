@@ -149,7 +149,7 @@ private struct NoteRowView: View {
             NoteSwitch(isOn: row.isOn, command: "notes.toggle", target: target)
         }
         .padding(.horizontal, 12).padding(.vertical, 11)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.control).fill(selected ? Theme.selected : .clear))
+        .heedSelected(selected, radius: Theme.Radius.control)
         .overlay(alignment: .bottom) { Theme.hairline.frame(height: 1).padding(.horizontal, 12) }
         .contentShape(Rectangle())
         .clickRuns(CommandInvocation(name: "notes.edit", target: target))
@@ -182,7 +182,7 @@ private struct NoticedRowView: View {
             )
         }
         .padding(.horizontal, 12).padding(.vertical, 11)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.control).fill(selected ? Theme.selected : .clear))
+        .heedSelected(selected, radius: Theme.Radius.control)
         .contentShape(Rectangle())
     }
 }
@@ -378,7 +378,7 @@ struct NoteSheetView: View {
     private func segment(_ title: String, on: Bool, command: String) -> some View {
         Text(title).font(Theme.ui(12.5, weight: on ? .semibold : .regular)).foregroundStyle(on ? Theme.fg : Theme.fg3)
             .padding(.horizontal, 12).padding(.vertical, 5)
-            .background(RoundedRectangle(cornerRadius: 7).fill(on ? Theme.raised2 : .clear))
+            .heedSelected(on, radius: 7)
             .clickRuns(CommandInvocation(name: command))
     }
 }
@@ -425,7 +425,7 @@ struct NotesAddedCard: View {
             KeyCap(text: model.keyText(for: command, in: "sessions"))
         }
         .padding(.horizontal, 12).padding(.vertical, 5)
-        .background(RoundedRectangle(cornerRadius: 7).fill(filled ? Theme.raised2 : .clear))
+        .heedSelected(filled, radius: 7)
         .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(filled ? Theme.hairline2 : .clear))
         .clickRuns(CommandInvocation(name: command))
     }

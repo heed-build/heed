@@ -14,8 +14,11 @@ public struct SwarmUsageRollup: Hashable, Sendable {
         }
     }
 
+    /// Workers and the lead together: what the budget counts.
     public var dollars: Double
     public var tokens: Int
+    /// What the lead alone cost (its own line; already in `dollars`).
+    public var leadDollars = 0.0
     /// By task (item id).
     public var byTask: [String: Use]
     /// By agent (`claude`, `codex · o4`).
@@ -24,8 +27,17 @@ public struct SwarmUsageRollup: Hashable, Sendable {
     public var agentTime: TimeInterval
 
     /// `live`: a live worker's use by worker id, from its hooks now.
-    public static func of(_ swarm: GoalSwarm, live: [String: Use] = [:], now: Date) -> SwarmUsageRollup {
-        var rollup = SwarmUsageRollup(dollars: 0, tokens: 0, byTask: [:], byAgent: [:], agentTime: 0)
+    public static func of(_ swarm: GoalSwarm, live: [String: Use] = [:], lead: Double = 0, now: Date)
+        -> SwarmUsageRollup
+    {
+        var rollup = SwarmUsageRollup(
+            dollars: lead,
+            tokens: 0,
+            leadDollars: lead,
+            byTask: [:],
+            byAgent: [:],
+            agentTime: 0
+        )
         for worker in swarm.workers {
             let use = worker.isLive ? live[worker.id] ?? worker.use : worker.use
             rollup.dollars += use.dollars ?? 0

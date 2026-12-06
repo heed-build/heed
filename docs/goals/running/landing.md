@@ -1,22 +1,22 @@
 ---
-description: "A swarm that lands: its PRs merge in a merge order, dependencies first; a stacked PR is held until the PR it stacks on merges, then moves to where that one merged and is rebased there; the swarm is done once every task merged."
+description: "A run that lands: its PRs merge in a merge order, dependencies first; a stacked PR is held until the PR it stacks on merges, then moves to where that one merged and is rebased there; the run is done once every task merged."
 ---
 
 # Landing
 
 :::{note}
-New goals go through the [wizard](../first-goal.md), whose [Go](../go.md) step starts their swarm; this page is the
-reference for the swarm machinery Go runs.
+New goals go through the [wizard](../first-goal.md), whose [Go](../go.md) step starts their run; this page is the
+reference for the run machinery Go runs.
 :::
 
-Once every task has its pull request, a swarm is **landing**. Its PRs merge in a **merge order**: what a task waits
-for merges first, and otherwise the plan's order. heed shows that order everywhere the swarm's PRs are, holds a PR
-back while what it waits for is unmerged, moves a stacked PR on once the PR it stacks on merged, and ends the swarm
+Once every task has its pull request, a run is **landing**. Its PRs merge in a **merge order**: what a task waits
+for merges first, and otherwise the plan's order. heed shows that order everywhere the run's PRs are, holds a PR
+back while what it waits for is unmerged, moves a stacked PR on once the PR it stacks on merged, and ends the run
 once every task merged. The merging itself is the pilot's: each PR merges by its
-[get it merged](../../autopilot/green-and-merged.md) setting (the swarm's, when you gave it one), and a swarm never merges anything
+[get it merged](../../autopilot/green-and-merged.md) setting (the run's, when you gave it one), and a run never merges anything
 to main on its own.
 
-![A landing swarm: the merge order on the right, the two PRs stacked on #412 held after it](../../images/shots/goals/swarm-landing.png)
+![A landing run: the merge order on the right, the two PRs stacked on #412 held after it](../../images/shots/goals/swarm-landing.png)
 
 ## The merge order
 
@@ -35,9 +35,9 @@ Tasks move up and down (`J` `K`) only by phase: the merge order follows what eac
 
 ![The outline in merge order](../../images/shots/goals/swarm-merge-order.png)
 
-The same label is on the swarm's PRs in Autopilot's Now, in the PRs view, in the inspector and in the merge queue:
-`swarm 1 · 3/4 · after #412 held`. A done swarm's PRs keep it until each has merged or closed as heed last saw it; a
-stopped swarm's lose it.
+The same label is on the run's PRs in Autopilot's Now, in the PRs view, in the inspector and in the merge queue:
+`swarm 1 · 3/4 · after #412 held`. A done run's PRs keep it until each has merged or closed as heed last saw it; a
+stopped run's lose it.
 
 ## Held
 
@@ -62,22 +62,22 @@ PR that is not green says what holds it (`#416 conflicts with main`), and a gree
 
 ## The merge queue
 
-`gM` (`:merge.queue <repo>`) on the swarm's repo takes the swarm's PRs in merge order. Its other PRs keep their places
-(oldest first): the swarm's PRs are put in its order into the places they hold among them.
+`gM` (`:merge.queue <repo>`) on the run's repo takes the run's PRs in merge order. Its other PRs keep their places
+(oldest first): the run's PRs are put in its order into the places they hold among them.
 
-![The merge queue in the swarm's order](../../images/shots/goals/swarm-merge-queue.png)
+![The merge queue in the run's order](../../images/shots/goals/swarm-merge-queue.png)
 
-The queue only holds PRs with get it merged on. heed tracks each swarm PR in the session its worker ran in (the
+The queue only holds PRs with get it merged on. heed tracks each run PR in the session its worker ran in (the
 lead's), so the pilot watches it like any PR a session opened.
 
 ## Get it merged
 
-A swarm's PRs follow its **get it merged** setting: as each PR's repo says (its `[pilot]` settings, the default), or
-`off`, `auto` or `heed` for every PR of the swarm. Set it in the swarm form or with `:swarm.merge off|auto|heed`
+A run's PRs follow its **get it merged** setting: as each PR's repo says (its `[pilot]` settings, the default), or
+`off`, `auto` or `heed` for every PR of the run. Set it in the run form or with `:swarm.merge off|auto|heed`
 (`:swarm.merge repo` goes back to the repo's); the plan's header says which applies
-(`Get it merged: as the repo says (off)`), and each change is a steering row. Whichever applies, the swarm's PRs merge
-in merge order and a held child waits for its parent. A PR's own choice (`zm` on it) still wins over the swarm's. With
-the default, and a repo whose get it merged is off, nothing of the swarm merges to main until you say so.
+(`Get it merged: as the repo says (off)`), and each change is a steering row. Whichever applies, the run's PRs merge
+in merge order and a held child waits for its parent. A PR's own choice (`zm` on it) still wins over the run's. With
+the default, and a repo whose get it merged is off, nothing of the run merges to main until you say so.
 
 ## When a parent merges
 
@@ -96,7 +96,7 @@ A stacked PR goes against its parent's branch. Once the parent merges, heed:
 
 ## Back to the task's worker
 
-A rebase after a parent merged, and a merge conflict on any swarm PR, go back to **the task's own worker**: the agent
+A rebase after a parent merged, and a merge conflict on any run PR, go back to **the task's own worker**: the agent
 and model that did the task start again in the worktree it kept (`swarm/<goal>/<task>`), on a prompt that says what the
 PR needs now and that it pushes to its own branch only and never merges. Its tab opens in the lead's session, as when
 it first worked; the PR's feedback counts as sent to it. A steering row by heed says so:
@@ -104,14 +104,14 @@ it first worked; the PR's feedback counts as sent to it. A steering row by heed 
 
 When that worker cannot take it, a get it merged run does, as for any PR, and the steering row says why:
 
-- the swarm is stopped, paused or done;
+- the run is stopped, paused or done;
 - the worker's agent is not set up on this Mac, or is rate limited;
 - its worktree is gone (or the worker never started); for a worker on a host, its host does not answer, or heed looks
   there over ssh before it starts and finds the worktree gone.
 
 A worker still at work on the task gets it once its turn ends.
 
-A PR's other feedback for a swarm (review threads, failing checks) goes to a run of its own even when the repo's
+A PR's other feedback for a run (review threads, failing checks) goes to a run of its own even when the repo's
 `run_in` is `session`: the session is the lead's.
 
 If `gh` refuses the move, a steering row says why and heed tries again after ten minutes; `b` in the plan pane
@@ -134,21 +134,21 @@ keeps every stacked PR on exactly one parent, which is what holding and moving o
 
 ## Done
 
-Once every task of the plan has merged (or is done by its evidence, with no PR), the swarm is **done**: a steering row
-by heed says `Done: every task merged, in merge order`, and the swarm ends. The holds are what keep the merges in
+Once every task of the plan has merged (or is done by its evidence, with no PR), the run is **done**: a steering row
+by heed says `Done: every task merged, in merge order`, and the run ends. The holds are what keep the merges in
 order.
 
-![A done swarm](../../images/shots/goals/swarm-done.png)
+![A done run](../../images/shots/goals/swarm-done.png)
 
-Done ends the swarm, not the goal. The goal is done only by its own rule (every criterion has evidence and every lens
-meets its bar), which may need a follow-up swarm. The goal's page says so:
+Done ends the run, not the goal. The goal is done only by its own rule (every criterion has evidence and every lens
+meets its bar), which may need a follow-up run. The goal's page says so:
 
-![A goal whose swarm landed](../../images/shots/goals/swarm-goal-done.png)
+![A goal whose run landed](../../images/shots/goals/swarm-goal-done.png)
 
 ## On GitHub
 
 With the goal's [GitHub mirror](../github.md) on, each item's sub-issue says what it comes after (`After #12, #14.`,
-the other sub-issues), and the meta issue gains a section for the swarm going (or the last one, once it is done): its
+the other sub-issues), and the meta issue gains a section for the run going (or the last one, once it is done): its
 state, how many tasks merged, and every task in merge order with its PR and what it comes after. These are ordinary
 edits of heed's issues: written in the same batches, at the same rate, as every mirror write.
 
@@ -158,8 +158,8 @@ edits of heed's issues: written in the same batches, at the same rate, as every 
 |---|---|---|
 | `m` | `swarm.order` | The plan in merge order, or by phase again |
 | `b` | `swarm.land` | Move the task's stacked PR to where its parent merged, now |
-| `gM` | `merge.queue` | The repo's merge queue, in the swarm's order |
+| `gM` | `merge.queue` | The repo's merge queue, in the run's order |
 | `zM` | `pilot.merge.now` | Merge now: refused for a held PR |
-| | `swarm.merge` | Get it merged for the swarm's PRs: `off`, `auto`, `heed` or `repo` |
+| | `swarm.merge` | Get it merged for the run's PRs: `off`, `auto`, `heed` or `repo` |
 
 A right-click on a task offers both, and the hints in the Merge order panel are clickable.

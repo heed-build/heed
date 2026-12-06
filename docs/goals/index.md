@@ -83,7 +83,7 @@ bars ([Quality bars](quality.md)). It shows `–` until there is something to co
 | `P` | Who the goal needs ([Personas](../personas/goal-panels.md)); again, the overview |
 | `X` | Stranger walks of the goal, their friction logs and scores ([Evaluations](evaluations.md)); again, the overview |
 | `M` | Mirror the goal to GitHub for colleagues to follow; again, stop ([GitHub mirror](github.md)) |
-| `S` | The goal's swarm: its plan, the lead's questions, versions and steering ([Swarms](swarms/index.md)); again, the overview |
+| `S` | The goal's swarm: its plan, the lead's questions, versions and steering ([Swarms](running/index.md)); again, the overview |
 | `W` `V` | The swarm's agents and its map (view it), once its plan is approved; again, the overview |
 | `T` | The goal's TL;DR: where it stands, what is settled and what is still open ([Your first goal](first-goal.md#tldr)) |
 | `U` | Unassigned: how heed put new work on goals, and its asks ([How work finds its goal](attach.md)) |
@@ -247,7 +247,7 @@ tell_agents = true
 - [Evaluations](evaluations.md): evaluators walk a goal's task as a stranger would.
 - [Agents keep the goal](cli.md): `heed goal` for agents, and a swarm's lead.
 - [GitHub mirror](github.md): a goal followed on GitHub, one issue per item.
-- [Lanes and swarms (reference)](swarms/index.md): the machinery behind a goal worked by several agents.
+- [Lanes and swarms (reference)](running/index.md): the machinery behind a goal worked by several agents.
 - [Personas](../personas/index.md): the experts a goal's panel seats, and the personas that look in on sessions.
 
 **Next:** [Personas](../personas/index.md).

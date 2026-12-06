@@ -58,13 +58,16 @@ public extension GoalOps {
 
     /// The lead's session started: the run knows it, and the log says so.
     @discardableResult
-    func setLead(swarm id: String, session: String, now: Date) throws -> GoalSwarm {
+    func setLead(swarm id: String, session: String, kind: LeadKind? = nil, now: Date) throws -> GoalSwarm {
         var swarm = try active(id)
         swarm.lead = session
+        swarm.leadKind = kind
         try store.save(swarm)
         _ = try store.add(SwarmSteer(
             swarm: id, goal: swarm.goal, at: now, actor: .heed, kind: .start,
-            text: "Lead \(swarm.settings.lead.label) started, drafting the plan", ref: session
+            text: "Lead \(swarm.settings.lead.label) started" + (kind == .acp ? " as a chat" : "") +
+                ", drafting the plan",
+            ref: session
         ))
         return swarm
     }

@@ -89,7 +89,7 @@ many names is a generative model's job. Until Hunch's model is downloaded, its q
 part writes its own `decide` row in `:log`; Hunch's say `hunch` and the checkpoint (and head) they used.
 
 Hunch also reads agents' screens, where heed otherwise guesses from patterns: the last 20 lines of a swarm worker's pane
-(its [stuck signal](../goals/swarms/watching.md#when-a-worker-is-stuck)), and of a session whose agent has no hook for
+(its [stuck signal](../goals/running/watching.md#when-a-worker-is-stuck)), and of a session whose agent has no hook for
 some states (a waiting or done it reads becomes a guessed state, marked *Hunch*). Each read is one choice: *working*,
 *waiting for input*, *stuck: looping or erroring* or *done*. A pane is read at most once a minute, only when its screen
 changed, off the main thread; its `decide` row says `screen.read`. **Questions** in the pane says whether it is on and

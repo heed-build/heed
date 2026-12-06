@@ -991,7 +991,7 @@ struct SwarmStuckScreenTests {
 
 /// How much activity one busy worker-hour leaves in the event log, from a fixture of real-shaped hook payloads
 /// (`Fixtures/worker-hour.jsonl`: every PostToolUse of an hour and a `git status` a minute). The numbers are in
-/// docs/goals/swarms/watching.md; this keeps them true.
+/// docs/goals/running/watching.md; this keeps them true.
 @Suite(.scratch)
 struct ActivityVolumeTests {
     private struct Hour {
@@ -1065,7 +1065,7 @@ struct ActivityVolumeTests {
         let calls = events.count { $0.kind == .toolCall }
         let changes = events.count { $0.kind == .fileChange }
         let errors = events.count { $0.payload["error"] == "1" }
-        // The measured numbers (docs/goals/swarms/watching.md), within a margin.
+        // The measured numbers (docs/goals/running/watching.md), within a margin.
         print("activity volume: \(hour.calls.count) calls in the hour (\(hour.hookBytes) bytes of hook input), "
             + "\(calls) kept, \(errors) failed, \(changes) file changes; \(size.rows) rows, \(size.bytes) bytes, "
             + "\(size.bytes / max(size.rows, 1)) bytes a row; the file grew \(disk) bytes")

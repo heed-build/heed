@@ -101,9 +101,10 @@ toc:
       - file: evaluations.md
       - file: cli.md
       - file: github.md
-      - folder: swarms
+      - folder: running
         children:
           - file: index.md
+          - file: lead.md
           - file: plan.md
           - file: running.md
           - file: landing.md

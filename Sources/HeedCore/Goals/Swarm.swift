@@ -27,6 +27,8 @@ public struct GoalSwarm: Hashable, Sendable, Codable, Identifiable {
     public var approved: Int?
     /// The lead's session, once it started.
     public var lead: String?
+    /// How the lead runs: nil is the terminal lead every swarm had before the chat (`LeadKind`).
+    public var leadKind: LeadKind?
     public var startedAt: Date
     public var endedAt: Date?
     /// When its first worker started: its hours count from here.
@@ -40,7 +42,8 @@ public struct GoalSwarm: Hashable, Sendable, Codable, Identifiable {
 
     public init(
         id: String, goal: String, number: Int, status: Status = .planning, settings: SwarmSettings, plan: Int = 0,
-        approved: Int? = nil, lead: String? = nil, startedAt: Date, endedAt: Date? = nil, runningAt: Date? = nil,
+        approved: Int? = nil, lead: String? = nil, leadKind: LeadKind? = nil, startedAt: Date, endedAt: Date? = nil,
+        runningAt: Date? = nil,
         workers: [SwarmWorker] = [], held: SwarmLimit? = nil, summary: SwarmSummary? = nil
     ) {
         self.id = id
@@ -51,6 +54,7 @@ public struct GoalSwarm: Hashable, Sendable, Codable, Identifiable {
         self.plan = plan
         self.approved = approved
         self.lead = lead
+        self.leadKind = leadKind
         self.startedAt = startedAt
         self.endedAt = endedAt
         self.runningAt = runningAt
@@ -60,7 +64,8 @@ public struct GoalSwarm: Hashable, Sendable, Codable, Identifiable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, goal, number, status, settings, plan, approved, lead, startedAt, endedAt, runningAt, workers, held,
+        case id, goal, number, status, settings, plan, approved, lead, leadKind, startedAt, endedAt, runningAt, workers,
+             held,
              summary
     }
 
@@ -75,6 +80,7 @@ public struct GoalSwarm: Hashable, Sendable, Codable, Identifiable {
         plan = try values.decode(Int.self, forKey: .plan)
         approved = try values.decodeIfPresent(Int.self, forKey: .approved)
         lead = try values.decodeIfPresent(String.self, forKey: .lead)
+        leadKind = try values.decodeIfPresent(LeadKind.self, forKey: .leadKind)
         startedAt = try values.decode(Date.self, forKey: .startedAt)
         endedAt = try values.decodeIfPresent(Date.self, forKey: .endedAt)
         runningAt = try values.decodeIfPresent(Date.self, forKey: .runningAt)

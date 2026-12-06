@@ -1,17 +1,17 @@
 ---
-description: "Steering a swarm: agents' questions and who may answer them, the escalation ladder, heed's controller, Needs you, overrules, messages between agents, and the steering log."
+description: "Steering a run: agents' questions and who may answer them, the escalation ladder, heed's controller, Needs you, overrules, messages between agents, and the steering log."
 ---
 
 # Steering
 
 :::{note}
-New goals go through the [wizard](../first-goal.md), whose [Go](../go.md) step starts their swarm; this page is the
-reference for the swarm machinery Go runs.
+New goals go through the [wizard](../first-goal.md), whose [Go](../go.md) step starts their run; this page is the
+reference for the run machinery Go runs.
 :::
 
-Once a swarm runs, its agents ask what they cannot decide, tell each other what they need, and say what they are
+Once a run runs, its agents ask what they cannot decide, tell each other what they need, and say what they are
 doing. heed decides who may answer each question, walks it up a ladder until someone does, answers what is within its
-own authority through your deciders, and brings you only what is yours. Every step is a row in the swarm's steering
+own authority through your deciders, and brings you only what is yours. Every step is a row in the run's steering
 log, kept for good: who decided what, when, why, and whether you overruled it.
 
 ## Who may answer
@@ -65,7 +65,7 @@ A question starts at the first step its category allows and moves on when that s
 
 | Step | Moves on after |
 |---|---|
-| A peer | 8 minutes (the swarm's "waiting on a peer" setting, [Watching](watching.md#when-a-worker-is-stuck)) |
+| A peer | 8 minutes (the run's "waiting on a peer" setting, [Watching](watching.md#when-a-worker-is-stuck)) |
 | The lead | 10 minutes |
 | The controller | Its answer, a drafted suggestion (no options), a decline (not its question, the decider off or failing), or 3 minutes |
 | You | Never: it waits in Needs you |
@@ -91,7 +91,7 @@ shell tool runs a command at most. With no answer by then it exits 6 and the que
 | Exit | |
 |---|---|
 | 0 | Answered: the answer on stdout |
-| 1 | Refused: no swarm going, no such question or task, the swarm stopped |
+| 1 | Refused: no run going, no such question or task, the run stopped |
 | 2 | Wrong usage |
 | 3 | heed is not reachable |
 | 4 | No goal: attach first or pass `--goal` |
@@ -99,11 +99,11 @@ shell tool runs a command at most. With no answer by then it exits 6 and the que
 
 ## Needs you
 
-A question that is yours waits in [Needs you](../../sessions/sidebar.md#needs-you), one ask per question, from every agent of every swarm, and
+A question that is yours waits in [Needs you](../../sessions/sidebar.md#needs-you), one ask per question, from every agent of every run, and
 notifies as an agent asking does. The ask shows who asks and about what, each choice with what it would change (when
 the asker said), and the controller's suggestion if you asked for one.
 
-![A swarm's questions in Needs you](../../images/shots/goals/swarm-needs-you.png)
+![A run's questions in Needs you](../../images/shots/goals/swarm-needs-you.png)
 
 | Key | |
 |---|---|
@@ -116,7 +116,7 @@ the asker said), and the controller's suggestion if you asked for one.
 
 ![The controller's suggestion](../../images/shots/goals/swarm-ask.png)
 
-A repeat rule is a steering row of its own. The controller gives its answer to questions like it in this goal's swarms
+A repeat rule is a steering row of its own. The controller gives its answer to questions like it in this goal's runs
 from then on, marked as such; never to a question that is always yours.
 
 A stacked PR heed could not move to its new base after its parent merged also waits in Needs you: `y` tries again, `n`
@@ -136,7 +136,7 @@ it under **For you** in `heed goal plan show`. Each hand-over is a row by heed.
 Answering a question someone else answered (the controller, the lead, a peer, a repeat) overrules it: a new row of its
 own, marked **overruled**, pointing at the answer it overrules, which reads struck through from then on. The new answer
 is typed to the agent, and an overrule of the controller is a label Hunch learns from (Settings › Decisions & Hunch
-› Hunch, **Swarm answers**).
+› Hunch, **Run answers**).
 
 In the plan's steering log, put the cursor on the answer, or its question, and press the option's digit, or `i` to type
 one: one key.
@@ -166,9 +166,9 @@ From an agent's pane:
 
 | Command | |
 |---|---|
-| `heed swarm send <to> <text>` | A message to a task (its number, `2.1`, or id), `lead`, or `@all` (the lead and every task at work) |
-| `heed swarm note <text>` | A progress note: what it is doing now, in a line |
-| `heed swarm answer <n> <text>` | Answer a question heed handed it: a peer's, or a worker's scope question when it is the lead |
+| `heed goal send <to> <text>` | A message to a task (its number, `2.1`, or id), `lead`, or `@all` (the lead and every task at work) |
+| `heed goal note <text>` | A progress note: what it is doing now, in a line |
+| `heed goal answer <n> <text>` | Answer a question heed handed it: a peer's, or a worker's scope question when it is the lead |
 
 From heed, `:swarm.send <to> <text>` sends one from you.
 

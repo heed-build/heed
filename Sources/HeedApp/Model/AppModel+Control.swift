@@ -58,6 +58,7 @@ extension AppModel {
         case .goal: return await controlGoal(request)
         case .memory: return await controlMemory(request)
         case .recall: return await controlRecall(request)
+        case .lead: return await controlLead(request)
         case .permission: return await controlPermission(request)
         }
     }

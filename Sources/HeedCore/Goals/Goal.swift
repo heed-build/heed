@@ -243,6 +243,8 @@ public struct GoalSettings: Equatable, Sendable {
     /// Make it a goal asks the session's agent for a handoff and waits this many seconds for it (`HandoffAsk`);
     /// 0: never asks, the goal starts from the session's prompt alone.
     public var handoffTimeout = 180
+    /// `lead_chat`, `lead_model`, `lead_model_complex`, `lead_cap`: the goal's lead as a chat (`LeadSettings`).
+    public var lead = LeadSettings()
 
     public init(tellAgents: Bool = true, attach: AttachSettings = AttachSettings()) {
         self.tellAgents = tellAgents

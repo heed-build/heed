@@ -1,22 +1,22 @@
 ---
-description: "Watching a swarm: the agents pane, each worker's activity, the stuck signal and the ladder it starts, what the swarm used, the map, and what changed since you last looked."
+description: "Watching a run: the agents pane, each worker's activity, the stuck signal and the ladder it starts, what the run used, the map, and what changed since you last looked."
 ---
 
 # Watching
 
 :::{note}
-New goals go through the [wizard](../first-goal.md), whose [Go](../go.md) step starts their swarm; this page is the
-reference for the swarm machinery Go runs.
+New goals go through the [wizard](../first-goal.md), whose [Go](../go.md) step starts their run; this page is the
+reference for the run machinery Go runs.
 :::
 
-A running swarm has several agents at work at once, each in a tab of its own. You do not have to open those tabs to
+A running run has several agents at work at once, each in a tab of its own. You do not have to open those tabs to
 know how it goes: the agents pane shows what every agent is doing, for how long and whether it looks stuck, the map
-shows the whole swarm at a glance, and "since you last looked" says what changed while you were away. heed watches the
+shows the whole run at a glance, and "since you last looked" says what changed while you were away. heed watches the
 workers for you too: one that looks stuck is nudged, then helped, on its own.
 
 ## The agents pane
 
-`W` on a goal (`:goal.agents`) opens its swarm's agents; `W` again goes back to the overview.
+`W` on a goal (`:goal.agents`) opens its run's agents; `W` again goes back to the overview.
 
 ![The agents pane: the workers on the left, the one under the cursor in the middle, what changed and what needs you on the right](../../images/shots/goals/swarm-agents-scene.png)
 
@@ -25,8 +25,8 @@ workers for you too: one that looks stuck is nudged, then helped, on its own.
 | Where | What it shows |
 |---|---|
 | Left | Every task a worker ran on: its state (working, asking, stuck, or where its PR is), what it is doing now and since when, and its time on the task against its estimate. The bar turns amber over the estimate or when it looks stuck |
-| Middle | The worker under the cursor: what it does now and what it blocks, its time on the task, its stuck signal; its progress notes (`heed swarm note`) and heed's stuck episodes; its activity, newest first: tool calls (failures in red), files changed, and what was said to it and by it |
-| Right | What changed since you last looked, and Needs you: this swarm's questions that are yours, the selected worker's first, each with what every choice would change |
+| Middle | The worker under the cursor: what it does now and what it blocks, its time on the task, its stuck signal; its progress notes (`heed goal note`) and heed's stuck episodes; its activity, newest first: tool calls (failures in red), files changed, and what was said to it and by it |
+| Right | What changed since you last looked, and Needs you: this run's questions that are yours, the selected worker's first, each with what every choice would change |
 
 The cursor starts on the worker that most needs a look: a stuck one, else the first at work.
 
@@ -39,10 +39,10 @@ The cursor starts on the worker that most needs a look: a stuck one, else the fi
 | `1`…`9` | Answer the first question in Needs you with that option |
 | `i` | Type an answer to it |
 | `c` | Ask the controller |
-| `F` | Once the swarm is done: a follow-up swarm ([The summary](summary.md)) |
+| `F` | Once the run is done: a follow-up run ([The summary](summary.md)) |
 
 A click selects a worker, a double click opens its tab, a right click has the task's menu. The menu bar's Goals menu
-has the same under **A swarm's agents**.
+has the same under **A run's agents**.
 
 ## Activity
 
@@ -113,20 +113,20 @@ When a worker is stuck, heed climbs the ladder for it, and every step is a steer
 
 ![The steering log of an automatic escalation](../../images/shots/goals/swarm-escalation.png)
 
-`:swarm.stuck <estimate|errors|quiet|peer|you> <value>` changes a setting for the goal's swarm (`0` turns one off;
-the estimate is a ratio), and is a steering row. A follow-up swarm starts with the same settings.
+`:swarm.stuck <estimate|errors|quiet|peer|you> <value>` changes a setting for the goal's run (`0` turns one off;
+the estimate is a ratio), and is a steering row. A follow-up run starts with the same settings.
 
 ## What it used
 
 Each worker's hooks report its tokens and cost (estimated from `[usage.prices]` when the agent reports none). heed
-keeps them on the worker's record as it works, every cent or ten thousand tokens, not only when it ends, so the swarm's
+keeps them on the worker's record as it works, every cent or ten thousand tokens, not only when it ends, so the run's
 dollars count work in progress, a restart loses nothing, and reaching the dollar limit pauses it as before
-([Running](running.md#at-a-limit)). The agents pane's header and the map show the swarm's spend and tokens against its
+([Running](running.md#at-a-limit)). The agents pane's header and the map show the run's spend and tokens against its
 limits.
 
 ## The map
 
-`V` on a goal (`:goal.map`) draws its swarm as a map: the goal and its lead on the left, the plan's phases as columns,
+`V` on a goal (`:goal.map`) draws its run as a map: the goal and its lead on the left, the plan's phases as columns,
 each task a card coloured by its state (done, working, asking, blocked, stuck, waiting), and an edge for every task it
 waits for. A task that waits for nothing hangs off the goal. A small plan is drawn larger to fill the pane; a large one
 is never shrunk below its own size, so its cards stay readable: it scrolls both ways, and moving the cursor with the
@@ -149,14 +149,14 @@ goal's card stands for the lead, you, the controller and heed alike. While the w
 | `t` | Hand its task to another agent |
 | `e` | Edit the task, in the plan |
 
-Over the map, the swarm's numbers in a line (agents, tasks done, time, spend, its lead); under it, the map's keys, each
+Over the map, the run's numbers in a line (agents, tasks done, time, spend, its lead); under it, the map's keys, each
 one clickable. What changed since you last looked and the questions that are yours are on the agents pane (`W`), so
 the graph has the whole width. The status bar lists the map's own keys; a goal's list keys (`a` archive, `n` new) are not offered there, as they do
 not work there.
 
 ## Since you last looked
 
-Opening a swarm's agents or its map shows what changed since you last opened them: tasks started and merged, workers
+Opening a run's agents or its map shows what changed since you last opened them: tasks started and merged, workers
 that got stuck and moved again, PRs moved, a limit reached, questions asked, the answers you and the controller gave,
 and plan versions made. With model calls on, a cheap model puts it in two or three sentences (cached until something
 new happens); without them, heed's own list of what happened is the text.

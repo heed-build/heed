@@ -66,11 +66,11 @@ A goal that is a set of PRs or issues on GitHub gets its items from a query ([It
 | `list` | Every goal: id, status, criteria met, items, score, title; `*` marks the session's |
 | `show` | `GOAL.md`, the items with their stages and columns, the quality bars and scores, what waits for you |
 
-A swarm's lead keeps the plan with `plan show`, `plan propose --file <path|->` and `ask <question> --option …`;
-`plan approve` is yours, in heed: `A` in the plan pane ([A swarm's lead](#a-swarms-lead)). From a terminal it says so
+A goal's lead keeps the plan with `plan show`, `plan propose --file <path|->` and `ask <question> --option …`;
+`plan approve` is yours, in heed: `A` in the plan pane ([A goal's lead](#a-goals-lead)). From a terminal it says so
 and exits 5. `ask` waits for its
-answer and prints it (exit 6 when none came before its timeout); `heed swarm send`, `note` and `answer` carry
-messages, progress notes and answers between a swarm's agents ([Steering](swarms/steering.md)).
+answer and prints it (exit 6 when none came before its timeout); `heed goal send`, `note` and `answer` carry
+messages, progress notes and answers between a goal's agents ([Steering](running/steering.md)).
 
 A spawned session works in a new worktree of the asking session's repos (or of the newest session on the goal) and
 starts off screen. A background run is the agent without a pane (`claude -p`, `codex exec`) in a worktree of its own on
@@ -92,11 +92,11 @@ spawn_concurrent = 2
 spawn_per_day = 6
 ```
 
-## A swarm's lead
+## A goal's lead
 
 New goals go through the [wizard](first-goal.md), whose [Go](go.md) step starts their swarm; this section is the reference for the swarm machinery Go runs.
 
-A swarm's lead keeps the plan with the same `heed goal` command every agent on a goal has (above),
+A goal's lead keeps the plan with the same `heed goal` command every agent on a goal has (above),
 taught by the **Leading a swarm** section of the `heed-goal` skill. Codex and other agents without the plugin get the
 same rules in their first prompt.
 
@@ -104,14 +104,14 @@ same rules in their first prompt.
 |---|---|
 | `heed goal plan show` | The plan: tasks by phase with their ids, the questions and their answers, your re-plan feedback, a change waiting for you or one you said no to |
 | `heed goal plan propose --file <path\|-> [--note <text>]` | A plan as JSON; `-` reads it on stdin |
-| `heed goal ask <question> [--option <a> [--effect <text>]]… [--to lead\|you\|<task>]` | A question, and wait for its answer (9 minutes by default; exit 6 when none came). Who may answer is by what it is about ([Steering](swarms/steering.md)) |
-| `heed swarm answer <n> <text>` | Answer a worker's scope question heed typed into the lead's pane |
-| `heed swarm send <to> <text>` | A message to a task, or `@all` |
-| `heed swarm summary [--outcome <text>] [--decision <text>]… [--follow-up <text>]…` | The end-of-build summary, once the swarm is done ([The summary](swarms/summary.md)) |
+| `heed goal ask <question> [--option <a> [--effect <text>]]… [--to lead\|you\|<task>]` | A question, and wait for its answer (9 minutes by default; exit 6 when none came). Who may answer is by what it is about ([Steering](running/steering.md)) |
+| `heed goal answer <n> <text>` | Answer a worker's scope question heed typed into the lead's pane |
+| `heed goal send <to> <text>` | A message to a task, or `@all` |
+| `heed goal summary [--outcome <text>] [--decision <text>]… [--follow-up <text>]…` | The end-of-build summary, once the work is done ([The summary](running/summary.md)) |
 | `heed goal plan approve` | The plan is yours to approve, in heed's plan pane (`A`): from a terminal outside heed it says so and exits 5, and a pane or a background run is refused. A command line cannot show it is you |
 
 Before you approve a plan, every proposal is the new draft. After, a small change applies and a structural one waits
-for you ([Approving](swarms/plan.md#approving)). `--json` on any of them answers as JSON.
+for you ([Approving](running/plan.md#approving)). `--json` on any of them answers as JSON.
 
 ### The plan's JSON
 
@@ -136,7 +136,7 @@ for you ([Approving](swarms/plan.md#approving)). `--json` on any of them answers
 - `estimate` is minutes, or `15m`, `1h 30m`, `1.5h`.
 - `doneWhen` is one check or a list: what evidence must show for the task to be done.
 - `host` is where its worker runs when not where the swarm does: a host's name (`devbox`), or `local` for your Mac
-  ([On a host](swarms/running.md#on-a-host)). A host you do not have stalls the task when it would start, saying so.
+  ([On a host](running/running.md#on-a-host)). A host you do not have stalls the task when it would start, saying so.
 - `scope` lists changes the goal would need (sections `goal`, `not-the-goal`, `done-when`, `question`, `decision`):
   each becomes a `GOAL.md` proposal that waits for you, never an edit.
 
@@ -171,7 +171,7 @@ that folder first on the PATH of the agents it starts there. It is a few lines o
 swarm …` write one line to the host's event log (with the file `--file` names, read there, or stdin for `-`), heed
 reads it over the host's shared ssh connection and answers it as it answers the `heed goal` on this Mac, and the answer
 comes back as a file in `~/.heed/replies` that `heed` prints, exiting as `heed goal` would. A swarm's lead and workers
-on a host keep the plan, ask and send this way ([On a host](swarms/running.md#on-a-host)).
+on a host keep the plan, ask and send this way ([On a host](running/running.md#on-a-host)).
 
 | | |
 |---|---|

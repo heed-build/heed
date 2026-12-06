@@ -43,7 +43,7 @@ work anywhere while Heed runs:
 | `heed mcp` | The read-only [recall tools](../insights/recall-for-agents.md) as an MCP server over stdio; heed starts it for a session, you do not |
 | `heed memory show\|search\|note\|stats` | What heed's [Mindmap](../insights/mindmap.md#heed-memory) keeps about the work the calling session continues, from its own org's Mindmap only |
 | `heed goal <command>` | The goal the calling session is on: read it, record decisions, questions and items, check criteria with evidence, propose scope changes, spawn work. See [Agents keep the goal](../goals/cli.md) |
-| `heed swarm send\|note\|answer` | A swarm's agents: messages to a task, the lead or `@all`, progress notes, answers to questions heed handed them (method `goal` too). See [Steering](../goals/swarms/steering.md) |
+| `heed goal send\|note\|answer\|summary` | A goal's agents (`heed swarm …` is the same, kept for agents already running): messages to a task, the lead or `@all`, progress notes, answers to questions heed handed them (method `goal` too). See [Steering](../goals/running/steering.md) |
 
 Each line on the socket is one JSON object. A request has a `method` (`sessions`, `watch`, `start`, `send`, `show`, `goal`), an
 `id` its reply echoes, and the fields the command takes (`directory`, `agent`, `prompt`, `session`, `text`, `focus`, `goal`), and from a heed pane
@@ -81,10 +81,10 @@ Item ids are `<goal>/<slug>` or just `<slug>`. [Agents keep the goal](../goals/c
 | 5 | Held for you in heed: the goal is over its spawn cap (in Attention), or a plan waits for your approval in its plan pane |
 | 6 | `ask` waited its timeout and no answer came: the question stays open |
 
-## `heed swarm`
+## `heed goal send`, `note`, `answer`, `summary`
 
-`heed swarm` is for the agents of a goal's swarm. [A swarm's lead](../goals/cli.md#a-swarms-lead) and
-[Steering](../goals/swarms/steering.md) explain it. It ends with the same exit codes as `heed goal`, 0 to 4.
+These are for the agents of a goal at work, and `heed swarm` is the same commands under their old name. [A goal's lead](../goals/cli.md#a-goals-lead) and
+[Steering](../goals/running/steering.md) explain it. It ends with the same exit codes as `heed goal`, 0 to 4.
 
 | Command | What it does |
 |---|---|
@@ -106,3 +106,4 @@ session's shell. It reads that session's own org's Mindmap only.
 | `note <decision>` | Keep a decision on this session's campaign |
 | `stats` | How the [start brief](../insights/recall-for-agents.md#measuring-the-brief) did: cards given, cards used, extra lookups |
 
+`heed goal mcp` serves the lead's tools (ask, note, report, plan_show, send, brief, preview, propose, summary, answer) as an MCP server over stdio. heed starts it for the chat lead; you do not run it. `heed mcp` stays the read-only recall server.

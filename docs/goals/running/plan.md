@@ -1,18 +1,18 @@
 ---
-description: "A swarm's plan: tasks by phase with owner, estimate, what they wait for and when they are done; the lead's questions; versions with their diffs; and the steering log."
+description: "A run's plan: tasks by phase with owner, estimate, what they wait for and when they are done; the lead's questions; versions with their diffs; and the steering log."
 ---
 
 # The plan
 
 :::{note}
-New goals go through the [wizard](../first-goal.md), whose [Go](../go.md) step starts their swarm; this page is the
-reference for the swarm machinery Go runs.
+New goals go through the [wizard](../first-goal.md), whose [Go](../go.md) step starts their run; this page is the
+reference for the run machinery Go runs.
 :::
 
-`S` on a goal opens its swarm: the plan on the left, and on the right what the lead asks, a change waiting for you,
+`S` on a goal opens its run: the plan on the left, and on the right what the lead asks, a change waiting for you,
 every version of the plan and the steering log.
 
-![A swarm's draft plan v2 from the lead: five tasks in three phases with each task's agent and done-when, two open questions, the versions and the steering log](../../images/shots/goals/swarm-plan.png)
+![A run's draft plan v2 from the lead: five tasks in three phases with each task's agent and done-when, two open questions, the versions and the steering log](../../images/shots/goals/swarm-plan.png)
 
 ## The outline
 

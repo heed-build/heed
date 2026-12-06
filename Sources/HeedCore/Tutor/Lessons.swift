@@ -474,16 +474,17 @@ public extension Tutor {
                 doneLine: "On its goal. A no, a move or an undo ({goal.attach.undo}) becomes a line in attach.rules."
             ) { start, now, _ in now.goalAsks < start.goalAsks },
             TutorStep(
-                "A swarm on the goal",
-                say: "A swarm works a goal with several agents at once: a lead agent drafts a plan, you change it and "
-                    + "approve it, and then workers take its ready tasks, each in a tab and worktree of its own. "
-                    + "{goal.swarm} shows this goal's swarm.",
+                "A goal at work",
+                say: "A goal can be worked by several agents at once: a lead agent drafts a plan, you change it and "
+                    + "approve it, and then agents take its ready tasks, each in a tab and worktree of its own. With "
+                    + "lead_chat on, the lead is a chat that asks with answers you tap. {goal.swarm} shows this "
+                    + "goal's plan.",
                 keys: ["{goal.swarm}"], target: "swarmPlan",
                 doneLine: "Its plan by phase, who does each task and what it waits for; on the right the lead's "
                     + "questions, every version and who decided what. {swarm.replan} asks the lead to re-plan; once "
                     + "it runs, {swarm.task.pause} pauses a task, and {swarm.order} shows the plan in merge order: "
                     + "what a task waits for merges first. The header says how its PRs merge: :swarm.merge auto, heed "
-                    + "or off sets that for the whole swarm."
+                    + "or off sets that for the whole goal."
             ) { _, now, _ in now.goalPane == "plan" },
             TutorStep(
                 "Who decided what",

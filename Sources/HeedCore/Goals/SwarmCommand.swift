@@ -4,7 +4,7 @@ import Foundation
 /// an agent. They travel as `heed goal` commands do (the control socket, `GoalControl`), and print and exit the same.
 public enum SwarmCommandLine {
     public static let usage = """
-    usage: heed swarm [--goal <id>] [--json] <command>
+    usage: heed swarm [--goal <id>] [--json] <command>   (the same as heed goal send|note|answer|summary)
 
     The goal's active swarm. From a worker's tab the sender is its task, from the lead's pane the lead. The owner
     answers, steers and approves in heed.
@@ -28,7 +28,7 @@ public enum SwarmCommandLine {
 
     /// The command `arguments` make (`swarm` first, as `heed` passes them).
     public static func parse(_ arguments: [String]) throws -> GoalCommand {
-        var words = arguments.first == "swarm" ? Array(arguments.dropFirst()) : arguments
+        var words = arguments.first == "swarm" || arguments.first == "goal" ? Array(arguments.dropFirst()) : arguments
         if words.first == "ask" { return try GoalCommandLine.parse(words) }
         var goal: String?
         var json = false

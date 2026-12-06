@@ -108,7 +108,7 @@ public enum ControlCaller: Hashable, Sendable {
     public static func of(_ request: ControlRequest, keys: SessionKeys) -> (ControlCaller, ControlRequest)? {
         var request = request
         // For these the request's `session` is the caller; for the rest it names the session acted on.
-        let callerMethods: Set<ControlRequest.Method> = [.goal, .memory, .permission, .recall]
+        let callerMethods: Set<ControlRequest.Method> = [.goal, .memory, .permission, .recall, .lead]
         let claims = callerMethods.contains(request.method)
         guard let token = request.token else {
             guard !claims || request.session == nil else { return nil }

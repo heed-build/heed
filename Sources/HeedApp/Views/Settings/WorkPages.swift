@@ -103,6 +103,26 @@ struct GoalsPage: View {
                 PageLink(page: .decisions)
             }
         }
+        SettingsCard(title: "Lead") {
+            SettingRow("goals.lead_chat") {
+                ConfigSwitch(path: ["goals", "lead_chat"], isOn: goals.lead.chat)
+            }
+            SettingRow("goals.lead_model", defaultText: "sonnet") {
+                MenuChoice(
+                    path: ["goals", "lead_model"], value: goals.lead.model,
+                    options: [("haiku", "haiku"), ("sonnet", "sonnet"), ("opus", "opus")], width: 120
+                )
+            }
+            SettingRow("goals.lead_model_complex", defaultText: "opus") {
+                MenuChoice(
+                    path: ["goals", "lead_model_complex"], value: goals.lead.complexModel,
+                    options: [("sonnet", "sonnet"), ("opus", "opus")], width: 120
+                )
+            }
+            SettingRow("goals.lead_cap") {
+                DollarsField(path: ["goals", "lead_cap"], value: goals.lead.cap, unit: "per goal")
+            }
+        }
         SettingsCard(title: "Reviewers") {
             SettingRow("goals.auto_review") {
                 ConfigSwitch(path: ["goals", "auto_review"], isOn: goals.autoReview)

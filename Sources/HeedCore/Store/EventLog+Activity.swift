@@ -3,7 +3,7 @@ import Foundation
 /// Agents' activity in the event log: tool calls and file changes (`EventKind.activity`). There are many more of
 /// them than of anything else, so they are kept apart from the rest of the log's rules: read by what they are about
 /// (a swarm task, `task:<id>`), dropped after `keepDays`, and capped at `maxBytes` of text, the oldest going first.
-/// The measured volume is in `docs/goals/swarms/watching.md`.
+/// The measured volume is in `docs/goals/running/watching.md`.
 public extension EventLog {
     /// Days activity is kept.
     static let activityKeepDays = 14

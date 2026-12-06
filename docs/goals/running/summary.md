@@ -1,16 +1,16 @@
 ---
-description: "A swarm's end-of-build summary: what got built, its PRs in merge order, who did what when, what the agents ran into, every question and who answered it, decisions and follow-ups; and a follow-up swarm in one key."
+description: "A run's end-of-build summary: what got built, its PRs in merge order, who did what when, what the agents ran into, every question and who answered it, decisions and follow-ups; and a follow-up run in one key."
 ---
 
 # The summary
 
 :::{note}
-New goals go through the [wizard](../first-goal.md), whose [Go](../go.md) step starts their swarm; this page is the
-reference for the swarm machinery Go runs.
+New goals go through the [wizard](../first-goal.md), whose [Go](../go.md) step starts their run; this page is the
+reference for the run machinery Go runs.
 :::
 
-When a swarm is done (every task merged, in merge order), heed writes its end-of-build summary from the run's record,
-and asks the lead to write its part. The summary is on the swarm's agents pane (`W`), on the goal's page, and in
+When a run is done (every task merged, in merge order), heed writes its end-of-build summary from the run's record,
+and asks the lead to write its part. The summary is on the run's agents pane (`W`), on the goal's page, and in
 History's ledger; its decisions go into `GOAL.md`.
 
 ![The end-of-build summary: elapsed time, agent time, agents, plan versions and spend, the four merged PRs, who did what and when, the questions and what the agents ran into](../../images/shots/goals/swarm-summary.png)
@@ -30,10 +30,10 @@ History's ledger; its decisions go into `GOAL.md`.
 
 ## The lead's part
 
-When the swarm goes done, heed types into the lead's pane (once it is idle) that the summary is due:
+When the run goes done, heed types into the lead's pane (once it is idle) that the summary is due:
 
 ```sh
-heed swarm summary --outcome "Anchors survive page moves: ids come from heading text." \
+heed goal summary --outcome "Anchors survive page moves: ids come from heading text." \
   --decision "A missing anchor warns; it does not fail the check" \
   --follow-up "Pages moved twice: follow redirect chains"
 ```
@@ -43,23 +43,23 @@ lead writes it. `:swarm.summary` assembles it again and asks the lead again.
 
 ## Where it goes
 
-- **The goal's swarm**: `W` on a done swarm shows the summary first, and under it the agents as they were while it
+- **The goal's run**: `W` on a done run shows the summary first, and under it the agents as they were while it
   ran: each worker, the one under the cursor with its progress notes and activity (`j` `k` move between them, `s`
   goes to a worker's tab), and what changed since you last looked.
-- **History's ledger**: one entry per swarm, titled `Swarm: <goal>`, with its PRs, agent time, spend, decisions and
+- **History's ledger**: one entry per run, titled `Swarm: <goal>`, with its PRs, agent time, spend, decisions and
   follow-ups (`L` in History).
 - **`GOAL.md`**: the lead's decisions are recorded under Decisions, as records (they apply at once and can be undone,
   like any decision an agent records).
 
-## A follow-up swarm
+## A follow-up run
 
-`F` on the summary (`:swarm.followup`) opens the swarm form on the same goal with the last run's repos, lead, workers,
+`F` on the summary (`:swarm.followup`) opens the run form on the same goal with the last run's repos, lead, workers,
 limits and stuck settings, and its follow-ups in the statement; ⌘↩ starts it. Its lead's first prompt says what the
-last swarm ended with and the follow-ups it left. The new run is the goal's next swarm; the old one stays readable
+last run ended with and the follow-ups it left. The new run is the goal's next run; the old one stays readable
 with its plan, steering and summary.
 
 ## Repeat rules
 
-"Same answer for similar questions" (`A` in Needs you) makes a repeat rule the controller answers with in every swarm
+"Same answer for similar questions" (`A` in Needs you) makes a repeat rule the controller answers with in every run
 on the goal. The plan pane lists the goal's rules; `:swarm.rule.delete <n>` (or a right click on one) deletes it, as a
 steering row: the controller stops answering with it.

@@ -327,6 +327,9 @@ final class AppModel {
     let undoes = UndoesModel()
     /// The helpers heed runs on your behalf over ACP, and what their splits show (AppModel+Helpers).
     let helpers = HelpersModel()
+    /// The goal lead's chat (L0 spike, `HEED_LEAD_CHAT=1`) and the lead sessions its tools answer for, by session id.
+    @ObservationIgnored var leadModels: [String: LeadModel] = [:]
+    @ObservationIgnored var leadSessions: [String: LeadSession] = [:]
     /// Personas in sessions: offers, looks, held PRs and the popover.
     let sessionPanel = SessionPanelModel()
     /// The Helpers card and the helper's pane beside the terminal.

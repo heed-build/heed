@@ -382,7 +382,7 @@ extension AppModel {
 
     /// The lead: a session as Start work makes one, in the swarm's first repo, on the goal (origin swarm) before its
     /// agent starts, so it launches with the goal and the `heed-goal` skill; told to draft the plan. Off screen.
-    func startLead(_ swarm: GoalSwarm) {
+    func startTerminalLead(_ swarm: GoalSwarm) {
         guard let goal = goals.snapshot.goal(swarm.goal) else { return }
         if isFixture || tutor != nil {
             return say("swarm \(swarm.number) on \(goal.title) is planning: in the fake world no lead starts")
@@ -472,6 +472,10 @@ extension AppModel {
     /// Tells the lead that there is something to read: through its channel, or in its pane only when it is idle and
     /// you have not typed there (`Delivery`). Otherwise it reads it in `heed goal plan show` when it next looks.
     func nudgeLead(_ board: SwarmBoard, _ text: String) {
+        if board.swarm.leadKind == .acp {
+            Task { await leadModels[board.swarm.id]?.session?.trigger(.workerNote(from: "heed", text: text)) }
+            return
+        }
         guard let id = board.swarm.lead, let session = sessions.first(where: { $0.id == id }),
               let layout = layouts[id], let (_, paneID) = agentPane(in: layout),
               inbox(forPane: paneID) != nil || TerminalSurfaces.shared.hasTerminal(paneID: paneID)

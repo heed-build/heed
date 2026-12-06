@@ -127,8 +127,8 @@ extension Shots {
         Shot(id: "start-work/chips", keys: "o" + prompt, crop: .startWorkChips, cropPadding: 0),
         Shot(id: "start-work/prompt", keys: "o" + prompt, crop: .startWorkPrompt, cropPadding: 8),
         Shot(
-            id: "goals/split-part", crop: .splitPart, cropPadding: 6, item: "schema-v2/migrate",
-            prepare: { $0.loadSplitFixture(.complex, part: "migrate") }
+            id: "goals/go-block", crop: .splitPart, cropPadding: 6, item: "fix-anchors-redirects/validate",
+            prepare: { $0.loadWizardFixture(.gettingItDone) }
         ),
         Shot(id: "autopilot/checklist", keys: "gwN/moved<CR>", crop: .pilotChecklist, cropPadding: 8),
         Shot(id: "diff/note-box", keys: "gdjja" + typed(noteText), crop: .diffNote, cropPadding: 0),

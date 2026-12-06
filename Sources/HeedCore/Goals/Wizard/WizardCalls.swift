@@ -149,6 +149,39 @@ public struct WizardCalls: Sendable {
         return (draft, answer.cost)
     }
 
+    static let reviseDoneSystem = """
+    You keep the done-when of an agreed software plan. Apply exactly what the developer asks (add a line, change one, \
+    drop one, or add or remove what is not the goal) and nothing else; keep the other lines as they are, with their \
+    checks. Each criterion is checkable by a machine, at most twelve words; check is test, ci, command or none \
+    (target empty when none; proposed true when the test or step does not exist yet). Reply with only JSON: \
+    {"reply": "one short sentence saying what changed", "statement": "...", \
+    "criteria": [{"text": "...", "check": "test|ci|command|none", "target": "...", "proposed": false}], \
+    "notTheGoal": ["..."]}.
+    """
+
+    /// The done-when with what the developer said applied, and a line saying what changed.
+    public func reviseDone(
+        _ draft: DoneDraft, message: String, plan: WizardPlan
+    ) async throws -> (DoneDraft, String, WizardCost) {
+        let current = draft.criteria.map { "- \($0.text) [\($0.check.written)]" }.joined(separator: "\n")
+        let prompt = "# The plan\n" + PlanTalk.render(plan) + "\n\n# Done when now\n" + draft.statement + "\n" + current
+            + "\n\n# Not the goal\n" + draft.notTheGoal.map { "- " + $0 }.joined(separator: "\n")
+            + "\n\n# The developer says\n" + message
+        let answer = try await ask(Self.reviseDoneSystem, prompt, step: .done, operation: "wizard done revise")
+        guard var revised = DoneDraft.parse(answer.text, fromPlan: draft.fromPlan) else {
+            throw LLMError.unparseable(agent: answer.cost.agent, text: answer.text)
+        }
+        revised.replacements = [:]
+        var reply = "Done."
+        if let data = LLMDialect.jsonObject(in: answer.text),
+           let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+           let said = object["reply"] as? String, !said.isEmpty
+        {
+            reply = said
+        }
+        return (revised, reply, answer.cost)
+    }
+
     static let replaceSystem = """
     A done-when criterion of a software plan cannot be checked as written. Suggest up to three replacements a machine \
     can check: each with a number or a named thing to look at, at most twelve words. One of them may be dropping it \

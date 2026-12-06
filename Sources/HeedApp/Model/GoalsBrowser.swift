@@ -124,8 +124,32 @@ final class GoalsBrowser {
 
     /// Told when the snapshot changes (Browse's goal marks follow it).
     @ObservationIgnored var onSnapshot: (() -> Void)?
-    /// The goals the list shows, in order, narrowed by `/`.
+    /// The goals the list shows, in the order the rail draws them (grouped, sorted, narrowed by the filter field and
+    /// the Filter cell): what `j` and `k` walk.
     private(set) var rows: [HeedGoal] = []
+    /// How the list groups, sorts and shows them (the controls bar), kept per Mac.
+    var listView = GoalsListView() {
+        didSet {
+            guard listView != oldValue else { return }
+            if !isFixture, let data = try? JSONEncoder().encode(listView) {
+                UserDefaults.standard.set(data, forKey: "goalsListView")
+            }
+            refilter()
+        }
+    }
+
+    /// Each goal in the list with its glance (phase, state line, parts done, confidence) and its repo, and the rail's
+    /// groups of them. Rebuilt with the list, never in a view.
+    private(set) var entries: [GoalsListView.Entry] = []
+    private(set) var sections: [GoalsListView.Section] = []
+    /// What a goal looks like in the list: the app knows its swarm, its wizard and its sessions (set by `AppModel`).
+    @ObservationIgnored var describe: (HeedGoal) -> GoalsListView.Entry = { goal in
+        let facts = GoalPhaseFacts.build(goal: goal, board: nil, now: Clock.now)
+        return GoalsListView.Entry(goal: goal, glance: GoalGlance(goal: goal, facts: facts))
+    }
+
+    /// Told when the cursor lands on a goal, so a folded group it is in opens (set by `AppModel`).
+    @ObservationIgnored var reveal: (GoalsListView.Entry) -> Void = { _ in }
     private(set) var cursor = 0
     private(set) var pane = Pane.overview {
         didSet { if pane != oldValue { paneChanged() } }
@@ -161,7 +185,7 @@ final class GoalsBrowser {
     /// Each goal's model calls today (planner, proposer, sharpener), for `GoalBudget`.
     @ObservationIgnored var modelRuns: [String: [Date]] = [:]
     /// Each goal's quality (profile, bars, reviewers, confidence), by goal id.
-    private(set) var qualities: [String: GoalQuality] = [:]
+    var qualities: [String: GoalQuality] = [:]
     private(set) var reviewerCursor = 0
     private(set) var objectionCursor = 0
     var spawn = Spawn()
@@ -220,6 +244,8 @@ final class GoalsBrowser {
         isFixture = fixture
         guard fixture else {
             hiddenGuides = Self.loadHiddenGuides()
+            if let data = UserDefaults.standard.data(forKey: "goalsListView"),
+               let saved = try? JSONDecoder().decode(GoalsListView.self, from: data) { listView = saved }
             return
         }
         let fixtures = GoalMirrorFixtures.apply(to: GoalFixtures.all())
@@ -458,6 +484,7 @@ final class GoalsBrowser {
         let clamped = min(max(index, 0), rows.count - 1)
         guard clamped != cursor else { return }
         cursor = clamped
+        if let entry = entries.first(where: { $0.id == rows[clamped].id }) { reveal(entry) }
         linkCursor = 0
         personas.setCursor(0, count: 1)
         personas.draft = nil
@@ -725,11 +752,16 @@ final class GoalsBrowser {
     }
 
     /// Only what changed is written; the cursor stays on its goal.
-    private func refilter() {
+    func refilter() {
         let current = selected?.id
-        let fresh = snapshot.ordered.filter { goal in
+        let narrowed = snapshot.ordered.filter { goal in
             FilterQuery.matches(search, [goal.title, goal.id, snapshot.docs[goal.id]?.goal ?? "", goal.status.rawValue])
         }
+        let described = narrowed.map(describe)
+        let groups = listView.sections(described)
+        if groups != sections { sections = groups }
+        if described != entries { entries = described }
+        let fresh = groups.flatMap(\.entries).map(\.goal)
         if fresh != rows { rows = fresh }
         if let current, let index = rows.firstIndex(where: { $0.id == current }) {
             cursor = index

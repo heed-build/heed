@@ -1,76 +1,57 @@
 ---
-description: "The new-goal wizard's last two steps: How careful (Quick, Standard, Thorough on the goal's quality machinery) and Go, which starts the split as a swarm."
+description: "The last stage of a new goal: three sliders (how granular, max budget, autonomy) with the agent distribution drawn live, an optional GitHub tracker, and Get it done."
 ---
 
-# How careful, and Go
+# Getting it done
 
-The wizard's last two steps. How careful says what has to pass before a part merges; Go says who works, how much at
-once, when you are asked, what it may spend and who merges, then starts it. After Go the goal opens on
-[its page](split.md#the-goals-page).
+The third stage of [a new goal](first-goal.md). One page, three sliders, and the distribution they make drawn beside
+them. Nothing is called while you drag: the plan is split once, at its finest, and every notch is made from that.
 
-![The wizard on its Go step: the rail with five steps done, the five rows with their defaults, and what happens with them on the right](../images/shots/goals/go-scene.png)
+![Getting it done: the sliders on the left, who does what on the right, the numbers under them and the launch bar](../images/shots/goals/go.png)
 
-## How careful
+## The sliders
 
-Three levels, as cards. Each card shows what checks a part as glyphs (✓ CI, 👁 a reviewer, 👥 you, ? a stranger's
-walk), what its reviews cost for this goal's parts, and who it suits. heed suggests one, and says why, from what is
-riding on the goal (its profile: a spike, internal work, a product, or something other code depends on, and whether
-people use it).
-
-![How careful: Quick, Standard and Thorough as cards with their checks, their review cost and who they suit, and heed's suggestion of Thorough with its reason](../images/shots/goals/careful.png)
-
-A level is a setting of what the goal already has, not a check of its own:
-
-| Level | What it sets |
+| Slider | What it sets |
 |---|---|
-| **Quick** | CI, and the pilot asks Copilot to review each PR and counts its review. No reviewers of heed's. |
-| **Standard** | CI, the goal's code and test reviewers on the cheap model (security and performance too when the profile says so), and the part that ends last waits for you before it merges. |
-| **Thorough** | Standard, plus the evaluations' stranger walks: the docs always, the screens when people use it, the first run when other code depends on it. Every part waits for you. A part whose PR is open shows as under review on the board. |
+| **How granular** | Five notches from a few big parts to many small ones. Coarser notches merge the finest parts: the same group first, then a part with what it waits for. |
+| **Max budget** | $5 to $100. The agents are bought with it, the lead and the reviews included; the line under it says how many fit and what would be spent. |
+| **Autonomy** | **Ask me everything**, **Plan changes**, **Only when stuck**, **Hands off**. It sets how careful it is, who you are asked and who merges. The goal, limits, deleting data and merging to main stay yours at every notch. |
 
-The level pins the goal's [bars](quality.md) (a lens it keeps at its bar, the others off), so its reviewers and
-evaluators are the ones [Reviewers](reviewers.md) describes; change them there afterwards as for any goal.
+`j` `k` move between rows, `h` `l` a notch, `1` to `5` a notch (on the budget, its notches). Dragging works too.
 
-| Key | |
-|---|---|
-| `1` `2` `3` | Quick, Standard, Thorough |
-| `Q` | The details: the goal's page, where How close shows the bars and lenses (the wizard keeps its place) |
-| `⌘↩` | On, with the level picked (heed's suggestion if you picked none) |
+## Who does what
 
-## Go
+A lane per agent on a time ruler, the lead's moves on top (brief, re-plan, done), each part a block as wide as its time.
+Hover a part to see what it waits on and what it needs; the diamond marks the longest chain. Click one (or `J` `K`) to
+see who could do it, best fit first, and `p` or a click puts it on that agent: it stays there until you let it go
+(`u`). Changing the granularity lets all of them go.
 
-Five rows, each with a default; the right side says what happens with them.
+Under the board, four numbers: the time (and what one agent would take), the spend against the budget, the agents used,
+and the pull requests. When the plan is complex, a quiet line offers a stronger lead (`w`).
 
-![Go: the five rows (who works, at once, ask me, budget, merge) with their defaults, what happens on the right, and the buttons Start and Save, start later](../images/shots/goals/go.png)
+## Track on GitHub
 
-| Row | Choices | Default |
-|---|---|---|
-| **Who works** | **helpers**: agents heed starts over ACP in worktrees of their own, which stop at their done when; **sessions**: terminals in the lead's session, which you can type in; **mix**: sessions for the parts on the longest chain, helpers for the rest | helpers |
-| **At once** | 2, 3, 5 parts at the same time | as many as the plan can use |
-| **Ask me** | **plan changes**: the controller answers reversible choices, you the rest; **every question**: every question comes to you | plan changes |
-| **Budget** | $10, $25, $50 beyond what you pay already: the swarm pauses and asks when it reaches it | $25 (more when the plan costs more) |
-| **Merge** | **ask me**, or **heed merges** each part's PR once its checks pass | heed merges |
+Off by default. On, it names one tracker repo (any repo you can write issues in, `t` types it), whether each part gets
+a sub-issue, and previews what it will publish. Turning it on is the one confirmation.
 
-What happens: how many parts start now and on how many agents, how long it takes and when it ends, what it costs
-beyond what you pay already against the budget (≥ when some agents cannot be priced), the PRs and their repos, and
-your agents, with a ring where heed knows what is left of one's limit.
+## Get it done
 
-`⌘↩` starts it (the button says how many parts start now, and how many there are in all). The level goes on the goal, the split becomes the goal's swarm with its parts as the first plan
-version, approved, and running: its lead starts and briefs, and the first parts start on their agents as helpers or
-terminals per Who works. A part on GitHub's Copilot agent works on GitHub either way. `S` saves it for later: the
-wizard waits at Go, and `↩` on the goal comes back to it.
-
-The lead asks you what it needs as cards on the goal's Lead page, each answer a button (`1`...`9` take them by key).
+`⌘↩` starts it. The distribution is the swarm's approved plan, its lead starts, and the agents light up one by one
+before the goal opens on [its page](split.md). `S` saves it for later: the wizard waits here.
 
 | Key | |
 |---|---|
 | `j` `k` | The row below or above |
-| `h` `l`, `1` `2` `3` | The row's choice |
-| `⌘↩` | Start |
+| `h` `l`, `1` to `5` | The row's notch |
+| `J` `K`, `p`, `u` | Pick a part, pin it to the next agent, let it go |
+| `t`, `s`, `w` | The tracker repo, sub-issues, the lead tier |
+| `⌘↩` | Get it done |
 | `S` | Save, start later |
 
-A goal with lanes is a swarm: Go fills in what [the swarm form](running/index.md) used to ask (repos from the parts,
-the lead from the split, a worker seat per agent, limits from At once, the time and the budget, the merge mode) and
-the [swarm machinery](running/index.md) runs it from there.
+The lead asks you what it needs as cards on the goal's Lead page, each answer a button (`1`...`9` take them by key).
+
+A goal with lanes is a swarm: the [swarm machinery](running/index.md) runs it from here. Workers are helpers: agents
+heed starts over ACP in worktrees of their own.
 
 ### Parts on helpers
 
@@ -78,18 +59,15 @@ A helper worker's permission asks join the [approvals](../autopilot/approvals.md
 Now; `s` on its part on the goal's page opens it.
 
 - **Its model.** The part's model goes to the helper's session as ACP's `model` session config option
-  (`session/set_config_option`) before its first prompt. Claude's adapter (`claude-agent-acp`) takes it, aliases or
-  model ids. An adapter without the option keeps its own default, and the helper's feed says so.
-- **What it is told.** An answer its `heed goal ask` is waiting on, it reads itself. Anything else for it (an answer
-  it stopped waiting for, a message from the lead or another part) goes over ACP: a prompt at once when it is between
-  turns, else the next prompt once its turn ends (ACP cannot add to a turn under way). A message from you is urgent:
-  its turn is cancelled and your words start the next, as the helper's steer box does. Each hand-over is in the
-  swarm's steering log with how it went (through its ACP session, or queued there for the next prompt). A helper
-  whose turn ends with mail waiting goes on with it instead of ending.
+  (`session/set_config_option`) before its first prompt. An adapter without the option keeps its own default, and the
+  helper's feed says so.
+- **What it is told.** An answer its `heed goal ask` is waiting on, it reads itself. Anything else for it goes over
+  ACP: a prompt at once when it is between turns, else the next prompt once its turn ends. A message from you is urgent:
+  its turn is cancelled and your words start the next.
 
 ## In the list
 
-Once it went, the goal's row in the list reads as its page does: its agents, its parts done and its criteria, and
-the page's one next step with its key.
+The Goals list groups goals by state (needs you, running, planning, stalled, failed, paused, done, archived), each with
+its parts done and a confidence ring; hover a row for the glance.
 
-![The goal in the list once it went](../images/shots/goals/page-list.png)
+![The goals list](../images/shots/goals/page-list.png)

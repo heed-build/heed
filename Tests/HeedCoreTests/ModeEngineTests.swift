@@ -233,7 +233,7 @@ struct ScopedKeyTests {
 
     @Test func everyWizardStepLeavesOnEscapeAndDiscardsOnCapitalD() throws {
         let built = Keymaps.build()
-        let steps = ["wizardplan", "wizardpanel", "wizarddone", "wizardsplit", "wizardcareful", "wizardgo"]
+        let steps = ["wizardplan", "wizarddone", "wizardgo"]
         for scope in steps {
             let keymap = try #require(built.scoped[scope], "\(scope)")
             #expect(try keymap.lookup(KeyNotation.parse("<Esc>")) == .command("wizard.leave"), "\(scope)")

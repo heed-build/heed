@@ -513,7 +513,13 @@ public enum DefaultKeys {
     /// Views whose own bindings work in VISUAL too, ahead of VISUAL's: in the diff, `a`, `A` and `y` act on the
     /// selected lines.
     /// The keys of Goals' list and overview: what acts on the goal, and what every view of Goals shares.
-    static let goals: [(String, String)] = goalActions + goalShared + [("F", "swarm.followup")]
+    static let goals: [(String, String)] = goalActions + goalShared + [
+        ("F", "swarm.followup"), ("zG", "goals.group"), ("zO", "goals.sort"), ("zF", "goals.show"), (
+            "zR",
+            "goals.rows"
+        ),
+        ("za", "goals.fold"),
+    ]
 
     /// Lowercase actions on the goal itself. They apply only where the goal is what you are on: the list, the overview
     /// and GOAL.md (where `y` is the first GOAL.md change's yes instead; on the list and overview it is the proposed

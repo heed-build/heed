@@ -9,23 +9,6 @@ extension AppModel {
     func performSplit(_ command: CommandInvocation) -> Bool {
         let words = command.arguments
         switch command.name {
-        case "split.move": moveSplit(words.first ?? "l")
-        case "split.fold": foldSplit()
-        case "split.agent": nextAgent(words.first)
-        case "split.shift": shiftPart(Int(words.first ?? "") ?? 1)
-        case "split.split": splitPart()
-        case "split.waits": beginSplitTyping(.waits)
-        case "split.size": resizePart()
-        case "split.later": putOffPart()
-        case "split.note": beginSplitTyping(.note)
-        case "split.define": startDefining()
-        case "split.balance": balance(words.first)
-        case "split.resplit": if let goal = goals.wizard.open { runSplit(goal) }
-        case "define.answer": beginSplitTyping(.define)
-        case "define.pick": pickDefinition(Int(words.first ?? "") ?? 1)
-        case "define.use": useDefinition()
-        case "define.later": closeDefinition(keep: true)
-        case "define.close": closeDefinition(keep: false)
         case "page.move": movePage(words.first ?? "l")
         case "page.fold": foldPage(words.first == "in")
         case "page.steer": steerPagePart()
@@ -114,7 +97,8 @@ extension AppModel {
 
     // MARK: The split call
 
-    /// Splits the agreed plan and its done-when into parts (a cheap call), then puts each on an agent.
+    /// Splits the agreed plan and its done-when once, at the finest level (a cheap call); the granularity slider
+    /// coarsens it from there, and the distribution puts the parts on agents.
     func runSplit(_ goal: String) {
         guard let wizard = goals.wizard.wizard(of: goal), let plan = wizard.plan.current else {
             return say("no plan to split yet")
@@ -127,16 +111,15 @@ extension AppModel {
         busy(goal, "splitting the plan into parts")
         Task {
             do {
-                var (draft, cost) = try await calls.split(
+                var (draft, cost) = try await calls.splitFinest(
                     plan: plan, criteria: criteria, repos: slugs, goal: goal, version: version
                 )
                 draft.lead = draft.lead ?? GoalItem.Owner(agent: settings.defaultAgent, model: PlanTalk.strongest(
                     agent: settings.defaultAgent
                 ))
                 draft.balance = wizard.split?.balance ?? .credits
-                let assigned = SplitAssign.assign(draft, fleet: goals.wizard.fleet, records: goals.wizard.records)
                 change(goal) { wizard in
-                    wizard.split = assigned
+                    wizard.split = draft
                     wizard.spent(cost)
                 }
                 goals.wizard.part = nil
@@ -161,57 +144,9 @@ extension AppModel {
         }
     }
 
-    // MARK: The board's cursor and a part's actions
+    // MARK: Placing a part
 
-    func moveSplit(_ direction: String) {
-        guard let (_, draft) = openSplit else { return }
-        let rows = splitRows(draft).map(\.id)
-        goals.wizard.part = SplitCursor.move(
-            from: goals.wizard.part, direction, schedule: splitSchedule(draft), rows: rows
-        )
-    }
-
-    /// The part under the cursor; the first one when there is none yet.
-    private func cursorPart() -> SplitPart? {
-        guard let (_, draft) = openSplit else { return nil }
-        if goals.wizard.part == nil { moveSplit("l") }
-        return goals.wizard.part.flatMap(draft.part)
-    }
-
-    func foldSplit() {
-        guard cursorPart() != nil else { return say("no parts yet") }
-        goals.wizard.folded.toggle()
-    }
-
-    /// `split.agent [name]`: the part on that agent, or on the next one down the list of who should do it.
-    func nextAgent(_ name: String?) {
-        guard let (_, draft) = openSplit, let part = cursorPart() else { return }
-        let ranked = SplitAssign.candidates(
-            for: part, fleet: goals.wizard.fleet, records: goals.wizard.records, draft: draft
-        )
-        guard !ranked.isEmpty else { return say("heed knows none of your agents yet") }
-        let target: FleetAgent? = if let name {
-            ranked.first { $0.agent.id == name.lowercased() }?.agent
-        } else {
-            ranked[((ranked.firstIndex { $0.agent.id == part.agent } ?? -1) + 1) % ranked.count].agent
-        }
-        guard let target else { return say("no agent \(name ?? "") here") }
-        place(part.id, on: target)
-    }
-
-    /// `split.shift ±1`: the part on the agent's row below or above (the agents with parts, then the rest).
-    func shiftPart(_ delta: Int) {
-        guard let (_, draft) = openSplit, let part = cursorPart() else { return }
-        let rows = splitRows(draft).map(\.id)
-        let order = rows + AgentFleet.sorted(goals.wizard.fleet).map(\.id).filter { !rows.contains($0) }
-        guard let index = order.firstIndex(of: part.agent ?? ""), order.indices.contains(index + delta),
-              let agent = goals.wizard.fleet.first(where: { $0.id == order[index + delta] })
-              ?? (rows.contains(order[index + delta]) ? FleetAgent(id: order[index + delta]) : nil)
-        else { return say(delta > 0 ? "no agent below" : "no agent above") }
-        place(part.id, on: agent)
-    }
-
-    /// Puts a part on an agent by hand (a drop, `a`, `J` `K`): it stays there when assignment runs again.
+    /// Puts a part on an agent by hand (a drop, a click on who could do it): it stays there when assignment runs again.
     func place(_ id: String, on agent: FleetAgent) {
         editSplit { draft in
             draft.update(id) { part in
@@ -223,223 +158,21 @@ extension AppModel {
         say("on \(agent.name)")
     }
 
-    func splitPart() {
-        guard let (goal, _) = openSplit, let part = cursorPart() else { return }
-        let calls = wizardCalls
-        let plan = goals.wizard.current?.plan.current
-        busy(goal, "splitting \(part.title) in two")
-        Task {
-            do {
-                let (halves, cost) = try await calls.split(part: part, plan: plan, goal: goal)
-                editSplit { $0.replace(part.id, with: halves) }
-                change(goal) { $0.spent(cost) }
-                goals.wizard.part = goals.wizard.current?.split?.parts.first { halves.map(\.id).contains($0.id) }?.id
-                    ?? goals.wizard.current?.split?.parts.first { $0.id.hasPrefix(part.id) }?.id
-                busy(goal, nil)
-            } catch {
-                failed(goal, error)
-            }
-        }
-    }
-
-    func resizePart() {
-        guard let part = cursorPart() else { return }
-        let size = part.size.next
-        editSplit { draft in
-            draft.update(part.id) { part in
-                part.size = size
-                part.task.estimate = size.typicalMinutes
-            }
-        }
-        say("\(size.rawValue) · ~\(SplitSchedule.text(Double(size.typicalMinutes) / 60))")
-    }
-
-    func putOffPart() {
-        guard let part = cursorPart() else { return }
-        editSplit { $0.update(part.id) { $0.later.toggle() } }
-        goals.wizard.folded = false
-        say(part.later ? "\(part.title) is back on the board" : "\(part.title) is put off: p on it brings it back")
-    }
-
-    func balance(_ word: String?) {
-        guard let (_, draft) = openSplit else { return }
-        let next = word.flatMap(SplitBalance.init(rawValue:)) ?? draft.balance.next
-        editSplit(reassign: true) { $0.balance = next }
-        say("balanced for \(next.title)")
-    }
-
     // MARK: Typing
 
     func beginSplitTyping(_ kind: WizardBrowser.Typing.Kind) {
-        var text = ""
-        switch kind {
-        case .note:
-            guard let part = cursorPart() else { return }
-            text = part.note ?? ""
-        case .waits:
-            guard let (_, draft) = openSplit, let part = cursorPart() else { return }
-            let numbers = splitNumbers(draft)
-            text = part.task.after.compactMap { numbers[$0].map(String.init) }.joined(separator: " ")
-        case .define:
-            guard goals.wizard.defining != nil else { return }
-        case .nextStep:
-            guard let goal = goals.selected, goalPage(goal.id)?.next != nil else { return say("nothing asks you here") }
-        default:
-            return
-        }
-        goals.wizard.typing = WizardBrowser.Typing(kind: kind, text: text)
+        guard kind == .nextStep else { return }
+        guard let goal = goals.selected, goalPage(goal.id)?.next != nil else { return say("nothing asks you here") }
+        goals.wizard.typing = WizardBrowser.Typing(kind: kind, text: "")
         textInputActive = true
     }
 
-    /// Typing that belongs to Split or the goal's page; false for the wizard's own.
+    /// Typing that belongs to the goal's page; false for the wizard's own.
     func submitSplitTyping(_ kind: WizardBrowser.Typing.Kind, _ text: String) -> Bool {
-        switch kind {
-        case .note:
-            guard let part = cursorPart() else { return true }
-            editSplit { $0.update(part.id) { $0.note = text.isEmpty ? nil : text } }
-        case .waits:
-            guard let (_, draft) = openSplit, let part = cursorPart() else { return true }
-            let words = text.split { $0 == " " || $0 == "," }.compactMap { Int($0) }
-            let ids = words.compactMap { draft.parts.indices.contains($0 - 1) ? draft.parts[$0 - 1].id : nil }
-                .filter { $0 != part.id }
-            var tasks = draft.parts.map(\.task)
-            if let index = tasks.firstIndex(where: { $0.id == part.id }) { tasks[index].after = ids }
-            guard SwarmPlan.cycle(tasks) == nil else {
-                say("they would wait for each other in a circle")
-                return true
-            }
-            editSplit { $0.update(part.id) { $0.task.after = ids } }
-        case .define:
-            guard !text.isEmpty, var definition = goals.wizard.defining else { return true }
-            definition.say(text)
-            goals.wizard.defining = definition
-            defineTurn(text)
-        case .nextStep:
-            guard !text.isEmpty else { return true }
-            answerNextStep(text: text)
-        default:
-            return false
-        }
+        guard kind == .nextStep else { return false }
+        guard !text.isEmpty else { return true }
+        answerNextStep(text: text)
         return true
-    }
-
-    // MARK: Defining a part with its agent
-
-    /// `split.define`: an ACP session with the part's agent (else the helpers' agent) in the part's repo that reads
-    /// and writes nothing; its first turn reads the repo and asks.
-    func startDefining() {
-        guard let (goal, draft) = openSplit, let part = cursorPart(), let number = draft.number(of: part.id) else {
-            return
-        }
-        goals.wizard.folded = false
-        if let parked = goals.wizard.parkedDefinitions.removeValue(forKey: part.id) {
-            goals.wizard.defining = parked
-            if !isFixture { connectDefinition(goal: goal, part: part, number: number, draft: draft, resume: true) }
-            return
-        }
-        if isFixture {
-            var definition = SplitFixtures.definition(now: Clock.now)
-            definition.part = part.id
-            definition.agent = part.agent ?? definition.agent
-            definition.via = "\(definition.agent) via ACP"
-            goals.wizard.defining = definition
-            return
-        }
-        connectDefinition(goal: goal, part: part, number: number, draft: draft, resume: false)
-    }
-
-    private func connectDefinition(goal: String, part: SplitPart, number: Int, draft: SplitDraft, resume: Bool) {
-        let adapter = part.agent.flatMap(ACPAgents.adapter(for:))
-            ?? ACPAgents.chosen(config.helpers, defaultAgent: settings.defaultAgent)
-        guard let adapter else { return say("heed knows no ACP way to \(part.agent ?? "the agent"): [helpers] agent") }
-        let local = repos.filter(\.location.isLocal)
-        let directory = part.repo.flatMap { repo in
-            local.first { SplitAssign.same($0.repo.slug, repo) }?.path
-        } ?? planRepos(goal).first
-        guard let directory else { return say("\(part.repoName ?? "its repo") is not cloned on this Mac") }
-        if !resume {
-            goals.wizard.defining = PartDefinition(
-                part: part.id, agent: adapter.agent, via: adapter.title, at: Clock.now
-            )
-        }
-        let others = draft.active.filter { $0.id != part.id }.compactMap { other in
-            draft.number(of: other.id).map { "\($0) \(other.title)" }
-        }
-        let prompt = PartDefinition.prompt(
-            part: part, number: number, goal: goals.snapshot.goal(goal)?.title ?? goal,
-            plan: goals.wizard.current?.plan.current,
-            criteria: goals.wizard.current?.criteria.criteria.map(\.text) ?? [], others: others
-        )
-        let history = goals.wizard.defining?.turns.map { ($0.role == .you ? "Developer: " : "You: ") + $0.text } ?? []
-        goals.wizard.defining?.working = true
-        openAgentConversation(
-            \.goals.wizard.defineConversation, adapter: adapter, directory: directory, handlers: defineHandlers
-        ) { [weak self] in
-            self?.defineTurn(resume ? prompt + "\n\n# So far\n" + history.joined(separator: "\n") : prompt)
-        }
-    }
-
-    private var defineHandlers: ConversationHandlers {
-        ConversationHandlers(
-            failed: { [weak self] why in self?.defineFailed(why) },
-            reads: { [weak self] paths, root in
-                self?.goals.wizard.defining?.reads = PartDefinition.reads(paths, root: root)
-            },
-            cost: { [weak self] cost in self?.goals.wizard.defining?.cost = cost }
-        )
-    }
-
-    private func defineFailed(_ why: String) {
-        goals.wizard.defining?.working = false
-        goals.wizard.defining?.problem = why
-        say(why)
-    }
-
-    /// One turn: the agent's reply is read when it ends.
-    func defineTurn(_ text: String) {
-        if isFixture {
-            goals.wizard.defining?.received(
-                "Noted. \n{\"question\": null, \"options\": [], \"doneWhen\": [], \"context\": [\"note: \(text)\"]}"
-            )
-            return
-        }
-        let started = Clock.now
-        let slot: ConversationSlot = \.goals.wizard.defineConversation
-        let began = agentConversationTurn(slot, text: text, handlers: defineHandlers) { [weak self] reply in
-            guard let self else { return }
-            goals.wizard.defining?.received(reply)
-            goals.wizard.defining?.working = false
-            goals.wizard.defining?.seconds += Clock.now.timeIntervalSince(started)
-        }
-        if began { goals.wizard.defining?.working = true }
-    }
-
-    func pickDefinition(_ number: Int) {
-        guard var definition = goals.wizard.defining, let answer = definition.pick(number - 1) else {
-            return say("no option \(number)")
-        }
-        goals.wizard.defining = definition
-        defineTurn(answer)
-    }
-
-    /// `define.use`: the part takes the definition (done when added to, estimate, context); the session ends.
-    func useDefinition() {
-        guard let definition = goals.wizard.defining, let draft = definition.draft else {
-            return say("nothing defined yet: answer its question first")
-        }
-        editSplit { split in
-            split.update(definition.part) { part in part = PartDefinition.apply(draft, to: part) }
-        }
-        closeDefinition(keep: false)
-        say("part defined")
-    }
-
-    func closeDefinition(keep: Bool) {
-        guard let definition = goals.wizard.defining else { return }
-        if keep { goals.wizard.parkedDefinitions[definition.part] = definition }
-        goals.wizard.defining = nil
-        closeAgentConversation(\.goals.wizard.defineConversation)
-        if keep { say("put off: d on the part comes back to it") }
     }
 
     // MARK: The goal's page
@@ -567,35 +300,22 @@ extension AppModel {
 // MARK: The fake world
 
 extension AppModel {
-    enum SplitFixture {
-        case complex, small, careful, go, page
-    }
-
-    /// Shots: the complex or small goal at Split (a part under the cursor, folded out, or hovered), or the complex
-    /// goal's page while it builds.
-    func loadSplitFixture(_ variant: SplitFixture, part: String? = nil, folded: Bool = false, hover: String? = nil) {
+    /// Shots: the complex goal's page while it builds.
+    func loadSplitFixture(_: SplitFixture) {
         guard isFixture else { return }
-        let id = variant == .small ? SplitFixtures.smallID : SplitFixtures.complexID
-        var wizard = variant == .page ? SplitFixtures.started(id, now: Clock.now) : SplitFixtures.wizard(
-            id,
-            now: Clock.now
-        )
-        if variant == .careful || variant == .go { wizard.advance(at: Clock.now) }
-        if variant == .go { wizard.advance(at: Clock.now) }
+        let id = SplitFixtures.complexID
+        let wizard = SplitFixtures.started(id, now: Clock.now)
         goals.loadWizardFixture(SplitFixtures.goal(id, now: Clock.now), wizard: wizard)
         refreshFleet()
         view = .goals
         goals.point(to: id)
         goals.wizard.resetCursors()
-        if variant == .page {
-            goals.wizard.open = nil
-            goals.show(.overview)
-        } else {
-            goals.wizard.open = id
-            goals.wizard.part = part.map { "\(id)/\($0)" }
-            goals.wizard.folded = folded
-            goals.wizard.hover = hover.map { "\(id)/\($0)" }
-        }
+        goals.wizard.open = nil
+        goals.show(.overview)
         updateScope()
+    }
+
+    enum SplitFixture {
+        case page
     }
 }

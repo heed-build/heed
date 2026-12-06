@@ -12,10 +12,9 @@ it, and its `GOAL.md` says what the goal is, what it is not, when it is done, wh
 
 ## A new goal, step by step
 
-`n` in Goals makes a goal and walks it through the new-goal wizard: talk the plan through, have a panel of personas
-read it, say what done looks like, [split it across your agents](split.md), choose [how careful and go](go.md). [Your first
-goal](first-goal.md) walks through it. Once it went, the goal opens on [its page](#a-running-goals-page): the lead's chat
-and a rail of what is at work. A goal made another way (`:goal.new` with a title, or from a session) opens on a page that
+`n` in Goals makes a goal and walks it through the new-goal wizard in three stages: talk the plan through, say what done
+looks like, set [how it gets done](go.md). [Your first goal](first-goal.md) walks through it. Once it went, the goal opens on
+[its page](#a-running-goals-page): the lead's chat and a rail of what is at work. A goal made another way (`:goal.new` with a title, or from a session) opens on a page that
 offers to plan it, and `:goal.wizard` walks it through the wizard whenever you like.
 
 heed says what to do next from what is true of the goal, never from a click:
@@ -178,7 +177,7 @@ on the goal reads it. The plan step starts from it: a card above the conversatio
 edit it (the planner reads what you save on its next turn), and the [TL;DR](first-goal.md) says the goal started from
 a handoff and how much was done and open.
 
-![The plan step on a goal made with a handoff: its card above the planner's first question](../images/shots/goals/wizard-plan-handoff.png)
+![The Plan stage on a goal made with a handoff: its card above the planner's first question](../images/shots/goals/wizard-plan-handoff.png)
 
 It never holds the goal up for long. Without a handoff the goal is made from the session's prompt, exactly as it
 always was, with a note saying why:
@@ -212,9 +211,9 @@ tell_agents = true
 
 ## In this section
 
-- [Your first goal](first-goal.md): the new-goal wizard, from the plan to the panel and what done looks like.
-- [Split it across your agents](split.md): parts, one agent each, on one board.
-- [How careful, and go](go.md): the quality machinery to use, and starting the work.
+- [Your first goal](first-goal.md): the new-goal wizard, from the plan to what done looks like.
+- [Getting it done](go.md): the sliders, the agent distribution and starting the work.
+- [The goal's page](split.md): the board live while it builds.
 - [Items](items.md): where items come from, and the stages evidence fills.
 - [Item sources](sources.md): items from a GitHub query, one per PR or issue.
 - [How work finds its goal](attach.md): sessions and chats put on their goal by themselves.

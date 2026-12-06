@@ -341,6 +341,25 @@ public enum Commands {
         ),
         .init("sessions.fold", "fold or open the sidebar's group under the cursor", .views),
         .init(
+            "goals.group", "group the goals by status, repo or not at all (no argument: the next)", .views,
+            arguments: "[status|repo|none]"
+        ),
+        .init(
+            "goals.sort", "sort the goals: recent, progress or name (no argument: the next)", .views,
+            arguments: "[recent|progress|name]"
+        ),
+        .init(
+            "goals.show", "show all goals, those that need you, or those running (no argument: the next)", .views,
+            arguments: "[all|needs|running]"
+        ),
+        .init(
+            "goals.rows",
+            "quiet (two lines) or dense (one line) rows in the goals list",
+            .views,
+            arguments: "[quiet|dense]"
+        ),
+        .init("goals.fold", "fold or open the goals list's group under the cursor", .views),
+        .init(
             "sessions.close.ready",
             "close every session in Can close (its PRs merged or closed, nothing left open), after asking", .views
         ),

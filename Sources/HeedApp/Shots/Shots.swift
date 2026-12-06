@@ -167,7 +167,7 @@ enum Shots {
         ),
         // Autopilot's Done tab: what heed took off your hands.
         Shot(id: "landing/autopilot-done", chrome: false, keys: "gwD"),
-        // The goal wizard's Panel step and the Split board, lead on top.
+        // The goal wizard's planner and reviewers, and the agent distribution of Getting it done.
         // Memory: the mindmap, a standup, the insights dashboard and OpenTelemetry.
         // Feature tiles: each shot is the element its tile names, not the window around it.
         // The caret's quick settings under Make it green: the level, where it applies, the rounds.
@@ -208,16 +208,16 @@ enum Shots {
         Shot(
             id: "landing/t-panel",
             chrome: false,
-            crop: .wizardPanel,
+            crop: .wizardPlan,
             cropPadding: 0,
-            prepare: { $0.loadWizardFixture(.panel) }
+            prepare: { $0.loadWizardFixture(.plan) }
         ),
         Shot(
             id: "landing/t-split",
             chrome: false,
             crop: .splitBoard,
             cropPadding: 0,
-            prepare: { $0.loadSplitFixture(.complex, part: "migrate") }
+            prepare: { $0.loadWizardFixture(.gettingItDone) }
         ),
         Shot(
             id: "landing/t-offer",
@@ -731,7 +731,7 @@ enum Shots {
         Shot(id: "start-work/panel", subject: .panel, size: CGSize(width: 1100, height: 920), keys: "o" + prompt),
         // Round 2: the acts' own media. The Start work panel, the Split board in its window, and Autopilot's tabs.
         Shot(id: "landing/a-start", subject: .panel, size: CGSize(width: 1100, height: 920), keys: "o" + prompt),
-        Shot(id: "landing/a-split", prepare: { $0.loadSplitFixture(.complex, part: "migrate") }),
+        Shot(id: "landing/a-split", prepare: { $0.loadWizardFixture(.gettingItDone) }),
         Shot(id: "landing/a-can", chrome: false, keys: "gwC", crop: .autopilotCards, cropPadding: 0),
         Shot(id: "landing/a-where", chrome: false, keys: "gwW", crop: .autopilotMatrix, cropPadding: 0),
         Shot(
@@ -1489,49 +1489,74 @@ enum Shots {
         Shot(id: "history/ledger-detail", keys: "ghLjjj", crop: .ledgerDetail, cropPadding: 0),
     ]
 
-    /// The new-goal wizard on the designs' goal (`WizardFixtures`): each step, the meters, the TL;DR over the wizard
-    /// (at Go, where it says where the goal is going) and over a goal's page.
+    /// The new-goal wizard on the designs' goal (`WizardFixtures`): each stage, the bars, the prompt in its states, the
+    /// TL;DR over the wizard (at Getting it done, where it says where the goal is going) and over a goal's page.
     static let wizard: [Shot] = [
-        Shot(id: "goals/wizard-plan", crop: .wizardPlan, cropPadding: 0, prepare: { $0.loadWizardFixture(.plan) }),
+        Shot(id: "goals/wizard-plan", crop: .goalWizard, cropPadding: 0, prepare: { $0.loadWizardFixture(.plan) }),
         // A goal made from a session with a handoff: the agent's handoff above the planner's first question.
         Shot(id: "goals/wizard-plan-handoff", crop: .wizardPlan, cropPadding: 0, prepare: { $0.loadHandoffFixture() }),
         Shot(id: "goals/wizard-scene", prepare: { $0.loadWizardFixture(.plan) }),
         Shot(id: "goals/wizard-discard", keys: "D", prepare: { $0.loadWizardFixture(.plan) }),
         Shot(id: "goals/wizard-meters", crop: .wizardMeters, cropPadding: 16, prepare: { $0.loadWizardFixture(.plan) }),
-        Shot(id: "goals/wizard-rail", crop: .wizardRail, cropPadding: 0, prepare: { $0.loadWizardFixture(.done) }),
-        Shot(id: "goals/wizard-panel", crop: .wizardPanel, cropPadding: 0, prepare: { $0.loadWizardFixture(.panel) }),
-        Shot(id: "goals/wizard-done", crop: .wizardDone, cropPadding: 0, prepare: { $0.loadWizardFixture(.done) }),
-        Shot(id: "goals/wizard-tldr", keys: "T", crop: .tldr, cropPadding: 0, prepare: { $0.loadSplitFixture(.go) }),
+        Shot(id: "goals/wizard-rail", crop: .wizardRail, cropPadding: 0, prepare: { $0.loadWizardFixture(.doneWhen) }),
+        Shot(id: "goals/wizard-plan-item", crop: .goalWizard, cropPadding: 0, prepare: { model in
+            model.loadWizardFixture(.plan)
+            model.goals.wizard.row = 2
+            model.perform(CommandInvocation(name: "wizard.expand"))
+        }),
+        Shot(id: "goals/wizard-plan-raw", crop: .goalWizard, cropPadding: 0, prepare: { model in
+            model.loadWizardFixture(.plan)
+            model.perform(CommandInvocation(name: "wizard.raw"))
+        }),
+        Shot(id: "goals/wizard-prompt-working", crop: .goalWizard, cropPadding: 0, prepare: { model in
+            model.loadWizardFixture(.plan)
+            model.goals.wizard.busy[WizardFixtures.goalID] = "reviewing item 3"
+        }),
+        Shot(id: "goals/wizard-prompt-not-ready", crop: .goalWizard, cropPadding: 0, prepare: { model in
+            model.loadWizardFixture(.plan)
+            model.loadWizardNotReady()
+        }),
+        Shot(id: "goals/wizard-done", crop: .goalWizard, cropPadding: 0, prepare: { $0.loadWizardFixture(.doneWhen) }),
+        Shot(id: "goals/wizard-done-add", keys: "a", crop: .goalWizard, cropPadding: 0, prepare: { model in
+            model.loadWizardFixture(.doneWhen)
+            model.goals.wizard.typing = WizardBrowser.Typing(kind: .addLine, text: "the docs build does not get slower")
+        }),
+        Shot(
+            id: "goals/wizard-tldr",
+            keys: "T",
+            crop: .tldr,
+            cropPadding: 0,
+            prepare: { $0.loadWizardFixture(.gettingItDone) }
+        ),
         Shot(id: "goals/wizard-tldr-page", keys: "gGjT", crop: .tldr, cropPadding: 16),
     ] + split
 
-    /// Step 4 Split and the goal's page (`SplitFixtures`): the complex goal's board with a part selected, the small
-    /// goal's, a part's hover and fold-out, defining it with its agent, and the complex goal building.
+    /// Getting it done (`WizardFixtures.fineSplit`): the sliders and the live distribution, a part picked, GitHub
+    /// tracking on, the launch moment, and the goal's page while it builds.
     static let split: [Shot] = [
-        Shot(
-            id: "goals/split",
-            crop: .splitBoard,
-            cropPadding: 8,
-            prepare: { $0.loadSplitFixture(.complex, part: "migrate") }
-        ),
-        Shot(id: "goals/split-small", prepare: { $0.loadSplitFixture(.small, part: "docs") }),
-        Shot(id: "goals/split-hover", crop: .splitBoard, cropPadding: 8, prepare: {
-            $0.loadSplitFixture(.complex, hover: "online")
+        Shot(id: "goals/go", crop: .goalWizard, cropPadding: 0, prepare: { $0.loadWizardFixture(.gettingItDone) }),
+        Shot(id: "goals/go-scene", prepare: { $0.loadWizardFixture(.gettingItDone) }),
+        Shot(id: "goals/go-part", crop: .goalWizard, cropPadding: 0, prepare: { model in
+            model.loadWizardFixture(.gettingItDone)
+            model.perform(CommandInvocation(name: "go.part", arguments: ["3"]))
         }),
-        Shot(
-            id: "goals/split-fold",
-            crop: .splitFold,
-            cropPadding: 0,
-            prepare: { $0.loadSplitFixture(.complex, part: "migrate", folded: true) }
-        ),
-        Shot(id: "goals/split-define", crop: .splitDefine, cropPadding: 0, prepare: { model in
-            model.loadSplitFixture(.complex, part: "migrate")
-            model.perform(CommandInvocation(name: "split.define"))
+        Shot(id: "goals/go-small", crop: .goalWizard, cropPadding: 0, prepare: { model in
+            model.loadWizardFixture(.gettingItDone)
+            model.perform(CommandInvocation(name: "go.pick", arguments: ["granularity", "1"]))
+            model.perform(CommandInvocation(name: "go.pick", arguments: ["budget", "10"]))
         }),
-        // Steps 5 and 6 on the complex goal: How careful with heed's suggestion, Go with its defaults.
-        Shot(id: "goals/careful", crop: .wizardCareful, cropPadding: 0, prepare: { $0.loadSplitFixture(.careful) }),
-        Shot(id: "goals/go", crop: .wizardGo, cropPadding: 0, prepare: { $0.loadSplitFixture(.go) }),
-        Shot(id: "goals/go-scene", prepare: { $0.loadSplitFixture(.go) }),
+        Shot(id: "goals/go-github", crop: .goalWizard, cropPadding: 0, prepare: { model in
+            model.loadWizardFixture(.gettingItDone)
+            model.loadWizardTracking()
+        }),
+        Shot(id: "goals/go-launch", crop: .goalWizard, cropPadding: 0, prepare: { model in
+            model.loadWizardFixture(.gettingItDone)
+            model.goals.wizard.launching = WizardBrowser.Launch(
+                at: Clock.now.addingTimeInterval(-1.4),
+                agents: 3,
+                tracking: false
+            )
+        }),
         // The goal in the list once it went: its row reads as its page does.
         Shot(id: "goals/page-list", crop: .goalsList, cropPadding: 0, prepare: { $0.loadSplitFixture(.page) }),
     ]

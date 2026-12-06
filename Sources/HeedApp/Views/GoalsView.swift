@@ -72,8 +72,8 @@ struct GoalsView: View {
 
 // MARK: The list
 
-/// The goals as a collapsible list rail: a score ring and where each stands, the Unassigned row at the foot. Shut, it
-/// is the rings alone.
+/// The goals as a collapsible list rail, as Sessions' is: the filter field with `+`, the controls bar, the goals in
+/// groups by state, the Unassigned row at the foot. Shut, it is the state glyphs alone, with `!` where one needs you.
 private struct GoalList: View {
     @Environment(AppModel.self) private var model
 
@@ -83,39 +83,13 @@ private struct GoalList: View {
         let scope = goals.scope
         let shut = model.isRailCollapsed("goals")
         CollapsibleRail(id: "goals", title: "Goals", count: goals.snapshot.goals.count, actions: {
-            FilterPill(view: .goals)
-            if model.binds("goal.new", in: scope) {
-                KeyHint("goal.new", scope: scope) {
-                    Image(systemName: "plus").font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.fg2)
-                        .frame(width: 26, height: 26)
-                }
-                .help("New goal")
-            }
+            GoalsFilterField()
+            GoalsNewButton()
         }, content: {
-            VStack(spacing: 2) {
-                ForEach(Array(goals.rows.enumerated()), id: \.element.id) { index, goal in
-                    GoalRow(
-                        goal: goal, links: goals.snapshot.links(of: goal.id),
-                        swarm: goals.snapshot.activeSwarm(of: goal.id), progress: goals.progress(of: goal),
-                        next: goals.shownGuide(of: goal)?.next, page: model.pageRow(goal),
-                        isCursor: index == goals.cursor,
-                        focused: goals.focus == .goals && goals.pane != .unassigned
-                    )
-                    .hint(goals.focus == .goals ? model.hintLabel(for: .row(.goals, index)) : nil)
-                    .contentShape(Rectangle())
-                    .tap { model.clickGoal(index) }
-                    .simultaneousGesture(TapGesture(count: 2).onEnded { model.clickGoal(index, open: true) })
-                    .rightClickMenu {
-                        guard model.clicksReachLists else { return false }
-                        model.clickGoal(index)
-                        return true
-                    } _: { model.goalMenu(index) }
-                }
-                // Room for the foot, which is pinned over the rail's bottom.
-                Color.clear.frame(height: shut ? 76 : 150)
-            }
+            GoalsListBody()
         })
-        .width(280)
+        .width(300)
+        .titleless(bar: GoalsControls())
         .overlay(alignment: .bottom) {
             VStack(spacing: 0) {
                 UnassignedRow()
@@ -139,90 +113,6 @@ private struct GoalList: View {
     }
 }
 
-private struct GoalRow: View {
-    @Environment(AppModel.self) private var model
-    let goal: HeedGoal
-    let links: [GoalLink]
-    let swarm: GoalSwarm?
-    /// How far it is, and its next step while its card shows.
-    let progress: GoalProgress
-    let next: GoalGuide.Step?
-    /// A goal with a page (it went through Go): its row reads as the page does.
-    let page: AppModel.PageRow?
-    let isCursor: Bool
-    let focused: Bool
-    @Environment(\.railCollapsed) private var shut
-
-    var body: some View {
-        Group {
-            if shut { ring.frame(maxWidth: .infinity).padding(.vertical, 8) } else { row }
-        }
-        .heedSelected(isCursor, radius: 12)
-        .heedFocusRing(isCursor && focused, radius: 12)
-        .heedHover(radius: 12)
-        .padding(.horizontal, shut ? 8 : 6)
-    }
-
-    private var ring: some View {
-        ScoreRing(score: goal.score)
-            .help(goal.score == nil ? "No score yet" : progress.confidence?.basis ?? "")
-    }
-
-    private var row: some View {
-        HStack(alignment: .top, spacing: 12) {
-            ring
-            VStack(alignment: .leading, spacing: 3) {
-                Text(goal.title)
-                    .font(Theme.ui(13, weight: .semibold))
-                    .foregroundStyle(goal.status == .archived ? Theme.fg3 : Theme.fg)
-                    .lineLimit(1)
-                Text(page?.subline ?? subline).font(Theme.mono(11)).foregroundStyle(Theme.fg3).lineLimit(1)
-                Text(page?.progress ?? progress.line).font(Theme.mono(11)).foregroundStyle(Theme.fg2).lineLimit(1)
-                if let page {
-                    if let next = page.next {
-                        // The page's one next step: `i` answers it there.
-                        HStack(spacing: 6) {
-                            Text("next").font(Theme.mono(11)).foregroundStyle(Theme.fg3)
-                            KeyCap(text: model.keyText(for: "page.answer", in: "goalpage"))
-                            Text(next.title.replacingOccurrences(of: "Your next step: ", with: ""))
-                                .font(Theme.ui(11.5)).foregroundStyle(Theme.block).lineLimit(1)
-                        }
-                        .padding(.top, 1)
-                    }
-                } else if let next {
-                    // Not a button: the row's key acts on the goal under the cursor, which may be another.
-                    HStack(spacing: 6) {
-                        Text("next").font(Theme.mono(11)).foregroundStyle(Theme.fg3)
-                        KeyCap(text: model.goalKeyText(next.command))
-                        Text(next.step.title.lowercased()).font(Theme.ui(11.5)).foregroundStyle(Theme.block)
-                            .lineLimit(1)
-                    }
-                    .padding(.top, 1)
-                }
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var subline: String {
-        let sessions = links.count { $0.kind == .session }
-        let chats = links.count { $0.kind == .chat }
-        var parts: [String] = []
-        if goal.status != .active { parts.append(goal.status.rawValue) }
-        parts.append(sessions == 1 ? "1 session" : "\(sessions) sessions")
-        if chats > 0 { parts.append(chats == 1 ? "1 chat" : "\(chats) chats") }
-        if let swarm {
-            parts.append("swarm \(swarm.status == .planning && swarm.isApproved ? "approved" : swarm.status.rawValue)")
-        }
-        parts.append("v\(goal.version)")
-        return parts.joined(separator: " · ")
-    }
-}
-
-/// A state in words: merged, open, closed, done, archived.
 struct PullWord: View {
     let state: String
 

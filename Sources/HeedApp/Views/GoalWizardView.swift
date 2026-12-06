@@ -1,31 +1,26 @@
 import HeedCore
 import SwiftUI
 
-/// The new-goal wizard, over the whole of Goals: the six-step rail on the left, the step on the right.
+/// The new-goal wizard, over the whole of Goals: the chevron flow of its three stages (Plan, Done when, Getting it
+/// done)
+/// on top, the goal's title under it, and the stage's page: the planner's chat on the left and what it decides on the
+/// right, or on the last stage the sliders and the live agent distribution.
 struct GoalWizardView: View {
     @Environment(AppModel.self) private var model
     let wizard: GoalWizard
 
     var body: some View {
         VStack(spacing: Theme.gap) {
+            WizardFlow(wizard: wizard)
             WizardHeader(wizard: wizard)
-            HStack(spacing: Theme.gap) {
-                WizardRail(wizard: wizard)
-                    .frame(width: 232)
-                    .island()
-                    .shotRegion(.wizardRail)
-                Group {
-                    switch wizard.step {
-                    case .plan: WizardPlanStep(wizard: wizard)
-                    case .panel: WizardPanelStep(wizard: wizard)
-                    case .done: WizardDoneStep(wizard: wizard)
-                    case .split: WizardSplitStep(wizard: wizard)
-                    case .careful: WizardCarefulStep(wizard: wizard)
-                    case .go: WizardGoStep(wizard: wizard)
-                    }
+            Group {
+                switch wizard.stage {
+                case .plan: WizardPlanStage(wizard: wizard)
+                case .doneWhen: WizardDoneStage(wizard: wizard)
+                case .gettingItDone: GettingItDoneStage(wizard: wizard)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .shotRegion(.goalWizard)
         .rightClickMenu { true } _: {
@@ -37,68 +32,68 @@ struct GoalWizardView: View {
     }
 }
 
-// MARK: The header
+// MARK: The flow
 
-/// Over the whole wizard, as a goal's pages have it: the goal (or New goal) as the title with the step quiet beside it,
-/// and a way back to the Goals list (⎋; the wizard keeps its place). No breadcrumb.
-private struct WizardHeader: View {
-    let wizard: GoalWizard
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        let title = model.goals.snapshot.goal(wizard.goal)?.title ?? ""
-        ObjectHeader(title: title.isEmpty ? "New goal" : title, version: wizard.step.title, trailing: {
-            KeyHint("wizard.leave", label: "back to Goals", color: Theme.fg2)
-                .help("Goals: back to the list; the wizard keeps its place")
-        })
-        .padding(.horizontal, 6)
-        .axID("wizard-header")
-    }
-}
-
-// MARK: The rail
-
-private struct WizardRail: View {
+/// The three stages as large chevrons, left to right: a finished one tinted green with its check, the one that shows
+/// lifted with its number, the ones ahead dim. A reached stage is a click.
+private struct WizardFlow: View {
     @Environment(AppModel.self) private var model
     let wizard: GoalWizard
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            ForEach(WizardStep.allCases, id: \.self) { step in
-                let state = wizard.state(of: step)
-                HStack(spacing: 12) {
-                    StepDot(step: step, state: state)
-                    Text(step.title)
-                        .font(Theme.ui(14, weight: state == .now ? .semibold : .regular))
-                        .foregroundStyle(state == .next ? Theme.fg3 : Theme.fg)
-                        .lineLimit(1)
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 8)
-                .frame(height: 40)
-                .liftedSelection(state == .now, radius: 9)
-                .contentShape(Rectangle())
-                .clickRuns(step <= wizard.reach && state != .now
-                    ? CommandInvocation(name: "wizard.step", arguments: [step.rawValue]) : nil)
+        HStack(spacing: -6) {
+            ForEach(WizardStage.allCases, id: \.self) { stage in
+                cell(stage)
             }
-            if let badge = model.tldrBadge(wizard.goal) {
-                TLDRRailEntry(badge: badge)
-                    .padding(.top, 14)
-                    .overlay(alignment: .top) { Theme.line.frame(height: 1).padding(.horizontal, 8) }
-                    .padding(.top, 6)
-            }
-            Spacer()
         }
-        .padding(.horizontal, 10)
-        .padding(.top, 14)
-        .padding(.bottom, 22)
-        .frame(maxHeight: .infinity, alignment: .topLeading)
+        .padding(.horizontal, 6)
+        .shotRegion(.wizardRail)
+        .axID("wizard-flow")
+    }
+
+    private func cell(_ stage: WizardStage) -> some View {
+        let state = wizard.stageState(of: stage)
+        let shape = Chevron(notchLeft: stage != .plan, pointRight: stage != WizardStage.allCases.last)
+        return HStack(spacing: 12) {
+            StageMark(number: stage.number, state: state)
+            Text(stage.title).font(Theme.mono(15, weight: state == .now ? .semibold : .regular))
+                .foregroundStyle(state == .next ? Theme.fg3 : state == .done ? Theme.done : Theme.fg).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 46)
+        .background {
+            switch state {
+            case .now:
+                shape.fill(LinearGradient(colors: [Theme.raised2, Theme.raised], startPoint: .top, endPoint: .bottom))
+                    .overlay(shape.stroke(Theme.hairline2, lineWidth: 1))
+            case .done:
+                shape.fill(Theme.done.opacity(0.10)).overlay(shape.stroke(Theme.done.opacity(0.18), lineWidth: 1))
+            case .next:
+                shape.fill(Theme.raised.opacity(0.45))
+            }
+        }
+        .contentShape(shape)
+        .tap(radius: 6, hover: state != .now) {
+            if stage <= wizard.reachStage, stage != wizard.stage {
+                model.perform(CommandInvocation(name: "wizard.step", arguments: [Self.word(stage)]))
+            }
+        }
+        .help(stage <= wizard.reachStage ? stage.title : "\(stage.title): not reached yet")
+        .zIndex(state == .now ? 1 : 0)
+    }
+
+    private static func word(_ stage: WizardStage) -> String {
+        switch stage {
+        case .plan: "plan"
+        case .doneWhen: "done"
+        case .gettingItDone: "go"
+        }
     }
 }
 
-/// A step's mark: a check once done, its number ringed while it shows, its number dim ahead.
-struct StepDot: View {
-    let step: WizardStep
+/// A stage's mark: a check once done, its number in a light disc while it shows, its number ringed ahead.
+private struct StageMark: View {
+    let number: Int
     let state: WizardStepState
 
     var body: some View {
@@ -108,111 +103,84 @@ struct StepDot: View {
                 Circle().fill(Theme.done.opacity(0.28))
                 Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.done)
             case .now:
-                Circle().strokeBorder(Theme.block.opacity(0.9), lineWidth: 1.5)
-                Text("\(step.number)").font(Theme.mono(11, weight: .semibold)).foregroundStyle(Theme.fg)
+                Circle().fill(Theme.inverse)
+                Text("\(number)").font(Theme.mono(11, weight: .bold)).foregroundStyle(Theme.ink)
             case .next:
                 Circle().strokeBorder(Theme.keyCapBorder, lineWidth: 1)
-                Text("\(step.number)").font(Theme.mono(10.5)).foregroundStyle(Theme.fg3)
+                Text("\(number)").font(Theme.mono(10.5)).foregroundStyle(Theme.fg3)
             }
         }
         .frame(width: 24, height: 24)
     }
 }
 
+/// A step's mark in the TL;DR's list: a check once done, its number ringed while it shows, its number dim ahead.
+struct StepDot: View {
+    let step: WizardStep
+    let state: WizardStepState
+
+    var body: some View { StageMark(number: step.number, state: state) }
+}
+
+/// A chevron: a point on the right, a notch on the left to take the one before's point.
+private struct Chevron: Shape {
+    var notchLeft: Bool
+    var pointRight: Bool
+    var depth: CGFloat = 16
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let r: CGFloat = 8
+        path.move(to: CGPoint(x: rect.minX + (notchLeft ? 0 : r), y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX - (pointRight ? depth : r), y: rect.minY))
+        if pointRight {
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+            path.addLine(to: CGPoint(x: rect.maxX - depth, y: rect.maxY))
+        } else {
+            path.addQuadCurve(to: CGPoint(x: rect.maxX, y: rect.minY + r), control: CGPoint(x: rect.maxX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - r))
+            path.addQuadCurve(to: CGPoint(x: rect.maxX - r, y: rect.maxY), control: CGPoint(x: rect.maxX, y: rect.maxY))
+        }
+        path.addLine(to: CGPoint(x: rect.minX + (notchLeft ? 0 : r), y: rect.maxY))
+        if notchLeft {
+            path.addLine(to: CGPoint(x: rect.minX + depth, y: rect.midY))
+        } else {
+            path.addQuadCurve(to: CGPoint(x: rect.minX, y: rect.maxY - r), control: CGPoint(x: rect.minX, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + r))
+            path.addQuadCurve(to: CGPoint(x: rect.minX + r, y: rect.minY), control: CGPoint(x: rect.minX, y: rect.minY))
+            return path
+        }
+        path.closeSubpath()
+        return path
+    }
+}
+
+// MARK: The header
+
+/// Over the whole wizard, as a goal's pages have it: the goal (or New goal) as the title, the TL;DR beside it, and a
+/// way
+/// back to the Goals list (⎋; the wizard keeps its place). No breadcrumb.
+private struct WizardHeader: View {
+    let wizard: GoalWizard
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let title = model.goals.snapshot.goal(wizard.goal)?.title ?? ""
+        ObjectHeader(title: title.isEmpty ? "New goal" : title, version: nil, trailing: {
+            HStack(spacing: 14) {
+                if model.tldrBadge(wizard.goal) != nil { TLDRChip(goal: wizard.goal) }
+                KeyHint("wizard.leave", label: "back to Goals", color: Theme.fg2)
+                    .help("Goals: back to the list; the wizard keeps its place")
+            }
+        })
+        .padding(.horizontal, 6)
+        .axID("wizard-header")
+    }
+}
+
 // MARK: Shared pieces
 
-/// A step's title and its quiet subtitle.
-struct StepHeader<Trailing: View>: View {
-    @Environment(AppModel.self) private var model
-    let title: String
-    let subtitle: String
-    @ViewBuilder var trailing: Trailing
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 14) {
-            Text(title).font(Theme.ui(CalmType.pageTitle)).foregroundStyle(Theme.fg).lineLimit(1)
-                .layoutPriority(1)
-            Text(subtitle).font(Theme.ui(13)).foregroundStyle(Theme.fg3).lineLimit(1).truncationMode(.tail)
-            Spacer(minLength: 8)
-            if let goal = model.goals.wizard.open, model.tldrBadge(goal) != nil {
-                TLDRChip(goal: goal).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
-            }
-            trailing
-        }
-    }
-}
-
-extension StepHeader where Trailing == EmptyView {
-    init(title: String, subtitle: String) {
-        self.init(title: title, subtitle: subtitle) { EmptyView() }
-    }
-}
-
-/// What a step's calls cost: a dot, the model, the dollars (≈ when estimated or partly unknown).
-struct CostLine: View {
-    let wizard: GoalWizard
-    let step: WizardStep
-    var extra: [String] = []
-
-    var body: some View {
-        let model = wizard.model(for: step)
-        let dollars = wizard.dollars(for: step).map(AgentUsage.dollars)
-        let partial = wizard.costIsPartial(for: step)
-        let parts = [model] + extra.map(Optional.some)
-            + [dollars.map { (partial ? "≈" : "") + $0 } ?? (model == nil ? nil : "cost unknown")]
-        HStack(spacing: 6) {
-            Circle().fill(Theme.ask).frame(width: 6, height: 6)
-            Text(parts.compactMap(\.self).joined(separator: " · "))
-                .font(Theme.mono(11)).foregroundStyle(Theme.fg3).lineLimit(1)
-        }
-        .help("What this step's model calls cost so far, as the agents reported it (≈: estimated or partly unknown)")
-        .opacity(model == nil && extra.isEmpty ? 0 : 1)
-    }
-}
-
-/// A primary action: a light button with its key.
-struct PrimaryAction: View {
-    let label: String
-    let command: String
-    var arguments: [String] = []
-    let scope: String
-
-    var body: some View {
-        WizardButton(label: label, command: command, arguments: arguments, scope: scope, primary: true)
-    }
-}
-
-struct WizardButton: View {
-    @Environment(AppModel.self) private var model
-    let label: String
-    var icon: String?
-    let command: String
-    var arguments: [String] = []
-    let scope: String
-    var primary = false
-
-    var body: some View {
-        HStack(spacing: 8) {
-            if let icon { Image(systemName: icon).font(.system(size: 11)) }
-            Text(label).font(Theme.ui(13.5, weight: primary ? .semibold : .regular)).lineLimit(1)
-            Text(model.keyText(for: command, in: scope))
-                .font(Theme.mono(10))
-                .padding(.horizontal, 5).padding(.vertical, 1)
-                .background(RoundedRectangle(cornerRadius: 3).fill(primary ? Theme.primaryBottom : Theme.keyCap))
-                .foregroundStyle(primary ? Theme.primaryText : Theme.fg2)
-        }
-        .foregroundStyle(primary ? Theme.primaryText : Theme.fg)
-        .padding(.horizontal, 14)
-        .frame(height: 34)
-        .background(RoundedRectangle(cornerRadius: 5).fill(primary ? Color.clear : Theme.bg2))
-        .background { if primary { PrimaryFill(radius: 5) } }
-        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(primary ? .clear : Theme.keyCapBorder))
-        .fixedSize()
-        .clickRuns(CommandInvocation(name: command, arguments: arguments))
-    }
-}
-
-/// "heed is thinking…", or what went wrong.
+/// "heed is thinking…" in the working glyph, or what went wrong.
 struct BusyLine: View {
     @Environment(AppModel.self) private var model
     let goal: String
@@ -220,8 +188,8 @@ struct BusyLine: View {
     var body: some View {
         if let busy = model.goals.wizard.busy[goal] {
             HStack(spacing: 8) {
-                ProgressView().controlSize(.small)
-                Text(busy + "…").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+                WorkingGlyphView(size: 11)
+                Text(busy + "…").font(Theme.mono(12.5)).foregroundStyle(Theme.busy)
             }
         } else if let problem = model.goals.wizard.problem[goal] {
             HStack(alignment: .top, spacing: 8) {
@@ -232,17 +200,17 @@ struct BusyLine: View {
     }
 }
 
-/// The text field of the step, when you type; else a quiet prompt to press `i`.
-private struct WizardInput: View {
+/// The input at the foot of a chat: what to type to the planner, or the text as it is typed. A click starts typing
+/// (`wizard.answer`); ↩ sends.
+struct WizardInput: View {
     @Environment(AppModel.self) private var model
     let placeholder: String
-    let scope: String
+    var kinds: [WizardBrowser.Typing.Kind] = [.answer, .doneChat]
     @FocusState private var focused: Bool
 
     var body: some View {
-        let typing = model.goals.wizard.typing
+        let typing = model.goals.wizard.typing.flatMap { kinds.contains($0.kind) ? $0 : nil }
         HStack(spacing: 10) {
-            Image(systemName: "bolt").font(.system(size: 12)).foregroundStyle(Theme.fg3)
             if let typing {
                 let binding = Binding(
                     get: { model.goals.wizard.typing?.text ?? "" },
@@ -250,7 +218,7 @@ private struct WizardInput: View {
                 )
                 if ShotMode.active {
                     Text(typing.text.isEmpty ? placeholder : typing.text)
-                        .foregroundStyle(typing.text.isEmpty ? Theme.fg3 : Theme.fg)
+                        .foregroundStyle(typing.text.isEmpty ? Theme.fieldPlaceholder : Theme.fg)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
                     TextField(placeholder, text: binding)
@@ -265,62 +233,204 @@ private struct WizardInput: View {
                     alignment: .leading
                 )
             }
-            KeyCap(text: typing == nil ? model.keyText(for: "wizard.answer", in: scope) : "↩")
+            KeyCap(text: typing == nil ? model.wizardKey("wizard.answer") : "esc")
         }
-        .font(Theme.ui(14))
-        .padding(.horizontal, 16)
-        .frame(height: 50)
-        .fieldSurface(radius: 8, ring: typing == nil ? nil : Theme.paneActive)
+        .font(Theme.mono(13.5))
+        .padding(.horizontal, 14)
+        .frame(height: 44)
+        .fieldSurface(radius: 10, ring: typing == nil ? nil : Theme.done)
         .contentShape(Rectangle())
         // hover-exempt: text field: a click starts typing, the field keeps the text cursor
         .onTapGesture { if typing == nil { model.perform(CommandInvocation(name: "wizard.answer")) } }
+        .axID("wizard-input")
     }
 }
 
-// MARK: Step 1, Plan
-
-private struct WizardPlanStep: View {
+/// The inline prompt at the foot of the chat: where the stage stands and what it offers next (`WizardPrompt`): the
+/// planner working, not ready with a way on anyway, or ready with the deep-green way on.
+struct WizardPromptView: View {
     @Environment(AppModel.self) private var model
-    let wizard: GoalWizard
+    let prompt: WizardPrompt
 
     var body: some View {
-        HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 18) {
-                StepHeader(title: "Talk the plan through", subtitle: "heed asks until the plan has what agents need")
-                ScrollViewReader { proxy in
-                    ListScroll {
-                        VStack(alignment: .leading, spacing: 18) {
-                            if let handoff = SessionHandoff.read(from: model.goals.snapshot.docs[wizard.goal]) {
-                                HandoffCard(handoff: handoff)
-                            }
-                            ForEach(Array(wizard.plan.turns.enumerated()), id: \.offset) { index, turn in
-                                PlanTurnView(turn: turn, open: index == wizard.plan.turns.count - 1)
-                                    .id(index)
-                            }
-                            BusyLine(goal: wizard.goal)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.bottom, 8)
-                    }
-                    .onChange(of: wizard.plan.turns.count) { _, count in proxy.scrollTo(count - 1, anchor: .bottom) }
-                }
-                WizardInput(placeholder: "Answer, or \"good enough\"…", scope: "wizardplan")
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(prompt.title).font(Theme.mono(13.5, weight: .semibold)).foregroundStyle(titleColor)
+                Text(prompt.line).font(Theme.mono(11.5)).foregroundStyle(lineColor).lineLimit(2)
             }
-            .padding(.horizontal, 32)
-            .padding(.vertical, 26)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .shotRegion(.wizardPlan)
-            PlanSide(wizard: wizard)
-                .frame(width: 440)
-                .frame(maxHeight: .infinity, alignment: .top)
-                .well(radius: 12)
+            Spacer(minLength: 8)
+            if let secondary = prompt.secondary { button(secondary, primary: false) }
+            if let primary = prompt.primary { button(primary, primary: true) }
         }
+        .padding(.horizontal, 14).padding(.vertical, 11)
+        .frame(maxWidth: .infinity)
+        .raisedCard(radius: 12, accent: prompt.tone == .good ? Theme.done : prompt.tone == .warn ? Theme.block : nil)
+        .axID("wizard-prompt-\(prompt.tone.rawValue)")
+    }
+
+    private var titleColor: Color {
+        switch prompt.tone {
+        case .working: Theme.busy
+        case .warn: Theme.block
+        case .good: Theme.done
+        }
+    }
+
+    private var lineColor: Color { prompt.tone == .good ? Theme.done.opacity(0.8) : Theme.fg3 }
+
+    private func button(_ action: WizardPrompt.Action, primary: Bool) -> some View {
+        HStack(spacing: 7) {
+            Text(action.label).font(Theme.mono(13, weight: primary ? .semibold : .regular)).lineLimit(1)
+            if primary { KeyCap(text: model.wizardKey(action.command)) }
+        }
+        .foregroundStyle(primary ? GoLook.onGreen : Theme.fg)
+        .padding(.horizontal, 14)
+        .frame(height: 32)
+        .background {
+            if primary {
+                GoLook.fill(radius: 8)
+            } else {
+                RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised2)
+            }
+        }
+        .overlay {
+            if !primary { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.hairline2) }
+        }
+        .fixedSize()
+        .clickRuns(CommandInvocation(name: action.command, arguments: action.arguments))
+        .axID("wizard-prompt-\(action.command)")
+    }
+}
+
+/// The deep green of the ways on: the prompt's Continue and Get it done.
+enum GoLook {
+    static let top = Color.adaptive(0x2F9A63)
+    static let bottom = Color.adaptive(0x237A4C)
+    static let onGreen = Color.adaptive(0xF2FFF7)
+
+    static func fill(radius: CGFloat) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        return shape.fill(LinearGradient(colors: [top, bottom], startPoint: .top, endPoint: .bottom))
+            .overlay(shape.strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+    }
+}
+
+/// The planner's chat, Plan's and Done when's: a bordered column (the ring is green while you type to it), its header,
+/// the feed, then the prompt and the input at the foot.
+struct PlannerPanel<Header: View, Feed: View>: View {
+    @Environment(AppModel.self) private var model
+    let goal: String
+    @ViewBuilder var header: Header
+    @ViewBuilder var feed: Feed
+    let prompt: WizardPrompt
+    let placeholder: String
+
+    var body: some View {
+        let typing = model.goals.wizard.typing != nil
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 10) {
+                Text("Planner").font(Theme.mono(14, weight: .bold)).foregroundStyle(Theme.fg)
+                Spacer(minLength: 8)
+                header
+            }
+            .padding(.horizontal, 18).frame(height: 46)
+            Theme.hairline.frame(height: 1)
+            ScrollViewReader { proxy in
+                ListScroll {
+                    VStack(alignment: .leading, spacing: 14) {
+                        feed
+                        BusyLine(goal: goal)
+                        Color.clear.frame(height: 1).id("end")
+                    }
+                    .padding(.horizontal, 18).padding(.vertical, 16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .onChange(of: model.goals.wizard.current?.plan.turns.count) { proxy.scrollTo("end") }
+                .onChange(of: model.goals.wizard.current?.doneTurns?.count) { proxy.scrollTo("end") }
+            }
+            VStack(spacing: 10) {
+                WizardPromptView(prompt: prompt)
+                WizardInput(placeholder: placeholder)
+            }
+            .padding(12)
+        }
+        .island(radius: 14)
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .strokeBorder(typing ? Theme.done : Theme.hairline2, lineWidth: typing ? 1.5 : 1))
+    }
+}
+
+/// One turn of a chat: yours as a bubble on the right, the planner's as a card with its question's answers as chips
+/// you tap (numbered while they can be taken).
+struct ChatTurnView: View {
+    let turn: PlanTurn
+    let open: Bool
+
+    var body: some View {
+        switch turn.role {
+        case .you:
+            VStack(alignment: .trailing, spacing: 3) {
+                Text("you").font(Theme.mono(10.5)).foregroundStyle(Theme.fg4)
+                Text(turn.text).font(Theme.ui(14)).foregroundStyle(Theme.fg)
+                    .padding(.horizontal, 14).padding(.vertical, 10)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.raised2))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .padding(.leading, 60)
+        case .heed:
+            VStack(alignment: .leading, spacing: 3) {
+                Text("planner").font(Theme.mono(10.5)).foregroundStyle(Theme.fg4)
+                VStack(alignment: .leading, spacing: 11) {
+                    Text(turn.text).font(Theme.ui(14)).foregroundStyle(Theme.fg)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !turn.options.isEmpty {
+                        FlowLayout(spacing: 8, lineSpacing: 8) {
+                            ForEach(Array(turn.options.enumerated()), id: \.offset) { index, option in
+                                OptionChip(
+                                    number: open ? index + 1 : nil, text: option, picked: turn.picked.contains(index),
+                                    answered: !turn.picked.isEmpty
+                                )
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 14).padding(.vertical, 12)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.raised.opacity(0.7)))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.hairline))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.trailing, 40)
+        }
+    }
+}
+
+/// An option the planner offers: numbered while it can be picked, lit once it was.
+private struct OptionChip: View {
+    let number: Int?
+    let text: String
+    let picked: Bool
+    let answered: Bool
+
+    var body: some View {
+        HStack(spacing: 7) {
+            if picked { Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)) }
+            if let number { Text("\(number)").font(Theme.mono(11)).foregroundStyle(Theme.fg3) }
+            Text(text).font(Theme.mono(12.5)).lineLimit(1)
+        }
+        .foregroundStyle(picked ? Theme.ink : answered ? Theme.fg3 : Theme.fg)
+        .padding(.horizontal, 12)
+        .frame(height: 32)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(picked ? Theme.inverse : .clear))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .strokeBorder(picked ? .clear : Theme.keyCapBorder))
+        .clickRuns(number.map { CommandInvocation(name: "wizard.pick", arguments: [String($0)]) })
     }
 }
 
 /// What the session's agent handed over when its work became a goal, above the conversation the planner starts from
 /// it: each section's first lines. It lives in GOAL.md's Handoff section, so `e` edits it there.
-private struct HandoffCard: View {
+struct HandoffCard: View {
     @Environment(AppModel.self) private var model
     let handoff: SessionHandoff
 
@@ -330,8 +440,8 @@ private struct HandoffCard: View {
                 Image(systemName: "arrow.turn.down.right").font(.system(size: 10))
                 Text("handoff from the session").font(Theme.mono(11.5, weight: .semibold))
                 Spacer()
-                Text("the planner starts from it · edit in GOAL.md").font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
-                KeyCap(text: model.keyText(for: "wizard.handoff.edit", in: "wizardplan"))
+                Text("the planner starts from it").font(Theme.mono(11)).foregroundStyle(Theme.fg3)
+                KeyCap(text: model.wizardKey("wizard.handoff.edit"))
             }
             .foregroundStyle(Theme.fg2)
             ForEach(handoff.filled, id: \.self) { section in
@@ -345,679 +455,20 @@ private struct HandoffCard: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         if items.count > 3 {
-                            Text("+ \(items.count - 3) more").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                            Text("+ \(items.count - 3) more").font(Theme.mono(11)).foregroundStyle(Theme.fg3)
                         }
                     }
                 }
             }
         }
-        .padding(16)
-        .frame(maxWidth: 720, alignment: .leading)
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .raisedCard(radius: 12)
         .shotRegion(.handoffCard)
     }
 }
 
-private struct PlanTurnView: View {
-    @Environment(AppModel.self) private var model
-    let turn: PlanTurn
-    let open: Bool
-
-    var body: some View {
-        switch turn.role {
-        case .you:
-            HStack {
-                Spacer(minLength: 120)
-                Text(turn.text)
-                    .font(Theme.ui(15))
-                    .foregroundStyle(Theme.fg)
-                    .padding(.horizontal, 16).padding(.vertical, 12)
-                    .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg3))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        case .heed:
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 6) {
-                    Image(systemName: "star").font(.system(size: 10))
-                    Text("heed").font(Theme.mono(11.5, weight: .semibold))
-                    if let model = turn.model {
-                        Text("·").font(Theme.mono(11.5))
-                        Text(model).font(Theme.mono(11.5)).foregroundStyle(Theme.ask)
-                    }
-                }
-                .foregroundStyle(Theme.ask)
-                Text(turn.text)
-                    .font(Theme.ui(15))
-                    .foregroundStyle(Theme.fg)
-                    .fixedSize(horizontal: false, vertical: true)
-                if !turn.options.isEmpty {
-                    FlowLayout(spacing: 10, lineSpacing: 8) {
-                        ForEach(Array(turn.options.enumerated()), id: \.offset) { index, option in
-                            OptionChip(
-                                number: open ? index + 1 : nil, text: option, picked: turn.picked.contains(index),
-                                answered: !turn.picked.isEmpty
-                            )
-                        }
-                    }
-                }
-            }
-            .padding(16)
-            .frame(maxWidth: 720, alignment: .leading)
-            .well(radius: 12)
-        }
-    }
-}
-
-/// An option heed offers: numbered while it can be picked, checked once it was.
-private struct OptionChip: View {
-    let number: Int?
-    let text: String
-    let picked: Bool
-    let answered: Bool
-
-    var body: some View {
-        HStack(spacing: 8) {
-            if picked { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)) }
-            if let number { Text("\(number)").font(Theme.mono(12)).foregroundStyle(Theme.fg3) }
-            Text(text).font(Theme.ui(14)).lineLimit(1)
-        }
-        .foregroundStyle(picked ? Theme.ink : answered ? Theme.fg3 : Theme.fg)
-        .padding(.horizontal, 12)
-        .frame(height: 34)
-        .background(RoundedRectangle(cornerRadius: 4).fill(picked ? Theme.inverse : .clear))
-        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(picked ? .clear : Theme.keyCapBorder))
-        .clickRuns(number.map { CommandInvocation(name: "wizard.pick", arguments: [String($0)]) })
-    }
-}
-
-/// The plan as it stands (its version) and the meters.
-private struct PlanSide: View {
-    let wizard: GoalWizard
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ListScroll {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "square.stack.3d.up").font(.system(size: 11))
-                        SectionHeader(title: "The plan" + (wizard.plan.versions.last.map { " · v\($0.number)" } ?? ""))
-                    }
-                    .foregroundStyle(Theme.fg3)
-                    if let plan = wizard.plan.current {
-                        Text(plan.title).font(Theme.ui(15, weight: .semibold)).foregroundStyle(Theme.fg)
-                        VStack(alignment: .leading, spacing: 8) {
-                            ForEach(Array(plan.steps.enumerated()), id: \.offset) { index, step in
-                                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                    Text("\(index + 1)")
-                                        .font(Theme.mono(10.5)).foregroundStyle(Theme.fg3)
-                                        .frame(width: 20, height: 20)
-                                        .background(RoundedRectangle(cornerRadius: 3).fill(Theme.chip))
-                                    Text(step).font(Theme.ui(14)).foregroundStyle(Theme.fg)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                            }
-                        }
-                    } else {
-                        Text("The plan builds here as you answer.").font(Theme.ui(13)).foregroundStyle(Theme.fg3)
-                    }
-                    Meters(completeness: wizard.plan.completeness)
-                        .padding(.top, 14)
-                        .shotRegion(.wizardMeters)
-                }
-                .padding(24)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            HStack {
-                PrimaryAction(label: "Good enough", command: "wizard.next", scope: "wizardplan")
-                Spacer()
-                CostLine(wizard: wizard, step: .plan)
-            }
-            .padding(24)
-        }
-    }
-}
-
-/// The five completeness meters: green once enough, amber under it.
-private struct Meters: View {
-    let completeness: Completeness?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Image(systemName: "checkmark").font(.system(size: 10))
-                SectionHeader(title: "How complete")
-            }
-            .foregroundStyle(Theme.fg3)
-            ForEach(Completeness.Dimension.allCases, id: \.self) { dimension in
-                let value = completeness?[dimension]
-                HStack(spacing: 12) {
-                    Text(dimension.label).font(Theme.ui(13)).foregroundStyle(Theme.fg2)
-                        .frame(width: 130, alignment: .leading)
-                    GeometryReader { geometry in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(Theme.chip)
-                            Capsule().fill((value ?? 0) >= 70 ? Theme.done : Theme.block)
-                                .frame(width: geometry.size.width * CGFloat(value ?? 0) / 100)
-                        }
-                    }
-                    .frame(height: 4)
-                    Text(value.map(String.init) ?? "–").font(Theme.mono(11)).foregroundStyle(Theme.fg3)
-                        .frame(width: 26, alignment: .trailing)
-                }
-            }
-        }
-    }
-}
-
-// MARK: Step 2, Panel
-
-private struct WizardPanelStep: View {
-    @Environment(AppModel.self) private var model
-    let wizard: GoalWizard
-
-    var body: some View {
-        let panel = wizard.panel
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .firstTextBaseline, spacing: 20) {
-                Text("The panel").font(Theme.ui(CalmType.pageTitle)).foregroundStyle(Theme.fg)
-                if !panel.latest.isEmpty {
-                    HStack(spacing: 14) {
-                        tally(panel.count(.happy), "checkmark", Theme.done)
-                        tally(panel.count(.concern), "questionmark", Theme.block)
-                        tally(panel.count(.not), "arrow.left.arrow.right", Theme.err)
-                    }
-                }
-                Spacer(minLength: 8)
-                if model.tldrBadge(wizard.goal) != nil {
-                    TLDRChip(goal: wizard.goal).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
-                }
-                HStack(spacing: 8) {
-                    Text("invited:").font(Theme.mono(11)).foregroundStyle(Theme.fg3)
-                    ForEach(reasons, id: \.self) { why in
-                        Text(why).font(Theme.mono(11)).foregroundStyle(Theme.fg2).lineLimit(1)
-                            .padding(.horizontal, 7).padding(.vertical, 3)
-                            .background(RoundedRectangle(cornerRadius: 3).fill(Theme.chip))
-                    }
-                    WizardButton(label: "", icon: "plus", command: "wizard.invite", scope: "wizardpanel")
-                }
-            }
-            ListScroll {
-                VStack(spacing: 14) {
-                    if let skeptic = panel.seats.first(where: { $0.id == PanelInvites.skeptic.id }) {
-                        SeatCard(seat: skeptic, verdict: panel.verdict(of: skeptic.id), row: 0, wide: true)
-                    }
-                    let rest = Array(panel.seats.enumerated()).filter { $0.element.id != PanelInvites.skeptic.id }
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: 3), spacing: 14) {
-                        ForEach(rest, id: \.element.id) { index, seat in
-                            SeatCard(seat: seat, verdict: panel.verdict(of: seat.id), row: index, wide: false)
-                        }
-                    }
-                    BusyLine(goal: wizard.goal).frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-            if let chat = model.goals.wizard.chat { PersonaChatView(chat: chat) }
-            if model.goals.wizard.typing?.kind == .dropReason {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Why not? It goes in GOAL.md's decisions, and the goal is archived.")
-                        .font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
-                    WizardInput(placeholder: "The reason", scope: "wizardpanel")
-                }
-            }
-            Theme.line.frame(height: 1)
-            HStack(spacing: 12) {
-                PrimaryAction(
-                    label: panel.next == .advance && !panel.latest.isEmpty ? "Worth it, on to done"
-                        : "Worth it, take the fixes",
-                    command: "wizard.next", scope: "wizardpanel"
-                )
-                WizardButton(
-                    label: "Go smaller",
-                    icon: "square.stack.3d.down.right",
-                    command: "wizard.smaller",
-                    scope: "wizardpanel"
-                )
-                WizardButton(
-                    label: "Talk to one",
-                    icon: "arrow.left.arrow.right",
-                    command: "wizard.talk",
-                    scope: "wizardpanel"
-                )
-                WizardButton(label: "Don't do it", command: "wizard.drop", scope: "wizardpanel")
-                Spacer(minLength: 12)
-                CostLine(wizard: wizard, step: .panel, extra: [
-                    "\(panel.seats.count) personas", "round \(max(panel.rounds.count, 1))/\(PanelState.maxRounds)",
-                ])
-            }
-        }
-        .padding(.horizontal, 32)
-        .padding(.vertical, 26)
-        .overlay(alignment: .topTrailing) {
-            if let offered = model.goals.wizard.inviting {
-                InvitePicker(offered: offered).padding(.top, 70).padding(.trailing, 32)
-            }
-        }
-        .shotRegion(.wizardPanel)
-    }
-
-    private var reasons: [String] {
-        var seen: [String] = []
-        for seat in wizard.panel.seats where !seen.contains(seat.why) {
-            seen.append(seat.why)
-        }
-        return seen
-    }
-
-    private func tally(_ count: Int, _ icon: String, _ color: Color) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: icon).font(.system(size: 12, weight: .bold)).foregroundStyle(color)
-            Text("\(count)").font(Theme.ui(17, weight: .semibold)).foregroundStyle(Theme.fg)
-        }
-    }
-}
-
-/// A persona's tint: its identity, the same in every round.
-private func seatTint(_ id: String) -> Color {
-    switch id {
-    case "skeptic", "security": Theme.err
-    case "ux", "operator": Color.adaptive(0x4FB8B0)
-    case "dx", "performance": Theme.busy
-    case "purist", "accessibility": Theme.ask
-    case "adversary": Theme.block
-    case "newcomer": Theme.done
-    case "scope-keeper": Color.adaptive(0xE59A6B)
-    default: Theme.fg2
-    }
-}
-
-private struct SeatCard: View {
-    @Environment(AppModel.self) private var model
-    let seat: PanelSeat
-    let verdict: PanelVerdict?
-    let row: Int
-    let wide: Bool
-
-    var body: some View {
-        let tint = seatTint(seat.id)
-        let cursor = model.goals.wizard.row == row
-        let mood: Color? = switch verdict?.kind {
-        case .not: Theme.err
-        case .concern: Theme.block
-        default: nil
-        }
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 12) {
-                Text(seat.initial)
-                    .font(Theme.ui(16, weight: .bold)).foregroundStyle(tint)
-                    .frame(width: 40, height: 40)
-                    .background(RoundedRectangle(cornerRadius: 5).fill(tint.opacity(0.16)))
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(seat.name).font(Theme.ui(16, weight: .semibold)).foregroundStyle(Theme.fg).lineLimit(1)
-                    Text(seat.role).font(Theme.ui(12.5)).foregroundStyle(Theme.fg3).lineLimit(1)
-                }
-                Spacer(minLength: 4)
-                VerdictGlyph(kind: verdict?.kind)
-                    .help(seat.why == "always" ? "Always on the panel" : "Invited: \(seat.why)")
-            }
-            Text(verdict.map { "“\($0.quote)”" } ?? "reading…")
-                .font(Theme.ui(14.5)).foregroundStyle(verdict == nil ? Theme.fg3 : Theme.fg)
-                .fixedSize(horizontal: false, vertical: true)
-                .lineLimit(wide ? 2 : 3)
-            if let fix = verdict?.fix {
-                Text(fix).font(Theme.mono(11.5)).foregroundStyle(mood ?? Theme.fg2).lineLimit(1)
-                    .padding(.horizontal, 8).padding(.vertical, 4)
-                    .background(RoundedRectangle(cornerRadius: 3).fill((mood ?? Theme.fg3).opacity(0.14)))
-            }
-        }
-        .padding(18)
-        .frame(maxWidth: .infinity, minHeight: wide ? 0 : 150, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 5).fill((mood ?? Theme.bg3).opacity(mood == nil ? 0.45 : 0.08)))
-        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(
-            cursor ? Theme.paneActive : (mood ?? Theme.line).opacity(mood == nil ? 1 : 0.45),
-            lineWidth: cursor ? 1.5 : 1
-        ))
-        .contentShape(Rectangle())
-        .tap { model.goals.wizard.row = row }
-    }
-}
-
-/// happy ✓, concern ?, not ⇄ (it argues the other way).
-private struct VerdictGlyph: View {
-    let kind: PanelVerdict.Kind?
-
-    var body: some View {
-        let (icon, color): (String, Color) = switch kind {
-        case .happy: ("checkmark", Theme.done)
-        case .concern: ("questionmark", Theme.block)
-        case .not: ("arrow.left.arrow.right", Theme.err)
-        case nil: ("ellipsis", Theme.fg3)
-        }
-        Image(systemName: icon)
-            .font(.system(size: 11, weight: .bold)).foregroundStyle(color)
-            .frame(width: 30, height: 30)
-            .background(Circle().fill(color.opacity(0.16)))
-    }
-}
-
-private struct PersonaChatView: View {
-    let chat: PersonaChat
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                Image(systemName: "arrow.left.arrow.right").font(.system(size: 11))
-                SectionHeader(title: "Talking to \(chat.seat.name)")
-                Spacer()
-                KeyHint(keys: "<Esc>", label: "close")
-            }
-            .foregroundStyle(Theme.fg3)
-            ForEach(Array(chat.lines.enumerated()), id: \.offset) { _, line in
-                HStack {
-                    if line.fromYou { Spacer(minLength: 80) }
-                    Text(line.text).font(Theme.ui(13.5)).foregroundStyle(Theme.fg)
-                        .padding(.horizontal, 12).padding(.vertical, 8)
-                        .background(RoundedRectangle(cornerRadius: 5)
-                            .fill(line.fromYou ? Theme.bg3 : seatTint(chat.seat.id).opacity(0.1)))
-                        .fixedSize(horizontal: false, vertical: true)
-                    if !line.fromYou { Spacer(minLength: 80) }
-                }
-            }
-            WizardInput(placeholder: "Ask \(chat.seat.name)…", scope: "wizardchat")
-        }
-        .padding(14)
-        .well(radius: 12)
-    }
-}
-
-private struct InvitePicker: View {
-    @Environment(AppModel.self) private var model
-    let offered: [PanelSeat]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            SectionHeader(title: "Invite").padding(.bottom, 6)
-            ForEach(Array(offered.enumerated()), id: \.element.id) { index, seat in
-                HStack(spacing: 10) {
-                    Text(seat.initial).font(Theme.ui(12, weight: .bold)).foregroundStyle(seatTint(seat.id))
-                        .frame(width: 24, height: 24)
-                        .background(RoundedRectangle(cornerRadius: 4).fill(seatTint(seat.id).opacity(0.16)))
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(seat.name).font(Theme.ui(13, weight: .medium)).foregroundStyle(Theme.fg)
-                        Text(seat.role).font(Theme.ui(11.5)).foregroundStyle(Theme.fg3).lineLimit(1)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 8).padding(.vertical, 5)
-                .background(RoundedRectangle(cornerRadius: 4)
-                    .fill(index == model.goals.wizard.inviteRow ? Theme.selected : .clear))
-                .contentShape(Rectangle())
-                .tap {
-                    model.goals.wizard.inviteRow = index
-                    model.perform(CommandInvocation(name: "wizard.invite.pick"))
-                }
-            }
-        }
-        .padding(12)
-        .frame(width: 280)
-        .island(radius: 12)
-        .shadow(color: Theme.shadow(0.4), radius: 12, y: 4)
-    }
-}
-
-// MARK: Step 3, Done looks like
-
-private struct WizardDoneStep: View {
-    @Environment(AppModel.self) private var model
-    let wizard: GoalWizard
-
-    var body: some View {
-        let draft = wizard.criteria
-        let tally = Checkability.tally(draft.criteria)
-        HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 18) {
-                StepHeader(
-                    title: "What does done look like",
-                    subtitle: "from the agreed plan · each needs a way to check it"
-                )
-                if !draft.statement.isEmpty {
-                    Text(draft.statement)
-                        .font(Theme.ui(15)).foregroundStyle(Theme.fg)
-                        .padding(.horizontal, 20).padding(.vertical, 16)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .well(radius: 12)
-                }
-                HStack(spacing: 8) {
-                    Image(systemName: "checkmark").font(.system(size: 10))
-                    SectionHeader(title: "Done when")
-                    Spacer()
-                    HStack(spacing: 10) {
-                        Label("\(tally.checked)", systemImage: "checkmark").foregroundStyle(Theme.done)
-                        Label("\(tally.proposed)", systemImage: "questionmark").foregroundStyle(Theme.block)
-                        Label("\(tally.unchecked)", systemImage: "questionmark").foregroundStyle(Theme.err)
-                    }
-                    .font(Theme.mono(11))
-                    .labelStyle(TightLabel())
-                }
-                .foregroundStyle(Theme.fg3)
-                ListScroll {
-                    VStack(spacing: 8) {
-                        ForEach(Array(draft.criteria.enumerated()), id: \.offset) { index, criterion in
-                            CriterionRow(criterion: criterion, row: index)
-                        }
-                        if !draft.notTheGoal.isEmpty {
-                            HStack(spacing: 10) {
-                                Image(systemName: "arrow.left.arrow.right").font(.system(size: 11))
-                                Text("not the goal:").font(Theme.mono(11.5))
-                                ForEach(draft.notTheGoal, id: \.self) { item in
-                                    Text(item).font(Theme.mono(11.5)).foregroundStyle(Theme.fg2)
-                                        .padding(.horizontal, 8).padding(.vertical, 4)
-                                        .background(RoundedRectangle(cornerRadius: 3).fill(Theme.chip))
-                                }
-                                Spacer()
-                            }
-                            .foregroundStyle(Theme.fg3)
-                            .padding(.top, 10)
-                        }
-                        BusyLine(goal: wizard.goal).frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-                Theme.line.frame(height: 1)
-                HStack(spacing: 12) {
-                    PrimaryAction(label: "Looks right · split it", command: "wizard.next", scope: "wizarddone")
-                    if draft.firstVague != nil {
-                        WizardButton(
-                            label: "Define the vague one",
-                            icon: "play",
-                            command: "wizard.define",
-                            scope: "wizarddone"
-                        )
-                    }
-                    Spacer()
-                    CostLine(
-                        wizard: wizard,
-                        step: .done,
-                        extra: draft.fromPlan.map { ["from plan v\($0)"] } ?? []
-                    )
-                }
-            }
-            .padding(.horizontal, 32)
-            .padding(.vertical, 26)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .shotRegion(.wizardDone)
-            ReplacementSide(wizard: wizard)
-                .frame(width: 440)
-                .frame(maxHeight: .infinity, alignment: .top)
-                .well(radius: 12)
-                .shotRegion(.wizardReplacements)
-        }
-    }
-}
-
-private struct TightLabel: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 4) {
-            configuration.icon.font(.system(size: 9, weight: .bold))
-            configuration.title
-        }
-    }
-}
-
-private struct CriterionRow: View {
-    @Environment(AppModel.self) private var model
-    let criterion: DoneCriterion
-    let row: Int
-
-    var body: some View {
-        let cursor = model.goals.wizard.row == row
-        let score = criterion.checkability
-        let color = score >= 1 ? Theme.done : score >= 0.5 ? Theme.block : Theme.err
-        HStack(spacing: 14) {
-            Image(systemName: icon)
-                .font(.system(size: 12, weight: .semibold)).foregroundStyle(color)
-                .frame(width: 32, height: 32)
-                .background(RoundedRectangle(cornerRadius: 4).fill(color.opacity(0.14)))
-            Text(criterion.text).font(Theme.ui(15)).foregroundStyle(Theme.fg).lineLimit(1).truncationMode(.tail)
-            Spacer(minLength: 12)
-            Text(criterion.check.label)
-                .font(Theme.mono(11.5)).foregroundStyle(criterion.check.kind == .none ? Theme.err : Theme.fg3)
-                .lineLimit(1).truncationMode(.middle)
-            GeometryReader { geometry in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Theme.chip)
-                    Capsule().fill(color).frame(width: geometry.size.width * score)
-                }
-            }
-            .frame(width: 84, height: 4)
-            .help("How surely an agent can tell it is met: \(Int(score * 100))%")
-        }
-        .padding(.horizontal, 16)
-        .frame(height: 56)
-        .raisedCard(radius: 10)
-        .heedFocusRing(cursor, radius: 10)
-        .contentShape(Rectangle())
-        .tap {
-            model.goals.wizard.row = row
-            model.goals.wizard.pick = 0
-        }
-    }
-
-    private var icon: String {
-        switch criterion.check.kind {
-        case .test: "checkmark"
-        case .ci: "checkmark.shield"
-        case .command: "play"
-        case .none: "questionmark"
-        }
-    }
-}
-
-/// The criterion under the cursor: its measurable replacements (↩ uses the highlighted one), and defining it with an
-/// agent.
-private struct ReplacementSide: View {
-    @Environment(AppModel.self) private var model
-    let wizard: GoalWizard
-
-    var body: some View {
-        let row = model.goals.wizard.row
-        let criteria = wizard.criteria.criteria
-        VStack(alignment: .leading, spacing: 14) {
-            if criteria.indices.contains(row) {
-                let criterion = criteria[row]
-                let options = wizard.criteria.replacements(for: row) ?? []
-                HStack(spacing: 8) {
-                    Image(systemName: criterion.check.kind == .none ? "questionmark" : "checkmark")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(criterion.check.kind == .none ? Theme.err : Theme.done)
-                    SectionHeader(title: "\(row + 1) · \(criterion.text)").lineLimit(1)
-                }
-                Text(explanation(criterion, options: options))
-                    .font(Theme.ui(13.5)).foregroundStyle(Theme.fg2).fixedSize(horizontal: false, vertical: true)
-                ForEach(Array(options.enumerated()), id: \.offset) { index, option in
-                    let highlighted = index == model.goals.wizard.pick
-                    HStack(spacing: 14) {
-                        Image(systemName: option.lowercased().hasPrefix("drop it") ? "arrow.left.arrow.right"
-                            : index == 0 ? "clock" : "checkmark")
-                            .font(.system(size: 12)).foregroundStyle(Theme.fg3).frame(width: 18)
-                        Text(option).font(Theme.ui(14)).foregroundStyle(Theme.fg).lineLimit(2)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 46)
-                    .background(RoundedRectangle(cornerRadius: 4)
-                        .fill(highlighted ? Theme.done.opacity(0.08) : Theme.bg2))
-                    .overlay(RoundedRectangle(cornerRadius: 4)
-                        .strokeBorder(highlighted ? Theme.done.opacity(0.7) : .clear))
-                    .contentShape(Rectangle())
-                    .tap {
-                        model.perform(CommandInvocation(name: "wizard.pick", arguments: [String(index + 1)]))
-                    }
-                }
-                if criterion.check.kind == .none {
-                    HStack(spacing: 8) {
-                        Image(systemName: "play").font(.system(size: 9))
-                        SectionHeader(title: "Or define it with an agent")
-                    }
-                    .foregroundStyle(Theme.fg3)
-                    .padding(.top, 8)
-                    .clickRuns(CommandInvocation(name: "wizard.define"))
-                    Text(
-                        "an agent reads the repos, read-only, and proposes checks it can run; they join the list above"
-                    )
-                    .font(Theme.ui(13)).foregroundStyle(Theme.fg3).fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer()
-                if options.indices.contains(model.goals.wizard.pick) {
-                    PrimaryAction(
-                        label: "Use " + short(options[model.goals.wizard.pick]),
-                        command: "wizard.use",
-                        scope: "wizarddone"
-                    )
-                }
-            } else {
-                Text("The criteria come from the agreed plan.").font(Theme.ui(13)).foregroundStyle(Theme.fg3)
-                Spacer()
-            }
-        }
-        .padding(24)
-    }
-
-    private func explanation(_ criterion: DoneCriterion, options: [String]) -> String {
-        if criterion.check.kind != .none { return "Checked by \(criterion.check.label)." }
-        if criterion.vague { return "Nothing can check it as written. Pick a measurable one, or drop it." }
-        return options.isEmpty ? "Nothing checks this yet." : "Nothing checks this yet. Pick one, or define it."
-    }
-
-    private func short(_ text: String) -> String {
-        let words = text.split(separator: " ")
-        return words.count > 5 ? words.suffix(4).joined(separator: " ") : text
-    }
-}
-
 // MARK: The TL;DR's entries
-
-/// The TL;DR as a seventh item under the rail's steps: its icon, its name, news since you last opened it (a dot, or
-/// the open points' count, amber when one needs you), and its key.
-private struct TLDRRailEntry: View {
-    @Environment(AppModel.self) private var model
-    let badge: TLDRBadge
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "text.alignleft")
-                .font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.fg2)
-                .frame(width: 24, height: 24)
-                .background(RoundedRectangle(cornerRadius: 5).fill(Theme.chip))
-            Text("TL;DR").font(Theme.ui(14)).foregroundStyle(Theme.fg).lineLimit(1)
-            if badge.news { TLDRNews(badge: badge) }
-            Spacer(minLength: 0)
-            KeyCap(text: model.keyText(for: "goal.tldr", in: model.goals.scope))
-        }
-        .padding(.horizontal, 8)
-        .frame(height: 40)
-        .contentShape(Rectangle())
-        .clickRuns(CommandInvocation(name: "goal.tldr"))
-        .help(badge.news ? "The TL;DR has news since you last opened it" : "The goal's TL;DR")
-    }
-}
 
 /// News on the TL;DR: the open points' count, amber when one needs you; a dot when none is open.
 struct TLDRNews: View {
@@ -1035,7 +486,7 @@ struct TLDRNews: View {
     }
 }
 
-/// A quiet TL;DR chip beside a title: the wizard's steps and the goal's page.
+/// A quiet TL;DR chip beside a title: the wizard's stages and the goal's page.
 struct TLDRChip: View {
     @Environment(AppModel.self) private var model
     let goal: String
@@ -1044,7 +495,7 @@ struct TLDRChip: View {
         let badge = model.tldrBadge(goal)
         HStack(spacing: 6) {
             Image(systemName: "text.alignleft").font(.system(size: 10, weight: .semibold))
-            Text("TL;DR").font(Theme.ui(12))
+            Text("TL;DR").font(Theme.mono(11.5))
             if let badge, badge.news { TLDRNews(badge: badge) }
             KeyCap(text: model.keyText(for: "goal.tldr", in: model.goals.scope))
         }

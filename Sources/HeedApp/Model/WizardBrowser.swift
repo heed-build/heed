@@ -11,18 +11,14 @@ final class WizardBrowser {
     /// What is being typed, while it is.
     struct Typing: Equatable {
         enum Kind: Equatable {
-            /// An answer to heed's question (Plan).
+            /// To the planner (Plan): an answer to its question, or what to change.
             case answer
-            /// A message to the persona you talk to (Panel).
-            case chat
-            /// Why not (Panel's Don't do it).
-            case dropReason
-            /// Split: what to tell a part's agent before it starts.
-            case note
-            /// Split: the numbers of the parts a part waits on.
-            case waits
-            /// Defining a part: an answer to its agent.
-            case define
+            /// To the planner on Done when.
+            case doneChat
+            /// A new done-when line, or a line being changed.
+            case addLine, editLine
+            /// The tracker repo, `org/name` (Getting it done).
+            case tracker
             /// The goal's page: an answer to your next step.
             case nextStep
         }
@@ -35,15 +31,16 @@ final class WizardBrowser {
     private(set) var wizards: [String: GoalWizard] = [:]
     /// The goal whose wizard shows; nil: Goals as it is.
     var open: String?
-    /// The persona (Panel) or criterion (Done looks like) under the cursor.
+    /// The plan item (Plan) or done-when line (Done when) under the cursor.
     var row = 0
     /// The replacement highlighted for the criterion under the cursor (0-based).
     var pick = 0
     var typing: Typing?
-    /// Talking to one persona.
-    var chat: PersonaChat?
-    /// The `+` picker: the personas it offers and its cursor.
-    var inviting: [PanelSeat]?
+    /// The plan items opened out (by id), and whether the plan shows as it is written (`Read the full plan`).
+    var expanded: Set<String> = []
+    var raw = false
+    /// The Invite picker: the reviewers it offers and its cursor.
+    var inviting: [ReviewerKind]?
     var inviteRow = 0
     /// What runs now, by goal ("heed is thinking", "the panel reads the plan").
     var busy: [String: String] = [:]
@@ -72,14 +69,21 @@ final class WizardBrowser {
     /// Your agents and their records, as the board reads them (gathered off the main actor).
     var fleet: [FleetAgent] = []
     var records: [AgentRecord] = []
-    /// Defining a part with an agent, while the split under the board shows.
-    var defining: PartDefinition?
-    /// Definitions put off with Later, by part: `d` comes back to them.
-    var parkedDefinitions: [String: PartDefinition] = [:]
-    /// The conversation with the defining agent: its client, phase, the reply it streams and what it read.
-    @ObservationIgnored var defineConversation: AgentConversation?
-    /// Go: the row under the cursor (Who works … Merge).
-    var goRow = 0
+    /// Getting it done: the row under the cursor (a slider, or the GitHub row), the part picked on the board, the parts
+    /// you pinned to an agent (by finest part id), the launch moment under way, and the GitHub row's confirmation.
+    var goRow = GettingItDone.Row.granularity
+    var goPart: String?
+    var pins: [String: String] = [:]
+    var launching: Launch?
+    var confirmTracking = false
+
+    /// The launch moment: when Get it done was pressed (nil: the clock is the shots').
+    struct Launch: Equatable {
+        var at: Date
+        var agents: Int
+        var tracking: Bool
+    }
+
     /// The goal's page: the part under its cursor and whether it is folded out.
     var pagePart: String?
     var pageFolded = false
@@ -108,25 +112,22 @@ final class WizardBrowser {
         if tldr != nil { return "tldr" }
         guard let wizard = current else { return nil }
         if inviting != nil { return "wizardinvite" }
-        if chat != nil { return "wizardchat" }
-        return switch wizard.step {
+        if raw, wizard.stage == .plan { return "wizardraw" }
+        return switch wizard.stage {
         case .plan: "wizardplan"
-        case .panel: "wizardpanel"
-        case .done: "wizarddone"
-        case .split: defining != nil ? "splitdefine" : folded ? "splitfold" : "wizardsplit"
-        case .careful: "wizardcareful"
-        case .go: "wizardgo"
+        case .doneWhen: "wizarddone"
+        case .gettingItDone: "wizardgo"
         }
     }
 
-    /// How many rows j and k move through on the step that shows.
+    /// How many rows j and k move through on the stage that shows.
     var rowCount: Int {
         if let inviting { return inviting.count }
         guard let wizard = current else { return 0 }
-        return switch wizard.step {
-        case .panel: wizard.panel.seats.count
-        case .done: wizard.criteria.criteria.count
-        default: 0
+        return switch wizard.stage {
+        case .plan: wizard.plan.current?.itemsOrSteps.count ?? 0
+        case .doneWhen: wizard.criteria.criteria.count
+        case .gettingItDone: 0
         }
     }
 
@@ -146,12 +147,14 @@ final class WizardBrowser {
     func resetCursors() {
         row = 0
         pick = 0
-        chat = nil
         inviting = nil
         typing = nil
         part = nil
         folded = false
         hover = nil
-        goRow = 0
+        goRow = .granularity
+        goPart = nil
+        raw = false
+        confirmTracking = false
     }
 }

@@ -20,4 +20,9 @@ extension GoalsBrowser {
             try? await ops.adopt(wizards: [state])
         }
     }
+
+    /// Shots: the quality of a goal folded from `records` (the reviewers reading its plan).
+    func loadQuality(_ goal: String, _ records: [QualityRecord]) {
+        qualities[goal] = GoalQuality.fold(records, doc: snapshot.docs[goal], table: table)
+    }
 }

@@ -105,6 +105,10 @@ public struct GoalWizard: Hashable, Sendable, Codable {
     public var plan: PlanConversation
     public var panel: PanelState
     public var criteria: DoneDraft
+    /// The Done when stage's chat with the planner: what you asked for and what it changed; nil until you talk.
+    public var doneTurns: [PlanTurn]?
+    /// The reviewers you invited to read the plan, at most three (`PlanReviewerSuggestion.most`); nil: none yet.
+    public var invited: [ReviewerKind]?
     /// Step 4: the parts and who does each; nil until the split call ran.
     public var split: SplitDraft?
     /// Step 5: the level you picked; nil: heed's suggestion, until you pick one.

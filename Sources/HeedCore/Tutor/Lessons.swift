@@ -528,66 +528,47 @@ public extension Tutor {
         TutorLesson(id: "first-goal", title: "Plan a goal", minutes: 4, world: .mondayMorning, steps: [
             TutorStep(
                 "The wizard",
-                say: "{goal.new} in Goals makes a goal and walks it through six steps before any work starts. "
-                    + ":goal.wizard walks one you have: open Goals and run it on the goal under the cursor.",
+                say: "{goal.new} in Goals makes a goal and walks it through three stages before any work starts: Plan, "
+                    + "Done when, Getting it done. :goal.wizard walks one you have: open Goals and run it on the goal "
+                    + "under the cursor.",
                 keys: ["{view.goals}", ":goal.wizard↩"], target: "goalWizard",
-                doneLine: "Step 1, Plan: a big model reads the goal (and its repos) and asks one question at a time."
+                doneLine: "Plan: a big model reads the goal (and its repos) and asks one question at a time."
             ) { _, now, _ in now.wizardStep == "plan" && now.wizardTurns >= 1 },
             TutorStep(
                 "Answer with a pick",
-                say: "{wizard.pick 1} picks heed's first option; {wizard.answer} types an answer of your own.",
+                say: "{wizard.pick 1} picks the planner's first option; {wizard.answer} types an answer of your own.",
                 keys: ["{wizard.pick 1}"], target: "wizardPlan",
-                doneLine: "The plan on the right is a new version, saved in GOAL.md too, and the meters moved."
+                doneLine: "The plan on the right is a new version, saved in GOAL.md too. Tap an item to open it."
             ) { start, now, _ in now.wizardAnswers > start.wizardAnswers && now.wizardTurns > start.wizardTurns },
             TutorStep(
-                "Good enough",
-                say: "Stop when the meters say it is complete enough, or whenever you like: {wizard.next}.",
-                keys: ["{wizard.next}"], target: "wizardPanel",
-                doneLine: "Step 2, the panel: personas read the plan. The Skeptic argues not to do it at all."
-            ) { _, now, _ in now.wizardStep == "panel" && now.wizardRounds > 0 },
+                "Continue",
+                say: "The prompt at the foot of the chat says when the plan is ready; {wizard.next} goes on to Done "
+                    + "when.",
+                keys: ["{wizard.next}"], target: "wizardPlan",
+                doneLine: "Done when: the lines that must be true, each with how it is checked. {wizard.invite} "
+                    + "invites a reviewer on the Plan stage."
+            ) { _, now, _ in now.wizardStep == "done" && now.wizardCriteria > 0 },
             TutorStep(
                 "TL;DR",
-                say: "{goal.tldr} on any step, and on a goal's page, shows where the goal stands: each step, what is "
+                say: "{goal.tldr} on any stage, and on a goal's page, shows where the goal stands: each stage, what is "
                     + "settled and what is still open.",
                 keys: ["{goal.tldr}"], target: "tldr",
                 doneLine: "{tldr.copy} copies it as markdown. It is written again only when something changed."
             ) { _, now, _ in now.tldrOpen },
             TutorStep(
-                "Take the fixes",
-                say: "Close it, then {wizard.next}: worth it, take the fixes. They go into the plan and the panel reads "
-                    + "it again.",
-                keys: ["{goal.tldr}", "{wizard.next}"], target: "wizardPanel",
-                doneLine: "Round 2. {wizard.smaller} goes smaller, {wizard.talk} talks to one, {wizard.drop} drops it."
-            ) { _, now, _ in !now.tldrOpen && now.wizardRounds >= 2 },
+                "Getting it done",
+                say: "Close it, then {wizard.next} writes the lines into GOAL.md's Done when, and a cheap call splits "
+                    + "the plan into parts, each on one of your agents.",
+                keys: ["{goal.tldr}", "{wizard.next}"], target: "wizardGo",
+                doneLine: "Three sliders: how granular, max budget, autonomy. The board redraws on every tick; "
+                    + "{go.part next} picks a part and {go.pin} puts it on another agent."
+            ) { _, now, _ in !now.tldrOpen && now.wizardStep == "go" && now.wizardParts > 0 },
             TutorStep(
-                "What done looks like",
-                say: "Nothing left to fix: {wizard.next} moves on to the criteria, each with how it is checked.",
-                keys: ["{wizard.next}"], target: "wizardDone",
-                doneLine: "A vague one gets measurable replacements; {wizard.define} defines one with an agent."
-            ) { _, now, _ in now.wizardStep == "done" && now.wizardCriteria > 0 },
-            TutorStep(
-                "Split it",
-                say: "{wizard.next} writes the criteria into GOAL.md's Done when, and a cheap call splits the plan into "
-                    + "parts, each on one of your agents.",
-                keys: ["{wizard.next}"], target: "wizardSplit",
-                doneLine: "Rows are your agents, with their week and, where heed knows it, their quota. {split.fold} "
-                    + "folds a part out; {split.define} defines it with its agent."
-            ) { _, now, _ in now.wizardStep == "split" && now.wizardParts > 0 },
-            TutorStep(
-                "How careful",
-                say: "{wizard.next} on to How careful: what has to pass before a part merges. heed suggests a level "
-                    + "and says why; {careful.pick 3} picks Thorough.",
-                keys: ["{wizard.next}", "{careful.pick 3}"], target: "wizardCareful",
-                doneLine: "Thorough: CI, cheap code and test reviewers, strangers walking the docs, and you on every "
-                    + "part. {careful.details} shows the bars and reviewers behind it."
-            ) { _, now, _ in now.wizardStep == "careful" && now.wizardCare == "thorough" },
-            TutorStep(
-                "Go",
-                say: "{wizard.next} on to Go: every choice has a default, and the right side says what happens. "
-                    + "{go.start} starts the first parts.",
-                keys: ["{wizard.next}", "{go.start}"], target: "wizardGo",
-                doneLine: "The split is the swarm's approved plan now, and this is the goal's page: the same board, "
-                    + "live, with one next step for you. Anything that needs you lands in Needs you."
+                "Get it done",
+                say: "{go.start} starts it: the distribution is the swarm's approved plan and the agents light up.",
+                keys: ["{go.start}"], target: "wizardGo",
+                doneLine: "This is the goal's page now: the same board, live, with one next step for you. Anything "
+                    + "that needs you lands in Needs you."
             ) { start, now, _ in now.goalsStarted > start.goalsStarted },
         ]),
         TutorLesson(id: "log", title: "Call log", minutes: 2, world: .mondayMorning, steps: [

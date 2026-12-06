@@ -939,6 +939,7 @@ final class AppModel {
             }
         }
         replace(with: domain)
+        connectGoalsList()
         goals.changed = { [weak self] in
             self?.applyGoalPointers()
             self?.observeTutorNow()
@@ -3992,18 +3993,17 @@ final class AppModel {
              "approvals.deny.reason", "approvals.always", "approvals.allow.all", "approvals.deny.all",
              "approvals.allow.read", "approvals.session":
             _ = performApprovals(command)
-        case "goal.wizard", "goal.tldr", "wizard.leave", "wizard.discard", "wizard.next", "wizard.step", "wizard.row",
-             "wizard.pick",
-             "wizard.answer", "wizard.smaller", "wizard.talk", "wizard.drop", "wizard.invite", "wizard.invite.pick",
-             "wizard.use", "wizard.define", "wizard.handoff.edit", "careful.details", "tldr.copy", "tldr.act":
+        case "goal.wizard", "goal.tldr", "wizard.leave", "wizard.discard", "wizard.next", "wizard.keep", "wizard.step",
+             "wizard.row", "wizard.pick", "wizard.answer", "wizard.expand", "wizard.raw", "wizard.invite",
+             "wizard.invite.pick", "wizard.add", "wizard.edit", "wizard.remove", "wizard.use", "wizard.define",
+             "wizard.handoff.edit", "tldr.copy", "tldr.act":
             _ = performWizard(command)
-        case "careful.pick", "go.row", "go.pick", "go.step", "go.start", "go.save":
+        case "go.row", "go.pick", "go.step", "go.part", "go.pin", "go.unpin", "go.tracker", "go.sub", "go.lead",
+             "go.start", "go.save":
             _ = performGo(command)
-        case "split.move", "split.fold", "split.agent", "split.shift", "split.split", "split.waits", "split.size",
-             "split.later",
-             "split.note", "split.define", "split.balance", "split.resplit", "define.answer", "define.pick",
-             "define.use",
-             "define.later", "define.close", "page.move", "page.fold", "page.steer", "page.pick", "page.answer":
+        case "goals.group", "goals.sort", "goals.show", "goals.rows", "goals.fold":
+            _ = performGoalsList(command)
+        case "page.move", "page.fold", "page.steer", "page.pick", "page.answer":
             _ = performSplit(command)
         case "personas.open", "personas.move", "personas.toggle", "personas.try", "personas.edit", "personas.share",
              "personas.join", "personas.add", "personas.pick", "personas.read", "personas.repo", "personas.describe",
@@ -9876,13 +9876,13 @@ final class AppModel {
         state.goalSources = goals.snapshot.sources.values.reduce(0) { $0 + $1.sources.count }
         state.goalAccepted = goals.reviewers.reduce(0) { $0 + $1.objections.count { $0.state == .acceptedRisk } }
         let wizard = goals.wizard.current
-        state.wizardStep = wizard?.step.rawValue ?? ""
+        state.wizardStep = wizard.map { $0.stage == .plan ? "plan" : $0.stage == .doneWhen ? "done" : "go" } ?? ""
         state.wizardTurns = wizard?.plan.turns.count { $0.role == .heed } ?? 0
         state.wizardAnswers = wizard?.plan.answers ?? 0
-        state.wizardRounds = wizard?.panel.rounds.count ?? 0
+        state.wizardRounds = wizard?.invited?.count ?? 0
         state.wizardCriteria = wizard?.criteria.criteria.count ?? 0
         state.wizardParts = wizard?.split?.active.count ?? 0
-        state.wizardCare = wizard?.careful?.rawValue ?? ""
+        state.wizardCare = wizard.map { $0.settings.care.rawValue } ?? ""
         state.goalsStarted = goals.wizard.startedCount
         state.tldrOpen = goals.wizard.tldr != nil
         return state

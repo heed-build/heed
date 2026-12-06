@@ -57,6 +57,33 @@ public enum GoalQualityFixtures {
         }
     }
 
+    /// The three reviewers the wizard's Plan stage shows reading the plan of `goal`, each with its review.
+    public static func planReviewers(goal id: String, now: Date = Clock.now) -> [QualityRecord] {
+        let base = now.timeIntervalSince1970.rounded(.down)
+        func ago(_ hours: Double) -> Date { Date(timeIntervalSince1970: base - hours * 3600) }
+        var entries: [(Double, QualityEntry)] = [(1, profile(id, GoalProfile(stakes: .product), version: 1))]
+        let reads: [(ReviewerKind, String, [(Severity, String, String?)])] = [
+            (.planCritic, "Items hold; item 3 still needs a collision rule", [
+                (.med, "Item 3 has no rule for two pages with one title.", nil), (.low, "Item 4 is large.", nil),
+                (.low, "Phases are uneven.", nil),
+            ]),
+            (.testArchitect, "Item 7 now names its 10k-page fixture; good", [
+                (.med, "Item 3's tests do not cover a rename.", nil), (.low, "No flaky-cache test.", nil),
+                (.low, "Item 5 has no test.", nil),
+            ]),
+            (.docsReader, "Clear; the redirect page can stay short", [
+                (.low, "Say who reads the page.", nil), (.low, "Name the config key.", nil),
+            ]),
+        ]
+        for (index, read) in reads.enumerated() {
+            let run = "w\(index)"
+            entries.append((0.9, .reviewer(ReviewerConfig(id: read.0.rawValue, kind: read.0, policy: .onChange))))
+            entries.append((0.5, start(read.0.rawValue, run: run, version: 1, trigger: .goalVersion(1))))
+            entries.append((0.4, review(read.0.rawValue, run: run, version: 1, summary: read.1, read.2)))
+        }
+        return entries.map { QualityRecord(goal: id, at: ago($0.0), entry: $0.1) }
+    }
+
     private static func profile(
         _: String, _ profile: GoalProfile, version: Int, pins: [GoalLens: Double] = [:], changes: [BarChange] = []
     ) -> QualityEntry {

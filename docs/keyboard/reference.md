@@ -64,9 +64,8 @@ This page is generated from the code (`mise run shots`).
 | `trace.turn.prev` | `k` (trace), `<Up>` (trace) | trace: the previous turn |
 | `trace.span.next` | `l` (trace), `<Right>` (trace) | trace: the next span in the turn |
 | `trace.span.prev` | `h` (trace), `<Left>` (trace) | trace: the previous span in the turn |
-| `wizard.row` `<delta>` | `j` (wizardcareful), `k` (wizardcareful), `<Down>` (wizardcareful), `<Up>` (wizardcareful), `j` (wizarddone), `k` (wizarddone), `<Down>` (wizarddone), `<Up>` (wizarddone), `j` (wizardinvite), `k` (wizardinvite), `<Down>` (wizardinvite), `<Up>` (wizardinvite), `j` (wizardpanel), `k` (wizardpanel), `<Down>` (wizardpanel), `<Up>` (wizardpanel), `j` (wizardplan), `k` (wizardplan), `<Down>` (wizardplan), `<Up>` (wizardplan) | wizard: the persona or criterion below (1) or above (-1) |
-| `go.row` `<delta>` | `j` (wizardgo), `k` (wizardgo), `<Down>` (wizardgo), `<Up>` (wizardgo) | wizard: Go: the row below (1) or above (-1) |
-| `split.move` `<h|j|k|l>` | `h` (splitfold), `l` (splitfold), `j` (splitfold), `k` (splitfold), `<Left>` (splitfold), `<Right>` (splitfold), `<Down>` (splitfold), `<Up>` (splitfold), `h` (wizardsplit), `l` (wizardsplit), `j` (wizardsplit), `k` (wizardsplit), `<Left>` (wizardsplit), `<Right>` (wizardsplit), `<Down>` (wizardsplit), `<Up>` (wizardsplit) | Split: the board's cursor: h l the part before or after in time, j k the agent below or above |
+| `wizard.row` `<delta>` | `j` (wizarddone), `k` (wizarddone), `<Down>` (wizarddone), `<Up>` (wizarddone), `j` (wizardinvite), `k` (wizardinvite), `<Down>` (wizardinvite), `<Up>` (wizardinvite), `j` (wizardplan), `k` (wizardplan), `<Down>` (wizardplan), `<Up>` (wizardplan) | wizard: the plan item or done-when line below (1) or above (-1) |
+| `go.row` `<delta|row>` | `j` (wizardgo), `k` (wizardgo), `<Down>` (wizardgo), `<Up>` (wizardgo) | Getting it done: the row below (1) or above (-1): how granular, max budget, autonomy, Track on GitHub |
 | `page.move` `<h|j|k|l>` | `h` (goalpage), `l` (goalpage), `j` (goalpage), `k` (goalpage) | the goal's page: h l the part before or after in time, j k the agent below or above (without a part: the goals) |
 | `recall.page.next` | `]s` (recall) | Recall: the next page of the sidebar |
 | `recall.page.prev` | `[s` (recall) | Recall: the previous page of the sidebar |
@@ -187,6 +186,11 @@ This page is generated from the code (`mise run shots`).
 | `sessions.sort` `[attention|touched|idle|newest|name|size]` | `T` (sessions), `T` (sessionshelper), `T` (sessionshelpers), `T` (sessionspanel), `T` (sessionspanelchat), `T` (sessionspanelpr), `T` (sessionspromote), `T` (sessionsside), `T` (sessionstoolchain) | sort the sessions: attention, you recent first, idle longest, newest, name, size (no argument: next) |
 | `sessions.rows` `[quiet|dense]` | `zR` (sessions), `zR` (sessionshelper), `zR` (sessionshelpers), `zR` (sessionspanel), `zR` (sessionspanelchat), `zR` (sessionspanelpr), `zR` (sessionspromote), `zR` (sessionsside), `zR` (sessionstoolchain) | quiet (two lines) or dense (one line) rows in the sidebar |
 | `sessions.fold` | `za` (sessions), `za` (sessionshelper), `za` (sessionshelpers), `za` (sessionspanel), `za` (sessionspanelchat), `za` (sessionspanelpr), `za` (sessionspromote), `za` (sessionsside), `za` (sessionstoolchain) | fold or open the sidebar's group under the cursor |
+| `goals.group` `[status|repo|none]` | `zG` (goaldoc), `zG` (goalpage), `zG` (goals) | group the goals by status, repo or not at all (no argument: the next) |
+| `goals.sort` `[recent|progress|name]` | `zO` (goaldoc), `zO` (goalpage), `zO` (goals) | sort the goals: recent, progress or name (no argument: the next) |
+| `goals.show` `[all|needs|running]` | `zF` (goaldoc), `zF` (goalpage), `zF` (goals) | show all goals, those that need you, or those running (no argument: the next) |
+| `goals.rows` `[quiet|dense]` | `zR` (goaldoc), `zR` (goalpage), `zR` (goals) | quiet (two lines) or dense (one line) rows in the goals list |
+| `goals.fold` | `za` (goaldoc), `za` (goalpage), `za` (goals) | fold or open the goals list's group under the cursor |
 | `sessions.close.ready` | `X` (sessions), `X` (sessionshelpers), `X` (sessionspanel), `X` (sessionspanelchat), `X` (sessionspanelpr), `X` (sessionspromote), `X` (sessionsside), `X` (sessionstoolchain) | close every session in Can close (its PRs merged or closed, nothing left open), after asking |
 | `config.edit` |  | open config.toml in $EDITOR |
 | `tutor` `[lesson]` | `<D-T>`, `<D-T>` (INSERT) | the tutor: pick a lesson, or start one by name (tour, sessions, prs…) |
@@ -229,8 +233,8 @@ This page is generated from the code (`mise run shots`).
 | `session.trace` `[session]` | `t` (sessions), `t` (sessionshelper), `t` (sessionshelpers), `t` (sessionspanel), `t` (sessionspanelchat), `t` (sessionspanelpr), `t` (sessionspromote), `t` (sessionsside), `t` (sessionstoolchain), `t` (trace), `<Esc>` (trace) | a session's trace from its agent's OpenTelemetry: its last turns, span by span (again: back) |
 | `history.mindmap` | `M` (audit), `M` (dashboard), `M` (history), `M` (ledger), `M` (log), `M` (mindmap), `M` (standup), `M` (telemetry) | Insights' Mindmap: the work grouped into campaigns, per org (again: back to the dashboard) |
 | `log.see` `[caller]` |  | Calls on one caller's calls, the newest failed one under the cursor (from a failure: see the call) |
-| `goal.wizard` `[goal]` |  | Goals: walk the goal through the new-goal wizard (plan, panel, done looks like, …); where it was left, it resumes |
-| `goal.tldr` | `T` (goaldoc), `T` (goalevals), `T` (goallead), `T` (goalpage), `T` (goalpersonas), `T` (goalplan), `T` (goals), `T` (splitdefine), `T` (splitfold), `T` (tldr), `<Esc>` (tldr), `q` (tldr), `T` (unassigned), `T` (wizardcareful), `T` (wizardchat), `T` (wizarddone), `T` (wizardgo), `T` (wizardpanel), `T` (wizardplan), `T` (wizardsplit) | the goal's TL;DR: each step's summary, what is settled, what is still open (toggle) |
+| `goal.wizard` `[goal]` |  | Goals: walk the goal through the new-goal wizard (plan, done when, getting it done); where it was left, it resumes |
+| `goal.tldr` | `T` (goaldoc), `T` (goalevals), `T` (goallead), `T` (goalpage), `T` (goalpersonas), `T` (goalplan), `T` (goals), `T` (tldr), `<Esc>` (tldr), `q` (tldr), `T` (unassigned), `T` (wizarddone), `T` (wizardgo), `T` (wizardplan), `T` (wizardraw) | the goal's TL;DR: each step's summary, what is settled, what is still open (toggle) |
 | `view.recall` | `gr` | Recall: ask your history, and browse what heed remembered, one org at a time |
 | `recall.page` `<ask|browse|components|decisions|gotchas|neverTackled|revisit|changed|howYouWork>` |  | Recall: go to a page of the sidebar |
 | `recall.component` `<name>` |  | Recall: open a component's page |
@@ -626,44 +630,35 @@ This page is generated from the code (`mise run shots`).
 | `select.open` | `o` (VISUAL), `<CR>` (repos) | open the worktree's session, importing it when it has none |
 | `select.shell` | `s` (repos) | open a shell, in a new tab, in the worktree under the cursor |
 | `select.reveal` | `R` (repos) | show the worktree under the cursor in Finder |
-| `wizard.leave` | `<Esc>` (wizardcareful), `<Esc>` (wizarddone), `<Esc>` (wizardgo), `<Esc>` (wizardpanel), `<Esc>` (wizardplan), `<Esc>` (wizardsplit) | wizard: back to the goals; it keeps its place |
-| `wizard.discard` | `D` (splitfold), `D` (wizardcareful), `D` (wizarddone), `D` (wizardgo), `D` (wizardpanel), `D` (wizardplan), `D` (wizardsplit) | wizard: discard this goal: deleted for good when nothing is attached to it, else archived (a in the Goals list brings it back); asks first |
-| `wizard.next` | `<D-CR>` (splitfold), `<D-CR>` (wizardcareful), `<D-CR>` (wizarddone), `<D-CR>` (wizardpanel), `<D-CR>` (wizardplan), `<D-CR>` (wizardsplit) | wizard: on to the next step (Plan: good enough; Panel: worth it, take the fixes; Done looks like: looks right) |
-| `wizard.step` `<step>` | `H` (splitfold), `L` (splitfold), `H` (wizardcareful), `L` (wizardcareful), `H` (wizarddone), `L` (wizarddone), `H` (wizardgo), `L` (wizardgo), `H` (wizardpanel), `L` (wizardpanel), `H` (wizardplan), `L` (wizardplan), `H` (wizardsplit), `L` (wizardsplit) | wizard: show a step already reached (prev, next, or a name) |
-| `wizard.pick` `<n>` | `1` (wizarddone), `2` (wizarddone), `3` (wizarddone), `1` (wizardplan), `2` (wizardplan), `3` (wizardplan), `4` (wizardplan), `5` (wizardplan), `6` (wizardplan), `7` (wizardplan), `8` (wizardplan), `9` (wizardplan) | wizard: Plan answers with option n; Done looks like highlights replacement n |
-| `wizard.answer` | `i` (wizardchat), `i` (wizardplan) | wizard: type an answer (Plan), or a message to the persona you talk to |
-| `wizard.smaller` | `-` (wizardpanel) | wizard: Panel: make the plan smaller, and the panel reads it again |
-| `wizard.talk` | `<Esc>` (wizardchat), `i` (wizardpanel) | wizard: Panel: talk to the persona under the cursor (again: close) |
-| `wizard.drop` | `x` (wizardpanel) | wizard: Panel: don't do it: archive the goal with the reason |
-| `wizard.invite` `[persona]` | `<Esc>` (wizardinvite), `+` (wizardpanel) | wizard: Panel: invite another persona (the picker; with a name, that one) |
-| `wizard.invite.pick` | `<CR>` (wizardinvite) | wizard: invite the persona under the cursor in the picker |
-| `wizard.use` | `<CR>` (wizarddone) | wizard: Done looks like: use the highlighted replacement for the criterion |
-| `wizard.define` `[n]` | `d` (wizarddone) | wizard: Done looks like: an agent reads the repo and proposes a check for the criterion |
-| `careful.pick` `<1|2|3>` | `1` (wizardcareful), `2` (wizardcareful), `3` (wizardcareful) | wizard: How careful: pick Quick (1), Standard (2) or Thorough (3) |
-| `careful.details` | `Q` (wizardcareful) | wizard: How careful: the goal's reviewers, bars and lenses behind each level (the wizard keeps its place) |
-| `go.pick` `<n>` | `1` (wizardgo), `2` (wizardgo), `3` (wizardgo) | wizard: Go: option n on the row under the cursor |
-| `go.step` `<delta>` | `h` (wizardgo), `l` (wizardgo), `<Left>` (wizardgo), `<Right>` (wizardgo) | wizard: Go: the next (1) or previous (-1) option on the row |
-| `go.start` | `<D-CR>` (wizardgo) | wizard: Go: start it: the split becomes the swarm's approved plan, its first parts start, the goal's page shows |
-| `go.save` | `S` (wizardgo) | wizard: Go: save it, start later; the wizard waits at Go |
+| `wizard.leave` | `<Esc>` (wizarddone), `<Esc>` (wizardgo), `<Esc>` (wizardplan) | wizard: back to the goals; it keeps its place |
+| `wizard.discard` | `D` (wizarddone), `D` (wizardgo), `D` (wizardplan), `D` (wizardraw) | wizard: discard this goal: deleted for good when nothing is attached to it, else archived (a in the Goals list brings it back); asks first |
+| `wizard.next` `[anyway]` | `<D-CR>` (wizarddone), `<D-CR>` (wizardplan) | wizard: on to the next stage (the prompt's Continue; with `anyway`, Start anyway while the bars are not met); on Getting it done, the same as go.start |
+| `wizard.keep` | `I` (wizardplan) | wizard: keep planning: another round with the planner (the prompt's Keep planning) |
+| `wizard.step` `<stage>` | `H` (wizarddone), `L` (wizarddone), `H` (wizardgo), `L` (wizardgo), `H` (wizardplan), `L` (wizardplan) | wizard: show a stage already reached (prev, next, plan, done or go) |
+| `wizard.pick` `<n>` | `1` (wizarddone), `2` (wizarddone), `3` (wizarddone), `1` (wizardplan), `2` (wizardplan), `3` (wizardplan), `4` (wizardplan), `5` (wizardplan), `6` (wizardplan), `7` (wizardplan), `8` (wizardplan), `9` (wizardplan) | wizard: answer the planner's question with option n; on Done when, highlight replacement n |
+| `wizard.answer` | `i` (wizarddone), `i` (wizardplan) | wizard: type to the planner |
+| `wizard.expand` | `<CR>` (wizardplan) | wizard: Plan: open the item under the cursor, or fold it (again) |
+| `wizard.raw` | `r` (wizardplan), `r` (wizardraw), `<Esc>` (wizardraw) | wizard: Plan: read the full plan as it is written (toggle) |
+| `wizard.invite` `[reviewer]` | `<Esc>` (wizardinvite), `+` (wizardplan) | wizard: Plan: invite a reviewer (the picker; with a name, that one; at most three) |
+| `wizard.invite.pick` | `<CR>` (wizardinvite) | wizard: invite the reviewer under the cursor in the picker |
+| `wizard.add` | `a` (wizarddone) | wizard: Done when: add a line (type it; ↩ adds it) |
+| `wizard.edit` | `e` (wizarddone) | wizard: Done when: change the line under the cursor |
+| `wizard.remove` | `x` (wizarddone) | wizard: Done when: remove the line under the cursor |
+| `wizard.use` | `<CR>` (wizarddone) | wizard: Done when: use the highlighted replacement for the line |
+| `wizard.define` `[n]` | `d` (wizarddone) | wizard: Done when: an agent reads the repo and proposes a check for the line |
+| `go.step` `<delta>` | `h` (wizardgo), `l` (wizardgo), `<Left>` (wizardgo), `<Right>` (wizardgo) | Getting it done: the row's next (1) or previous (-1) notch; Track on GitHub flips |
+| `go.pick` `<n>` | `1` (wizardgo), `2` (wizardgo), `3` (wizardgo), `4` (wizardgo), `5` (wizardgo) | Getting it done: notch or dollars n on the row under the cursor |
+| `go.part` `<next|prev|n>` | `J` (wizardgo), `K` (wizardgo) | Getting it done: the part under the cursor on the board: next, prev or its number |
+| `go.pin` `[agent]` | `p` (wizardgo) | Getting it done: the selected part on the next agent who could do it (with a name, that agent); it stays there |
+| `go.unpin` | `u` (wizardgo) | Getting it done: the selected part back to where heed put it |
+| `go.tracker` `[org/name]` | `t` (wizardgo) | Getting it done: Track on GitHub: the tracker repo, typed as org/name |
+| `go.sub` | `s` (wizardgo) | Getting it done: Track on GitHub: a sub-issue for each part, or none |
+| `go.lead` | `w` (wizardgo) | Getting it done: take the lead tier the plan's complexity suggests (again: back) |
+| `go.start` | `<D-CR>` (wizardgo) | Getting it done: Get it done: the split becomes the swarm's approved plan, the agents start, the goal's page shows |
+| `go.save` | `S` (wizardgo) | Getting it done: save it, start later; the wizard waits here |
 | `wizard.handoff.edit` | `e` (wizardplan) | wizard: Plan: edit the session's handoff, which is GOAL.md's Handoff section (the wizard waits) |
 | `tldr.copy` | `y` (tldr) | TL;DR: copy it as markdown |
 | `tldr.act` | `d` (tldr) | TL;DR: do the first open point's action |
-| `split.fold` | `<CR>` (splitfold), `<Esc>` (splitfold), `<CR>` (wizardsplit) | Split: fold the part under the cursor out (again: in) |
-| `split.agent` `[agent]` | `a` (splitfold), `a` (wizardsplit) | Split: the part on the next agent who should do it (with a name, that agent); it stays where you put it |
-| `split.shift` `<1|-1>` | `J` (splitfold), `K` (splitfold), `J` (wizardsplit), `K` (wizardsplit) | Split: move the part to the agent's row below (1) or above (-1) |
-| `split.split` | `s` (splitfold), `s` (wizardsplit) | Split: split the part in two (a cheap model call) |
-| `split.waits` | `w` (splitfold), `w` (wizardsplit) | Split: what the part waits on: type part numbers (empty: nothing) |
-| `split.size` | `Z` (splitfold), `Z` (wizardsplit) | Split: the part's size, round from XS to L; its estimate follows |
-| `split.later` | `p` (splitfold), `p` (wizardsplit) | Split: put the part off (Later), or bring it back |
-| `split.note` | `i` (splitfold), `i` (wizardsplit) | Split: tell the part's agent something before it starts |
-| `split.define` | `d` (splitfold), `d` (wizardsplit) | Split: define the part with its agent: an ACP session that reads the repo and writes nothing |
-| `split.balance` `[credits|speed|fewest]` | `b` (splitfold), `b` (wizardsplit) | Split: balance for the credits you have, speed, or the fewest agents (round) |
-| `split.resplit` | `r` (splitfold), `r` (wizardsplit) | Split: split the plan again (a cheap model call); your changes go |
-| `define.answer` | `i` (splitdefine) | defining a part: type an answer to its agent |
-| `define.pick` `<n>` | `1` (splitdefine), `2` (splitdefine), `3` (splitdefine) | defining a part: answer the agent's question with option n |
-| `define.use` | `<D-CR>` (splitdefine) | defining a part: use this definition: the part takes its done when, estimate and context |
-| `define.later` | `p` (splitdefine) | defining a part: put it off; d on the part comes back to the conversation |
-| `define.close` | `<Esc>` (splitdefine) | defining a part: close it; nothing changes |
 | `page.fold` | `<CR>` (goalpage), `<Esc>` (goalpage) | the goal's page: fold the part out (again: in); without a part, open the goal |
 | `page.steer` | `s` (goalpage) | the goal's page: steer the running part: its live helper or worker opens |
 | `page.pick` `<n>` |  | the goal's page: answer your next step with option n |

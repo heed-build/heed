@@ -325,7 +325,7 @@ public enum GoalFixtures {
             GoalDoc.Criterion("arrowheads meet the lifeline exactly"),
             GoalDoc.Criterion("long labels wrap instead of overlapping"),
         ]
-        return fixture(id, [(ago(30), "created", first), (ago(26), "edited", second)], links: [
+        return fixture(id, [(ago(30), "created", first), (ago(0.1), "edited", second)], links: [
             GoalLink(goal: id, kind: .session, target: "s4", at: ago(26)),
         ])
     }

@@ -119,6 +119,10 @@ public enum CommandCompletions {
                 "sort by \($0.menuTitle.lowercased())"
             ) }
         case "sessions.rows": SessionsView.Rows.allCases.map { ($0.rawValue, "\($0.title.lowercased()) rows") }
+        case "goals.group": GoalsListView.Grouping.allCases.map { ($0.rawValue, "group by \($0.title.lowercased())") }
+        case "goals.sort": GoalsListView.Sort.allCases.map { ($0.rawValue, "sort by \($0.title.lowercased())") }
+        case "goals.show": GoalsListView.Show.allCases.map { ($0.rawValue, $0.title.lowercased()) }
+        case "goals.rows": GoalsListView.Rows.allCases.map { ($0.rawValue, "\($0.title.lowercased()) rows") }
         case "sessions.menu": SessionsView.Control.allCases.map { ($0.rawValue, $0.title.lowercased()) }
         case "pin.jump": context.pins.enumerated().map { ("\($0.offset + 1)", $0.element) }
         case "tab.go": context.tabs.enumerated().map { ("\($0.offset + 1)", $0.element) }

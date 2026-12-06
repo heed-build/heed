@@ -296,3 +296,60 @@ public enum PlanReadiness: Hashable, Sendable {
         return reasons.isEmpty ? .met : .notReady(reasons)
     }
 }
+
+/// One reviewer's line at the foot of the Plan stage: who, the score it gave the plan (once it read it), and what it
+/// said in a line. A suggestion the planner made and you have not taken yet is a line too, without a score.
+public struct PlanReviewerLine: Hashable, Sendable, Identifiable {
+    public var kind: ReviewerKind
+    public var invited: Bool
+    public var score: Double?
+    /// What it said (its summary), or why the planner suggests it.
+    public var text: String
+    /// A review is running on the plan now.
+    public var reading: Bool
+
+    public var id: String { kind.rawValue }
+
+    public init(kind: ReviewerKind, invited: Bool, score: Double? = nil, text: String = "", reading: Bool = false) {
+        self.kind = kind
+        self.invited = invited
+        self.score = score
+        self.text = text
+        self.reading = reading
+    }
+
+    /// The lines: the reviewers on the plan (invited, else the plan critic that always reads it), then the planner's
+    /// suggestions you have not taken. At most three of the first kind may be invited.
+    public static func lines(
+        invited: [ReviewerKind], suggestions: [PlanReviewerSuggestion], reviewers: [ReviewerState]
+    ) -> [PlanReviewerLine] {
+        var seated = invited
+        if !seated.contains(.planCritic) { seated.insert(.planCritic, at: 0) }
+        var lines = seated.map { kind -> PlanReviewerLine in
+            let state = reviewers.first { $0.config.kind == kind }
+            let why = suggestions.first { $0.kind == kind }?.why ?? ""
+            return PlanReviewerLine(
+                kind: kind, invited: true, score: state?.score?.value,
+                text: state.map { $0.summary.isEmpty ? "not read yet" : GoalDoc.oneLine($0.summary) } ?? why,
+                reading: state?.running ?? false
+            )
+        }
+        lines += suggestions.filter { !seated.contains($0.kind) }
+            .map { PlanReviewerLine(kind: $0.kind, invited: false, text: $0.why) }
+        return lines
+    }
+
+    /// Whether another reviewer may be invited: fewer than three invited.
+    public static func canInvite(_ invited: [ReviewerKind]) -> Bool { invited.count < PlanReviewerSuggestion.most }
+
+    /// The kinds the picker offers: every one but a custom reviewer and those on the plan already, the planner's
+    /// suggestions first.
+    public static func offered(
+        invited: [ReviewerKind], suggestions: [PlanReviewerSuggestion]
+    ) -> [ReviewerKind] {
+        let taken = Set(invited + [.planCritic])
+        let first = suggestions.map(\.kind).filter { !taken.contains($0) }
+        let rest = ReviewerKind.allCases.filter { $0 != .custom && !taken.contains($0) && !first.contains($0) }
+        return first + rest
+    }
+}

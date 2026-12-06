@@ -144,9 +144,9 @@ struct BrowseCompactRow: View {
                 .frame(width: 30, alignment: .trailing).padding(.top, 2)
         }
         .padding(.leading, picked.isEmpty ? 14 : 12).padding(.trailing, 14).padding(.vertical, 9)
-        .overlay(alignment: .leading) { if index == cursor { Theme.busy.frame(width: 2) } }
         .overlay(alignment: .topLeading) { BrowseFreshPip(id: item.id) }
-        .background(isPicked ? Theme.block.opacity(0.16) : index == cursor ? Theme.bg3 : .clear)
+        .heedPicked(isPicked, radius: 6)
+        .heedSelected(index == cursor && !isPicked, radius: 6)
         .overlay(alignment: .bottom) { Theme.line.opacity(0.6).frame(height: 1) }
     }
 }
@@ -235,8 +235,7 @@ struct BrowseJumpSheet: View {
             Text(verbatim: count.map { "\($0)" } ?? "–").font(Theme.mono(12)).foregroundStyle(Theme.fg3)
         }
         .padding(.horizontal, 16).padding(.vertical, 9)
-        .background(active ? Theme.bg3 : .clear)
-        .overlay(alignment: .leading) { if active { Theme.fg.frame(width: 2) } }
+        .heedSelected(active, radius: 6)
         .contentShape(Rectangle())
         .tap(radius: 0) {
             model.browse.jumpSheet = false

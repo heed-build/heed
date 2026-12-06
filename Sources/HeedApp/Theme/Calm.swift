@@ -18,8 +18,8 @@ extension View {
     /// A list row: selected rows take the selected fill, rows under the pointer a lighter one, all rounded 10.
     func calmRow(selected: Bool = false) -> some View { modifier(CalmRow(selected: selected)) }
 
-    /// A session's row, lit when its agent waits on you: a blocked one tints amber, one that asks violet, each with a
-    /// soft edge. Nothing moves; the tint is the whole signal.
+    /// A session's row, lit when its agent waits on you: a blocked one tints amber, one that asks violet, as a fill
+    /// and a glyph tint, never an outline. Nothing moves; the tint is the whole signal.
     func litRow(_ light: SessionRowText.Light, selected: Bool) -> some View {
         modifier(LitRow(light: light, selected: selected))
     }
@@ -40,18 +40,20 @@ private struct LitRow: ViewModifier {
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        let wash: Double = hovering ? 0.05 : 0
         content
             .background {
                 if let tint {
                     shape.fill(LinearGradient(
-                        colors: [tint.opacity(0.13), tint.opacity(0.04)], startPoint: .leading, endPoint: .trailing
+                        colors: [
+                            tint.opacity((selected ? 0.22 : 0.13) + wash),
+                            tint.opacity((selected ? 0.09 : 0.04) + wash),
+                        ],
+                        startPoint: .leading, endPoint: .trailing
                     ))
                 } else {
-                    shape.fill(selected ? Theme.selected : hovering ? Theme.raised : .clear)
+                    if selected { SelFill(radius: 10) } else if hovering { shape.fill(Theme.raised) }
                 }
-            }
-            .overlay {
-                if let tint { shape.strokeBorder(tint.opacity(selected ? 0.45 : 0.25), lineWidth: selected ? 1.5 : 1) }
             }
             .contentShape(Rectangle())
             .onHover { hovering = $0 }

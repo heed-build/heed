@@ -4,7 +4,7 @@ description: The sessions sidebar, its groups, and the collapsed rail.
 
 # The sidebar
 
-The sidebar lists every open session, grouped so that whatever needs you is near the top.
+The sidebar lists every open session. Grouped by status, whatever needs you is near the top; grouped by anything else, nothing moves.
 
 ![The sidebar: pinned sessions, then those needing you, stalled, working, watching and parked](../images/shots/sessions/sidebar.png)
 
@@ -200,11 +200,15 @@ command too, with a key in the sidebar, and `:sessions.group`, `:sessions.sort` 
 The id (`ka`, `mo`) is plain monospace text after the age, in one column at the right edge of every row, quiet and dense.
 A fading hairline in the gap above each group (not the first) separates the groups.
 
-Whatever groups the rest, **Pinned** and **Needs you** stay on top. Grouped by repo, a parked session stays
-in its group, after the live ones, dimmed; a group sits where its first live session comes in the sort.
+**Pinned** and **Needs you** are groups of the status grouping only, where the groups are states. Grouped by repo, goal
+or nothing, no session is lifted out of its group: each stays where the sort puts it, and its own row says what it is.
+A session that asks or is blocked is lit (violet or amber) and wears the hand, a pinned one keeps its pin glyph, and the
+group's header carries a small amber dot, with the number when it is more than one, so a folded group still says it holds
+one. Grouped by repo, a parked session stays in its group, after the live ones, dimmed; a group sits where its first live
+session comes in the sort.
 A stored grouping by campaign (an older version) reads as status. The choice is kept on this Mac.
 
-![Sessions grouped by repo: Pinned and Needs you on top, then each repo](../images/shots/sessions/by-repo.png)
+![Sessions grouped by repo: each session in its repo, the one that needs you lit in place](../images/shots/sessions/by-repo.png)
 
 ![Dense rows: one line a row, idle longest first](../images/shots/sessions/one-line.png)
 
@@ -214,7 +218,7 @@ Click a group's header, or press `za` (`:sessions.fold`) on a session in it, to 
 count, its rows go, and `j` and `k` skip them. A folded group shows its hidden count on a bordered button (`3 ›`) in place of its
 count pill, and `}` and `{` open a folded group next to the one you are in. **Parked** starts folded. Folding the group the cursor is in first moves the cursor
 to the nearest row outside it, so what you look at never disappears; selecting a session in a folded group (from History, a
-goal or `ga`) opens it. Pinned and Needs you fold too: `'1` and `ga` open the group to reach their row. Which groups you folded is kept on
+goal or `ga`) opens it. Pinned and Needs you (status grouping) fold too, and `'1` and `ga` open a folded group to reach their row. Which groups you folded is kept on
 this Mac. The status card counts what is shown: `1 of 7`.
 
 ![A folded group: its header with the hidden count on a bordered button](../images/shots/sessions/folded.png)

@@ -204,7 +204,6 @@ private struct FrictionLog: View {
                         .padding(.horizontal, 8)
                         .padding(.vertical, 9)
                         .heedSelected(isCursor, radius: 8)
-                        .overlay(alignment: .leading) { if isCursor { Theme.block.frame(width: 2) } }
                         .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
                         .hint(goals.focus == .friction ? model.hintLabel(for: .row(.goals, index)) : nil)
                         .contentShape(Rectangle())

@@ -293,9 +293,7 @@ private struct PersonaRow: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 11)
         .opacity(persona.on ? 1 : 0.45)
-        .liftedSelection(cursor, radius: 12)
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .strokeBorder(cursor ? Theme.paneActive : .clear, lineWidth: 1.5))
+        .heedSelected(cursor, radius: 12)
         .contentShape(Rectangle())
         .tap { model.clickLibraryPersona(entry.id) }
         .shotRegion(.settingsRow, item: entry.id)

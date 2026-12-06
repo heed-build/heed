@@ -326,7 +326,6 @@ private struct TaskRow: View {
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .heedSelected(isCursor, radius: 8)
-        .heedFocusRing(isCursor && focused, radius: 8)
     }
 }
 
@@ -699,9 +698,6 @@ private struct PlanVersions: View {
                     }
                     .padding(6)
                     .heedSelected(isCursor && goals.focus == .versions, radius: 8)
-                    .overlay(alignment: .leading) {
-                        if isCursor, goals.focus == .versions { Theme.block.frame(width: 2) }
-                    }
                     .hint(goals.focus == .versions ? model.hintLabel(for: .row(.goals, index)) : nil)
                     .contentShape(Rectangle())
                     .tap { model.clickPlanVersion(index) }
@@ -779,7 +775,7 @@ private struct SteeringLog: View {
                         Text(actor.map { AppModel.actorTitle($0) } ?? "everyone").font(Theme.ui(11.5))
                             .foregroundStyle(on ? Theme.fg : Theme.fg3)
                             .padding(.horizontal, 7).padding(.vertical, 2)
-                            .background(RoundedRectangle(cornerRadius: 4).fill(on ? Theme.selected : .clear))
+                            .heedSelected(on, radius: 4)
                             .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.line))
                             .clickRuns(CommandInvocation(name: "swarm.log.who", arguments: [actor?.rawValue ?? "all"]))
                     }
@@ -808,7 +804,6 @@ private struct SteeringLog: View {
                     }
                     .padding(.vertical, 3).padding(.horizontal, 4)
                     .heedSelected(isCursor, radius: 8)
-                    .overlay(alignment: .leading) { if isCursor { Theme.block.frame(width: 2) } }
                     .hint(full && goals.focus == .steering ? model.hintLabel(for: .row(.goals, index)) : nil)
                     .contentShape(Rectangle())
                     .tap { model.clickSteer(index) }
@@ -1326,7 +1321,7 @@ struct SwarmFormView: View {
             .padding(.horizontal, 7).padding(.vertical, 2)
             .background(RoundedRectangle(cornerRadius: 4).fill(picked ? (palette?.background ?? Theme.chip) : .clear))
             .overlay(RoundedRectangle(cornerRadius: 4)
-                .strokeBorder(picked ? (palette?.swatch.opacity(0.6) ?? Theme.line) : Theme.line))
+                .strokeBorder(Theme.line))
             .clickable()
             .tap {
                 model.perform(CommandInvocation(name: "swarm.host", arguments: [place.hostName ?? SwarmPlace.local]))

@@ -63,8 +63,7 @@ struct StandupView: View {
                     }
                     .padding(.horizontal, 18).padding(.vertical, 10)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(index == standup.cursor ? Theme.bg3 : .clear)
-                    .overlay(alignment: .leading) { if index == standup.cursor { Theme.block.frame(width: 2) } }
+                    .heedSelected(index == standup.cursor, radius: 6)
                     .contentShape(Rectangle())
                     .tap { model.standup.setCursor(index) }
                 }

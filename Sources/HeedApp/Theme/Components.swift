@@ -546,7 +546,7 @@ struct TabLabel: View {
         .fixedSize()
         .padding(.horizontal, key == nil || visibility == .hidden ? 7 : 10)
         .padding(.vertical, 4)
-        .background(RoundedRectangle(cornerRadius: 6).fill(active ? Theme.selected : .clear))
+        .heedSelected(active, radius: 6)
         .contentShape(Rectangle())
     }
 }

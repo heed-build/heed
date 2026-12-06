@@ -183,8 +183,8 @@ private struct GlanceChipView: View {
         }
         .foregroundStyle(selected ? Theme.fg : Theme.fg2)
         .padding(.horizontal, 9).frame(height: 26)
-        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(selected ? Theme.selected : Theme.raised
-                .opacity(0.6)))
+        .heedSelected(selected, radius: 7)
+        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Theme.raised.opacity(0.6)))
         .tap(radius: 7, action)
     }
 }
@@ -280,7 +280,7 @@ struct GlancePullsPopover: View {
             }
         }
         .padding(.horizontal, 8).frame(height: 34)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(selected ? Theme.raised : .clear))
+        .heedSelected(selected, radius: 8)
         .tap(radius: 8, hover: false) {
             model.glance.cursor = model.glancePullRows(of: session).firstIndex { $0.id == pip.id } ?? 0
             model.perform(CommandInvocation(name: "glance.open"))
@@ -414,7 +414,7 @@ struct GlanceReposPopover: View {
             }
         }
         .padding(.horizontal, 8).frame(height: 34)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(selected ? Theme.raised : .clear))
+        .heedSelected(selected, radius: 8)
         .tap(radius: 8, hover: false) {
             model.glance.cursor = model.glanceShownRepos(of: session).firstIndex { $0.id == row.id } ?? 0
             model.perform(CommandInvocation(name: "glance.open"))

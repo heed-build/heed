@@ -174,7 +174,7 @@ private struct FieldsCard: View {
         }
         .padding(.horizontal, 20).padding(.vertical, 7)
         .opacity(disabled ? 0.5 : 1)
-        .background(selected ? Theme.bg3 : .clear)
+        .heedSelected(selected, radius: 6)
         .contentShape(Rectangle())
         .tap { model.browse.builder?.open(field) }
     }
@@ -351,7 +351,7 @@ private struct ValuesCard: View {
                     }
                 }
                 .padding(.horizontal, 20).padding(.vertical, 7)
-                .background(index == picker.cursor ? Theme.bg3 : .clear)
+                .heedSelected(index == picker.cursor, radius: 6)
                 .contentShape(Rectangle())
                 .tap { model.browse.builder?.tick(option.value) }
             }

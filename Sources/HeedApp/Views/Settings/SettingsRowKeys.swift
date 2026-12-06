@@ -79,7 +79,7 @@ struct SettingsRowRing: ViewModifier {
         content
             .background {
                 if focused == key {
-                    shape.fill(Theme.selected).padding(.horizontal, 4).padding(.vertical, 3)
+                    SelFill(radius: 10).padding(.horizontal, 4).padding(.vertical, 3)
                 }
             }
             .overlay {

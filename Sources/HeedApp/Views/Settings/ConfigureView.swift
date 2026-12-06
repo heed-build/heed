@@ -122,8 +122,8 @@ private struct StepStrip: View {
                         .foregroundStyle(on ? Theme.fg : Theme.fg3)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 3)
-                        .background(Capsule().fill(on ? Theme.selected : .clear))
-                        .overlay(Capsule().strokeBorder(on ? Theme.fg2 : Theme.line))
+                        .heedSelected(on, radius: 12)
+                        .overlay(Capsule().strokeBorder(Theme.line))
                 }
                 .buttonStyle(HoverButtonStyle())
             }

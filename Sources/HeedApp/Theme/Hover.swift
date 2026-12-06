@@ -45,19 +45,36 @@ extension View {
         modifier(HeedHover(radius: radius, wash: wash, outset: outset, enabled: enabled, placement: placement))
     }
 
-    /// The selected state: sunken into the surface with the blue edge kept (never a flat grey fill).
+    /// The one selection language: a selected row, a keyboard cursor in a list, a current rail item. The raised SEL
+    /// fill (`SelFill`), no border, no bar. Every list, rail and card selection goes through this, and
+    /// `SurfaceGuardTests` fails a view that draws its own. Keyboard focus is a different fact: `heedFocusRing`.
     func heedSelected(_ selected: Bool, radius: CGFloat = 10) -> some View {
-        background { if selected { Sunken(radius: radius) } }
+        background { if selected { SelFill(radius: radius) } }
+    }
+
+    /// A row picked in select mode: the amber tint in the row's own shape, with a check in the glyph column. No band,
+    /// no outline.
+    func heedPicked(_ picked: Bool, radius: CGFloat = 10) -> some View {
+        background {
+            if picked { RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Theme.block.opacity(0.16)) }
+        }
+    }
+
+    /// The cursor on a row that paints its own fill (a diff line): the SEL wash laid over it, no edge.
+    func heedCursorWash(_ cursor: Bool) -> some View {
+        overlay { if cursor { Theme.fg.opacity(0.08).allowsHitTesting(false) } }
     }
 
     /// The keyboard focus state: the double ring, a canvas gap and a blue line, with a faint halo. The one blue ring.
+    /// Only for an interactive container that takes the keyboard (the terminal's INSERT, an input), never a list row:
+    /// a row's cursor is its selected fill.
     func heedFocusRing(_ focused: Bool, radius: CGFloat = 10) -> some View {
         overlay { if focused { FocusRing(radius: radius) } }
     }
 }
 
-/// One step up: a faint gradient and a brighter edge. `wash` replaces the gradient on a control whose own fill the
-/// default would vanish into.
+/// The hover: one faint wash, no edge, no bar. `wash` replaces the gradient on a control whose own fill the default
+/// would vanish into.
 struct Lift: View {
     var radius: CGFloat
     var wash: Color?
@@ -67,7 +84,6 @@ struct Lift: View {
         shape.fill(wash.map { AnyShapeStyle($0) } ?? AnyShapeStyle(LinearGradient(
             colors: [Theme.fg.opacity(0.08), Theme.fg.opacity(0.045)], startPoint: .top, endPoint: .bottom
         )))
-        .overlay(shape.strokeBorder(Theme.fg.opacity(0.10), lineWidth: 1))
     }
 }
 

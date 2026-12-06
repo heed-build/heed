@@ -47,7 +47,7 @@ struct AgentTile: View {
         let tint = AgentLook.tint(id)
         let mark = AgentLook.mark(id)
         ZStack {
-            RoundedRectangle(cornerRadius: 5).fill(tint.opacity(0.14))
+            RoundedRectangle(cornerRadius: 5).fill(tint.opacity(selected ? 0.34 : 0.14))
             if let symbol = mark.symbol {
                 Image(systemName: symbol).font(.system(size: size * 0.42, weight: .bold))
             } else {
@@ -56,7 +56,6 @@ struct AgentTile: View {
         }
         .foregroundStyle(tint)
         .frame(width: size, height: size)
-        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(selected ? tint : .clear, lineWidth: 1.5))
     }
 }
 

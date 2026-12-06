@@ -302,7 +302,6 @@ struct OnTheGoal: View {
                     .padding(.horizontal, 8)
                     .frame(height: 44)
                     .heedSelected(isCursor, radius: 8)
-                    .overlay(alignment: .leading) { if isCursor { Theme.block.frame(width: 2) } }
                     .hint(goals.focus == .links ? model.hintLabel(for: .row(.goals, index)) : nil)
                     .contentShape(Rectangle())
                     .tap { model.clickGoalLink(index) }

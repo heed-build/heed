@@ -388,12 +388,11 @@ private struct ShippedPanel: View {
         .padding(.trailing, 10)
         .padding(.vertical, 9)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
-            .fill(isCursor ? Theme.selected : Theme.canvas.opacity(0.6)))
+        .heedSelected(isCursor, radius: 8)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.canvas.opacity(0.6)))
         .overlay(alignment: .leading) {
             Capsule().fill(edge).frame(width: 2.5).padding(.vertical, 8).padding(.leading, 5)
         }
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(isCursor ? Theme.fg4 : .clear))
     }
 }
 

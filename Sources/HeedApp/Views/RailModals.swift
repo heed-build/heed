@@ -150,8 +150,7 @@ struct TimelineModal: View {
                     Text(tab.rawValue).font(Theme.ui(12.5, weight: on ? .semibold : .regular))
                         .foregroundStyle(on ? Theme.fg : Theme.fg2)
                         .padding(.horizontal, 12).frame(height: 28)
-                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(on ? Theme.raised2 : .clear))
+                        .heedSelected(on, radius: 8)
                         .tap(radius: 8) { model.pickTimelineTab(tab) }
                 }
             }
@@ -226,8 +225,7 @@ struct TimelineModal: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 6)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
-            .fill(selected ? Theme.raised.opacity(0.6) : .clear))
+        .heedSelected(selected, radius: 8)
         .contentShape(Rectangle())
         .tap(radius: 8, hover: false) { model.pickTimelineEvent(index) }
     }
@@ -407,7 +405,7 @@ struct PopoutLine: View {
                 .frame(width: 54, alignment: .trailing)
         }
         .padding(.horizontal, 10).frame(height: 52)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(selected ? Theme.raised : .clear))
+        .heedSelected(selected, radius: 8)
         .contentShape(Rectangle())
     }
 
@@ -461,7 +459,7 @@ struct PopoutModal: View {
                     }
                     .font(Theme.ui(12.5, weight: on ? .semibold : .regular)).foregroundStyle(on ? Theme.fg : Theme.fg2)
                     .padding(.horizontal, 12).frame(height: 30)
-                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(on ? Theme.raised2 : .clear))
+                    .heedSelected(on, radius: 8)
                     .tap(radius: 8) { model.pickPopoutTab(tab) }
                 }
             }
@@ -529,8 +527,8 @@ struct PopoutModal: View {
                 }
                 .font(Theme.ui(12, weight: on ? .semibold : .regular)).foregroundStyle(on ? Theme.fg : Theme.fg2)
                 .padding(.horizontal, 10).frame(height: 26)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(on ? Theme.raised2 : Theme.raised.opacity(0.5)))
+                .heedSelected(on, radius: 8)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised.opacity(0.5)))
                 .tap(radius: 8) { model.pickPopoutChip(chip) }
             }
             Spacer(minLength: 0)

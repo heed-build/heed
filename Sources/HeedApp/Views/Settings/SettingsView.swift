@@ -509,9 +509,7 @@ struct SettingsSidebar: View {
         .padding(.horizontal, 10)
         .padding(.vertical, node.isSection ? 3.5 : 6)
         .padding(.top, node.isGroup && node != shown.visible.first ? 8 : 0)
-        .liftedSelection(isSelected(node), radius: 10)
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .strokeBorder(isCursor ? Theme.fg4 : .clear, lineWidth: 1.5))
+        .heedSelected(isSelected(node) || isCursor, radius: 10)
         .contentShape(Rectangle())
         .tap {
             if let search {

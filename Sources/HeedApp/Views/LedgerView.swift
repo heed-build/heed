@@ -355,8 +355,8 @@ private struct LedgerDetail: View {
                         .font(Theme.ui(12.5, weight: on ? .semibold : .regular))
                         .foregroundStyle(on ? Theme.fg : Theme.fg2)
                         .padding(.horizontal, 10).frame(height: 28)
-                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(on ? Theme.raised2 : Theme.raised))
+                        .heedSelected(on, radius: 8)
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised))
                         .tap { model.ledger.showVersion(index) }
                         .help(Clock.relative(item.writtenAt, named: true))
                 }

@@ -55,7 +55,7 @@ struct ButtonGroup: View {
                 .fixedSize()
                 .padding(.horizontal, 12)
                 .frame(height: CalmType.buttonGroupHeight - 6)
-                .liftedSelection(on)
+                .heedSelected(on)
                 .contentShape(Rectangle())
                 .axID("pane-tab-\(item.id)")
                 .tap(radius: 8, hover: !on) { select(item.id) }
@@ -338,7 +338,7 @@ struct RailRow: View {
         }
         .padding(.horizontal, 12)
         .frame(height: 36)
-        .liftedSelection(selected, radius: 9)
+        .heedSelected(selected, radius: 9)
         .padding(.horizontal, 6)
     }
 
@@ -346,7 +346,7 @@ struct RailRow: View {
         glyphView
             .frame(maxWidth: .infinity)
             .frame(height: 38)
-            .liftedSelection(selected, radius: 9)
+            .heedSelected(selected, radius: 9)
             .overlay(alignment: .topTrailing) {
                 if news || (count ?? 0) > 0 {
                     Circle().fill(Theme.filter).frame(width: 6, height: 6).padding(.top, 6).padding(.trailing, 6)

@@ -130,9 +130,7 @@ private struct LineRow: View {
         }
         .padding(.horizontal, 10).padding(.vertical, 11)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            if cursor { RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised.opacity(0.8)) }
-        }
+        .heedSelected(cursor, radius: 10)
         .heedFocusRing(cursor && model.goals.wizard.typing != nil, radius: 10)
         .contentShape(Rectangle())
         .tap(radius: 10, hover: !cursor) {

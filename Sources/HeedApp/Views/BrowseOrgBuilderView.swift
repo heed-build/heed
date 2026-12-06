@@ -68,7 +68,7 @@ struct BrowseOrgBuilderView: View {
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 20).padding(.vertical, 8)
-                .background(builder.stage == .fields && builder.cursor == index ? Theme.bg3 : .clear)
+                .heedSelected(builder.stage == .fields && builder.cursor == index, radius: 6)
             }
             Theme.line.frame(height: 1).padding(.top, 6)
             VStack(alignment: .leading, spacing: 12) {
@@ -138,7 +138,7 @@ struct BrowseOrgBuilderView: View {
                     if let count = option.count { Text("\(count)").font(Theme.mono(12)).foregroundStyle(Theme.fg2) }
                 }
                 .padding(.horizontal, 20).padding(.vertical, 7)
-                .background(index == picker.cursor ? Theme.bg3 : .clear)
+                .heedSelected(index == picker.cursor, radius: 6)
             }
             if picker.visible.isEmpty {
                 Text("Nothing to choose from.")

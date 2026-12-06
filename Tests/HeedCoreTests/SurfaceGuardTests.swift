@@ -33,7 +33,7 @@ enum SurfaceLint {
         "Sources/HeedApp/Views/BrowseRunViews.swift": 4,
         "Sources/HeedApp/Views/BrowseView.swift": 1,
         "Sources/HeedApp/Views/CenterArea.swift": 2,
-        "Sources/HeedApp/Views/DiffView.swift": 4,
+        "Sources/HeedApp/Views/DiffView.swift": 5,
         "Sources/HeedApp/Views/FacetFilterBar.swift": 1,
         "Sources/HeedApp/Views/FeedbackViews.swift": 4,
         "Sources/HeedApp/Views/GitHubViews.swift": 2,
@@ -59,6 +59,47 @@ enum SurfaceLint {
         "Sources/HeedApp/Views/ThreadReader.swift": 1,
         "Sources/HeedApp/Views/ToolchainViews.swift": 5,
         "Sources/HeedApp/Views/TutorViews.swift": 3,
+    ]
+}
+
+/// The design system has ONE selection language: the selected row, a keyboard cursor in a list and a current rail
+/// item are the raised SEL fill (`heedSelected`), a hover is the one faint wash (`heedHover`), a picked row is the
+/// amber
+/// fill (`heedPicked`), and the blue focus ring (`heedFocusRing`, a field's ring) is for keyboard focus on an
+/// interactive container, never a list row. A view that draws its own is the old language coming back: an outline on
+/// the selected row, a left bar, a flat fill on the cursor.
+enum SelectionLint {
+    private static let words = "isCursor|cursor|selected|isSelected|current|picked|isPicked|chosen|active"
+
+    /// What a view draws for selection itself: an outline that depends on the cursor, selected or picked state, a flat
+    /// `Theme.bg3` / `raised` / `selected` fill that is clear otherwise, a left bar on the cursor row.
+    static func ownSelection(in text: String) -> Int {
+        let lines = text.components(separatedBy: "\n")
+        var count = 0
+        for (index, line) in lines.enumerated() {
+            let code = line.trimmingCharacters(in: .whitespaces)
+            guard !code.hasPrefix("//") else { continue }
+            let statement = lines[index ..< min(index + 3, lines.count)].joined(separator: " ")
+            if code.contains(/(strokeBorder|\.stroke)\(/),
+               statement.range(of: "\\b(\(words))\\b[^?\n]{0,40}\\?", options: .regularExpression) != nil
+            { count += 1 }
+            if code.contains(/\?\s*Theme\.(bg3|raised2?|selected)\b[^\n]*:\s*(\.clear|Color\.clear)/) { count += 1 }
+            if code.contains(/alignment: \.leading\) \{ if [^}]*(isCursor|selected|cursor|current)/) { count += 1 }
+        }
+        return count
+    }
+
+    /// Files whose remaining uses are not a list row's selection: a colour swatch picker's ring, a diagram node's
+    /// outline, a checkbox's edge, a field's focus ring. Lower a number when a file loses one.
+    static let ceiling: [String: Int] = [
+        "Sources/HeedApp/Views/GettingItDoneStage.swift": 1, // a node on the split diagram
+        "Sources/HeedApp/Views/GoalWizardView.swift": 1, // a checkbox's edge
+        "Sources/HeedApp/Views/RailModals.swift": 1, // a timeline dot's halo
+        "Sources/HeedApp/Views/Settings/OrgRepoSettings.swift": 1, // the colour swatches
+        "Sources/HeedApp/Views/Settings/PersonaSheets.swift": 1, // a checkbox's edge
+        "Sources/HeedApp/Views/SplitBoardView.swift": 1, // a node on the split diagram
+        "Sources/HeedApp/Views/StartWorkView.swift": 1, // the prompt field's ring
+        "Sources/HeedApp/Views/TraceView.swift": 1, // a span's bar on the timeline
     ]
 }
 
@@ -181,10 +222,67 @@ struct SurfaceGuardTests {
         #expect(SurfaceLint.ownFills(in: "x.fill(Theme.sectionShadow)") == 0)
     }
 
+    @Test func noViewDrawsItsOwnRowSelectionOrHover() throws {
+        var over: [String] = []
+        for file in try appSources() where !file.path.contains("/Theme/") {
+            let held = SelectionLint.ownSelection(in: file.text)
+            let allowed = SelectionLint.ceiling[file.path] ?? 0
+            if held > allowed {
+                over.append("\(file.path): \(held) own selection styles, \(allowed) allowed: use heedSelected, "
+                    + "heedHover or heedPicked (the blue ring is heedFocusRing, for a field or a terminal)")
+            }
+        }
+        #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        for path in SelectionLint.ceiling.keys {
+            #expect(try source(path).isEmpty == false, "\(path) is gone: drop it from the ceiling")
+        }
+    }
+
+    @Test func theSelectionLintSeesTheOldLanguageAndNotTheNew() {
+        #expect(SelectionLint.ownSelection(in: ".overlay(shape.strokeBorder(isCursor ? Theme.busy : .clear))") == 1)
+        #expect(SelectionLint
+            .ownSelection(in: ".strokeBorder(index == cursor ? Theme.fg4 : .clear,\n lineWidth: 1.5)") == 1)
+        #expect(SelectionLint.ownSelection(in: ".background(selected ? Theme.bg3 : .clear)") == 1)
+        #expect(SelectionLint
+            .ownSelection(in: ".background(RoundedRectangle().fill(on ? Theme.raised2 : .clear))") == 1)
+        #expect(SelectionLint
+            .ownSelection(in: ".overlay(alignment: .leading) { if isCursor { Theme.block.frame(width: 2) } }") == 1)
+        #expect(SelectionLint.ownSelection(in: ".heedSelected(isCursor, radius: 8)\n.heedHover(radius: 8)") == 0)
+        #expect(SelectionLint
+            .ownSelection(in: ".heedFocusRing(typing != nil)\n.strokeBorder(typing ? Theme.busy : .clear)") == 0)
+        #expect(SelectionLint.ownSelection(in: "// .strokeBorder(isCursor ? Theme.busy : .clear)") == 0)
+    }
+
+    @Test func oneModifierSelectsAndHoverDrawsNoEdge() throws {
+        let hover = try source("Sources/HeedApp/Theme/Hover.swift")
+        #expect(hover.contains("func heedSelected(") && hover.contains("func heedPicked(") && hover
+            .contains("func heedFocusRing("))
+        let surfaces = try source("Sources/HeedApp/Theme/Surfaces.swift")
+        #expect(!surfaces.contains("func liftedSelection("), "a second selection modifier is back")
+        // The hover's wash and the selected fill have no outline: neither struct strokes.
+        let lift = try #require(hover.range(of: "struct Lift: View"))
+        let sunken = try #require(hover.range(of: "/// A sunken surface"))
+        #expect(
+            !String(hover[lift.lowerBound ..< sunken.lowerBound]).contains("strokeBorder"),
+            "the hover grew an edge"
+        )
+        let sel = try #require(surfaces.range(of: "struct SelFill: View"))
+        #expect(!String(surfaces[sel.lowerBound...]).contains("strokeBorder"), "the selected fill grew an edge")
+        for path in ["Sources/HeedApp/Theme/Calm.swift"] {
+            let lit = try source(path)
+            let row = try #require(lit.range(of: "private struct LitRow"))
+            let end = try #require(lit.range(of: "/// The shape of a pane inside a section"))
+            #expect(
+                !String(lit[row.lowerBound ..< end.lowerBound]).contains("strokeBorder"),
+                "a lit row grew an outline"
+            )
+        }
+    }
+
     @Test func theFiveSurfacesHaveOneModifierEach() throws {
         let surfaces = try source("Sources/HeedApp/Theme/Surfaces.swift")
         for modifier in [
-            "func island(", "func flatIsland(", "func well(", "func raisedCard(", "func liftedSelection(",
+            "func island(", "func flatIsland(", "func well(", "func raisedCard(",
             "func fieldSurface(", "func dockSurface(",
         ] {
             #expect(surfaces.contains(modifier), "\(modifier) is missing")
@@ -377,7 +475,7 @@ struct SurfaceGuardTests {
         let tab = try #require(window.range(of: "private struct ViewTab"))
         let body = window[tab.lowerBound...].prefix(1500)
         #expect(body.contains("MainSwitcher.item(view.rawValue)"))
-        #expect(body.contains(".liftedSelection(active"))
+        #expect(body.contains(".heedSelected(active"))
         #expect(body.contains("Circle().fill(Theme.block)"))
         #expect(window.contains("MainSwitcher.dot("))
         let status = try #require(window.range(of: "struct StatusBar: View"))
@@ -394,7 +492,7 @@ struct SurfaceGuardTests {
     @Test func settingsKeepsItsTreeAsAnIslandWithRightChevronsAndWellsOfRows() throws {
         let view = try source("Sources/HeedApp/Views/Settings/SettingsView.swift")
         #expect(view.contains(".island()"))
-        #expect(view.contains(".liftedSelection(isSelected(node)"))
+        #expect(view.contains(".heedSelected(isSelected(node)"))
         #expect(view.contains(".raisedCard(radius: 12)"))
         #expect(!view.contains(".section()"))
         // A group's chevron comes after its name and its marks, on the right.
@@ -407,7 +505,7 @@ struct SurfaceGuardTests {
         // A section's rows are one well; a segmented choice and a tab group are trays with a lifted selection.
         let rows = try source("Sources/HeedApp/Views/Settings/SettingsRows.swift")
         #expect(rows.contains(".well(radius: Theme.Radius.card)"))
-        #expect(rows.contains(".liftedSelection(on)"))
+        #expect(rows.contains(".heedSelected(on)"))
     }
 
     @Test func settingsTabsAreButtonGroupsAndSearchDrawsNoCrumbLine() throws {

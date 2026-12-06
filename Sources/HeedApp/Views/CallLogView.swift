@@ -171,7 +171,7 @@ private struct CallRow: View {
         .font(Theme.mono(12))
         .padding(.horizontal, 16)
         .frame(height: 34)
-        .background(index == cursor ? Theme.bg3 : .clear)
+        .heedSelected(index == cursor, radius: 6)
     }
 }
 

@@ -230,18 +230,19 @@ struct Sidebar: View {
                 SessionGroupHeader(
                     title: group.rawValue, tile: Self.tile(group), count: count, note: nil,
                     keyCap: group == .pinned ? "'" : nil, folded: folded, dense: dense,
-                    tone: group == .needsYou ? .warn : group == .stalled ? .bad : .plain
+                    tone: group == .needsYou ? .warn : group == .stalled ? .bad : .plain,
+                    needing: group == .chats ? section.needing : 0
                 )
             case let .repo(repo):
                 SessionGroupHeader(
                     title: repo.name, tile: .repo(repo), count: count, note: idleNote(section, dense: dense),
                     folded: folded,
-                    dense: dense
+                    dense: dense, needing: section.needing
                 )
             case let .goal(title):
                 SessionGroupHeader(
                     title: title ?? "No goal", tile: .symbol("flag.fill", Theme.fg3), count: count,
-                    note: idleNote(section, dense: dense), folded: folded, dense: dense
+                    note: idleNote(section, dense: dense), folded: folded, dense: dense, needing: section.needing
                 )
             case .all:
                 EmptyView()

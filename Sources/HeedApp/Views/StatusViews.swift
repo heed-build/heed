@@ -201,7 +201,7 @@ struct NoticeLogPopover: View {
         .foregroundStyle(on ? Theme.fg : Theme.fg3)
         .padding(.horizontal, 10)
         .frame(height: 24)
-        .background(Capsule().fill(on ? Theme.raised2 : .clear))
+        .heedSelected(on, radius: 12)
         .tap { model.setNoticeFilter(filter) }
     }
 
@@ -233,7 +233,7 @@ struct NoticeLogPopover: View {
             }
         }
         .padding(.horizontal, 8)
-        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(isCursor ? Theme.raised : .clear))
+        .heedSelected(isCursor, radius: 9)
         .axID("notice-\(notice.id)")
     }
 
@@ -404,7 +404,7 @@ struct WorktreeMenuPopover: View {
         .foregroundStyle(entry.enabled ? Theme.fg : Theme.fg3)
         .padding(.horizontal, 8)
         .frame(height: 34)
-        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(selected ? Theme.raised2 : .clear))
+        .heedSelected(selected, radius: 7)
         .contentShape(Rectangle())
         .tap { if entry.enabled { model.clickHint(CommandInvocation(name: entry.command)) } }
     }

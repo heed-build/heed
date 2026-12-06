@@ -242,9 +242,10 @@ struct PilotRowView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
+        .heedPicked(isPicked)
+        .heedSelected(index == cursor && !isPicked, radius: 10)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(
-            isPicked ? Theme.block.opacity(0.18) : index == cursor ? Theme.selected
-                : section == .stalled ? Theme.block.opacity(0.06) : .clear
+            section == .stalled ? Theme.block.opacity(0.06) : .clear
         ))
         .padding(.horizontal, 6)
         .opacity(row.status == .unwatched ? 0.6 : 1)

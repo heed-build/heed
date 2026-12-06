@@ -451,7 +451,7 @@ struct BrowseRail: View {
         .padding(.horizontal, shut ? 0 : 12)
         .frame(maxWidth: .infinity, alignment: shut ? .center : .leading)
         .frame(height: shut ? 38 : 36)
-        .liftedSelection(active, radius: 9)
+        .heedSelected(active, radius: 9)
         .padding(.horizontal, shut ? 8 : 6)
         .contentShape(Rectangle())
         .help("Every org you have checked out a repo of")
@@ -489,7 +489,7 @@ struct BrowseRail: View {
         .padding(.horizontal, shut ? 0 : 12)
         .frame(maxWidth: .infinity, alignment: shut ? .center : .leading)
         .frame(height: shut ? 38 : 34)
-        .liftedSelection(active, radius: 9)
+        .heedSelected(active, radius: 9)
         .padding(.horizontal, shut ? 8 : 6)
         .opacity(browse.count(of: scope) == nil ? 0.55 : 1)
         .contentShape(Rectangle())
@@ -1303,7 +1303,7 @@ struct BrowsePaletteView: View {
             if selected { Text("↩").font(Theme.mono(10)).foregroundStyle(Theme.fg3) }
         }
         .padding(.horizontal, 18).padding(.vertical, 7)
-        .background(selected ? Theme.bg3 : .clear)
+        .heedSelected(selected, radius: 6)
     }
 
     private func searchRow(_ text: String, selected: Bool) -> some View {
@@ -1315,7 +1315,7 @@ struct BrowsePaletteView: View {
             if selected { Text("↩").font(Theme.mono(10)).foregroundStyle(Theme.fg3) }
         }
         .padding(.horizontal, 18).padding(.vertical, 7)
-        .background(selected ? Theme.bg3 : .clear)
+        .heedSelected(selected, radius: 6)
     }
 
     private func orgRow(_ org: BrowsePalette.Org, selected: Bool) -> some View {
@@ -1342,7 +1342,7 @@ struct BrowsePaletteView: View {
         }
         .padding(.horizontal, 18).padding(.vertical, 7)
         .opacity(org.checkedOut ? 1 : 0.55)
-        .background(selected ? Theme.bg3 : .clear)
+        .heedSelected(selected, radius: 6)
     }
 
     /// "<org> · only my 3 repos", under its org: the outlined small square of a repo.
@@ -1357,7 +1357,7 @@ struct BrowsePaletteView: View {
             if selected { Text("↩").font(Theme.mono(10)).foregroundStyle(Theme.fg3) }
         }
         .padding(.horizontal, 18).padding(.vertical, 7)
-        .background(selected ? Theme.bg3 : .clear)
+        .heedSelected(selected, radius: 6)
     }
 
     private func detail(_ org: BrowsePalette.Org) -> String {
@@ -1392,7 +1392,7 @@ struct BrowsePaletteView: View {
             if selected { Text("↩").font(Theme.mono(10)).foregroundStyle(Theme.fg3) }
         }
         .padding(.horizontal, 18).padding(.vertical, 7)
-        .background(selected ? Theme.bg3 : .clear)
+        .heedSelected(selected, radius: 6)
     }
 
     private func guidance(org: String, repos: Int) -> some View {

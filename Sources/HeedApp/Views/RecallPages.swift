@@ -114,9 +114,8 @@ struct RecallAskPage: View {
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .heedSelected(ui.evidenceIndex == shown, radius: 9)
         .well(radius: 9)
-        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
-            .strokeBorder(ui.evidenceIndex == shown ? Theme.paneActive : .clear, lineWidth: 1.5))
         .contentShape(Rectangle())
         .tap { model.recallUI.evidenceIndex = shown }
     }

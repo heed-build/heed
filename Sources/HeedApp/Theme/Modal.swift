@@ -165,11 +165,7 @@ struct ModalCard<Trailing: View, Content: View, Actions: View>: View {
             Theme.hairline.frame(height: 1)
             if scrolls, let maxHeight {
                 // As tall as the content, and scrolling only when the window is shorter than that.
-                ViewThatFits(in: .vertical) {
-                    content.fixedSize(horizontal: false, vertical: true)
-                    ListScroll { content }.scrollIndicators(.never)
-                }
-                .frame(maxHeight: max(120, maxHeight - 140))
+                ModalBody(available: ModalFit.available(cardMaxHeight: maxHeight)) { content }
             } else if fillsHeight {
                 content.frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -242,5 +238,26 @@ extension ModalCard where Trailing == EmptyView {
             title: title, subtitle: subtitle, chip: chip, hints: hints, scrolls: scrolls, maxHeight: maxHeight,
             fillsHeight: false, onClose: onClose, trailing: { EmptyView() }, content: content, actions: actions
         )
+    }
+}
+
+/// A modal's body at its own height: measured, and put in a scroll only when it is taller than `available`. The scroll
+/// view is never there for a short body, because it would take all the height it is offered (`ModalFit`).
+private struct ModalBody<Content: View>: View {
+    let available: CGFloat
+    @ViewBuilder let content: Content
+    @State private var measured: CGFloat = 0
+
+    var body: some View {
+        let natural = content
+            .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured = $0 }
+        if ModalFit.scrolls(content: measured, available: available) {
+            ListScroll { natural }
+                .scrollIndicators(.never)
+                .frame(height: ModalFit.height(content: measured, available: available))
+        } else {
+            natural
+        }
     }
 }

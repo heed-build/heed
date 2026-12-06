@@ -168,7 +168,7 @@ struct SessionsControlTests {
         let view = SessionsView(grouping: .goal, sort: .name, rows: .dense)
         #expect(SessionsView.Control.group.choices(view).map(\.title) == ["Status", "Repo", "Goal", "None"])
         #expect(SessionsView.Control.group.choices(view).map(\.checked) == [false, false, true, false])
-        #expect(SessionsView.Control.sort.choices(view).map(\.title) == ["Idle", "Newest", "Name", "Status"])
+        #expect(SessionsView.Control.sort.choices(view).map(\.title) == ["Idle", "Newest", "Name", "Auto"])
         #expect(SessionsView.Control.sort.choices(view).map(\.checked) == [false, false, true, false])
         #expect(SessionsView.Control.view.choices(view).map(\.title) == ["Quiet", "Dense"])
         #expect(SessionsView.Control.view.choices(view).map(\.checked) == [false, true])
@@ -198,12 +198,24 @@ struct SessionsControlTests {
         #expect(SessionsView.Control.group.value(view) == "Repo")
         #expect(SessionsView.Control.sort.value(view) == "Idle")
         #expect(SessionsView.Control.group.value(.standard) == "Status")
-        #expect(SessionsView.Control.sort.value(.standard) == "Status")
+        #expect(SessionsView.Control.sort.value(.standard) == "Auto")
         #expect(SessionsView.filterValue(active: 0) == "All")
         #expect(SessionsView.filterValue(active: 1) == "1 filter")
         #expect(SessionsView.filterValue(active: 3) == "3 filters")
         #expect(SessionsView.filterCount(tokens: 2, hasText: true) == 3)
         #expect(SessionsView.filterCount(tokens: 0, hasText: false) == 0)
+    }
+
+    @Test func noTwoCellsOfTheBarEverShowTheSameWord() {
+        for grouping in SessionsView.Grouping.allCases {
+            for sort in SessionsView.Sort.allCases {
+                let view = SessionsView(grouping: grouping, sort: sort)
+                #expect(
+                    SessionsView.Control.group.value(view) != SessionsView.Control.sort.value(view),
+                    "Group and Sort both say \(SessionsView.Control.sort.value(view))"
+                )
+            }
+        }
     }
 
     @Test func viewIsTheOneToggleCellWithTwoValues() {
@@ -225,6 +237,8 @@ struct SessionsControlTests {
 
     @Test func wordsTypedInTheCommandLineNameAChoiceHoweverItIsSpelled() {
         #expect(SessionsView.Sort.named("Status") == .attention)
+        #expect(SessionsView.Sort.named("auto") == .attention)
+        #expect(SessionsView.Sort.named("attention") == .attention)
         #expect(SessionsView.Sort.named("newest") == .started)
         #expect(SessionsView.Sort.named("started") == .started)
         #expect(SessionsView.Sort.named("name") == .name)

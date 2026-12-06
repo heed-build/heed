@@ -343,8 +343,8 @@ public enum Commands {
         ),
         .init(
             "sessions.sort",
-            "sort the sessions: status, you recent first, idle longest, newest, name, size (no argument: next)",
-            .views, arguments: "[status|touched|idle|newest|name|size]"
+            "sort the sessions: attention, you recent first, idle longest, newest, name, size (no argument: next)",
+            .views, arguments: "[attention|touched|idle|newest|name|size]"
         ),
         .init(
             "sessions.rows",

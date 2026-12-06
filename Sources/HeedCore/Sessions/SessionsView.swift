@@ -60,13 +60,14 @@ public struct SessionsView: Hashable, Sendable, Codable {
         /// The sorts the Sort button offers, in its order. `touched` and `size` stay commands.
         public static let menu: [Sort] = [.idle, .started, .name, .attention]
 
-        /// What the Sort button calls it: the default order is the status groups' own.
+        /// What the Sort button calls it: the default order is the status groups' own. It is `Auto`, never
+        /// `Status`: beside the default Group cell (`Status`) the bar would read the same word twice.
         public var menuTitle: String {
             switch self {
             case .idle: "Idle"
             case .started: "Newest"
             case .name: "Name"
-            case .attention: "Status"
+            case .attention: "Auto"
             case .touched: "Recent"
             case .size: "Size"
             }
@@ -76,6 +77,7 @@ public struct SessionsView: Hashable, Sendable, Codable {
         public static func named(_ word: String) -> Sort? {
             let key = word.lowercased()
             if let sort = Sort(rawValue: key) { return sort }
+            if key == "status" { return .attention } // what the button called it before it said Auto
             return allCases.first { $0.menuTitle.lowercased() == key || $0.short == key }
         }
 

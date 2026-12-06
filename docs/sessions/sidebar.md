@@ -194,7 +194,7 @@ command too, with a key in the sidebar, and `:sessions.group`, `:sessions.sort` 
 | | Key | Choices |
 |---|---|---|
 | Group | `zG` (`:sessions.group repo`) | **status** (the groups above), **repo** (each session's first repo), **goal** (the goal it serves; the rest last), **none** |
-| Sort | `T` (`:sessions.sort idle`) | **status** (as they came, Parked last touched first), **idle** (longest first), **newest**, **name**; **Reverse** (`r`, `:sessions.reverse`) turns it round. `:sessions.sort touched` and `size` remain |
+| Sort | `T` (`:sessions.sort idle`) | **auto** (`attention`: as they came, Parked last touched first), **idle** (longest first), **newest**, **name**; **Reverse** (`r`, `:sessions.reverse`) turns it round. `:sessions.sort touched` and `size` remain |
 | View | `zR` (`:sessions.rows dense`) | **Quiet**, two lines a row, or **Dense**: one 28 pt line with the state, the title, the PRs as bare glyphs, `+N` other repos, the age and the id last |
 
 The id (`ka`, `mo`) is plain monospace text after the age, in one column at the right edge of every row, quiet and dense.

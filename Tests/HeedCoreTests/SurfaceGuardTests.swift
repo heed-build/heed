@@ -137,6 +137,33 @@ struct SurfaceGuardTests {
         )
     }
 
+    /// A view picks a role (`Theme.ui`, `Theme.mono`, `Theme.prose`), never a face: the faces are named in
+    /// `Theme.swift` and in the terminal's own font.
+    static let faceFiles: Set<String> = [
+        "Sources/HeedApp/Theme/Theme.swift", "Sources/HeedApp/Terminal/TerminalPane.swift",
+        "Sources/HeedApp/Views/MainWindow.swift",
+    ]
+
+    @Test func noViewNamesAFaceOutsideTheThemeHelpers() throws {
+        var bad: [String] = []
+        for file in try appSources() where !Self.faceFiles.contains(file.path) {
+            for (number, line) in file.text.components(separatedBy: "\n").enumerated() {
+                let code = line.trimmingCharacters(in: .whitespaces)
+                guard !code.hasPrefix("//") else { continue }
+                if code.contains("design: .monospaced") || code.contains(".monospaced()") || code.contains("JetBrains")
+                    || code.contains("monospacedSystemFont") || code.contains("design: .serif")
+                    || code.contains("design: .rounded") || code.contains("Font.custom(") || code.contains(".custom(\"")
+                {
+                    bad.append("\(file.path):\(number + 1)")
+                }
+            }
+        }
+        #expect(
+            bad.isEmpty,
+            "name a role, not a face (Theme.ui, Theme.mono, Theme.prose): \(bad.joined(separator: ", "))"
+        )
+    }
+
     @Test func theCeilingNamesFilesThatExist() throws {
         let paths = try Set(appSources().map(\.path))
         for path in SurfaceLint.ceiling

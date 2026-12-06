@@ -44,7 +44,7 @@ struct InsightsDockTests {
 
     @Test func theLedgerIsWriteAgainEditReopenAndListAndReopenLocksWhenTheSessionIsGone() {
         let actions = InsightsDock.ledger(writing: false, reopenable: true)
-        #expect(actions.map(\.label) == ["Write again", "Edit", "Reopen", "List"])
+        #expect(actions.map(\.label) == ["Write again", "Edit", "Reopen", "Dashboard"])
         #expect(shape(actions) == [2, 2])
         #expect(keys(actions, scope: "ledger") == ["S", "E", "R", "L"])
         #expect(InsightsDock.ledger(writing: true, reopenable: true)[0].label == "Writing…")

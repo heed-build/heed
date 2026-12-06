@@ -34,7 +34,8 @@ public enum InsightsDock {
 
     // MARK: Ledger
 
-    /// Write again, Edit, Reopen and List, a 2 by 2. Write again reads Writing… while one is being written; Reopen is
+    /// Write again, Edit, Reopen and Dashboard, a 2 by 2. Write again reads Writing… while one is being written; Reopen
+    /// is
     /// locked once the session is no longer in History.
     public static func ledger(writing: Bool, reopenable: Bool) -> [DockAction] {
         [
@@ -44,7 +45,7 @@ public enum InsightsDock {
                 "Reopen", glyph: "arrow.counterclockwise", command: "history.reopen",
                 locked: reopenable ? nil : "This session is no longer in History"
             ),
-            DockAction("List", glyph: "list.bullet", command: "history.ledger"),
+            DockAction("Dashboard", glyph: "square.grid.2x2", command: "history.ledger"),
         ]
     }
 

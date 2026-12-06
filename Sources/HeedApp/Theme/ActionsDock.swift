@@ -167,16 +167,11 @@ private struct DockButton: View {
         let invocation = CommandInvocation(name: action.command, arguments: action.arguments, target: target)
         let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         let key = action.scope.map { model.keyText(for: action.command, in: $0) } ?? model.keyText(for: action.command)
-        HStack(spacing: 6) {
-            if !bare || action.isLocked {
-                Image(systemName: action.isLocked ? "lock" : action.glyph).font(.system(size: 11.5))
-                    .foregroundStyle(action.destructive ? Theme.err : Theme.fg2).frame(width: 14)
-            }
-            Text(action.label).font(Theme.ui(12, weight: .medium))
-                .foregroundStyle(action.destructive ? Theme.err : Theme.fg)
-                .lineLimit(1).minimumScaleFactor(0.8).truncationMode(.tail)
-            Spacer(minLength: 2)
-            KeyCap(text: key).layoutPriority(1)
+        // Mono is wider: the glyph goes before the label shrinks or clips (the lock stays, it is the reason).
+        ViewThatFits(in: .horizontal) {
+            if !bare || action.isLocked { content(key: key, glyph: true, fits: true) }
+            content(key: key, glyph: false, fits: true)
+            content(key: key, glyph: false, fits: false)
         }
         .padding(.horizontal, 8)
         .frame(maxWidth: .infinity)
@@ -186,6 +181,23 @@ private struct DockButton: View {
         .tap(radius: 10, enabled: !action.isLocked) { model.clickHint(invocation) }
         .help(action.locked ?? [action.help, Clicks.help(invocation)].compactMap(\.self).joined(separator: "\n"))
         .axID("dock-\(action.command)")
+    }
+
+    private func content(key: String, glyph: Bool, fits: Bool) -> some View {
+        HStack(spacing: 6) {
+            if glyph {
+                Image(systemName: action.isLocked ? "lock" : action.glyph).font(.system(size: 11.5))
+                    .foregroundStyle(action.destructive ? Theme.err : Theme.fg2).frame(width: 14)
+            } else if action.isLocked {
+                Image(systemName: "lock").font(.system(size: 11.5)).foregroundStyle(Theme.fg2).frame(width: 14)
+            }
+            Text(action.label).font(Theme.ui(12, weight: .medium))
+                .foregroundStyle(action.destructive ? Theme.err : Theme.fg)
+                .lineLimit(1).truncationMode(.tail)
+                .fixedSize(horizontal: fits, vertical: false)
+            Spacer(minLength: 2)
+            KeyCap(text: key).layoutPriority(1)
+        }
     }
 }
 

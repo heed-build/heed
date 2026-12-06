@@ -49,7 +49,7 @@ struct HelpOverlay: View {
     private var card: some View {
         let sections = HelpSheet.sections(query)
         return VStack(alignment: .leading, spacing: 16) {
-            Text(blurb).font(Theme.ui(13)).foregroundStyle(Theme.fg3)
+            Text(blurb).prose(13).foregroundStyle(Theme.fg3)
             ListScroll {
                 columns(sections)
             }

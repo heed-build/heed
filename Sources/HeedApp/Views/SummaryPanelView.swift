@@ -61,7 +61,7 @@ struct SummaryPanelView: View {
     }
 
     private func text(_ value: String, size: CGFloat = 12.5, weight: Font.Weight = .regular) -> Text {
-        Text(value).font(Theme.ui(size, weight: weight)).foregroundStyle(Theme.fg)
+        Text(value).prose(size, weight: weight).foregroundStyle(Theme.fg)
     }
 
     private func row(

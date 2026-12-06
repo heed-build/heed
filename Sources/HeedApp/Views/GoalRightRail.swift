@@ -236,8 +236,10 @@ private struct PlanCard: View {
                 .clickRuns(CommandInvocation(name: "goal.mirror.open"))
             }
         }
-        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-        .raisedCard(radius: 12)
+        // Flat: the plan is content, not a control, so a hairline under it and spacing stand for the card.
+        .padding(.vertical, 12).frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .bottom) { Theme.hairline.frame(height: 1) }
+        .contentShape(Rectangle())
         .onHover { hovering = $0 }
         .overlay(alignment: .topLeading) {
             if hovering || model.goals.outlineShown {

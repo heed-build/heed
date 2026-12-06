@@ -242,9 +242,9 @@ struct TitleBar: View {
                     model.perform(CommandInvocation(name: pill.command))
                 }
                 .axID(summary.asks > 0 ? "approvals-pill" : "needs-you-pill")
-                .help(summary.asks > 0
-                    ? "Agents waiting for your OK: \(model.keyText(for: "approvals.open")) answers them in one place"
-                    : "\(model.keyText(for: "session.attention")) goes to the next one that needs you")
+                .help(pill.command == "approvals.open"
+                    ? "Needs you: agents waiting for your OK. \(model.keyText(for: "approvals.open")) answers them in one place"
+                    : "Needs you: \(model.keyText(for: "session.attention")) goes to the next one")
             }
         }
         if let reminder = model.tutorReminder { TutorReminderView(reminder: reminder, compact: compact) }

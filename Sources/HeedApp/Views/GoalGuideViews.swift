@@ -1,38 +1,52 @@
 import HeedCore
 import SwiftUI
 
-// MARK: The pane bar
+// MARK: The pane header
 
-/// Above GOAL.md, Personas, Evaluations and Unassigned: the goal's title, which of them this is, and the way back to
-/// the
-/// goal's page. The running goal's own header (Lead, Board, Plan) is `GoalRunningView`'s; there is no tab strip.
-struct GoalPaneBar: View {
+/// Over GOAL.md, Personas, Evaluations and Unassigned, as the running goal's header is built: the goal's pages as one
+/// button group on the first row (the current one lifted, which is also the way back to the goal's page), the title
+/// 20 pt below it. No pane bar, no breadcrumb, no tag naming the pane.
+struct GoalPaneHeader: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let goals = model.goals
         let pane = goals.pane
-        let name = switch pane {
-        case .unassigned: "Unassigned"
-        case .doc: "GOAL.md"
-        case .personas: "Personas"
-        case .evaluations: "Evaluations"
-        case .overview: ""
+        VStack(alignment: .leading, spacing: 10) {
+            ButtonGroup(
+                items: items(pane), selection: pane == .overview ? nil : pane.rawValue,
+                select: { id in
+                    if let command = Self.commands[id] { model.perform(CommandInvocation(name: command)) }
+                }
+            )
+            Text(pane == .unassigned ? "Unassigned" : goals.selected?.title ?? "Goals")
+                .font(Theme.ui(CalmType.pageTitle)).foregroundStyle(Theme.fg)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        ObjectHeader(
-            title: pane == .unassigned ? "Unassigned" : goals.selected?.title ?? "Goals",
-            version: pane == .unassigned ? nil : name,
-            versionHelp: nil,
-            trailing: {
-                KeyHint(
-                    "goal.overview",
-                    scope: goals.scope,
-                    label: pane == .unassigned ? "back to the goals" : "the goal's page",
-                    color: Theme.fg2
-                )
-            }
-        )
+        .frame(maxWidth: .infinity, alignment: .leading)
         .shotRegion(.goalPaneTabs)
+    }
+
+    /// What each button opens: the pane's own command, and `goal.overview` for the way back.
+    static let commands = [
+        "overview": "goal.overview", "doc": "goal.doc", "personas": "goal.personas", "evaluations": "goal.evaluations",
+        "unassigned": "goal.unassigned",
+    ]
+
+    private func items(_ pane: GoalsBrowser.Pane) -> [ButtonGroupItem] {
+        let scope = model.goals.scope
+        func item(_ id: String, _ title: String, _ command: String) -> ButtonGroupItem {
+            ButtonGroupItem(
+                id: id, title: title, key: model.keyText(for: command, in: scope), help: Commands.spec(command)?.summary
+            )
+        }
+        if pane == .unassigned {
+            return [item("overview", "Goals", "goal.overview"), item("unassigned", "Unassigned", "goal.unassigned")]
+        }
+        return [
+            item("overview", "Goal", "goal.overview"), item("doc", "GOAL.md", "goal.doc"),
+            item("personas", "Personas", "goal.personas"), item("evaluations", "Evaluations", "goal.evaluations"),
+        ]
     }
 }
 

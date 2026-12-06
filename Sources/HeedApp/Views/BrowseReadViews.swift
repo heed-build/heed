@@ -208,10 +208,10 @@ struct BrowseReadCard: View {
             }
             status(state)
         }
-        .padding(14)
+        // Flat: content in an island has no box of its own, only a hairline under it and the spacing.
+        .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.busy.opacity(0.05)))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.busy.opacity(0.3)))
+        .overlay(alignment: .bottom) { Theme.hairline.frame(height: 1) }
         .shotRegion(.browseRead)
     }
 

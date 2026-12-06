@@ -39,8 +39,8 @@ running"). A subagent finishing never marks the session done or asking. See
 ## Where states show
 
 - The sidebar's groups and glyphs, and the inspector's event list.
-- The title bar's count of asking sessions, and the amber pill of permission requests waiting (blocked sessions),
-  which `gy` opens: [Approvals](../autopilot/approvals.md).
+- The title bar's Needs you pill: a violet segment of asking sessions and an amber one of blocked sessions (permission
+  requests waiting are blocked), which `gy` opens when they are all there is: [Approvals](../autopilot/approvals.md).
 - The [Dock badge](../outside-the-window/dock.md) and the [menu bar item](../outside-the-window/menu-bar.md).
 - A [notification](../outside-the-window/notifications.md) when a session starts needing you.
 - `ga` jumps to the next session that needs you; with none, to the first of [Needs you's asks](../sessions/sidebar.md#needs-you).

@@ -389,8 +389,8 @@ each only while some item qualifies, and narrow the list the same way. A session
 ![The clone card: clone and start, only clone, or choose the folder](../images/shots/github/browse-clone.png)
 
 **Agent runs: Chat by default.** Out of the box, **Chat is the only agent action in Browse.** Fix, Implement, Review and Get it green are greyed out
-with *Agent edits are off. Set [browse] runs = "full" to allow them*, Chat leads wherever one of them would have, and
-`s` (keep as a session) refuses, because a kept run is a full session. The reader says so above the buttons. `F`, `I`,
+(the lock says *Agent edits are off*; set `[browse] runs = "full"` to allow them), Chat leads wherever one of them would have, and
+`s` (keep as a session) refuses, because a kept run is a full session. The lock's tooltip says so. `F`, `I`,
 `R`, `t`, the right-click menu and the bulk actions all follow the same rule, and a write verb that is somehow asked for
 stops with a message, not silently.
 

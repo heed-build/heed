@@ -277,8 +277,10 @@ struct BrowseRunsModeTests {
         #expect(full.recommended?.verb == .fix)
         let chat = BrowseVerbs.recommend(item: bug, read: read(bug, .bug, ready: 90), viewer: "you", runs: .chat)
         #expect(chat.recommended?.verb == .chat)
-        #expect(chat[.chat].reason == "Chat is the only agent action while agent edits are off")
-        #expect(chat[.fix].reason == "Agent edits are off. Set [browse] runs = \"full\" to allow them (see docs)")
+        #expect(chat[.chat].reason == "Chat only: agent edits are off")
+        #expect(chat[.fix].reason == "Agent edits are off ([browse] runs)")
+        // A lock's tooltip says what blocks and nothing more: how to lift it is in the docs.
+        #expect(BrowseVerbs.editsOff.count < 50 && !BrowseVerbs.editsOff.contains("Set "))
         // Where Chat already led, its own reason stays.
         let question = item(.issue)
         let asked = BrowseVerbs.recommend(

@@ -105,7 +105,9 @@ sends the session's own branch, never forced, never the repo's default branch. E
 ![The worktree menu over the status card](../images/shots/sessions/status-worktree-menu.png)
 
 Across the top, the title bar names the five views as quiet tabs, with no key caps; `F` shows them. On the right, one
-amber pill says what is waiting on you (`1 blocked · 1 asking`), and a click goes to the next one.
+pill says what needs you, in two joined segments: violet for what is asking and amber for what is blocked
+(`1 asking · 1 blocked`; a session waiting on an approval counts as blocked). It is the same number as the Needs you group
+and the switcher dot, and a click goes to the next one.
 
 ![The title bar: the five views, and the one pill for what is waiting on you](../images/shots/sessions/anatomy-title-bar.png)
 

@@ -47,7 +47,7 @@ enum ShotRegion: String, CaseIterable {
          browseBulk
     case goalsList, goalsOverview, goalsDoc, goalVersions, goalForm, inspectorGoal
     case historyPaneTabs, historyPaneBar, mindmapColumns, mindmapDetail, standupList, standupDetail, goalPaneTabs,
-         goalPaneBar, goalGuide, goalLeft,
+         goalGuide, goalLeft,
          goalRow
     case goalsBoard, goalMatrix, goalProposals
     case goalRunHeader, goalLead, goalRail, goalOutline, goalBoardPage, goalPlanPage

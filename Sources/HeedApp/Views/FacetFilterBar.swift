@@ -2,14 +2,14 @@ import HeedCore
 import SwiftUI
 
 /// The one filter every list shares (design/calm, "Filter control"): one 36 pt control with the search glyph, the
-/// kept filters as tokens, the text, a count in a slot of fixed width, a divider and the `+` inside the same shape.
-/// Focusing it changes only the ring and what the count says ("9" becomes "9 of 9"), so nothing under it moves.
+/// kept filters as tokens, the text, a divider and the `+` inside the same shape. The count shows only while there is
+/// filter text or a kept filter ("2 of 9"); an idle field has none, the header says how many there are.
 /// While it is typed in, a list under it completes fields and then values that exist in the view; the list floats,
 /// so it never pushes the rows down. `/` types in it (the status bar mirrors it) and `field:value` becomes a token;
 /// each view keeps its own. The text stays one string in the model, so words match as they always did.
 struct FacetFilterBar: View {
     /// The control's height: the one number the field, its tokens' row and the `+` share.
-    static let height: CGFloat = 36
+    static let height: CGFloat = SessionsControls.height
 
     @Environment(AppModel.self) private var model
     let view: AppView
@@ -53,7 +53,7 @@ struct FacetFilterBar: View {
         let total = model.filterTotal(view)
         let narrowed = !query.isEmpty || !kept.isEmpty
         let said = noun.map { " " + $0 } ?? ""
-        let reading = (typing || narrowed ? "\(model.filterMatches) of \(total)" : "\(total)") + said
+        let reading = "\(model.filterMatches) of \(total)" + said
         return HStack(spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(Theme.fg3)
@@ -73,8 +73,9 @@ struct FacetFilterBar: View {
                 ) {
                     countSlot(typed, widest: typed, lit: true)
                 }
-            } else {
-                countSlot(reading, widest: "\(total) of \(total)" + said, lit: typing || narrowed)
+            } else if typing || narrowed {
+                // Never idle: a count beside an empty field is a second number for the header's one.
+                countSlot(reading, widest: "\(total) of \(total)" + said, lit: true)
             }
             Rectangle().fill(Theme.hairline).frame(width: 1, height: 18)
             addButton

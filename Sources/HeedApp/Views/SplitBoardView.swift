@@ -421,11 +421,10 @@ struct SplitBoardView<Fold: View>: View {
             .padding(.vertical, compact ? 4 : 6)
         }
         .frame(width: rect.width, height: rect.height)
+        // Selected is the one SEL fill under the node's own tint; the edge only says its state.
+        .heedSelected(isSelected, radius: 4)
         .overlay(
-            RoundedRectangle(cornerRadius: 4).strokeBorder(
-                isSelected ? Theme.fg : state == .asking ? Theme.block : tint.opacity(0.35),
-                lineWidth: isSelected ? 1.5 : 1
-            )
+            RoundedRectangle(cornerRadius: 4).strokeBorder(state == .asking ? Theme.block : tint.opacity(0.35))
         )
         .opacity(state == .done ? 0.85 : 1)
         // Before the offset, which moves the drawing and not the frame; shots place it with padding instead.

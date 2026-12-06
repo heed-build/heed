@@ -118,10 +118,10 @@ public struct BrowseVerbs: Hashable, Sendable {
         return runs == .full ? full : full.chatOnly()
     }
 
-    /// Why a write verb is off while `[browse] runs` is "chat".
-    public static let editsOff = "Agent edits are off. Set [browse] runs = \"full\" to allow them (see docs)"
-    /// The line over the buttons when Chat leads only because the others are off.
-    public static let chatOnlyAction = "Chat is the only agent action while agent edits are off"
+    /// Why a write verb is off while `[browse] runs` is "chat": a lock's tooltip, so it only says what blocks.
+    public static let editsOff = "Agent edits are off ([browse] runs)"
+    /// Chat's tooltip when it leads only because the others are off.
+    public static let chatOnlyAction = "Chat only: agent edits are off"
 
     /// The rule at the lowest level, for every path that starts a run: nil when `verb` may run under `runs`, else the
     /// reason it may not.

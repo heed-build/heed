@@ -76,8 +76,8 @@ struct ConfidenceRing: View {
 
 // MARK: The top: filter field, new goal, and the controls bar
 
-/// The filter field in the rail's header: a funnel and `Filter goals`, or what is typed with its caret. A click starts
-/// typing (`session.filter`, as everywhere).
+/// The filter field in the rail's header, the one filter look: the search glyph, `Filter goals` or what is typed with
+/// its caret, and "2 of 9" only while there is filter text. A click starts typing (`session.filter`, as everywhere).
 struct GoalsFilterField: View {
     @Environment(AppModel.self) private var model
 
@@ -85,26 +85,30 @@ struct GoalsFilterField: View {
         let typing = model.filtering && model.view == .goals
         let text = model.filter(for: .goals)
         HStack(spacing: 8) {
-            Image(systemName: "line.3.horizontal.decrease").font(.system(size: 11)).foregroundStyle(Theme.fg3)
+            Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(Theme.fg3)
             if typing {
                 CaretText(input: model.filterCaret, caret: Theme.filter).lineLimit(1)
             } else if text.isEmpty {
-                Text("Filter goals").font(Theme.mono(12)).foregroundStyle(Theme.fieldPlaceholder).lineLimit(1)
+                Text("Filter goals").font(Theme.ui(13)).foregroundStyle(Theme.fieldPlaceholder).lineLimit(1)
             } else {
-                Text(text).font(Theme.mono(12)).foregroundStyle(Theme.fg).lineLimit(1)
+                Text(text).font(Theme.ui(13)).foregroundStyle(Theme.fg).lineLimit(1)
             }
             Spacer(minLength: 0)
+            if typing || !text.isEmpty {
+                Text("\(model.goals.rows.count) of \(model.goals.snapshot.goals.count)")
+                    .font(Theme.ui(12.5).monospacedDigit()).foregroundStyle(Theme.fg2).lineLimit(1).fixedSize()
+            }
             if !text.isEmpty, !typing {
                 Image(systemName: "xmark").font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.fg3)
                     .contentShape(Rectangle())
                     .tap { model.clearFilter(.goals) }
             }
         }
-        .padding(.horizontal, 10)
-        .frame(height: 30)
-        .fieldSurface(radius: 9, ring: typing ? Theme.filter : nil)
+        .padding(.horizontal, 12)
+        .frame(height: FacetFilterBar.height)
+        .fieldSurface(ring: typing ? Theme.filter : nil)
         .contentShape(Rectangle())
-        .tap(radius: 9) { if !typing { model.perform(CommandInvocation(name: "session.filter")) } }
+        .tap(radius: 10) { if !typing { model.perform(CommandInvocation(name: "session.filter")) } }
         .shotRegion(.filterPill)
         .axID("goals-filter")
     }
@@ -116,11 +120,11 @@ struct GoalsNewButton: View {
 
     var body: some View {
         Image(systemName: "plus").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.fg2)
-            .frame(width: 30, height: 30)
-            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.raised))
-            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Theme.hairline2))
+            .frame(width: FacetFilterBar.height, height: FacetFilterBar.height)
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.hairline2))
             .contentShape(Rectangle())
-            .tap(radius: 9) { model.perform(CommandInvocation(name: "goal.new")) }
+            .tap(radius: 10) { model.perform(CommandInvocation(name: "goal.new")) }
             .help("New goal (\(model.keyText(for: "goal.new", in: model.goals.scope)))")
             .axID("goals-new")
     }

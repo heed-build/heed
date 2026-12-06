@@ -121,22 +121,32 @@ struct NeedsYouPillTests {
         #expect(NeedsYouPill(blocked: 0, asking: 0, approvals: 0, approvalSessions: 0).isEmpty)
     }
 
-    @Test func blockedAndAskingReadInOneLine() {
+    @Test func askingComesFirstThenBlocked() {
         let pill = NeedsYouPill(blocked: 1, asking: 1, approvals: 0, approvalSessions: 0)
-        #expect(pill.text() == "1 blocked · 1 asking")
+        #expect(pill.parts.map(\.kind) == [.asking, .blocked])
+        #expect(pill.text() == "1 asking · 1 blocked")
         #expect(pill.text(compact: true) == "1 · 1")
+        #expect(pill.label == "Needs you: 1 asking · 1 blocked")
         #expect(pill.command == "session.attention")
     }
 
-    @Test func sessionsWaitingOnAnApprovalAreNotCountedTwice() {
+    @Test func aSegmentWithNothingInItIsLeftOut() {
+        #expect(NeedsYouPill(blocked: 0, asking: 2, approvals: 0, approvalSessions: 0).text() == "2 asking")
+        #expect(NeedsYouPill(blocked: 3, asking: 0, approvals: 0, approvalSessions: 0).text() == "3 blocked")
+    }
+
+    @Test func anApprovalIsABlockedSessionNotAWordOfItsOwn() {
         let pill = NeedsYouPill(blocked: 3, asking: 0, approvals: 2, approvalSessions: 2)
-        #expect(pill.text() == "1 blocked · 2 approvals")
+        #expect(pill.text() == "3 blocked")
+        #expect(!pill.text().contains("approval"))
+        #expect(pill.command == "session.attention")
     }
 
     @Test func onlyApprovalsOpensTheApprovals() {
         let pill = NeedsYouPill(blocked: 1, asking: 0, approvals: 1, approvalSessions: 1)
-        #expect(pill.text() == "1 approval")
+        #expect(pill.text() == "1 blocked")
         #expect(pill.command == "approvals.open")
+        #expect(NeedsYouPill(blocked: 1, asking: 1, approvals: 1, approvalSessions: 1).command == "session.attention")
     }
 }
 

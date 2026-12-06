@@ -14,7 +14,6 @@ struct HistoryView: View {
             HStack(alignment: .top, spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
                     bar(browser, stacked: geometry.size.width < 900)
-                    sortHeader(browser)
                     HistoryLines(browser: browser).shotRegion(.historyList)
                 }
                 .frame(maxWidth: .infinity, alignment: .top)
@@ -43,6 +42,7 @@ struct HistoryView: View {
                 view: .history, stacked: stacked, kept: kept(browser), suffix: "last \(HistoryBrowser.days) days",
                 noun: "ended"
             )
+            sortChip(browser)
             SegmentedControl(
                 options: [(false, "Work"), (true, "Every event")], selection: browser.everyEvent
             ) { wanted in
@@ -88,30 +88,23 @@ struct HistoryView: View {
         return out
     }
 
-    /// `Ended ↑   Outcome   Open for`: what each day is ordered by; a click picks one, and the picked one again turns
-    /// it.
-    private func sortHeader(_ browser: HistoryBrowser) -> some View {
-        HStack(spacing: 18) {
-            ForEach(HistoryFeed.Sort.allCases, id: \.self) { sort in
-                let on = browser.sort == sort
-                HStack(spacing: 4) {
-                    Text(sort.title)
-                    if on { Image(systemName: browser.reversed ? "arrow.down" : "arrow.up").font(.system(
-                        size: 9,
-                        weight: .semibold
-                    )) }
-                }
-                .font(Theme.ui(12, weight: on ? .semibold : .regular))
-                .foregroundStyle(on ? Theme.fg : Theme.fg3)
-                .contentShape(Rectangle())
-                .tap { model.perform(CommandInvocation(name: "history.sort", arguments: [sort.rawValue])) }
-            }
-            Spacer(minLength: 0)
+    /// The one sort chip: what each day is ordered by (`Ended ↑`). A click takes the next order (`history.sort`), the
+    /// arrow turns the same one round.
+    private func sortChip(_ browser: HistoryBrowser) -> some View {
+        HStack(spacing: 6) {
+            Text(browser.sort.title).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
+                .tap { model.perform(CommandInvocation(name: "history.sort")) }
+            Image(systemName: browser.reversed ? "arrow.down" : "arrow.up")
+                .font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.fg3)
+                .tap { model.perform(CommandInvocation(name: "history.sort", arguments: ["reverse"])) }
         }
-        .padding(.horizontal, 20)
-        .padding(.leading, 28)
-        .padding(.top, 6)
-        .padding(.bottom, 2)
+        .padding(.horizontal, 12)
+        .frame(height: FacetFilterBar.height)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))
+        .fixedSize()
+        .help("Sorted by \(browser.sort.title.lowercased()). A click takes the next order; the arrow turns it round "
+            + "(\(model.keyText(for: "history.sort", in: "history")))")
+        .axID("history-sort")
     }
 }
 
@@ -509,9 +502,8 @@ private struct HistoryDetail: View {
                     Text(session.prompt.isEmpty ? "(no prompt)" : session.prompt)
                         .font(Theme.mono(12))
                         .lineLimit(3)
-                        .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .well(radius: 6)
+                        .textSelection(.enabled)
                 }
             },
             clamped: { happened(session) }
@@ -557,9 +549,8 @@ private struct HistoryDetail: View {
                 .font(Theme.mono(12))
                 .lineLimit(1)
                 .truncationMode(.middle)
-                .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .well(radius: 6)
+                .textSelection(.enabled)
         }
     }
 
@@ -615,9 +606,7 @@ private struct EventDetail: View {
                     Text(saved.prefix(1).uppercased() + saved.dropFirst() + " before removing it.")
                         .font(Theme.ui(12.5))
                         .foregroundStyle(Theme.fg)
-                        .padding(10)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .well(radius: 6)
                 } else if item.gone {
                     Text("This worktree no longer exists.").font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
                 }

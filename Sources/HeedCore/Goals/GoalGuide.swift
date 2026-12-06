@@ -136,19 +136,15 @@ public enum GoalStep: String, CaseIterable, Hashable, Sendable, Codable {
         }
     }
 
-    /// Why it matters, in a sentence.
+    /// What it is for, as a tooltip: a clause, not a paragraph.
     public var why: String {
         switch self {
-        case .sharpen: "Every agent on the goal reads GOAL.md first. A model suggests what it is and is not; "
-            + "each suggestion waits for your yes."
-        case .doneWhen: "Done-when lines are what evidence checks off and what the confidence ring counts. "
-            + "Without them nothing can say the goal is done."
-        case .work: "Items are the pieces of work: the board moves them as sessions, PRs and merges show up. A "
-            + "goal that is a set on GitHub gets them from a source: one per PR or issue a query finds."
-        case .bars: "Not every goal needs a 10. Bars per lens (code review, tests, docs…) say how good is good "
-            + "enough, and reviewers score against them. Look at them, then say they are right or change one."
-        case .mirror: "Optional: colleagues follow the goal on GitHub, a meta issue and a sub-issue per item."
-        case .start: "Start a session on an item, put one you have on the goal, or let a swarm plan and work it."
+        case .sharpen: "Agents read GOAL.md first. Suggestions wait for your yes."
+        case .doneWhen: "What evidence checks off and the confidence ring counts."
+        case .work: "The board moves items as sessions, PRs and merges show up."
+        case .bars: "How good is good enough, per lens."
+        case .mirror: "Optional: follow the goal on GitHub."
+        case .start: "A session, one you have, or a swarm."
         }
     }
 

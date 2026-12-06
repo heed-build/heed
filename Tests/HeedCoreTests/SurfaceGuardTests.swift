@@ -95,17 +95,14 @@ enum SelectionLint {
         return count
     }
 
-    /// Files whose remaining uses are not a list row's selection: a colour swatch picker's ring, a diagram node's
-    /// outline, a checkbox's edge, a field's focus ring. Lower a number when a file loses one.
+    /// Files whose remaining uses are not a list row's selection: a colour swatch picker's ring, a checkbox's
+    /// edge, a field's focus ring. Lower a number when a file loses one.
     static let ceiling: [String: Int] = [
-        "Sources/HeedApp/Views/GettingItDoneStage.swift": 1, // a node on the split diagram
         "Sources/HeedApp/Views/GoalWizardView.swift": 1, // a checkbox's edge
         "Sources/HeedApp/Views/RailModals.swift": 1, // a timeline dot's halo
         "Sources/HeedApp/Views/Settings/OrgRepoSettings.swift": 1, // the colour swatches
         "Sources/HeedApp/Views/Settings/PersonaSheets.swift": 1, // a checkbox's edge
-        "Sources/HeedApp/Views/SplitBoardView.swift": 1, // a node on the split diagram
         "Sources/HeedApp/Views/StartWorkView.swift": 1, // the prompt field's ring
-        "Sources/HeedApp/Views/TraceView.swift": 1, // a span's bar on the timeline
     ]
 }
 
@@ -352,17 +349,84 @@ struct SurfaceGuardTests {
         #expect(body.contains("CalmType.pageTitle") && body.contains(".fixedSize(horizontal: false, vertical: true)"))
         #expect(!body[title.lowerBound...].prefix(400).contains("lineLimit"), "the title is never truncated")
         #expect(!running.contains("CalmTabs(") && !running.contains("PaneBar(") && !running.contains("CrumbLine"))
-        // The other panes of a goal have a header with no tabs either.
+        // The other panes of a goal are built the same way: the group first, the title under it, no pane bar.
         let bar = try source("Sources/HeedApp/Views/GoalGuideViews.swift")
-        #expect(bar.contains("ObjectHeader(") && !bar.contains("ButtonGroupItem(") && !bar.contains("CalmTabs("))
+        let pane = try #require(bar.range(of: "struct GoalPaneHeader"))
+        let paneBody = String(bar[pane.lowerBound...].prefix(1800))
+        let paneGroup = try #require(paneBody.range(of: "ButtonGroup("))
+        let paneTitle = try #require(paneBody.range(of: "Text(pane == .unassigned"))
+        #expect(paneGroup.lowerBound < paneTitle.lowerBound, "the group is the first row, the title is under it")
+        #expect(!bar.contains("ObjectHeader(") && !bar.contains("CalmTabs("))
         #expect(!bar.contains("PaneBar(") && !bar.contains("CrumbLine") && !bar.contains("PaneCrumb"))
         #expect(try !source("Sources/HeedApp/Views/PaneBar.swift").contains("struct PaneBar"))
+    }
+
+    @Test func noBreadcrumbOrPaneBarTypeIsLeft() throws {
+        for file in try appSources() {
+            for word in ["GoalPaneBar", "SettingsBreadcrumb", "struct PaneBar"] {
+                #expect(!file.text.contains(word), "\(file.path) still has \(word)")
+            }
+        }
+    }
+
+    @Test func contentInAnIslandIsFlatAndOnlyInteractiveContainersKeepABorder() throws {
+        // Browse's read of an item, the Goals plan and History's detail are content: hairlines and spacing, no box.
+        func slice(_ path: String, from start: String, to end: String) throws -> String {
+            let text = try source(path)
+            let lower = try #require(text.range(of: start))
+            let upper = try #require(text.range(of: end, range: lower.upperBound ..< text.endIndex))
+            return String(text[lower.lowerBound ..< upper.lowerBound])
+        }
+        let read = try slice(
+            "Sources/HeedApp/Views/BrowseReadViews.swift",
+            from: "struct BrowseReadCard",
+            to: "private func facts"
+        )
+        let plan = try slice(
+            "Sources/HeedApp/Views/GoalRightRail.swift",
+            from: "private struct PlanCard",
+            to: "/// The plan's parts as one bar"
+        )
+        let history = try slice(
+            "Sources/HeedApp/Views/HistoryView.swift",
+            from: "private struct HistoryDetail",
+            to: "private struct EventDetail"
+        )
+        let event = try slice(
+            "Sources/HeedApp/Views/HistoryView.swift",
+            from: "private struct EventDetail",
+            to: "enum Durations"
+        )
+        for (name, code) in [
+            ("the read", read),
+            ("the plan", plan),
+            ("History's detail", history),
+            ("an event's detail", event),
+        ] {
+            for box in [".raisedCard(", ".well(", "strokeBorder(", ".island(", ".background(RoundedRectangle"] {
+                #expect(!code.contains(box), "\(name) is boxed again: \(box)")
+            }
+        }
+    }
+
+    @Test func theFilterIsOneComponentWithNoIdleCountAndOneSortChip() throws {
+        let facet = try source("Sources/HeedApp/Views/FacetFilterBar.swift")
+        #expect(facet.contains("static let height: CGFloat = SessionsControls.height"), "as tall as Sessions' controls")
+        #expect(facet.contains("} else if typing || narrowed {"), "the count shows only with filter text")
+        #expect(!facet.contains("(typing || narrowed ? "), "an idle field shows no count")
+        let history = try source("Sources/HeedApp/Views/HistoryView.swift")
+        #expect(!history.contains("sortHeader"), "History's text sort row is one chip in the filter row")
+        #expect(history.contains("sortChip(browser)"))
+        let goals = try source("Sources/HeedApp/Views/GoalsListRail.swift")
+        let field = try #require(goals.range(of: "struct GoalsFilterField"))
+        #expect(String(goals[field.lowerBound...].prefix(2200)).contains("FacetFilterBar.height"))
+        #expect(try source("Sources/HeedApp/Views/TelemetryView.swift").contains("FacetFilterBar.height"))
     }
 
     @Test func theRunningGoalsRailIsBuiltOfTheSharedComponentsWithThePlumDockAtItsFoot() throws {
         let rail = try source("Sources/HeedApp/Views/GoalRightRail.swift")
         #expect(rail.contains("ActionsDock(") && rail.contains("struct GoalDock"))
-        #expect(rail.contains(".raisedCard(radius:"), "the plan card and the PR cards are the raised cards")
+        #expect(rail.contains(".raisedCard(radius:"), "the PR cards, which a click opens, are raised cards")
         #expect(rail.contains("WorkingGlyphView(") && rail.contains("struct StripedBar"))
         // Every rail control is a named command, never a handler of its own.
         for command in ["rail.filter", "rail.agent", "rail.fold", "board.pick"] {

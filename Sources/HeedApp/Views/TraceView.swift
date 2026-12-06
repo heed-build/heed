@@ -143,10 +143,12 @@ private struct Lanes: View {
                                 let barWidth = max(4, width * part.span.duration / total - 1)
                                 RoundedRectangle(cornerRadius: 3)
                                     .fill(TelemetryColors.lane(part.lane)
-                                        .opacity(part.span.status == .error ? 0.5 : 0.9))
+                                        .opacity(part.span.status == .error ? 0.5 : selected ? 1 : 0.9))
+                                    // Selected is the SEL wash over the bar; the edge only says it failed.
+                                    .heedCursorWash(selected)
+                                    .clipShape(RoundedRectangle(cornerRadius: 3))
                                     .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(
-                                        part.span.status == .error ? Theme.err : selected ? Theme.fg : .clear,
-                                        lineWidth: selected ? 1.5 : 1
+                                        part.span.status == .error ? Theme.err : .clear
                                     ))
                                     .overlay(alignment: .leading) {
                                         if barWidth > 110 {

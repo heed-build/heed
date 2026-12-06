@@ -7,7 +7,7 @@ description: "History: the sessions and chats that ended, by day, each with its 
 `H` (or `:history`, `history.list`) shows History: the sessions and chats that ended, grouped by day,
 newest first. Each day's header says what the day came to (`2 merged · 1 abandoned · 2 questions answered`).
 
-![History: the filter field, the sort header, the work that ended by day with its story under each, and the selected one in full](../images/shots/history/history.png)
+![History: the filter field with its sort chip, the work that ended by day with its story under each, and the selected one in full](../images/shots/history/history.png)
 
 A row is a piece of work in three lines: an outcome glyph, its title and PR, its outcome in words and how long it was open; its repo and agent; and its story. The story is from heed's event log: started, PR opened, you answered, merged, worktree removed, each with its time. A chat that ended gets a quiet line of its own. So does anything that belongs to no session (a worktree made by hand). Events of a session that is still open stay in Sessions until the session ends.
 
@@ -19,7 +19,7 @@ A row is a piece of work in three lines: an outcome glyph, its title and PR, its
 | cleaned up | Cleanup removed its worktree |
 | promoted | A [chat](../sessions/chats.md) that became work (`:promote`) |
 
-The right side is a stack of three: an island for the work under the cursor (when it ended, its title, agent, PR and how long, the prompt), a second island that scrolls (fading where it is cut) and the actions dock at the foot with **Reopen**, **New from prompt**, **PR** (locked when the work has no PR; the tooltip says why) and **Every event**, each on its own key, shown on the buttons in HINT mode. The count (`8 ended`) sits in the filter row, which starts flush with the top of the page. The second island holds what happened as a timeline, and how long the agent worked (from the states its hooks reported; `about` when heed read some from the screen). It also holds the [ledger](ledger.md)'s summary when there is one, and the agent's resume command. Heed keeps the prompt, the agent's
+The right side is a stack of three: an island for the work under the cursor (when it ended, its title, agent, PR and how long, the prompt), a second island that scrolls (fading where it is cut) and the actions dock at the foot with **Reopen**, **New from prompt**, **PR** (locked when the work has no PR; the tooltip says why) and **Every event**, each on its own key, shown on the buttons in HINT mode. The filter row starts flush with the top of the page; it shows a count (`3 of 8 ended`) only while there is filter text. The second island holds what happened as a timeline, and how long the agent worked (from the states its hooks reported; `about` when heed read some from the screen). It also holds the [ledger](ledger.md)'s summary when there is one, and the agent's resume command. Heed keeps the prompt, the agent's
 session id, the story and the agent's last message; the transcript belongs to the agent.
 
 ![A piece of work in full: its prompt, what happened, the ledger's summary and the resume command](../images/shots/history/detail.png)
@@ -35,7 +35,7 @@ the top right does what `e` does.
 
 ![Merged work only: the token beside the field and the count](../images/shots/history/filtered.png)
 
-The sort header under it (`Ended ↑   Outcome   Open for`) orders the lines **within each day**; the days stay newest
+The sort chip in the filter row (`Ended ↑`; a click takes the next column, the arrow turns it round) orders the lines **within each day**; the days stay newest
 first. `s` takes the next column, a click picks one, and the column already picked turns round.
 
 | Key | |

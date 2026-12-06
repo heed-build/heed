@@ -167,18 +167,18 @@ private struct FilterBar: View {
             chip("model", filter.model ?? "all", "telemetry.model")
             chip("kind", filter.kindsLabel, "telemetry.kind")
             HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass").font(.system(size: 10.5)).foregroundStyle(Theme.fg3)
+                Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(Theme.fg3)
                 Text(query.isEmpty ? "filter spans: tool:bash status:error repo:markgraph" : query)
-                    .font(Theme.ui(12.5))
+                    .font(Theme.ui(13))
                     .foregroundStyle(query.isEmpty ? Theme.fg3 : Theme.fg)
                     .lineLimit(1)
                 Spacer(minLength: 4)
                 KeyCap(text: model.keyText(for: "session.filter", in: "telemetry"))
             }
-            .padding(.horizontal, 10)
-            .frame(height: 28)
+            .padding(.horizontal, 12)
+            .frame(height: FacetFilterBar.height)
             .frame(maxWidth: .infinity)
-            .fieldSurface(radius: 6, ring: model.filtering ? Theme.paneActive : nil)
+            .fieldSurface(ring: model.filtering ? Theme.paneActive : nil)
             .clickRuns(CommandInvocation(name: "session.filter"))
             HStack(spacing: 6) {
                 Circle().fill(browser.live ? Theme.done : Theme.fg3).frame(width: 7, height: 7)
@@ -191,7 +191,7 @@ private struct FilterBar: View {
             .clickRuns(CommandInvocation(name: "telemetry.live"))
         }
         .padding(.horizontal, 24)
-        .frame(height: 48)
+        .frame(height: 52)
         .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
     }
 

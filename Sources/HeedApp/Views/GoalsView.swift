@@ -35,7 +35,7 @@ struct GoalsView: View {
                 // The header and the page sit on the canvas: data is in wells, objects you act on are raised cards.
                 VStack(spacing: Theme.gap) {
                     if goals.pane == .unassigned || (goals.selected != nil && goals.pane != .overview) {
-                        GoalPaneBar().padding(.horizontal, 6).shotRegion(.goalPaneBar)
+                        GoalPaneHeader().padding(.horizontal, 10).padding(.top, 6)
                     }
                     Group {
                         if goals.pane == .unassigned {

@@ -169,3 +169,12 @@ struct GoalGuideTests {
         #expect(sharp.map(\.section) == [.openQuestions])
     }
 }
+
+struct GoalGuideCopyTests {
+    /// The label says what, the tooltip says why, the docs say how: a step's reason is a clause, never a paragraph.
+    @Test func aStepsReasonIsATooltipClause() {
+        for step in GoalStep.allCases {
+            #expect(step.why.count <= 64, "\(step.rawValue) explains instead of labelling: \(step.why)")
+        }
+    }
+}

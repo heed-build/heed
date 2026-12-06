@@ -2,10 +2,10 @@ import AppKit
 import Foundation
 import HeedCore
 
-/// The new-goal wizard (`goal.wizard`, and `n` in Goals): steps 1–3 here (Split in `AppModel+GoalSplit`, How careful
-/// and Go in `AppModel+GoalGo`), and the TL;DR (`goal.tldr`). The pure parts are
-/// in HeedCore (`GoalWizard`, `PlanTalk`, `PanelInvites`, `DoneDraft`, `TLDRInputs`); this runs the model calls off the
-/// main actor and saves the wizard after every change, so leaving and coming back resumes it.
+/// The new-goal wizard (`goal.wizard`, and `n` in Goals): its three stages here (Plan, Done when; Getting it done in
+/// `AppModel+GoalGo`), and the TL;DR (`goal.tldr`). The pure parts are in HeedCore (`GoalWizard`, `PlanTalk`,
+/// `PlanReadiness`, `WizardPrompt`, `DoneDraft`, `TLDRInputs`); this runs the model calls off the main actor and saves
+/// the wizard after every change, so leaving and coming back resumes it.
 extension AppModel {
     /// Handles the wizard's and the TL;DR's commands; false for any other.
     func performWizard(_ command: CommandInvocation) -> Bool {
@@ -16,19 +16,21 @@ extension AppModel {
         case "wizard.leave": leaveWizard()
         case "wizard.discard": confirmDiscard()
         case "wizard.next": wizardNext()
-        case "wizard.step": showWizardStep(words.first ?? "next")
+        case "wizard.keep": keepPlanning()
+        case "wizard.step": showWizardStage(words.first ?? "next")
         case "wizard.row": goals.wizard.moveRow(Int(words.first ?? "") ?? 1)
         case "wizard.pick": wizardPick(Int(words.first ?? "") ?? 1)
         case "wizard.answer": beginWizardTyping()
-        case "wizard.smaller": panelSmaller()
-        case "wizard.talk": talkToPersona()
-        case "wizard.drop": beginDrop()
-        case "wizard.invite": invitePersona(words)
+        case "wizard.expand": expandPlanItem()
+        case "wizard.raw": goals.wizard.raw.toggle()
+        case "wizard.invite": invitePlanReviewer(words)
         case "wizard.invite.pick": pickInvite()
+        case "wizard.add": beginLine(editing: false)
+        case "wizard.edit": beginLine(editing: true)
+        case "wizard.remove": removeLine()
         case "wizard.use": useReplacement()
         case "wizard.define": defineCriterion(words.first.flatMap(Int.init))
         case "wizard.handoff.edit": editHandoff()
-        case "careful.details": openLaterStep()
         case "tldr.copy": copyTLDR()
         case "tldr.act": actOnTLDR()
         default: return false
@@ -147,18 +149,15 @@ extension AppModel {
         })
     }
 
-    /// What the step that shows needs and has not had: heed's next question, the panel's read, the draft.
+    /// What the stage that shows needs and has not had: the planner's next question, the done-when draft, the split.
     func continueWizard(_ goal: String) {
         guard let wizard = goals.wizard.wizard(of: goal), goals.wizard.busy[goal] == nil else { return }
-        switch wizard.step {
-        case .plan: if wizard.plan.open == nil, !wizard.state(of: .plan).isDone { runPlanTurn(goal) }
-        case .panel: if wizard.panel.rounds.isEmpty { readPanel(goal) }
-        case .done: if !wizard.criteria.drafted { draftDone(goal) }
-        case .split:
+        switch wizard.stage {
+        case .plan: if wizard.plan.open == nil, !wizard.completedStages.contains(.plan) { runPlanTurn(goal) }
+        case .doneWhen: if !wizard.criteria.drafted { draftDone(goal) }
+        case .gettingItDone:
             refreshFleet()
             if wizard.split?.drafted != true { runSplit(goal) }
-        case .careful, .go:
-            if goals.wizard.fleet.isEmpty { refreshFleet() }
         }
     }
 
@@ -312,21 +311,41 @@ extension AppModel {
         }
     }
 
-    /// `wizard.pick n`: Plan answers heed's question with option n; Done looks like highlights replacement n.
+    /// `wizard.pick n`: Plan answers the planner's question with option n; Done when answers its question the same
+    /// way, else highlights replacement n.
     func wizardPick(_ number: Int) {
         guard let goal = goals.wizard.open, let wizard = goals.wizard.current else { return }
-        switch wizard.step {
+        switch wizard.stage {
         case .plan:
             guard goals.wizard.busy[goal] == nil else { return say("heed is still thinking") }
             var picked = wizard.plan
-            guard picked.pick(number - 1) != nil else { return say("no option \(number) to pick") }
+            guard let text = picked.pick(number - 1) else { return say("no option \(number) to pick") }
+            // The planner's reviewer question: "Invite both" takes its suggestions.
+            if text.lowercased().hasPrefix("invite") {
+                for suggestion in wizard.plan.current?.reviewers ?? [] {
+                    invite(goal, kind: suggestion.kind)
+                }
+            }
             change(goal) { $0.plan = picked }
             runPlanTurn(goal)
-        case .done:
+        case .doneWhen:
+            if let last = wizard.doneTurns?.last, last.role == .heed, !last.options.isEmpty, last.picked.isEmpty,
+               last.options.indices.contains(number - 1)
+            {
+                let text = last.options[number - 1]
+                change(goal) { wizard in
+                    guard var turns = wizard.doneTurns, !turns.isEmpty else { return }
+                    turns[turns.count - 1].picked = [number - 1]
+                    wizard.doneTurns = turns
+                }
+                if text.lowercased().hasPrefix("looks right") { return wizardNext() }
+                if text.lowercased().hasPrefix("add") { return beginWizardTyping() }
+                return sayToDoneWhen(goal, text)
+            }
             let count = wizard.criteria.replacements(for: goals.wizard.row)?.count ?? 0
             guard number >= 1, number <= count else { return say("no replacement \(number)") }
             goals.wizard.pick = number - 1
-        default:
+        case .gettingItDone:
             break
         }
     }
@@ -343,16 +362,27 @@ extension AppModel {
         editGoal()
     }
 
-    /// `wizard.answer`: type an answer (Plan) or a message (talking to one persona).
+    /// `wizard.answer`: type to the planner (Plan, and Done when).
     func beginWizardTyping() {
         guard let wizard = goals.wizard.current else { return }
-        if goals.wizard.chat != nil {
-            goals.wizard.typing = WizardBrowser.Typing(kind: .chat)
-        } else if wizard.step == .plan {
-            goals.wizard.typing = WizardBrowser.Typing(kind: .answer)
-        } else {
-            return
+        switch wizard.stage {
+        case .plan: goals.wizard.typing = WizardBrowser.Typing(kind: .answer)
+        case .doneWhen: goals.wizard.typing = WizardBrowser.Typing(kind: .doneChat)
+        case .gettingItDone: return
         }
+        textInputActive = true
+    }
+
+    /// `wizard.add` and `wizard.edit`: a line of the done-when, typed.
+    func beginLine(editing: Bool) {
+        guard let wizard = goals.wizard.current, wizard.stage == .doneWhen else { return }
+        var text = ""
+        if editing {
+            let lines = wizard.criteria.criteria
+            guard lines.indices.contains(goals.wizard.row) else { return say("no line here") }
+            text = lines[goals.wizard.row].text
+        }
+        goals.wizard.typing = WizardBrowser.Typing(kind: editing ? .editLine : .addLine, text: text)
         textInputActive = true
     }
 
@@ -375,19 +405,30 @@ extension AppModel {
         goals.wizard.typing = nil
         textInputActive = false
         if submitSplitTyping(typing.kind, text) { return updateScope() }
+        if submitGoTyping(typing.kind, text) { return updateScope() }
         guard let goal = goals.wizard.open else { return }
         switch typing.kind {
         case .answer:
             guard !text.isEmpty else { return }
-            if ["good enough", "enough", "done"].contains(text.lowercased()) { return wizardNext() }
+            if ["good enough", "enough", "done", "continue"].contains(text.lowercased()) { return wizardNext() }
             change(goal) { $0.plan.answer(text) }
             runPlanTurn(goal)
-        case .chat:
+        case .doneChat:
             guard !text.isEmpty else { return }
-            sendToPersona(goal, text)
-        case .dropReason:
-            dropGoal(goal, reason: text)
-        case .note, .waits, .define, .nextStep:
+            sayToDoneWhen(goal, text)
+        case .addLine:
+            guard !text.isEmpty else { return }
+            change(goal) { $0.criteria.criteria.append(DoneCriterion(text)) }
+            goals.wizard.row = max((goals.wizard.current?.criteria.criteria.count ?? 1) - 1, 0)
+            fetchReplacements(goal)
+        case .editLine:
+            guard !text.isEmpty else { return }
+            let row = goals.wizard.row
+            change(goal) { wizard in
+                guard wizard.criteria.criteria.indices.contains(row) else { return }
+                wizard.criteria.replace(row, with: text)
+            }
+        case .tracker, .nextStep:
             break
         }
         updateScope()
@@ -395,246 +436,111 @@ extension AppModel {
 
     // MARK: ⌘↩
 
-    /// `wizard.next`: Plan's good enough, Panel's worth it (take the fixes), Done's looks right; on a step with no
-    /// screen yet, it counts as done.
+    /// `wizard.next`: Plan's Continue (or Start anyway), Done when's Continue; on Getting it done it launches.
     func wizardNext() {
         guard let goal = goals.wizard.open, let wizard = goals.wizard.current else { return }
         guard goals.wizard.busy[goal] == nil else { return say("\(goals.wizard.busy[goal] ?? "busy")…") }
-        switch wizard.step {
+        switch wizard.stage {
         case .plan:
             guard wizard.plan.current != nil else { return say("no plan yet: answer heed's question first") }
             advance(goal)
-        case .panel:
-            guard !wizard.panel.rounds.isEmpty else { return readPanel(goal) }
-            switch wizard.panel.next {
-            case let .reread(fixes): takeFixes(goal, fixes)
-            case .advance:
-                change(goal) { wizard in
-                    wizard.panel.decision = .worthIt
-                    if let skeptic = wizard.panel.verdict(of: PanelInvites.skeptic.id), skeptic.kind != .happy {
-                        wizard.panel.overruled = skeptic.quote
-                    }
-                }
-                advance(goal)
-            }
-        case .done:
+        case .doneWhen:
             guard wizard.criteria.drafted else { return draftDone(goal) }
             writeDoneWhen(goal)
             advance(goal)
-        case .split:
-            guard wizard.split?.drafted == true else { return runSplit(goal) }
-            advance(goal)
-        case .careful:
-            if wizard.careful == nil { change(goal) { $0.careful = careSuggestion(goal).level } }
-            advance(goal)
-        case .go:
+        case .gettingItDone:
             startGoal()
         }
     }
 
+    /// `wizard.keep`: another round with the planner: it reads the plan again and asks what is left.
+    func keepPlanning() {
+        guard let goal = goals.wizard.open, let wizard = goals.wizard.current, wizard.stage == .plan else { return }
+        guard goals.wizard.busy[goal] == nil else { return say("heed is still thinking") }
+        if wizard.plan.open != nil { return beginWizardTyping() }
+        change(goal) { $0.plan.answer("Keep going: what would make this plan better?") }
+        runPlanTurn(goal)
+    }
+
     private func advance(_ goal: String) {
-        change(goal) { $0.advance(at: Clock.now) }
+        change(goal) { $0.finishStage(at: Clock.now) }
         goals.wizard.resetCursors()
-        guard let wizard = goals.wizard.wizard(of: goal) else { return }
-        if wizard.finished {
-            goals.wizard.open = nil
-            goals.show(.overview)
-            say("the wizard is done: this is the goal's page")
-        }
         continueWizard(goal)
     }
 
-    /// `wizard.step <prev|next|name>`.
-    func showWizardStep(_ word: String) {
+    /// `wizard.step <prev|next|plan|done|go>`: a stage already reached.
+    func showWizardStage(_ word: String) {
         guard let goal = goals.wizard.open, let wizard = goals.wizard.current else { return }
-        let target: WizardStep? = switch word {
-        case "prev": wizard.step.previous
-        case "next": wizard.step.next
-        default: WizardStep(word: word)
+        let target: WizardStage? = switch word.lowercased() {
+        case "prev": wizard.stage.previous
+        case "next": wizard.stage.next
+        default: WizardStage(word: word)
         }
-        guard let target, target <= wizard.reach else { return say("not there yet: ⌘↩ moves on") }
-        change(goal) { $0.show(target, at: Clock.now) }
+        guard let target, target <= wizard.reachStage else { return say("not there yet: ⌘↩ moves on") }
+        if target != wizard.stage { change(goal) { $0.showStage(target, at: Clock.now) } }
         goals.wizard.resetCursors()
         continueWizard(goal)
     }
 
-    // MARK: Step 2, Panel
+    /// The reviewers' lines, the plan's scores and the readiness of the plan that shows: what the Plan stage draws.
+    func planReadiness(_ wizard: GoalWizard) -> PlanReadiness {
+        let goal = wizard.goal
+        let quality = goals.qualities[goal]
+        let scores = PlanScores.scores(
+            wizard.plan.current ?? WizardPlan(title: ""), objections: planObjections(goal), reviewed: planReviewed(goal)
+        )
+        return PlanReadiness.of(
+            plan: wizard.plan.current, working: goals.wizard.busy[goal] != nil, completeness: wizard.plan.completeness,
+            plannerComplete: wizard.plan.open == nil, scores: scores, lenses: quality?.lenses ?? []
+        )
+    }
 
-    func readPanel(_ goal: String) {
-        guard var wizard = goals.wizard.wizard(of: goal), let plan = wizard.plan.current else { return }
-        if wizard.panel.seats.isEmpty {
-            // Who sits comes from the library (Settings › Personas), for the goal's repos.
-            wizard.panel.seats = PanelInvites.invite(
-                plan: plan, statement: wizard.plan.turns.first?.text ?? "",
-                repos: planRepos(goal).map { URL(fileURLWithPath: $0).lastPathComponent },
-                library: personaLibrary, scope: goalRepoSlugs(goal)
-            )
-            let seats = wizard.panel.seats
-            change(goal) { $0.panel.seats = seats }
-        }
-        let seats = wizard.panel.seats
-        let calls = wizardCalls
-        busy(goal, "the panel reads the plan")
-        Task {
-            do {
-                let (verdicts, cost) = try await calls.panel(plan: plan, seats: seats)
-                change(goal) { wizard in
-                    wizard.panel.rounds.append(verdicts)
-                    wizard.spent(cost)
-                }
-                busy(goal, nil)
-            } catch {
-                failed(goal, error)
-            }
+    /// The objections of the reviewers reading the plan (the plan critic's, with the items they name).
+    func planObjections(_ goal: String) -> [Objection] {
+        (goals.qualities[goal]?.reviewers ?? []).filter { $0.config.kind == .planCritic }.flatMap(\.objections)
+    }
+
+    /// A review of the plan came back: items without an objection are a clean 10.
+    func planReviewed(_ goal: String) -> Bool {
+        (goals.qualities[goal]?.reviewers ?? []).contains { $0.config.kind == .planCritic && $0.lastReview != nil }
+    }
+
+    // MARK: Plan items and reviewers
+
+    /// `wizard.expand`: the plan item under the cursor opens (again: folds).
+    func expandPlanItem() {
+        guard let wizard = goals.wizard.current, wizard.stage == .plan else { return }
+        let items = wizard.plan.current?.itemsOrSteps ?? []
+        guard items.indices.contains(goals.wizard.row) else { return say("no item here") }
+        let id = items[goals.wizard.row].id
+        if goals.wizard.expanded.contains(id) {
+            goals.wizard.expanded.remove(id)
+        } else {
+            goals.wizard.expanded.insert(id)
         }
     }
 
-    /// The fixes into the plan (a new version, in GOAL.md too), and the panel reads it again.
-    private func takeFixes(_ goal: String, _ fixes: [String]) {
-        guard let plan = goals.wizard.wizard(of: goal)?.plan.current else { return }
-        let calls = wizardCalls
-        busy(goal, "the fixes go into the plan")
-        Task {
-            do {
-                let (revised, cost) = try await calls.apply(fixes: fixes, to: plan)
-                await revisePlan(goal, revised, cost: cost, note: "panel fixes")
-                readPanel(goal)
-            } catch {
-                failed(goal, error)
-            }
-        }
-    }
-
-    /// `wizard.smaller`: the plan cut down, and the panel reads it again while rounds are left.
-    func panelSmaller() {
-        guard let goal = goals.wizard.open, let wizard = goals.wizard.current, wizard.step == .panel,
-              let plan = wizard.plan.current
-        else { return }
-        guard goals.wizard.busy[goal] == nil else { return }
-        let hint = wizard.panel.verdict(of: PanelInvites.skeptic.id)?.fix
-        let calls = wizardCalls
-        busy(goal, "the plan gets smaller")
-        Task {
-            do {
-                let (smaller, cost) = try await calls.smaller(plan, hint: hint)
-                await revisePlan(goal, smaller, cost: cost, note: "smaller")
-                if goals.wizard.wizard(of: goal)?.panel.canReread == true { readPanel(goal) }
-            } catch {
-                failed(goal, error)
-            }
-        }
-    }
-
-    private func revisePlan(_ goal: String, _ plan: WizardPlan, cost: WizardCost, note: String) async {
-        let doc = plan.apply(to: goals.snapshot.docs[goal] ?? GoalDoc(title: plan.title))
-        let now = Clock.now
-        let saved = await withCheckedContinuation { continuation in
-            goals.run { ops in
-                try await ops.save(goal: goal, doc: doc, note: note, author: .heed, now: now)?.number
-            } done: { result in
-                continuation.resume(returning: (try? result.get()) ?? nil)
-            }
-        }
-        change(goal) { wizard in
-            wizard.plan.add(plan, goalVersion: saved)
-            wizard.spent(cost)
-        }
-        busy(goal, nil)
-    }
-
-    /// `wizard.talk`: a chat with the persona under the cursor (again: close it).
-    func talkToPersona() {
-        if goals.wizard.chat != nil {
-            goals.wizard.chat = nil
-            return
-        }
-        guard let wizard = goals.wizard.current, wizard.step == .panel,
-              wizard.panel.seats.indices.contains(goals.wizard.row)
-        else { return }
-        let seat = wizard.panel.seats[goals.wizard.row]
-        var chat = PersonaChat(seat: seat)
-        if let verdict = wizard.panel.verdict(of: seat.id) { chat.lines.append(.init(
-            fromYou: false,
-            text: verdict.quote
-        )) }
-        goals.wizard.chat = chat
-        beginWizardTyping()
-    }
-
-    private func sendToPersona(_ goal: String, _ text: String) {
-        guard var chat = goals.wizard.chat, let plan = goals.wizard.wizard(of: goal)?.plan.current else { return }
-        chat.lines.append(.init(fromYou: true, text: text))
-        goals.wizard.chat = chat
-        let calls = wizardCalls
-        let asked = chat
-        busy(goal, "\(chat.seat.name) is answering")
-        Task {
-            do {
-                let (reply, cost) = try await calls.reply(asked, plan: plan)
-                goals.wizard.chat?.lines.append(.init(fromYou: false, text: reply))
-                change(goal) { $0.spent(cost) }
-                busy(goal, nil)
-            } catch {
-                failed(goal, error)
-            }
-        }
-    }
-
-    /// `wizard.drop`: why not, typed (the Skeptic's words to start from); ↩ archives the goal.
-    func beginDrop() {
-        guard let wizard = goals.wizard.current, wizard.step == .panel else { return }
-        let skeptic = wizard.panel.verdict(of: PanelInvites.skeptic.id)
-        goals.wizard.typing = WizardBrowser.Typing(kind: .dropReason, text: skeptic?.quote ?? "")
-        textInputActive = true
-    }
-
-    private func dropGoal(_ goal: String, reason: String) {
-        let reason = reason.isEmpty ? "the panel said not to" : reason
-        change(goal) { wizard in
-            wizard.panel.decision = .drop
-            wizard.dropped = reason
-        }
-        var edited = goals.snapshot.docs[goal] ?? GoalDoc(title: goal)
-        edited.decisions.append(GoalDoc.Decision("Not doing it: \(reason)", source: "panel"))
-        let doc = edited
-        let now = Clock.now
-        let active = goals.snapshot.goal(goal)?.status == .active
-        goals.run { ops in
-            try await ops.save(goal: goal, doc: doc, note: "dropped", author: .you, now: now)
-            if active { _ = try await ops.archive(goal: goal, now: now) }
-        } done: { [weak self] result in
-            guard let self else { return }
-            if case let .failure(error) = result { return say("not archived: \(error)") }
-            goals.wizard.open = nil
-            goals.wizard.resetCursors()
-            updateScope()
-            say("archived, with why in its GOAL.md")
-        }
-    }
-
-    /// `wizard.invite [name]`: the `+` picker, or that persona straight on.
-    func invitePersona(_ words: [String]) {
-        guard let goal = goals.wizard.open, let wizard = goals.wizard.current, wizard.step == .panel else { return }
+    /// `wizard.invite [reviewer]`: the picker, or that reviewer straight on (at most three).
+    func invitePlanReviewer(_ words: [String]) {
+        guard let goal = goals.wizard.open, let wizard = goals.wizard.current, wizard.stage == .plan else { return }
+        let invited = wizard.invited ?? []
         if goals.wizard.inviting != nil, words.isEmpty {
             goals.wizard.inviting = nil
             return
         }
-        let offered = PanelInvites.candidates(
-            library: personaLibrary.offered(for: goalRepoSlugs(goal)).filter { $0.source != .builtIn }
-                .sorted { $0.name < $1.name },
-            seated: wizard.panel.seats
-        )
+        guard PlanReviewerLine.canInvite(invited) else { return say("three reviewers are on the plan already") }
+        let offered = PlanReviewerLine.offered(invited: invited, suggestions: wizard.plan.current?.reviewers ?? [])
         if words.isEmpty {
-            guard !offered.isEmpty else { return say("everyone heed knows is on the panel") }
+            guard !offered.isEmpty else { return say("every reviewer heed has is on the plan") }
             goals.wizard.inviting = offered
             goals.wizard.inviteRow = 0
             return
         }
-        let name = words.joined(separator: " ").lowercased()
-        guard let seat = offered.first(where: { $0.id == Persona.slug(name) || $0.name.lowercased() == name }) else {
-            return say("no persona \(name) to invite")
-        }
-        invite(goal, seat: seat)
+        let name = words.joined(separator: " ").lowercased().filter(\.isLetter)
+        guard let kind = offered.first(where: {
+            $0.rawValue.filter(\.isLetter) == name || $0.title.lowercased().filter(\.isLetter) == name
+        }) else { return say("no reviewer \(words.joined(separator: " ")) to invite") }
+        invite(goal, kind: kind)
     }
 
     func pickInvite() {
@@ -642,12 +548,24 @@ extension AppModel {
               offered.indices.contains(goals.wizard.inviteRow)
         else { return }
         goals.wizard.inviting = nil
-        invite(goal, seat: offered[goals.wizard.inviteRow])
+        invite(goal, kind: offered[goals.wizard.inviteRow])
     }
 
-    private func invite(_ goal: String, seat: PanelSeat) {
-        change(goal) { $0.panel.seats.append(seat) }
-        say("\(seat.name) joins the panel: it reads the plan in the next round")
+    func invite(_ goal: String, kind: ReviewerKind) {
+        guard PlanReviewerLine.canInvite(goals.wizard.wizard(of: goal)?.invited ?? []) else {
+            return say("three reviewers are on the plan already")
+        }
+        change(goal) { wizard in
+            var invited = wizard.invited ?? []
+            if !invited.contains(kind) { invited.append(kind) }
+            wizard.invited = invited
+        }
+        let now = Clock.now
+        let table = config.goals.bars
+        goals.run { ops in
+            try await ops.spawn(ReviewerConfig(id: kind.rawValue, kind: kind), goal: goal, now: now, table: table)
+        }
+        say("\(kind.title) reads the plan")
     }
 
     // MARK: Step 3, Done looks like
@@ -663,6 +581,14 @@ extension AppModel {
                 change(goal) { wizard in
                     wizard.criteria = draft
                     if draft.notTheGoal.isEmpty { wizard.criteria.notTheGoal = plan.outOfScope }
+                    if wizard.doneTurns?.isEmpty ?? true {
+                        wizard.doneTurns = [PlanTurn(
+                            role: .heed,
+                            text: "The plan is agreed. Here is what I think must be true when it is done, and what is "
+                                + "out of scope. Anything to add?",
+                            options: ["Looks right", "Add one"], model: cost.model
+                        )]
+                    }
                     wizard.spent(cost)
                 }
                 busy(goal, nil)
@@ -671,6 +597,43 @@ extension AppModel {
                 failed(goal, error)
             }
         }
+    }
+
+    /// What you said to the planner on Done when: it changes the lines and answers in a sentence.
+    func sayToDoneWhen(_ goal: String, _ text: String) {
+        guard let wizard = goals.wizard.wizard(of: goal), let plan = wizard.plan.current else { return }
+        guard goals.wizard.busy[goal] == nil else { return say("heed is still thinking") }
+        let calls = wizardCalls
+        let draft = wizard.criteria
+        change(goal) { $0.doneTurns = ($0.doneTurns ?? []) + [PlanTurn(role: .you, text: text)] }
+        busy(goal, "checking the lines can be tested")
+        Task {
+            do {
+                let (revised, reply, cost) = try await calls.reviseDone(draft, message: text, plan: plan)
+                change(goal) { wizard in
+                    wizard.criteria = revised
+                    wizard.doneTurns = (wizard.doneTurns ?? []) + [PlanTurn(
+                        role: .heed,
+                        text: reply,
+                        model: cost.model
+                    )]
+                    wizard.spent(cost)
+                }
+                busy(goal, nil)
+                fetchReplacements(goal)
+            } catch {
+                failed(goal, error)
+            }
+        }
+    }
+
+    /// `wizard.remove`: the line under the cursor goes.
+    func removeLine() {
+        guard let goal = goals.wizard.open, let wizard = goals.wizard.current, wizard.stage == .doneWhen else { return }
+        let row = goals.wizard.row
+        guard wizard.criteria.criteria.indices.contains(row) else { return say("no line here") }
+        change(goal) { $0.criteria.drop(row) }
+        goals.wizard.row = min(row, max((goals.wizard.current?.criteria.criteria.count ?? 1) - 1, 0))
     }
 
     /// Measurable replacements for every criterion nothing checks yet, once each.
@@ -696,7 +659,7 @@ extension AppModel {
 
     /// `wizard.use`: the criterion under the cursor becomes the highlighted replacement ("drop it: …" drops it).
     func useReplacement() {
-        guard let goal = goals.wizard.open, let wizard = goals.wizard.current, wizard.step == .done else { return }
+        guard let goal = goals.wizard.open, let wizard = goals.wizard.current, wizard.stage == .doneWhen else { return }
         let row = goals.wizard.row
         guard let options = wizard.criteria.replacements(for: row), options.indices.contains(goals.wizard.pick) else {
             return say("nothing to use here: a criterion nothing checks gets replacements")
@@ -717,8 +680,8 @@ extension AppModel {
     /// read-only agent reads the repos and proposes checks it could run; they join the criterion's replacements.
     func defineCriterion(_ number: Int?) {
         guard let goal = goals.wizard.open, let wizard = goals.wizard.current else { return }
-        if wizard.step != .done {
-            change(goal) { $0.show(.done, at: Clock.now) }
+        if wizard.stage != .doneWhen {
+            change(goal) { $0.showStage(.doneWhen, at: Clock.now) }
             goals.wizard.tldr = nil
         }
         let index = number.map { $0 - 1 } ?? goals.wizard.row
@@ -763,17 +726,6 @@ extension AppModel {
         goals.run { ops in
             try await ops.save(goal: goal, doc: doc, note: "done looks like", author: .heed, now: now)
         }
-    }
-
-    // MARK: How careful's details
-
-    /// `careful.details` (`Q`): the goal's page, where How close shows the bars and lenses behind each level. The
-    /// wizard keeps its place.
-    func openLaterStep() {
-        guard let wizard = goals.wizard.current else { return }
-        goals.wizard.open = nil
-        goals.show(.overview)
-        say("\(wizard.step.title): the bars behind it are in How close; :goal.wizard comes back to the wizard")
     }
 
     // MARK: TL;DR
@@ -894,25 +846,39 @@ extension AppModel {
         updateScope()
     }
 
-    func loadWizardFixture(_ step: WizardStep) {
+    func loadWizardFixture(_ stage: WizardStage) {
         guard isFixture else { return }
         let fixture = WizardFixtures.goal()
-        var wizard = WizardFixtures.wizard(at: step)
-        if step >= .split {
-            wizard.tldr = WizardTLDR.plain(
-                TLDRInputs.build(wizard, doc: nil, goalVersion: fixture.goal.version), at: Clock.now
-            )
-        }
+        var wizard = WizardFixtures.wizard(stage: stage)
+        if stage == .gettingItDone { wizard.tldr = nil }
         goals.loadWizardFixture(fixture, wizard: wizard)
+        goals.loadQuality(WizardFixtures.goalID, WizardFixtures.reviewerRecords())
         view = .goals
         goals.point(to: fixture.goal.id)
         goals.wizard.open = fixture.goal.id
         goals.wizard.resetCursors()
-        if step == .done { goals.wizard.row = 4 }
+        goals.wizard.fleet = SplitFixtures.fleet(now: Clock.now)
+        goals.wizard.records = SplitFixtures.records
         updateScope()
     }
-}
 
-private extension WizardStepState {
-    var isDone: Bool { self == .done }
+    /// Shots: the plan's quality under the bar (the prompt says Not ready yet, and offers Start anyway).
+    func loadWizardNotReady() {
+        guard isFixture, let goal = goals.wizard.open, var wizard = goals.wizard.wizard(of: goal) else { return }
+        wizard.plan.completeness = Completeness([
+            .scope: 90,
+            .constraints: 82,
+            .risks: 40,
+            .audience: 80,
+            .outOfScope: 88,
+        ])
+        goals.wizard.set(wizard)
+    }
+
+    /// Shots: Getting it done with Track on GitHub on.
+    func loadWizardTracking() {
+        guard isFixture, let goal = goals.wizard.open, var wizard = goals.wizard.wizard(of: goal) else { return }
+        wizard.gettingItDone = GettingItDone(tracking: GoalTracking(on: true, repo: "acme/docs-planning"))
+        goals.wizard.set(wizard)
+    }
 }

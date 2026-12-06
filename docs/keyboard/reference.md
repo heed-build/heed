@@ -64,9 +64,8 @@ This page is generated from the code (`mise run shots`).
 | `trace.turn.prev` | `k` (trace), `<Up>` (trace) | trace: the previous turn |
 | `trace.span.next` | `l` (trace), `<Right>` (trace) | trace: the next span in the turn |
 | `trace.span.prev` | `h` (trace), `<Left>` (trace) | trace: the previous span in the turn |
-| `wizard.row` `<delta>` | `j` (wizardcareful), `k` (wizardcareful), `<Down>` (wizardcareful), `<Up>` (wizardcareful), `j` (wizarddone), `k` (wizarddone), `<Down>` (wizarddone), `<Up>` (wizarddone), `j` (wizardinvite), `k` (wizardinvite), `<Down>` (wizardinvite), `<Up>` (wizardinvite), `j` (wizardpanel), `k` (wizardpanel), `<Down>` (wizardpanel), `<Up>` (wizardpanel), `j` (wizardplan), `k` (wizardplan), `<Down>` (wizardplan), `<Up>` (wizardplan) | wizard: the persona or criterion below (1) or above (-1) |
-| `go.row` `<delta>` | `j` (wizardgo), `k` (wizardgo), `<Down>` (wizardgo), `<Up>` (wizardgo) | wizard: Go: the row below (1) or above (-1) |
-| `split.move` `<h|j|k|l>` | `h` (splitfold), `l` (splitfold), `j` (splitfold), `k` (splitfold), `<Left>` (splitfold), `<Right>` (splitfold), `<Down>` (splitfold), `<Up>` (splitfold), `h` (wizardsplit), `l` (wizardsplit), `j` (wizardsplit), `k` (wizardsplit), `<Left>` (wizardsplit), `<Right>` (wizardsplit), `<Down>` (wizardsplit), `<Up>` (wizardsplit) | Split: the board's cursor: h l the part before or after in time, j k the agent below or above |
+| `wizard.row` `<delta>` | `j` (wizarddone), `k` (wizarddone), `<Down>` (wizarddone), `<Up>` (wizarddone), `j` (wizardinvite), `k` (wizardinvite), `<Down>` (wizardinvite), `<Up>` (wizardinvite), `j` (wizardplan), `k` (wizardplan), `<Down>` (wizardplan), `<Up>` (wizardplan) | wizard: the plan item or done-when line below (1) or above (-1) |
+| `go.row` `<delta|row>` | `j` (wizardgo), `k` (wizardgo), `<Down>` (wizardgo), `<Up>` (wizardgo) | Getting it done: the row below (1) or above (-1): how granular, max budget, autonomy, Track on GitHub |
 | `page.move` `<h|j|k|l>` | `h` (goalpage), `l` (goalpage), `j` (goalpage), `k` (goalpage) | the goal's page: h l the part before or after in time, j k the agent below or above (without a part: the goals) |
 | `recall.page.next` | `]s` (recall) | Recall: the next page of the sidebar |
 | `recall.page.prev` | `[s` (recall) | Recall: the previous page of the sidebar |
@@ -151,14 +150,16 @@ This page is generated from the code (`mise run shots`).
 | `view.standup` |  | Insights' standup reports: your questions answered, one report per org |
 | `view.mindmap` |  | Insights' Mindmap: the work grouped into campaigns, one Mindmap per org |
 | `view.goals` | `gG` | goals: long-running work, what belongs to each goal, and its GOAL.md |
-| `goal.overview` |  | Goals: back to the goal's page from GOAL.md and the other panes |
-| `goal.doc` | `E` (goaldoc), `E` (goalevals), `E` (goallead), `E` (goalpage), `E` (goalpersonas), `E` (goalplan), `E` (goals), `E` (unassigned) | Goals: the goal's GOAL.md and its versions (again: the goal's page) |
-| `goal.lead` | `L` (goaldoc), `L` (goalevals), `L` (goallead), `L` (goalpage), `L` (goalpersonas), `L` (goalplan), `L` (goals), `L` (unassigned) | Goals: the running goal's Lead page: the chat with the lead, and the rail |
-| `goal.board` | `B` (goaldoc), `B` (goalevals), `B` (goallead), `B` (goalpage), `B` (goalpersonas), `B` (goalplan), `B` (goals), `B` (unassigned) | Goals: the running goal's Board: who does what, and its parts by state (again: the Lead) |
-| `goal.unassigned` | `U` (goaldoc), `U` (goalevals), `U` (goallead), `U` (goalpage), `U` (goalpersonas), `U` (goalplan), `U` (goals), `U` (unassigned) | Goals › Unassigned: how heed put new work on goals, its asks, and goals it suggests (again: the overview) |
-| `goal.personas` | `P` (goaldoc), `P` (goalevals), `P` (goallead), `P` (goalpage), `P` (goalpersonas), `P` (goalplan), `P` (goals), `P` (unassigned) | Goals: who the goal needs, why now, how much of their work they have looked at (again: the overview) |
-| `goal.evaluations` | `X` (goaldoc), `X` (goalevals), `X` (goallead), `X` (goalpage), `X` (goalpersonas), `X` (goalplan), `X` (goals), `X` (unassigned) | Goals: stranger walks of the goal, their friction logs and scores, by lens (again: the overview) |
-| `goal.swarm` | `S` (goaldoc), `S` (goalevals), `S` (goallead), `S` (goalpage), `S` (goalpersonas), `S` (goalplan), `S` (goals), `S` (unassigned) | Goals: the running goal's Plan: its parts by phase, the lead's questions, versions and steering (again: the Lead) |
+| `goal.overview` |  | Goals: back to the goal's overview from any of its panes |
+| `goal.doc` | `E` (goalagents), `E` (goalboard), `E` (goaldoc), `E` (goalevals), `E` (goalmap), `E` (goalpage), `E` (goalpersonas), `E` (goalplan), `E` (goalreviewers), `E` (goals), `E` (unassigned) | Goals: the goal's GOAL.md and its versions (again: the overview) |
+| `goal.board` | `B` (goalagents), `B` (goalboard), `B` (goaldoc), `B` (goalevals), `B` (goalmap), `B` (goalpage), `B` (goalpersonas), `B` (goalplan), `B` (goalreviewers), `B` (goals), `B` (unassigned) | Goals: the goal as a board, its items by column (again: the overview) |
+| `goal.unassigned` | `U` (goalagents), `U` (goalboard), `U` (goaldoc), `U` (goalevals), `U` (goalmap), `U` (goalpage), `U` (goalpersonas), `U` (goalplan), `U` (goalreviewers), `U` (goals), `U` (unassigned) | Goals › Unassigned: how heed put new work on goals, its asks, and goals it suggests (again: the overview) |
+| `goal.reviewers` | `R` (goalagents), `R` (goalboard), `R` (goaldoc), `R` (goalevals), `R` (goalmap), `R` (goalpage), `R` (goalpersonas), `R` (goalplan), `R` (goalreviewers), `R` (goals), `R` (unassigned) | Goals: the goal's reviewers, their scores and objections, and its quality bars (again: the overview) |
+| `goal.personas` | `P` (goalagents), `P` (goalboard), `P` (goaldoc), `P` (goalevals), `P` (goalmap), `P` (goalpage), `P` (goalpersonas), `P` (goalplan), `P` (goalreviewers), `P` (goals), `P` (unassigned) | Goals: who the goal needs, why now, how much of their work they have looked at (again: the overview) |
+| `goal.evaluations` | `X` (goalagents), `X` (goalboard), `X` (goaldoc), `X` (goalevals), `X` (goalmap), `X` (goalpage), `X` (goalpersonas), `X` (goalplan), `X` (goalreviewers), `X` (goals), `X` (unassigned) | Goals: stranger walks of the goal, their friction logs and scores, by lens (again: the overview) |
+| `goal.swarm` | `S` (goalagents), `S` (goalboard), `S` (goaldoc), `S` (goalevals), `S` (goalmap), `S` (goalpage), `S` (goalpersonas), `S` (goalplan), `S` (goalreviewers), `S` (goals), `S` (unassigned) | Goals: the goal's swarm: its plan by phase, the lead's questions, versions and steering (again: the overview) |
+| `goal.agents` | `W` (goalagents), `W` (goalboard), `W` (goaldoc), `W` (goalevals), `W` (goalmap), `W` (goalpage), `W` (goalpersonas), `W` (goalplan), `W` (goalreviewers), `W` (goals), `W` (unassigned) | Goals: the swarm's agents: what each does and for how long, stuck or not, its notes and activity, and what needs you; once done, its summary (again: the overview) |
+| `goal.map` | `V` (goalagents), `V` (goalboard), `V` (goaldoc), `V` (goalevals), `V` (goalmap), `V` (goalpage), `V` (goalpersonas), `V` (goalplan), `V` (goalreviewers), `V` (goals), `V` (unassigned) | Goals: the swarm as a map: phases as columns, tasks as cards by state, dependencies as edges (again: the overview) |
 | `overlay.item` | `go` | open the PR or issue under the cursor; in Sessions, the session's PR in the diff, at its first open thread (toggle) |
 | `overlay.diff` | `gd` | diff overlay: commits, staged, unstaged |
 | `overlay.help` | `?`, `<D-/>`, `?` (VISUAL), `<D-/>` (VISUAL), `<D-/>` (INSERT), `<D-/>` (COMMAND) | keys & states |
@@ -187,6 +188,11 @@ This page is generated from the code (`mise run shots`).
 | `sessions.sort` `[attention|touched|idle|newest|name|size]` | `T` (sessions), `T` (sessionshelper), `T` (sessionshelpers), `T` (sessionspanel), `T` (sessionspanelchat), `T` (sessionspanelpr), `T` (sessionspromote), `T` (sessionsside), `T` (sessionstoolchain) | sort the sessions: attention, you recent first, idle longest, newest, name, size (no argument: next) |
 | `sessions.rows` `[quiet|dense]` | `zR` (sessions), `zR` (sessionshelper), `zR` (sessionshelpers), `zR` (sessionspanel), `zR` (sessionspanelchat), `zR` (sessionspanelpr), `zR` (sessionspromote), `zR` (sessionsside), `zR` (sessionstoolchain) | quiet (two lines) or dense (one line) rows in the sidebar |
 | `sessions.fold` | `za` (sessions), `za` (sessionshelper), `za` (sessionshelpers), `za` (sessionspanel), `za` (sessionspanelchat), `za` (sessionspanelpr), `za` (sessionspromote), `za` (sessionsside), `za` (sessionstoolchain) | fold or open the sidebar's group under the cursor |
+| `goals.group` `[status|repo|none]` | `zG` (goaldoc), `zG` (goalpage), `zG` (goals) | group the goals by status, repo or not at all (no argument: the next) |
+| `goals.sort` `[recent|progress|name]` | `zO` (goaldoc), `zO` (goalpage), `zO` (goals) | sort the goals: recent, progress or name (no argument: the next) |
+| `goals.show` `[all|needs|running]` | `zF` (goaldoc), `zF` (goalpage), `zF` (goals) | show all goals, those that need you, or those running (no argument: the next) |
+| `goals.rows` `[quiet|dense]` | `zR` (goaldoc), `zR` (goalpage), `zR` (goals) | quiet (two lines) or dense (one line) rows in the goals list |
+| `goals.fold` | `za` (goaldoc), `za` (goalpage), `za` (goals) | fold or open the goals list's group under the cursor |
 | `sessions.close.ready` | `X` (sessions), `X` (sessionshelpers), `X` (sessionspanel), `X` (sessionspanelchat), `X` (sessionspanelpr), `X` (sessionspromote), `X` (sessionsside), `X` (sessionstoolchain) | close every session in Can close (its PRs merged or closed, nothing left open), after asking |
 | `config.edit` |  | open config.toml in $EDITOR |
 | `tutor` `[lesson]` | `<D-T>`, `<D-T>` (INSERT) | the tutor: pick a lesson, or start one by name (tour, sessions, prs…) |
@@ -229,8 +235,8 @@ This page is generated from the code (`mise run shots`).
 | `session.trace` `[session]` | `t` (sessions), `t` (sessionshelper), `t` (sessionshelpers), `t` (sessionspanel), `t` (sessionspanelchat), `t` (sessionspanelpr), `t` (sessionspromote), `t` (sessionsside), `t` (sessionstoolchain), `t` (trace), `<Esc>` (trace) | a session's trace from its agent's OpenTelemetry: its last turns, span by span (again: back) |
 | `history.mindmap` | `M` (audit), `M` (dashboard), `M` (history), `M` (ledger), `M` (log), `M` (mindmap), `M` (standup), `M` (telemetry) | Insights' Mindmap: the work grouped into campaigns, per org (again: back to the dashboard) |
 | `log.see` `[caller]` |  | Calls on one caller's calls, the newest failed one under the cursor (from a failure: see the call) |
-| `goal.wizard` `[goal]` |  | Goals: walk the goal through the new-goal wizard (plan, panel, done looks like, …); where it was left, it resumes |
-| `goal.tldr` | `T` (goaldoc), `T` (goalevals), `T` (goallead), `T` (goalpage), `T` (goalpersonas), `T` (goalplan), `T` (goals), `T` (splitdefine), `T` (splitfold), `T` (tldr), `<Esc>` (tldr), `q` (tldr), `T` (unassigned), `T` (wizardcareful), `T` (wizardchat), `T` (wizarddone), `T` (wizardgo), `T` (wizardpanel), `T` (wizardplan), `T` (wizardsplit) | the goal's TL;DR: each step's summary, what is settled, what is still open (toggle) |
+| `goal.wizard` `[goal]` |  | Goals: walk the goal through the new-goal wizard (plan, done when, getting it done); where it was left, it resumes |
+| `goal.tldr` | `T` (goalagents), `T` (goalboard), `T` (goaldoc), `T` (goalevals), `T` (goalmap), `T` (goalpage), `T` (goalpersonas), `T` (goalplan), `T` (goalreviewers), `T` (goals), `T` (tldr), `<Esc>` (tldr), `q` (tldr), `T` (unassigned), `T` (wizarddone), `T` (wizardgo), `T` (wizardplan), `T` (wizardraw) | the goal's TL;DR: each step's summary, what is settled, what is still open (toggle) |
 | `view.recall` | `gr` | Recall: ask your history, and browse what heed remembered, one org at a time |
 | `recall.page` `<ask|browse|components|decisions|gotchas|neverTackled|revisit|changed|howYouWork>` |  | Recall: go to a page of the sidebar |
 | `recall.component` `<name>` |  | Recall: open a component's page |
@@ -322,7 +328,7 @@ This page is generated from the code (`mise run shots`).
 | `standup.org.next` | `]o` (standup) | standup: the next org's reports (personal last) |
 | `standup.org.prev` | `[o` (standup) | standup: the previous org's reports |
 | `dashboard.range` `[days]` | `r` (dashboard) | dashboard: the next range (7 days, 4 weeks, 12 weeks), or one in days or weeks (2w) |
-| `goal.new` `[title]` | `n` (goallead), `n` (goalpage), `n` (goals) | new goal: a title and what it is (on a session: from its prompt, and the session on it) |
+| `goal.new` `[title]` | `n` (goalpage), `n` (goals) | new goal: a title and what it is (on a session: from its prompt, and the session on it) |
 | `goal.attach` `<goal>` |  | put the session or chat on a goal (no goal: the command line opens to pick one) |
 | `goal.promote` | `gP`, `<Esc>` (sessionspromote) | make the session a goal: what it becomes, its merged PRs done, then its plan step (again or ⎋: close) |
 | `goal.promote.go` | `<CR>` (sessionspromote), `<D-CR>` (sessionspromote) | Make it a goal: the goal made with the session on it as part 1, its plan step opens |
@@ -330,10 +336,17 @@ This page is generated from the code (`mise run shots`).
 | `goal.promote.dismiss` | `x` (sessionspromote) | not now: close Make it a goal's popover and set this session aside as a goal |
 | `goal.detach` | `x` (goaldoc), `x` (goalpage), `x` (goals) | take the session or chat off its goal |
 | `goal.archive` | `a` (goaldoc), `a` (goalpage), `a` (goals) | archive the goal (again: bring it back) |
-| `goal.open` | `<CR>` (goaldoc), `<CR>` (goalevals), `<CR>` (goallead), `<CR>` (goalpersonas), `<CR>` (goalplan), `<CR>` (goals), `<CR>` (unassigned) | Goals: what belongs to the goal; on a session or chat, go to it |
-| `goal.focus` | `<Tab>` (goaldoc), `<S-Tab>` (goaldoc), `<Tab>` (goalevals), `<S-Tab>` (goalevals), `<Tab>` (goallead), `<S-Tab>` (goallead), `<Tab>` (goalpage), `<S-Tab>` (goalpage), `<Tab>` (goalpersonas), `<S-Tab>` (goalpersonas), `<Tab>` (goalplan), `<S-Tab>` (goalplan), `<Tab>` (goals), `<S-Tab>` (goals) | Goals: between the goals and what belongs to the goal |
+| `goal.open` | `<CR>` (goaldoc), `<CR>` (goalevals), `<CR>` (goalpersonas), `<CR>` (goalplan), `<CR>` (goalreviewers), `<CR>` (goals), `<CR>` (unassigned) | Goals: what belongs to the goal; on a session or chat, go to it |
+| `goal.focus` | `<Tab>` (goalagents), `<S-Tab>` (goalagents), `<Tab>` (goaldoc), `<S-Tab>` (goaldoc), `<Tab>` (goalevals), `<S-Tab>` (goalevals), `<Tab>` (goalpage), `<S-Tab>` (goalpage), `<Tab>` (goalpersonas), `<S-Tab>` (goalpersonas), `<Tab>` (goalplan), `<S-Tab>` (goalplan), `<Tab>` (goalreviewers), `<S-Tab>` (goalreviewers), `<Tab>` (goals), `<S-Tab>` (goals) | Goals: between the goals and what belongs to the goal |
 | `goal.edit` | `e` (goaldoc), `e` (goalpage), `e` (goals) | edit the goal's GOAL.md in place; each save is a new version |
 | `goal.restore` `<version>` |  | make one of the goal's GOAL.md versions current again (as a new version) |
+| `goal.item.add` `[title]` | `a` (goalboard), `n` (goalboard) | Goals: add an item to the goal (on the board: in the column under the cursor) |
+| `goal.item.done` | `D` (goalboard) | Goals: the item under the cursor is done (its card to Done) |
+| `goal.item.move` `<left|right|explore|planned|working|verify|done>` | `H` (goalboard), `L` (goalboard) | Goals: move the card under the cursor a column left or right, or to a column by name |
+| `goal.item.column` `<-1|1>` | `h` (goalboard), `l` (goalboard) | Goals board: the cursor a column left or right |
+| `goal.item.split` `<titles>` | `-` (goalboard) | Goals: split the item into smaller ones (titles separated by ;) |
+| `goal.item.work` | `s` (goalboard), `o` (goalboard) | Goals: start work on the item, Start work filled in from it |
+| `goal.item.open` | `<CR>` (goalboard) | Goals: open what the card is (its session, chat or PR); a question: GOAL.md |
 | `goal.plan` |  | Goals: ask the planner for the goal's items now |
 | `goal.proposal.accept` | `y` (goaldoc) | GOAL.md: yes to the first change waiting (or the one clicked) |
 | `goal.proposal.reject` | `n` (goaldoc) | GOAL.md: no to the first change waiting (or the one clicked) |
@@ -349,13 +362,13 @@ This page is generated from the code (`mise run shots`).
 | `goal.attach.undo` | `u` (goalpage), `u` (goals), `u` (unassigned) | take heed's last attachment off again, and heed learns it (a never rule) |
 | `goal.attach.find` |  | look for the session's goal now: rules, signals, the model when unsure |
 | `goal.bar` `<lens> <bar|off|auto>` |  | pin a quality bar for the goal: a lens and 0–10, off to drop the lens, auto for the profile's |
-| `goal.bars.accept` |  | Reviewers: these quality bars are right for the goal (recorded as yours; the first steps tick off on it) |
-| `goal.mirror` | `M` (goaldoc), `M` (goalevals), `M` (goallead), `M` (goalpage), `M` (goalpersonas), `M` (goalplan), `M` (goals), `M` (unassigned) | mirror the goal to GitHub (its tracker checked first; heed keeps it up to date); again: stop |
+| `goal.bars.accept` | `y` (goalreviewers) | Reviewers: these quality bars are right for the goal (recorded as yours; the first steps tick off on it) |
+| `goal.mirror` | `M` (goalagents), `M` (goalboard), `M` (goaldoc), `M` (goalevals), `M` (goalmap), `M` (goalpage), `M` (goalpersonas), `M` (goalplan), `M` (goalreviewers), `M` (goals), `M` (unassigned) | mirror the goal to GitHub (its tracker checked first; heed keeps it up to date); again: stop |
 | `goal.tracker` `[org/name|none]` |  | the repo the goal mirrors to on GitHub, checked read-only first (none: no tracker) |
 | `goal.mirror.sync` |  | sync the goal's GitHub issues now and read them back |
 | `goal.mirror.open` |  | open the goal's meta issue on GitHub (on a card: its sub-issue) |
-| `goal.mirror.yes` | `Y` (goaldoc), `Y` (goalevals), `Y` (goallead), `Y` (goalpage), `Y` (goalpersonas), `Y` (goalplan), `Y` (goals), `Y` (unassigned) | a colleague's change on GitHub: yes, the item follows it |
-| `goal.mirror.no` | `K` (goaldoc), `K` (goalevals), `K` (goallead), `K` (goalpage), `K` (goalpersonas), `K` (goals), `K` (unassigned) | a colleague's change on GitHub: no, heed puts the sub-issue back |
+| `goal.mirror.yes` | `Y` (goalagents), `Y` (goalboard), `Y` (goaldoc), `Y` (goalevals), `Y` (goalmap), `Y` (goalpage), `Y` (goalpersonas), `Y` (goalplan), `Y` (goalreviewers), `Y` (goals), `Y` (unassigned) | a colleague's change on GitHub: yes, the item follows it |
+| `goal.mirror.no` | `K` (goalagents), `K` (goalboard), `K` (goaldoc), `K` (goalevals), `K` (goalmap), `K` (goalpage), `K` (goalpersonas), `K` (goalreviewers), `K` (goals), `K` (unassigned) | a colleague's change on GitHub: no, heed puts the sub-issue back |
 | `goal.source.add` `[query]` |  | a GitHub query the goal's items come from, one item per PR or issue (prs org/repo, issues org/repo, label <name>, reviews, milestone <title> org/repo, or a search); none: the source dialog |
 | `goal.source.remove` `[id]` |  | take a source off the goal (its items stay, marked) |
 | `goal.source.edit` `<id> [query]` |  | change a source's query and rule (its items stay; none: the source dialog) |
@@ -367,37 +380,25 @@ This page is generated from the code (`mise run shots`).
 | `swarm.new` `[title]` |  | new swarm: a new goal through the wizard (a goal with lanes is a swarm; Go starts it); same as n in Goals |
 | `swarm.start` |  | swarm this goal: its wizard, where Split puts its parts on agents and Go starts them |
 | `swarm.stop` |  | stop the goal's swarm: nothing more starts, its plan and steering stay readable |
-| `swarm.pause` | `p` (goallead) | pause the goal's swarm (again: resume): nothing more starts, workers at work finish their turn |
+| `swarm.pause` |  | pause the goal's swarm (again: resume): nothing more starts, workers at work finish their turn |
 | `swarm.approve` | `A` (goalplan) | approve the swarm's plan (or the change waiting for you): its tasks become items |
 | `swarm.accept` | `y` (goalplan) | yes to the plan change waiting for you: it becomes the approved plan |
-| `swarm.task.pause` | `p` (goalplan) | pause the swarm task under the cursor (again: resume): its worker stops, its worktree stays |
-| `swarm.task.swap` `<agent[:model]>` | `t` (goalplan) | hand the swarm task under the cursor to another agent; a working worker hands over its worktree |
+| `swarm.task.pause` | `p` (goalagents), `p` (goalmap), `p` (goalplan) | pause the swarm task under the cursor (again: resume): its worker stops, its worktree stays |
+| `swarm.task.swap` `<agent[:model]>` | `t` (goalagents), `t` (goalmap), `t` (goalplan) | hand the swarm task under the cursor to another agent; a working worker hands over its worktree |
 | `swarm.task.host` `<host|local|->` |  | where the swarm task under the cursor runs: a host, local for this Mac, or - for where the swarm runs |
 | `swarm.host` `<host|local>` |  | where the new swarm runs, in its form: a host, or local for this Mac |
-| `swarm.task.open` | `s` (goalplan) | the swarm task under the cursor's worker: its tab |
+| `swarm.task.open` | `s` (goalagents), `<CR>` (goalagents), `s` (goalmap), `<CR>` (goalmap), `s` (goalplan) | the swarm task under the cursor's worker: its tab |
 | `swarm.land` | `b` (goalplan) | move the task under the cursor's stacked PR to where the PR it stacks on merged (again after gh refused) |
 | `swarm.order` | `m` (goalplan) | the swarm's plan in merge order (what each task waits for merges first), or by phase again |
 | `swarm.reject` `[why]` | `n` (goalplan) | no to the plan change waiting for you; the lead hears why |
-| `swarm.task.edit` | `e` (goalplan) | edit the plan's task under the cursor: a new plan version |
-| `lead.say` `[text]` | `i` (goallead) | Goals: type to the lead (⎋ leaves the field, ↩ sends); with words, they start the message |
-| `lead.jump` |  | Goals: the Lead page, at the first question or proposal that waits for you |
-| `lead.pace` | `s` (goallead) | Goals: ask the lead to change the pace; it answers with the time and the spend |
-| `lead.restart` |  | Goals: start the goal's lead again, from its saved chat |
-| `lead.terminal` |  | Goals: move the goal's lead to a terminal tab |
-| `lead.open` |  | Goals: the terminal lead's tab |
-| `goal.summary` |  | Goals: a finished goal's summary (again: back to its message) |
-| `rail.filter` |  | Goals: filter the running goal's parts and PRs by text (⎋ clears) |
-| `rail.agent` `<agent>` |  | Goals: show or hide one agent's parts and PRs on the rail |
-| `rail.fold` `<section>` |  | Goals: fold or open one section of the rail |
-| `board.pick` `<part>` |  | Goals: highlight a part on the Board and its list |
-| `swarm.task.retry` `[part]` |  | retry a stalled part: its agent starts again |
-| `swarm.task.add` `[title]` | `a` (goallead), `a` (goalplan) | add a task after the one under the cursor, in its phase: a new plan version |
+| `swarm.task.edit` | `e` (goalmap), `e` (goalplan) | edit the plan's task under the cursor: a new plan version |
+| `swarm.task.add` `[title]` | `a` (goalplan) | add a task after the one under the cursor, in its phase: a new plan version |
 | `swarm.task.move` `<1|-1>` | `J` (goalplan), `K` (goalplan) | move the plan's task down (1) or up (-1); past its phase, into the next |
 | `swarm.task.drop` | `x` (goalplan) | drop the plan's task under the cursor; nothing waits for it any more |
 | `swarm.replan` `[feedback]` | `r` (goalplan) | ask the swarm's lead to re-plan, with your feedback |
-| `swarm.answer` `[answer]` | `i` (goalplan), `i` (swarmask) | answer the swarm question under the cursor (Needs you, the plan's log), else the first open one; on one someone else answered, an overrule |
-| `swarm.answer.option` `<n>` | `1` (goallead), `2` (goallead), `3` (goallead), `4` (goallead), `5` (goallead), `6` (goallead), `7` (goallead), `8` (goallead), `9` (goallead), `1` (goalplan), `2` (goalplan), `3` (goalplan), `4` (goalplan), `5` (goalplan), `6` (goalplan), `7` (goalplan), `8` (goalplan), `9` (goalplan), `1` (swarmask), `2` (swarmask), `3` (swarmask), `4` (swarmask), `5` (swarmask), `6` (swarmask), `7` (swarmask), `8` (swarmask), `9` (swarmask) | answer the swarm question under the cursor (else the first open one) with its option n (1 is the first) |
-| `swarm.controller` | `c` (goalplan), `c` (swarmask) | hand the swarm question under the cursor to heed's controller: it answers what is within its authority and suggests an answer for what is yours |
+| `swarm.answer` `[answer]` | `i` (goalagents), `i` (goalplan), `i` (swarmask) | answer the swarm question under the cursor (Needs you, the plan's log), else the first open one; on one someone else answered, an overrule |
+| `swarm.answer.option` `<n>` | `1` (goalagents), `2` (goalagents), `3` (goalagents), `4` (goalagents), `5` (goalagents), `6` (goalagents), `7` (goalagents), `8` (goalagents), `9` (goalagents), `1` (goalplan), `2` (goalplan), `3` (goalplan), `4` (goalplan), `5` (goalplan), `6` (goalplan), `7` (goalplan), `8` (goalplan), `9` (goalplan), `1` (swarmask), `2` (swarmask), `3` (swarmask), `4` (swarmask), `5` (swarmask), `6` (swarmask), `7` (swarmask), `8` (swarmask), `9` (swarmask) | answer the swarm question under the cursor (else the first open one) with its option n (1 is the first) |
+| `swarm.controller` | `c` (goalagents), `c` (goalplan), `c` (swarmask) | hand the swarm question under the cursor to heed's controller: it answers what is within its authority and suggests an answer for what is yours |
 | `swarm.similar` | `A` (swarmask) | make your next answer to the swarm question under the cursor the answer to similar questions too |
 | `swarm.overrule` `[answer]` |  | answer again the swarm question under the cursor that someone else answered |
 | `swarm.log.who` `[actor]` | `w` (goalplan) | the steering log by who decided: everyone, you, the controller, the lead, agents, heed |
@@ -405,14 +406,18 @@ This page is generated from the code (`mise run shots`).
 | `swarm.send` `<to> <text>` |  | a message to a swarm agent (a task's number, lead, or @all), typed in once it is idle |
 | `swarm.diff` | `d` (goalplan) | the plan version under the cursor's whole diff against the one before (again: short) |
 | `swarm.restore` `[version]` | `u` (goalplan) | make a plan version current again, as a new version |
-| `swarm.followup` | `F` (goaldoc), `F` (goallead), `F` (goalpage), `F` (goalplan), `F` (goals) | start a follow-up swarm on the goal: the last one's team and limits, its follow-ups for the lead (the form first) |
+| `swarm.map.move` `<h|j|k|l>` | `h` (goalmap), `l` (goalmap), `j` (goalmap), `k` (goalmap), `<Left>` (goalmap), `<Right>` (goalmap), `<Down>` (goalmap), `<Up>` (goalmap) | the swarm map's cursor: h l between columns, j k between the cards of one |
+| `swarm.followup` | `F` (goalagents), `F` (goaldoc), `F` (goalmap), `F` (goalpage), `F` (goalplan), `F` (goals) | start a follow-up swarm on the goal: the last one's team and limits, its follow-ups for the lead (the form first) |
 | `swarm.summary` |  | the swarm's end-of-build summary: written again from its record, and the lead asked to write its part |
 | `swarm.stuck` `<estimate|errors|quiet|peer|you> <value>` |  | when the goal's swarm counts a worker as stuck: estimate (×), errors, quiet, peer and you (minutes) |
 | `swarm.merge` `<off|auto|heed|repo>` |  | get it merged for the goal's swarm's PRs: off, auto, heed, or repo (each PR's repo says; the default). In merge order either way |
 | `swarm.rule.delete` `[rule number]` |  | delete one of the goal's repeat rules: the controller stops answering with it |
-| `review.recheck` `[reviewer]` | `r` (goaldoc), `r` (goalpage), `r` (goals) | re-check: the reviewer under the cursor looks again now (elsewhere in Goals: every reviewer the goal needs) |
-| `reviewer.spawn` `[kind]` |  | spawn a reviewer on the goal, as the spawn panel says (or of the kind given) |
-| `reviewer.remove` `<reviewer>` |  | take a reviewer off the goal (its history stays) |
+| `review.recheck` `[reviewer]` | `r` (goaldoc), `r` (goalpage), `r` (goalreviewers), `r` (goals) | re-check: the reviewer under the cursor looks again now (elsewhere in Goals: every reviewer the goal needs) |
+| `review.accept` | `A` (goalreviewers) | accept the risk of the objection under the cursor (again: open it) |
+| `review.fix` | `s` (goalreviewers) | start a session to fix the objection under the cursor: Start work, filled in |
+| `review.why` | `c` (goalreviewers) | ask the reviewer why: a chat seeded with its review |
+| `reviewer.spawn` `[kind]` | `N` (goalreviewers) | spawn a reviewer on the goal, as the spawn panel says (or of the kind given) |
+| `reviewer.remove` |  | take the reviewer under the cursor off the goal (its history stays) |
 | `persona.session` | `s` (goalpersonas) | start a session as the persona under the cursor: Start work, filled in |
 | `persona.chat` | `c` (goalpersonas) | start a chat with the persona under the cursor, seeded with it, the goal and why |
 | `persona.reviewer` | `N` (goalpersonas) | spawn the persona under the cursor as a reviewer: read-only, it looks now |
@@ -626,44 +631,35 @@ This page is generated from the code (`mise run shots`).
 | `select.open` | `o` (VISUAL), `<CR>` (repos) | open the worktree's session, importing it when it has none |
 | `select.shell` | `s` (repos) | open a shell, in a new tab, in the worktree under the cursor |
 | `select.reveal` | `R` (repos) | show the worktree under the cursor in Finder |
-| `wizard.leave` | `<Esc>` (wizardcareful), `<Esc>` (wizarddone), `<Esc>` (wizardgo), `<Esc>` (wizardpanel), `<Esc>` (wizardplan), `<Esc>` (wizardsplit) | wizard: back to the goals; it keeps its place |
-| `wizard.discard` | `D` (splitfold), `D` (wizardcareful), `D` (wizarddone), `D` (wizardgo), `D` (wizardpanel), `D` (wizardplan), `D` (wizardsplit) | wizard: discard this goal: deleted for good when nothing is attached to it, else archived (a in the Goals list brings it back); asks first |
-| `wizard.next` | `<D-CR>` (splitfold), `<D-CR>` (wizardcareful), `<D-CR>` (wizarddone), `<D-CR>` (wizardpanel), `<D-CR>` (wizardplan), `<D-CR>` (wizardsplit) | wizard: on to the next step (Plan: good enough; Panel: worth it, take the fixes; Done looks like: looks right) |
-| `wizard.step` `<step>` | `H` (splitfold), `L` (splitfold), `H` (wizardcareful), `L` (wizardcareful), `H` (wizarddone), `L` (wizarddone), `H` (wizardgo), `L` (wizardgo), `H` (wizardpanel), `L` (wizardpanel), `H` (wizardplan), `L` (wizardplan), `H` (wizardsplit), `L` (wizardsplit) | wizard: show a step already reached (prev, next, or a name) |
-| `wizard.pick` `<n>` | `1` (wizarddone), `2` (wizarddone), `3` (wizarddone), `1` (wizardplan), `2` (wizardplan), `3` (wizardplan), `4` (wizardplan), `5` (wizardplan), `6` (wizardplan), `7` (wizardplan), `8` (wizardplan), `9` (wizardplan) | wizard: Plan answers with option n; Done looks like highlights replacement n |
-| `wizard.answer` | `i` (wizardchat), `i` (wizardplan) | wizard: type an answer (Plan), or a message to the persona you talk to |
-| `wizard.smaller` | `-` (wizardpanel) | wizard: Panel: make the plan smaller, and the panel reads it again |
-| `wizard.talk` | `<Esc>` (wizardchat), `i` (wizardpanel) | wizard: Panel: talk to the persona under the cursor (again: close) |
-| `wizard.drop` | `x` (wizardpanel) | wizard: Panel: don't do it: archive the goal with the reason |
-| `wizard.invite` `[persona]` | `<Esc>` (wizardinvite), `+` (wizardpanel) | wizard: Panel: invite another persona (the picker; with a name, that one) |
-| `wizard.invite.pick` | `<CR>` (wizardinvite) | wizard: invite the persona under the cursor in the picker |
-| `wizard.use` | `<CR>` (wizarddone) | wizard: Done looks like: use the highlighted replacement for the criterion |
-| `wizard.define` `[n]` | `d` (wizarddone) | wizard: Done looks like: an agent reads the repo and proposes a check for the criterion |
-| `careful.pick` `<1|2|3>` | `1` (wizardcareful), `2` (wizardcareful), `3` (wizardcareful) | wizard: How careful: pick Quick (1), Standard (2) or Thorough (3) |
-| `careful.details` | `Q` (wizardcareful) | wizard: How careful: the goal's reviewers, bars and lenses behind each level (the wizard keeps its place) |
-| `go.pick` `<n>` | `1` (wizardgo), `2` (wizardgo), `3` (wizardgo) | wizard: Go: option n on the row under the cursor |
-| `go.step` `<delta>` | `h` (wizardgo), `l` (wizardgo), `<Left>` (wizardgo), `<Right>` (wizardgo) | wizard: Go: the next (1) or previous (-1) option on the row |
-| `go.start` | `<D-CR>` (wizardgo) | wizard: Go: start it: the split becomes the swarm's approved plan, its first parts start, the goal's page shows |
-| `go.save` | `S` (wizardgo) | wizard: Go: save it, start later; the wizard waits at Go |
+| `wizard.leave` | `<Esc>` (wizarddone), `<Esc>` (wizardgo), `<Esc>` (wizardplan) | wizard: back to the goals; it keeps its place |
+| `wizard.discard` | `D` (wizarddone), `D` (wizardgo), `D` (wizardplan), `D` (wizardraw) | wizard: discard this goal: deleted for good when nothing is attached to it, else archived (a in the Goals list brings it back); asks first |
+| `wizard.next` `[anyway]` | `<D-CR>` (wizarddone), `<D-CR>` (wizardplan) | wizard: on to the next stage (the prompt's Continue; with `anyway`, Start anyway while the bars are not met); on Getting it done, the same as go.start |
+| `wizard.keep` | `I` (wizardplan) | wizard: keep planning: another round with the planner (the prompt's Keep planning) |
+| `wizard.step` `<stage>` | `H` (wizarddone), `L` (wizarddone), `H` (wizardgo), `L` (wizardgo), `H` (wizardplan), `L` (wizardplan) | wizard: show a stage already reached (prev, next, plan, done or go) |
+| `wizard.pick` `<n>` | `1` (wizarddone), `2` (wizarddone), `3` (wizarddone), `1` (wizardplan), `2` (wizardplan), `3` (wizardplan), `4` (wizardplan), `5` (wizardplan), `6` (wizardplan), `7` (wizardplan), `8` (wizardplan), `9` (wizardplan) | wizard: answer the planner's question with option n; on Done when, highlight replacement n |
+| `wizard.answer` | `i` (wizarddone), `i` (wizardplan) | wizard: type to the planner |
+| `wizard.expand` | `<CR>` (wizardplan) | wizard: Plan: open the item under the cursor, or fold it (again) |
+| `wizard.raw` | `r` (wizardplan), `r` (wizardraw), `<Esc>` (wizardraw) | wizard: Plan: read the full plan as it is written (toggle) |
+| `wizard.invite` `[reviewer]` | `<Esc>` (wizardinvite), `+` (wizardplan) | wizard: Plan: invite a reviewer (the picker; with a name, that one; at most three) |
+| `wizard.invite.pick` | `<CR>` (wizardinvite) | wizard: invite the reviewer under the cursor in the picker |
+| `wizard.add` | `a` (wizarddone) | wizard: Done when: add a line (type it; ↩ adds it) |
+| `wizard.edit` | `e` (wizarddone) | wizard: Done when: change the line under the cursor |
+| `wizard.remove` | `x` (wizarddone) | wizard: Done when: remove the line under the cursor |
+| `wizard.use` | `<CR>` (wizarddone) | wizard: Done when: use the highlighted replacement for the line |
+| `wizard.define` `[n]` | `d` (wizarddone) | wizard: Done when: an agent reads the repo and proposes a check for the line |
+| `go.step` `<delta>` | `h` (wizardgo), `l` (wizardgo), `<Left>` (wizardgo), `<Right>` (wizardgo) | Getting it done: the row's next (1) or previous (-1) notch; Track on GitHub flips |
+| `go.pick` `<n>` | `1` (wizardgo), `2` (wizardgo), `3` (wizardgo), `4` (wizardgo), `5` (wizardgo) | Getting it done: notch or dollars n on the row under the cursor |
+| `go.part` `<next|prev|n>` | `J` (wizardgo), `K` (wizardgo) | Getting it done: the part under the cursor on the board: next, prev or its number |
+| `go.pin` `[agent]` | `p` (wizardgo) | Getting it done: the selected part on the next agent who could do it (with a name, that agent); it stays there |
+| `go.unpin` | `u` (wizardgo) | Getting it done: the selected part back to where heed put it |
+| `go.tracker` `[org/name]` | `t` (wizardgo) | Getting it done: Track on GitHub: the tracker repo, typed as org/name |
+| `go.sub` | `s` (wizardgo) | Getting it done: Track on GitHub: a sub-issue for each part, or none |
+| `go.lead` | `w` (wizardgo) | Getting it done: take the lead tier the plan's complexity suggests (again: back) |
+| `go.start` | `<D-CR>` (wizardgo) | Getting it done: Get it done: the split becomes the swarm's approved plan, the agents start, the goal's page shows |
+| `go.save` | `S` (wizardgo) | Getting it done: save it, start later; the wizard waits here |
 | `wizard.handoff.edit` | `e` (wizardplan) | wizard: Plan: edit the session's handoff, which is GOAL.md's Handoff section (the wizard waits) |
 | `tldr.copy` | `y` (tldr) | TL;DR: copy it as markdown |
 | `tldr.act` | `d` (tldr) | TL;DR: do the first open point's action |
-| `split.fold` | `<CR>` (splitfold), `<Esc>` (splitfold), `<CR>` (wizardsplit) | Split: fold the part under the cursor out (again: in) |
-| `split.agent` `[agent]` | `a` (splitfold), `a` (wizardsplit) | Split: the part on the next agent who should do it (with a name, that agent); it stays where you put it |
-| `split.shift` `<1|-1>` | `J` (splitfold), `K` (splitfold), `J` (wizardsplit), `K` (wizardsplit) | Split: move the part to the agent's row below (1) or above (-1) |
-| `split.split` | `s` (splitfold), `s` (wizardsplit) | Split: split the part in two (a cheap model call) |
-| `split.waits` | `w` (splitfold), `w` (wizardsplit) | Split: what the part waits on: type part numbers (empty: nothing) |
-| `split.size` | `Z` (splitfold), `Z` (wizardsplit) | Split: the part's size, round from XS to L; its estimate follows |
-| `split.later` | `p` (splitfold), `p` (wizardsplit) | Split: put the part off (Later), or bring it back |
-| `split.note` | `i` (splitfold), `i` (wizardsplit) | Split: tell the part's agent something before it starts |
-| `split.define` | `d` (splitfold), `d` (wizardsplit) | Split: define the part with its agent: an ACP session that reads the repo and writes nothing |
-| `split.balance` `[credits|speed|fewest]` | `b` (splitfold), `b` (wizardsplit) | Split: balance for the credits you have, speed, or the fewest agents (round) |
-| `split.resplit` | `r` (splitfold), `r` (wizardsplit) | Split: split the plan again (a cheap model call); your changes go |
-| `define.answer` | `i` (splitdefine) | defining a part: type an answer to its agent |
-| `define.pick` `<n>` | `1` (splitdefine), `2` (splitdefine), `3` (splitdefine) | defining a part: answer the agent's question with option n |
-| `define.use` | `<D-CR>` (splitdefine) | defining a part: use this definition: the part takes its done when, estimate and context |
-| `define.later` | `p` (splitdefine) | defining a part: put it off; d on the part comes back to the conversation |
-| `define.close` | `<Esc>` (splitdefine) | defining a part: close it; nothing changes |
 | `page.fold` | `<CR>` (goalpage), `<Esc>` (goalpage) | the goal's page: fold the part out (again: in); without a part, open the goal |
 | `page.steer` | `s` (goalpage) | the goal's page: steer the running part: its live helper or worker opens |
 | `page.pick` `<n>` |  | the goal's page: answer your next step with option n |

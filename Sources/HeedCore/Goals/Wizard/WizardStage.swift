@@ -49,6 +49,26 @@ public enum WizardStage: String, Hashable, Sendable, Codable, CaseIterable, Comp
         }
     }
 
+    /// A stage typed: its name, its short name or its number (`plan`, `done`, `go`, `getting it done`, `2`).
+    public init?(word: String) {
+        let key = word.lowercased().filter { $0.isLetter || $0.isNumber }
+        switch key {
+        case "plan", "1": self = .plan
+        case "done", "donewhen", "2": self = .doneWhen
+        case "go", "getting", "gettingitdone", "3": self = .gettingItDone
+        default: return nil
+        }
+    }
+
+    /// The steps a stage is made of, in order.
+    public var steps: [WizardStep] {
+        switch self {
+        case .plan: [.plan, .panel]
+        case .doneWhen: [.done]
+        case .gettingItDone: [.split, .careful, .go]
+        }
+    }
+
     public static func < (lhs: WizardStage, rhs: WizardStage) -> Bool { lhs.number < rhs.number }
 }
 
@@ -74,6 +94,20 @@ public extension GoalWizard {
     var reachStage: WizardStage {
         let last = WizardStage.allCases.last { completed.contains($0.closing) }
         return max(stage, last?.next ?? .plan)
+    }
+
+    /// The stage that shows is finished: all its steps count as done and the next stage shows. Nil after the last: the
+    /// wizard is finished.
+    @discardableResult
+    mutating func finishStage(at now: Date) -> WizardStage? {
+        let finished = stage
+        for step in finished.steps {
+            complete(step)
+        }
+        updatedAt = now
+        guard let next = finished.next else { return nil }
+        step = next.entry
+        return next
     }
 
     /// Shows another stage, one already reached. False when it is past the reach.

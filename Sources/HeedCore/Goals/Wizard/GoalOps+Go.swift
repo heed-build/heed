@@ -54,8 +54,10 @@ public extension GoalOps {
         )
         try approvePlan(swarm: swarm.id, now: now)
         let running = try advanceSwarm(swarm.id, to: .running, now: now)
-        wizard.complete(.careful)
-        wizard.complete(.go)
+        // Going means every stage is done, whatever steps the wizard was saved at.
+        for step in WizardStage.allCases.flatMap(\.steps) {
+            wizard.complete(step)
+        }
         wizard.step = .go
         wizard.swarm = running.id
         wizard.updatedAt = now

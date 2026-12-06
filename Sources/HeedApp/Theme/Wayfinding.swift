@@ -204,6 +204,11 @@ struct CollapsibleRail<Actions: View, Expanded: View, Collapsed: View>: View {
     /// How wide it is while open; a rail whose rows carry more than a label asks for more.
     var openWidth: CGFloat = Self.openWidth
 
+    /// A rail that is its own list's top, as Sessions' is: no title, the actions fill the header (a filter field and a
+    /// `+`), and `bar` sits under it, above the scrolling rows (a controls bar).
+    var titleless = false
+    var bar: AnyView?
+
     /// The same rail, `width` wide while open.
     func width(_ width: CGFloat) -> Self {
         var copy = self
@@ -211,10 +216,19 @@ struct CollapsibleRail<Actions: View, Expanded: View, Collapsed: View>: View {
         return copy
     }
 
+    /// The same rail with no title: its actions fill the header, `bar` is pinned under it.
+    func titleless(bar: some View) -> Self {
+        var copy = self
+        copy.titleless = true
+        copy.bar = AnyView(bar)
+        return copy
+    }
+
     var body: some View {
         let shut = forceShut || model.isRailCollapsed(id)
         VStack(spacing: 0) {
             header(shut: shut)
+            if let bar, !shut { bar }
             ListScroll {
                 VStack(spacing: 2) {
                     if shut { collapsed() } else { expanded() }
@@ -231,7 +245,9 @@ struct CollapsibleRail<Actions: View, Expanded: View, Collapsed: View>: View {
 
     private func header(shut: Bool) -> some View {
         HStack(spacing: 6) {
-            if !shut {
+            if !shut, titleless {
+                actions()
+            } else if !shut {
                 HStack(spacing: 6) {
                     Text(title).font(Theme.ui(13.5, weight: .bold)).foregroundStyle(Theme.fg).lineLimit(1)
                     if let count { Text("\(count)").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3) }
@@ -248,10 +264,10 @@ struct CollapsibleRail<Actions: View, Expanded: View, Collapsed: View>: View {
                 .axID("rail-\(id)-toggle")
         }
         .frame(maxWidth: .infinity, alignment: shut ? .center : .leading)
-        .padding(.leading, shut ? 0 : 18)
-        .padding(.trailing, shut ? 0 : 12)
-        .padding(.top, 8)
-        .padding(.bottom, 6)
+        .padding(.leading, shut ? 0 : titleless ? 10 : 18)
+        .padding(.trailing, shut ? 0 : titleless ? 10 : 12)
+        .padding(.top, titleless ? 10 : 8)
+        .padding(.bottom, titleless ? 8 : 6)
     }
 }
 

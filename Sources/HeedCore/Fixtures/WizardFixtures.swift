@@ -149,6 +149,207 @@ public enum WizardFixtures {
         return wizard
     }
 
+    // MARK: The three stages
+
+    /// The reviewers reading the plan, with their reviews.
+    public static func reviewerRecords(now: Date = Clock.now) -> [QualityRecord] {
+        GoalQualityFixtures.planReviewers(goal: goalID, now: now)
+    }
+
+    /// The plan the Plan stage shows: eight items in three phases, each with what it is, what it waits for, what it
+    /// touches, how it is tested and what the planner is unsure of, and the reviewers the planner would invite.
+    public static func richPlan() -> WizardPlan {
+        var plan = plan(5)
+        plan.items = [
+            PlanItem(
+                id: "p1", title: "Resolve redirect targets",
+                summary: "Map each old URL to its heading, by id first, then "
+                    + "by title.", size: .m, touches: ["src/redirects.ts"], tests: [
+                        "a moved page",
+                        "a renamed heading",
+                    ],
+                phase: "Foundations", confidence: 7.8
+            ),
+            PlanItem(
+                id: "p2", title: "Redirects for moved pages", summary: "Generate redirects.yml from git renames.",
+                size: .s, after: ["p1"], touches: ["redirects.yml"], tests: ["a page moved twice"], phase: "Build",
+                confidence: 7.4
+            ),
+            PlanItem(
+                id: "p3", title: "Anchor ids from heading text",
+                summary: "Derive each anchor id from the heading text so renaming a page does not change it. When two "
+                    + "headings produce the same id, the second gets a numeric suffix and the build records the pair, "
+                    + "so a later split can keep both working.",
+                size: .m, touches: ["src/anchors.ts", "tests/anchors.test.ts"],
+                tests: ["duplicate titles", "a title with punctuation", "a rename"],
+                unsure: "two pages with the same title", phase: "Foundations", confidence: 6.1
+            ),
+            PlanItem(
+                id: "p4", title: "Cross-link validator", summary: "Fail the build on any link that does not resolve.",
+                size: .l, after: ["p1", "p3"], touches: ["src/validate.ts"], tests: ["a broken link", "an anchor"],
+                unsure: "links into other assemblies", phase: "Build", confidence: 6.8
+            ),
+            PlanItem(
+                id: "p5", title: "Validator in CI", summary: "Run on every pull request; list broken links.", size: .s,
+                after: ["p4"], touches: [".github/workflows/docs.yml"], phase: "Build", confidence: 7.9
+            ),
+            PlanItem(
+                id: "p6", title: "Sample site with moved pages", summary: "Pages moved on purpose, used by tests.",
+                size: .m, after: ["p2"], touches: ["sample-site/"], phase: "Verify", confidence: 7.2
+            ),
+            PlanItem(
+                id: "p7", title: "Validator speed, 10k pages", summary: "Keep it under 20 s; cache by file hash.",
+                size: .m, after: ["p4"], touches: ["src/validate.ts"], tests: ["a 10k-page fixture"],
+                unsure: "cold cache on CI", phase: "Verify", confidence: 5.9
+            ),
+            PlanItem(
+                id: "p8", title: "Document the redirect rules", summary: "One short page.", size: .s,
+                after: ["p2", "p5"], touches: ["docs/redirects.md"], phase: "Verify", confidence: 7.6
+            ),
+        ]
+        plan.steps = plan.items.map(\.title)
+        plan.reviewers = [
+            PlanReviewerSuggestion(kind: .security, why: "links can leak private URLs"),
+            PlanReviewerSuggestion(kind: .testArchitect, why: "the 10k-page fixture needs a design"),
+        ]
+        return plan
+    }
+
+    /// The goal's wizard at a stage, the design's: Plan with its chat and reviewers, Done when with its lines, and
+    /// Getting it done with the finest split ready for the sliders.
+    public static func wizard(stage: WizardStage, now: Date = Clock.now) -> GoalWizard {
+        var wizard = wizard(at: stage == .plan ? .plan : stage == .doneWhen ? .done : .split, now: now)
+        wizard.plan.turns = stagePlanTurns()
+        wizard.plan.add(richPlan(), goalVersion: nil)
+        wizard.plan.completeness = Completeness([
+            .scope: 90, .constraints: 82, .risks: 78, .audience: 80, .outOfScope: 88,
+        ])
+        wizard.invited = [.planCritic, .testArchitect, .docsReader]
+        if stage >= .doneWhen {
+            wizard.complete(.plan)
+            wizard.complete(.panel)
+            wizard.step = .done
+            wizard.criteria = stageDone()
+            wizard.doneTurns = [
+                PlanTurn(
+                    role: .heed,
+                    text: "The plan is agreed. Here is what I think must be true when it is done, and what is out of "
+                        + "scope. Anything to add?", options: ["Looks right", "Add one"], model: "opus"
+                ),
+                PlanTurn(role: .you, text: "Add: the docs build must not get slower"),
+                PlanTurn(
+                    role: .heed,
+                    text: "Added, checked by the docs build time. I set the quality bars from these four lines.",
+                    model: "opus"
+                ),
+            ]
+        }
+        if stage == .gettingItDone {
+            wizard.complete(.done)
+            wizard.step = .split
+            wizard.split = fineSplit()
+            wizard.gettingItDone = GettingItDone()
+        }
+        return wizard
+    }
+
+    static func stagePlanTurns() -> [PlanTurn] {
+        [
+            PlanTurn(
+                role: .you,
+                text: "Anchors should keep working when a page moves, and the build should fail if "
+                    + "one breaks."
+            ),
+            PlanTurn(
+                role: .heed,
+                text: "I drafted 8 items in 3 phases. One question: when a page is split in two, which page should "
+                    + "the old anchor go to?",
+                options: ["The first page", "Ask me each time", "Both"], picked: [1], model: "opus"
+            ),
+            PlanTurn(role: .you, text: "Ask me each time"),
+            PlanTurn(
+                role: .heed,
+                text: "Added a rule to item 2 and a test for it. The test architect asked for a 10k-page fixture, so "
+                    + "I added it to item 7. Item 3 is still the least sure: two pages with the same title.",
+                model: "opus"
+            ),
+            PlanTurn(
+                role: .heed,
+                text: "Two reviewers would help here: Security (links can leak private URLs) and Test architect "
+                    + "(the 10k-page fixture). You can have up to three.",
+                options: ["Invite both", "Choose another", "No thanks"], model: "opus"
+            ),
+        ]
+    }
+
+    static func stageDone() -> DoneDraft {
+        DoneDraft(
+            statement: "A page that moves keeps every inbound anchor working, and the build stops a broken one before "
+                + "it ships.",
+            criteria: [
+                DoneCriterion(
+                    "every redirect target resolves to a real heading",
+                    check: CriterionCheck(.ci, "the build")
+                ),
+                DoneCriterion(
+                    "the cross-link validator runs in CI for assemblies",
+                    check: CriterionCheck(.test, "ValidatorCITests")
+                ),
+                DoneCriterion(
+                    "a moved page in the sample site keeps its anchors",
+                    check: CriterionCheck(.command, "sample-site · make check")
+                ),
+                DoneCriterion(
+                    "the docs build does not get slower", check: CriterionCheck(
+                        .ci,
+                        "docs build time, within 5 percent"
+                    )
+                ),
+            ],
+            notTheGoal: ["rewriting the site generator", "links to other sites"], fromPlan: 5
+        )
+    }
+
+    /// The plan split at the finest level: fifteen small parts, each in the group it would belong to if the plan were
+    /// done in four to six large ones.
+    public static func fineSplit() -> SplitDraft {
+        let goal = goalID
+        func part(
+            _ slug: String, _ title: String, _ group: String, _ size: PartSize, _ minutes: Int, repo: String,
+            after: [String] = []
+        ) -> SplitPart {
+            SplitPart(
+                task: SwarmTask(
+                    id: "\(goal)/\(slug)", title: title, phase: group, estimate: minutes,
+                    after: after.map { "\(goal)/\($0)" }, doneWhen: ["the checks pass and the part is reviewed"]
+                ),
+                repo: repo, size: size, group: group
+            )
+        }
+        let toolkit = "acme/docs-toolkit"
+        let website = "acme/docs-website"
+        let parts = [
+            part("targets", "Resolve redirect targets", "Foundations", .s, 80, repo: toolkit),
+            part("ids", "Anchor ids from heading text", "Foundations", .s, 90, repo: toolkit),
+            part("collide", "Collision handling", "Foundations", .s, 70, repo: toolkit, after: ["ids"]),
+            part("moved", "Moved-page list from git", "Redirects", .s, 60, repo: toolkit, after: ["targets"]),
+            part("redirects", "Redirects file", "Redirects", .s, 80, repo: toolkit, after: ["moved"]),
+            part("graph", "Link graph", "Validator", .s, 90, repo: toolkit, after: ["targets", "collide"]),
+            part("cache", "Link graph cache", "Validator", .xs, 40, repo: toolkit, after: ["graph"]),
+            part("validate", "Cross-link validator", "Validator", .m, 150, repo: toolkit, after: ["graph"]),
+            part("ci", "Validator in CI", "Validator", .xs, 45, repo: toolkit, after: ["validate"]),
+            part("report", "Failure report format", "Validator", .xs, 40, repo: toolkit, after: ["validate"]),
+            part("sample", "Sample site", "Verify", .s, 80, repo: website, after: ["redirects"]),
+            part("movedtests", "Moved-page tests", "Verify", .s, 70, repo: toolkit, after: ["redirects", "sample"]),
+            part("fixture", "Speed fixture, 10k pages", "Verify", .s, 60, repo: toolkit, after: ["validate"]),
+            part("speed", "Validator speed", "Verify", .m, 120, repo: toolkit, after: ["fixture", "cache"]),
+            part("docs", "Document the rules", "Docs", .s, 60, repo: website, after: ["redirects", "ci"]),
+        ]
+        var draft = SplitDraft(parts: parts, balance: .credits, lead: GoalItem.Owner(agent: "claude", model: "sonnet"))
+        draft.fromPlan = 5
+        return draft
+    }
+
     static func verdicts(round: Int) -> [PanelVerdict] {
         [
             PanelVerdict(
@@ -267,6 +468,28 @@ public enum WizardFixtures {
             "proposed": true}, \
             {"text": "old links feel fast", "check": "none"}], "notTheGoal": ["search index", "renaming headings"]}
             """
+        case "wizard done revise":
+            model = "opus"
+            let prompt = request.call.prompt
+            let said = prompt.components(separatedBy: "# The developer says\n").last ?? ""
+            let current = (prompt.components(separatedBy: "# Done when now\n").last ?? "")
+                .components(separatedBy: "\n\n# Not the goal").first ?? ""
+            var rows: [[String: Any]] = current.components(separatedBy: "\n").filter { $0.hasPrefix("- ") }
+                .map { line in
+                    let body = String(line.dropFirst(2))
+                    let parts = body.components(separatedBy: " [")
+                    let check = CriterionCheck.read(String((parts.count > 1 ? parts[1] : "none").dropLast()))
+                    return [
+                        "text": parts[0], "check": check.kind.rawValue, "target": check.target,
+                        "proposed": check.proposed,
+                    ]
+                }
+            rows.append(["text": said, "check": "ci", "target": "docs build time, within 5 percent"])
+            let object: [String: Any] = [
+                "reply": "Added, checked by the docs build time.", "statement": done().statement, "criteria": rows,
+                "notTheGoal": ["search index", "renaming headings"],
+            ]
+            text = String(decoding: (try? JSONSerialization.data(withJSONObject: object)) ?? Data(), as: UTF8.self)
         case "wizard split":
             text = SplitFixtures.splitJSON(small: !request.call.prompt.contains("Schema v2"))
         case "wizard split fine":

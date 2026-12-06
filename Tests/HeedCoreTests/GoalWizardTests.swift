@@ -95,7 +95,7 @@ struct GoalWizardTests {
             #expect(keys.filter { $0.0 == "T" }.map(\.1) == ["goal.tldr"], "T in \(scope)")
             #expect(!keys.contains { $0.0 == "t" && $0.1 == "goal.tldr" }, "t in \(scope)")
         }
-        for scope in ["wizardplan", "wizardpanel", "wizarddone", "wizardcareful", "wizardgo", "wizardchat", "tldr"] {
+        for scope in ["wizardplan", "wizarddone", "wizardgo", "wizardraw", "tldr"] {
             #expect(DefaultKeys.scoped[scope]?.contains { $0 == ("T", "goal.tldr") } == true, "T in \(scope)")
         }
     }

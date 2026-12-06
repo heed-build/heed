@@ -4,7 +4,7 @@ description: The models and reasoning efforts Heed offers for each agent, where 
 
 # Models and effort
 
-Wherever Heed lets you choose what an agent runs on, it offers a list rather than a text field: Start work, the swarm
+Wherever Heed lets you choose what an agent runs on, it offers a list rather than a text field: Start work, the run
 form (the lead and each kind of worker), a handoff (`:agent.switch`), Settings › Agents (each agent's own model and
 effort on its Sessions tab, and the model for Heed's [model calls](model-calls.md) on its Model calls tab), Settings › Autopilot
 (the get it green run and the merge-conflict run, which is advanced) and Settings › Orgs & repos (the same, per org and
@@ -40,7 +40,7 @@ them. codex's list carries each model's own effort levels and default.
 ## An agent's own model and effort
 
 Settings › Agents › Sessions › **Model and effort** sets what an agent's sessions start on when nothing more specific picks one: a session
-from Start work left on the default, a handoff without a model, a swarm task whose owner names none, a get it green
+from Start work left on the default, a handoff without a model, a goal task whose owner names none, a get it green
 run without `[pilot] model`. In config.toml:
 
 ```toml

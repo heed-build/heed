@@ -62,7 +62,7 @@ The very last chip, **chat, no repo**, turns the dialog into a [chat](../session
 ### A repo heed does not know
 
 When nothing heed knows matches, the search reads what you typed as any repo, as the
-[swarm form](../goals/running/index.md#any-repo) does:
+[run form](../goals/running/index.md#any-repo) does:
 
 - `owner/name`, or its GitHub URL. The format is checked as you type. A repo heed has not seen (on this Mac, a host,
   or in the PRs and issues it follows) is then looked up on GitHub with a read-only `gh repo view`.

@@ -354,9 +354,10 @@ private struct Learnt: View {
 /// The sidebar's last row: what is on no goal, below the goals.
 struct UnassignedRow: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.railCollapsed) private var shut
 
     var body: some View {
+        // The foot is drawn over the rail, outside its environment, so the rail's state is read from the model.
+        let shut = model.isRailCollapsed("goals")
         let goals = model.goals
         let current = goals.pane == .unassigned
         Group {

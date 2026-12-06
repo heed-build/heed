@@ -68,7 +68,7 @@ Item ids are `<goal>/<slug>` or just `<slug>`. [Agents keep the goal](../goals/c
 | `source add\|list\|remove` | A GitHub query the goal's items come from |
 | `propose <section> <text>` | A change to what the goal is: it waits for you |
 | `review request <kind>` | Ask the goal's reviewer of that kind to look again |
-| `plan show\|propose\|approve` | A swarm's plan. Only you approve it, in heed (`A` in the plan pane); `approve` from a terminal says so and exits 5 |
+| `plan show\|propose\|approve` | A goal's plan. Only you approve it, in heed (`A` in the plan pane); `approve` from a terminal says so and exits 5 |
 | `ask <question>` | A question for the lead, a peer, heed's controller or you, and wait for the answer |
 
 | Exit code | Means |

@@ -728,16 +728,16 @@ public enum MenuBar {
                     ("Change a source's query…", "goal.source.edit"), ("A source's done rule…", "goal.source.rule"),
                     ("Take a source off…", "goal.source.remove"),
                     ("New swarm…", "swarm.new"), (
-                        "Swarm this goal…",
+                        "Start the work…",
                         "swarm.start"
                     ),
-                    ("Pause or resume the swarm", "swarm.pause"), ("Stop the swarm", "swarm.stop"),
+                    ("Pause or resume the run", "swarm.pause"), ("Stop the run", "swarm.stop"),
                     ("Restart the lead", "lead.restart"), ("Use a terminal lead", "lead.terminal"),
                     ("The finished goal's summary", "goal.summary"), ("Retry a stalled part", "swarm.task.retry"),
                     ("Filter the rail", "rail.filter"),
                     ("Follow-up swarm…", "swarm.followup"), ("End-of-build summary again", "swarm.summary"),
                 ], in: ["goals"]),
-                scopedInvocations("In a swarm's plan", [
+                scopedInvocations("In a goal's plan", [
                     ("Approve the plan", "swarm.approve"), ("Yes to the change waiting", "swarm.accept"),
                     ("No to the change waiting", "swarm.reject"),
                     ("Edit the task…", "swarm.task.edit"), ("Add a task…", "swarm.task.add"),

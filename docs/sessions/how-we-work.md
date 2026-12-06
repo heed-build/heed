@@ -61,7 +61,7 @@ Nothing goes into the repo. Heed keeps the notes in its own folder, `~/Library/A
 A note can be for every agent or for Claude only. A Claude-only note is not sent to the others.
 
 Heed writes the file when a session's worktree is made, and again in every worktree of a session in the repo when you
-change a note. Worktrees made some other way (a Browse run's, a swarm worker's) are not covered yet. Agents that run
+change a note. Worktrees made some other way (a Browse run's, a goal worker's) are not covered yet. Agents that run
 on a host are not covered either: delivery is for this Mac.
 
 Heed hears what you type and answer from the agent's own hooks. What heed itself typed to an agent (a continue, a

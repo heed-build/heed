@@ -94,7 +94,7 @@ spawn_per_day = 6
 
 ## A goal's lead
 
-New goals go through the [wizard](first-goal.md), whose [Go](go.md) step starts their swarm; this section is the reference for the swarm machinery Go runs.
+New goals go through the [wizard](first-goal.md), whose [Go](go.md) step starts their run; this section is the reference for the run machinery Go runs.
 
 A goal's lead keeps the plan with the same `heed goal` command every agent on a goal has (above),
 taught by the **Leading a swarm** section of the `heed-goal` skill. Codex and other agents without the plugin get the
@@ -135,7 +135,7 @@ for you ([Approving](running/plan.md#approving)). `--json` on any of them answer
 - `owner` is an agent, `agent:model`, or `{"agent": …, "model": …, "effort": …}`.
 - `estimate` is minutes, or `15m`, `1h 30m`, `1.5h`.
 - `doneWhen` is one check or a list: what evidence must show for the task to be done.
-- `host` is where its worker runs when not where the swarm does: a host's name (`devbox`), or `local` for your Mac
+- `host` is where its worker runs when not where the run does: a host's name (`devbox`), or `local` for your Mac
   ([On a host](running/running.md#on-a-host)). A host you do not have stalls the task when it would start, saying so.
 - `scope` lists changes the goal would need (sections `goal`, `not-the-goal`, `done-when`, `question`, `decision`):
   each becomes a `GOAL.md` proposal that waits for you, never an edit.
@@ -146,7 +146,7 @@ neither a task nor an item, or tasks wait for each other in a circle.
 ## For agents and scripts
 
 Every command takes `--json` and then prints one JSON object, also when it fails: `outcome` (`applied`, `proposed`,
-`moot`, `added`, `moved`, `attached`, `linked`, `started`, `held`, `read`, `refused`, and for a swarm `asked`,
+`moot`, `added`, `moved`, `attached`, `linked`, `started`, `held`, `read`, `refused`, and for a goal run `asked`,
 `answered`, `timeout`, `sent`, `noted`), `exit`, `message`, and what it is about (`goal`, `item`, `edit`, `version`,
 `session`, and `goals` for `list`, `view` for `show`, `question` and `answer` for `ask`).
 
@@ -170,7 +170,7 @@ A host has no control socket to reach, so heed puts its own `heed` there, in `~/
 that folder first on the PATH of the agents it starts there. It is a few lines of POSIX sh: `heed goal …` and `heed
 swarm …` write one line to the host's event log (with the file `--file` names, read there, or stdin for `-`), heed
 reads it over the host's shared ssh connection and answers it as it answers the `heed goal` on this Mac, and the answer
-comes back as a file in `~/.heed/replies` that `heed` prints, exiting as `heed goal` would. A swarm's lead and workers
+comes back as a file in `~/.heed/replies` that `heed` prints, exiting as `heed goal` would. A goal's lead and workers
 on a host keep the plan, ask and send this way ([On a host](running/running.md#on-a-host)).
 
 | | |

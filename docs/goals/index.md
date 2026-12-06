@@ -30,13 +30,13 @@ heed says what to do next from what is true of the goal, never from a click:
    again.
 5. **Mirror it to GitHub** (`M`), optional: it is listed but never the next step.
 6. **Start the work** (`:swarm.start`, which opens the wizard). Done once a session, chat or run is on the goal, or it
-   has a swarm.
+   has a run.
 
 The goal's row in the list says its next step too.
 
 ## A running goal's page
 
-A goal with a swarm opens on its **Lead** page. The header holds the page's three pages as one group of buttons, **Lead**,
+A goal that is running opens on its **Lead** page. The header holds the page's three pages as one group of buttons, **Lead**,
 **Board** and **Plan**, each with its key; the state sits at the right (`running · 3 agents · 7h`) with an amber
 `N need you` chip when something waits, which takes you to the card. The title is under them, whole. There is no
 breadcrumb and no tab strip: GOAL.md, Personas, Evaluations and Unassigned are commands (`E` `P` `X` `U`), and `E`
@@ -59,10 +59,41 @@ evidence; the reviewers behind the bars are [Reviewers](reviewers.md), a command
 
 ## The list
 
-Each goal shows its score ring, how many sessions and chats are on it, its `GOAL.md` version, how far it is (criteria
-met, items done, bars reached) and its next step. The ring is the
-goal's confidence: how many of its done-when criteria are met and how close its reviewers are to the goal's quality
-bars ([Quality bars](quality.md)). It shows `–` until there is something to count. Active goals come first, then done ones, then archived ones; `/` filters them.
+The list is the rail on the left, built like the Sessions list: a filter field with `+` (a new goal) and the fold
+button, one bar of controls, then the goals in groups by state.
+
+![The list in all eight states: the groups, each goal's state, parts done and confidence](../images/shots/goals/rail.png)
+
+A goal's state is one of eight, worked out from what is true of it, never set by hand, and drawn in the glyph column:
+
+| State | Glyph | When |
+|---|---|---|
+| **Needs you** | A pulsing amber dot | A question, a limit, a plan change or a PR to merge waits for you |
+| **Running** | The working glyph | Its agents are at work |
+| **Planning** | A dashed ring | The wizard has not started the work yet |
+| **Stalled** | An amber triangle | Nothing moved for an hour while work remains |
+| **Failed** | A red cross | It stopped, or its lead was lost, with the done-when unmet |
+| **Paused** | Two bars | You paused it |
+| **Done** | A green check | Every done-when line is met |
+| **Archived** | A box | You archived it |
+
+Each row is the title, one line that says why (`a question`, `quiet 74 min`, `3 parts left`), the parts done of all and
+the confidence ring: how many done-when criteria are met and how close the reviewers are to the quality bars
+([Quality bars](quality.md)). The ring is empty until something scored the goal. Hover a row for the glance, which opens
+beside the list: the parts as a bar, what waits, the repo and the last activity.
+
+The bar under the filter field has four cells; a click takes the next value of one (`zG` `zO` `zF` `zR` do the same by
+key), and a cell off its default is tinted. **Group** is Status, Repo or None; **Sort** is Recent, Progress or Name;
+**Filter** is All, Needs you or Running. The last cell switches between quiet rows (two lines) and dense rows (one).
+`za` folds the group under the cursor to its count; `/` filters by text.
+
+![The list, dense: one line a goal](../images/shots/goals/rail-dense.png)
+
+![One group folded to a count](../images/shots/goals/rail-folded.png)
+
+The fold button at the top shuts the rail to its glyph column, with a `!` on a goal that needs you, stalled or failed.
+
+![The rail shut to its glyphs](../images/shots/goals/rail-shut.png)
 
 | Key | |
 |---|---|
@@ -88,7 +119,7 @@ The capitals that open a goal's pages, `E` `L` `B` `S` `P` `X` `U`, and `T` for 
 page uses one for anything else. On the Lead page the lowercase keys are its own: `a` adds a task, `s` changes the
 pace, `p` pauses or resumes, `i` types to the lead, `1`...`9` answer a question. In Personas, Evaluations, Unassigned and the
 Plan, a lowercase key acts on the thing under the cursor and means the same wherever it applies: `s` starts a session on
-it, `c` a chat about it, `e` edits it, `x` drops it, `a` adds one (in a swarm's plan), `r` does it again, and `y` and
+it, `c` a chat about it, `e` edits it, `x` drops it, `a` adds one (in a goal's plan), `r` does it again, and `y` and
 `n` answer a change waiting for you.
 
 The lowercase keys that act on the goal (`a` `x` `e` `w` `u` `r` `y`) work only on the list and in `GOAL.md`. Every
@@ -213,16 +244,16 @@ tell_agents = true
 
 - [Your first goal](first-goal.md): the new-goal wizard, from the plan to what done looks like.
 - [Getting it done](go.md): the sliders, the agent distribution and starting the work.
-- [The goal's page](split.md): the board live while it builds.
+- [The Board](split.md): each agent a lane against time, the parts live while it builds.
 - [Items](items.md): where items come from, and the stages evidence fills.
 - [Item sources](sources.md): items from a GitHub query, one per PR or issue.
 - [How work finds its goal](attach.md): sessions and chats put on their goal by themselves.
 - [Quality bars](quality.md): how good each part must be, and when a goal is done.
 - [Reviewers](reviewers.md): agents that score a goal's work without editing it.
 - [Evaluations](evaluations.md): evaluators walk a goal's task as a stranger would.
-- [Agents keep the goal](cli.md): `heed goal` for agents, and a swarm's lead.
+- [Agents keep the goal](cli.md): `heed goal` for agents, and a goal's lead.
 - [GitHub mirror](github.md): a goal followed on GitHub, one issue per item.
-- [Lanes and swarms (reference)](running/index.md): the machinery behind a goal worked by several agents.
+- [Lanes and runs (reference)](running/index.md): the machinery behind a goal worked by several agents.
 - [Personas](../personas/index.md): the experts a goal's panel seats, and the personas that look in on sessions.
 
 **Next:** [Personas](../personas/index.md).

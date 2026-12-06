@@ -27,7 +27,7 @@ struct GettingItDoneStage: View {
                 .padding(.horizontal, 12).padding(.bottom, 10)
             if let distribution {
                 HStack(alignment: .top, spacing: 0) {
-                    controls(sliders, distribution).frame(width: 360)
+                    ListScroll { controls(sliders, distribution) }.frame(width: 360)
                     Theme.hairline.frame(width: 1)
                     LaneBoard(wizard: wizard, distribution: distribution)
                         .padding(.leading, 16)
@@ -610,8 +610,8 @@ private struct PartDetail: View {
             .padding(.top, 4)
             .axID("go-part-detail")
         } else {
-            Text("Nothing selected. Hover a part to see what it waits on; click one to see who could do it.")
-                .font(Theme.mono(11.5)).foregroundStyle(Theme.fg3).padding(.top, 4)
+            Text("Click a part to see who could do it.")
+                .font(Theme.mono(11.5)).foregroundStyle(Theme.fg4).padding(.top, 4)
         }
     }
 }

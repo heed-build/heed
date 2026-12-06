@@ -145,8 +145,6 @@ one: one key.
 
 `⇥` in the plan pane reaches the steering log: the whole history, newest first, with the keyboard on it.
 
-![The steering log, with an overrule](../../images/shots/goals/swarm-steering.png)
-
 | Key | |
 |---|---|
 | `j` `k` | Move through the rows |
@@ -159,8 +157,6 @@ one: one key.
 
 With the cursor on a task, the plan shows its agent-to-agent log: what was said to it and by it, its questions and
 their answers, its progress notes.
-
-![A task's agent-to-agent log](../../images/shots/goals/swarm-agent-log.png)
 
 From an agent's pane:
 

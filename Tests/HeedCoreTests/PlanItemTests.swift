@@ -112,12 +112,14 @@ struct PlanItemTests {
         let reviewed = PlanScores.scores(plan, objections: objections, reviewed: true)
         #expect(reviewed["p1"]?.value == 6.5)
         #expect(reviewed["p2"]?.value == 8.5)
-        #expect(reviewed["p3"]?.value == 10)
+        // Nobody objected to p3 and p5 has no planner confidence: no invented ten; p5 has no ring at all.
+        #expect(reviewed["p3"]?.value != 10)
+        #expect(reviewed["p5"] == nil)
         let unreviewed = PlanScores.scores(plan, objections: [], reviewed: false)
         #expect(unreviewed["p1"]?.value == 8 && unreviewed["p1"]?.basis.contains("planner's own") == true)
         // An item with no confidence and no review has no score.
         #expect(unreviewed["p5"] == nil)
-        #expect(PlanScores.overall(reviewed) == 9)
+        #expect(PlanScores.overall(reviewed) != nil)
         #expect(PlanScores.overall([:]) == nil)
     }
 

@@ -28,12 +28,8 @@ has no PR yet). A task that waits for nothing and that nothing waits for says `a
 the others, so not every position is a real constraint. The **Merge order** panel in the plan pane lists every task in
 turn with its PR and its state (no PR, open, held, merged, closed):
 
-![The merge order panel](../../images/shots/goals/swarm-order.png)
-
 `m` in the plan pane (`:swarm.order`) shows the outline itself in merge order instead of by phase; `m` again goes back.
 Tasks move up and down (`J` `K`) only by phase: the merge order follows what each task waits for.
-
-![The outline in merge order](../../images/shots/goals/swarm-merge-order.png)
 
 The same label is on the run's PRs in Autopilot's Now, in the PRs view, in the inspector and in the merge queue:
 `swarm 1 · 3/4 · after #412 held`. A done run's PRs keep it until each has merged or closed as heed last saw it; a
@@ -43,11 +39,9 @@ stopped run's lose it.
 
 A PR whose task waits for a task that has not merged is **held**, however green it is:
 
-![A stacked PR held after its parent](../../images/shots/goals/swarm-held.png)
-
 - The merge queue (`gM`, `:merge.run`) holds it with the reason, and turns GitHub's auto-merge off on it if it was on
   (auto-merge would merge it the moment GitHub's own requirements are met).
-- Merge now (`zM`) refuses it and says why: `#415 waits (swarm 1, 4/4 · after #412): after #412, which is not merged
+- Merge now (`zM`) refuses it and says why: `#415 waits (run 1, 4/4 · after #412): after #412, which is not merged
   yet: dependencies merge first`.
 - It does not count as ready to merge on the rows.
 

@@ -29,15 +29,25 @@ see who could do it, best fit first, and `p` or a click puts it on that agent: i
 Under the board, four numbers: the time (and what one agent would take), the spend against the budget, the agents used,
 and the pull requests. When the plan is complex, a quiet line offers a stronger lead (`w`).
 
+![A part picked: who could do it, best fit first](../images/shots/goals/go-part.png)
+
+![Fewest, smallest parts on a small budget](../images/shots/goals/go-small.png)
+
 ## Track on GitHub
 
 Off by default. On, it names one tracker repo (any repo you can write issues in, `t` types it), whether each part gets
 a sub-issue, and previews what it will publish. Turning it on is the one confirmation.
 
+![Track on GitHub on: the tracker repo, sub-issues per part and what will be published](../images/shots/goals/go-github.png)
+
 ## Get it done
 
-`⌘↩` starts it. The distribution is the swarm's approved plan, its lead starts, and the agents light up one by one
-before the goal opens on [its page](split.md). `S` saves it for later: the wizard waits here.
+`⌘↩` starts it. The distribution is the run's approved plan, its lead starts, and the agents light up one by one
+before the goal opens on [its Lead page](running/lead.md).
+
+`S` saves it for later: the wizard waits here.
+
+![The launch: briefing the agents](../images/shots/goals/go-launch.png)
 
 | Key | |
 |---|---|
@@ -50,7 +60,7 @@ before the goal opens on [its page](split.md). `S` saves it for later: the wizar
 
 The lead asks you what it needs as cards on the goal's Lead page, each answer a button (`1`...`9` take them by key).
 
-A goal with lanes is a swarm: the [swarm machinery](running/index.md) runs it from here. Workers are helpers: agents
+A goal with lanes runs as a [goal run](running/index.md), which takes over from here. Workers are helpers: agents
 heed starts over ACP in worktrees of their own.
 
 ### Parts on helpers

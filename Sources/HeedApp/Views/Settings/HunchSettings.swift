@@ -64,7 +64,7 @@ private struct ScreenReadingLine: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(
-                "Agent screens: Hunch reads the last \(HunchScreen.lines) lines of a swarm worker's pane, and of "
+                "Agent screens: Hunch reads the last \(HunchScreen.lines) lines of a goal worker's pane, and of "
                     + "agents whose hooks miss a state, as working, waiting for input, stuck or done: at most once a "
                     + "minute per pane, only when its screen changed. The agents pane's stuck signal says whether "
                     + "Hunch or heed's guess read it."

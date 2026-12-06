@@ -214,12 +214,17 @@ public struct PlanReviewerSuggestion: Hashable, Sendable, Codable {
 public enum PlanScores {
     /// The item's score. `objections`: the plan reviewers' objections; those with `item == id` count. `reviewed`: a
     /// plan
-    /// review ran on this version, so an item without an objection is a clean 10.
+    /// review ran on this version, an item without an objection shows the planner's confidence, never an invented 10.
     public static func score(_ item: PlanItem, objections: [Objection], reviewed: Bool) -> GoalScore? {
         let mine = objections.filter { $0.item == item.id }
-        if reviewed || !mine.isEmpty { return GoalScore.reviewer(mine) }
+        // Reviewers' objections are a real score. An item nobody objected to has no number of its own from them (a
+        // reviewer that says nothing is not a ten), so it shows the planner's confidence, or none.
+        if !mine.isEmpty { return GoalScore.reviewer(mine) }
         guard let confidence = item.confidence else { return nil }
-        return GoalScore(value: GoalScore.rounded(confidence), basis: "the planner's own confidence, not reviewed yet.")
+        let basis = reviewed
+            ? "the planner's own confidence; no reviewer objected."
+            : "the planner's own confidence, not reviewed yet."
+        return GoalScore(value: GoalScore.rounded(confidence), basis: basis)
     }
 
     /// Every item's score, by id; items with none are left out.

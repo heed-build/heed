@@ -20,7 +20,8 @@ struct LeadChatView: View {
                 notStarted(lead)
             } else {
                 feed(lead)
-                quickChips(lead)
+                // Nothing to add to, change the pace of or pause once it is done or failed: the card says what fits.
+                if running.phase != .done, running.phase != .failed { quickChips(lead) }
                 composer(lead)
             }
         }
@@ -186,6 +187,7 @@ struct LeadChatView: View {
                     Text("Could not apply: \(proposal.note ?? "")").font(Theme.ui(11.5)).foregroundStyle(Theme.block)
                 }
             }
+            .id("proposal-\(proposal.id)")
         case let .approval(id, text, state):
             CardBox(tint: state == "waiting" ? Theme.block : Theme.line) {
                 Text(text).font(Theme.prose(13)).foregroundStyle(Theme.fg).fixedSize(horizontal: false, vertical: true)
@@ -202,6 +204,7 @@ struct LeadChatView: View {
                     Text(state).font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
                 }
             }
+            .id("approval-\(id)")
         }
     }
 

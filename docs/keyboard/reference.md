@@ -25,7 +25,7 @@ This page is generated from the code (`mise run shots`).
 | `session.filter` | `/`, `<D-f>` (browse), `<D-f>` (browsebulk) | filter the current view (typed in the status bar) |
 | `filter.clear` |  | clear the current view's filter |
 | `session.attention` | `ga` | next session needing you; none: the first ask that is not a session |
-| `asks.focus` `[text]` | `gN` | Needs you's asks that are not sessions (a goal's, a swarm's): the first, then the next, or the one with the text in it |
+| `asks.focus` `[text]` | `gN` | Needs you's asks that are not sessions (a goal's): the first, then the next, or the one with the text in it |
 | `asks.leave` | `<Esc>` (asks), `<Esc>` (swarmask) | back from an ask to the session under the cursor |
 | `asks.none` | `x` (asks), `zz` (asks), `gP` (asks), `gL` (asks), `x` (swarmask), `zz` (swarmask), `gP` (swarmask), `gL` (swarmask) | nothing: a key that acts on a session, while an ask is chosen |
 | `session.park` | `zz`, `zz` (VISUAL) | park session |
@@ -371,19 +371,19 @@ This page is generated from the code (`mise run shots`).
 | `goal.source.dismiss` |  | no to the source heed proposes (not proposed again) |
 | `goal.source.sync` |  | sync the goal's sources with GitHub now |
 | `goal.reopen` |  | not done yet: undo heed marking the goal done (held until something new) |
-| `swarm.new` `[title]` |  | new swarm: a new goal through the wizard (a goal with lanes is a swarm; Go starts it); same as n in Goals |
-| `swarm.start` |  | swarm this goal: its wizard, where Split puts its parts on agents and Go starts them |
-| `swarm.stop` |  | stop the goal's swarm: nothing more starts, its plan and steering stay readable |
-| `swarm.pause` | `p` (goallead) | pause the goal's swarm (again: resume): nothing more starts, workers at work finish their turn |
-| `swarm.approve` | `A` (goalplan) | approve the swarm's plan (or the change waiting for you): its tasks become items |
+| `swarm.new` `[title]` |  | new goal run: a new goal through the wizard (a goal with lanes is a goal run; Go starts it); same as n in Goals |
+| `swarm.start` |  | start the work: its wizard, where Split puts its parts on agents and Go starts them |
+| `swarm.stop` |  | stop the goal's run: nothing more starts, its plan and steering stay readable |
+| `swarm.pause` | `p` (goallead) | pause the goal's run (again: resume): nothing more starts, workers at work finish their turn |
+| `swarm.approve` | `A` (goalplan) | approve the run's plan (or the change waiting for you): its tasks become items |
 | `swarm.accept` | `y` (goalplan) | yes to the plan change waiting for you: it becomes the approved plan |
-| `swarm.task.pause` | `p` (goalplan) | pause the swarm task under the cursor (again: resume): its worker stops, its worktree stays |
-| `swarm.task.swap` `<agent[:model]>` | `t` (goalplan) | hand the swarm task under the cursor to another agent; a working worker hands over its worktree |
-| `swarm.task.host` `<host|local|->` |  | where the swarm task under the cursor runs: a host, local for this Mac, or - for where the swarm runs |
-| `swarm.host` `<host|local>` |  | where the new swarm runs, in its form: a host, or local for this Mac |
-| `swarm.task.open` | `s` (goalplan) | the swarm task under the cursor's worker: its tab |
+| `swarm.task.pause` | `p` (goalplan) | pause the goal task under the cursor (again: resume): its worker stops, its worktree stays |
+| `swarm.task.swap` `<agent[:model]>` | `t` (goalplan) | hand the goal task under the cursor to another agent; a working worker hands over its worktree |
+| `swarm.task.host` `<host|local|->` |  | where the goal task under the cursor runs: a host, local for this Mac, or - for where the run runs |
+| `swarm.host` `<host|local>` |  | where the new run runs, in its form: a host, or local for this Mac |
+| `swarm.task.open` | `s` (goalplan) | the goal task under the cursor's worker: its tab |
 | `swarm.land` | `b` (goalplan) | move the task under the cursor's stacked PR to where the PR it stacks on merged (again after gh refused) |
-| `swarm.order` | `m` (goalplan) | the swarm's plan in merge order (what each task waits for merges first), or by phase again |
+| `swarm.order` | `m` (goalplan) | the run's plan in merge order (what each task waits for merges first), or by phase again |
 | `swarm.reject` `[why]` | `n` (goalplan) | no to the plan change waiting for you; the lead hears why |
 | `swarm.task.edit` | `e` (goalplan) | edit the plan's task under the cursor: a new plan version |
 | `lead.say` `[text]` | `i` (goallead) | Goals: type to the lead (⎋ leaves the field, ↩ sends); with words, they start the message |
@@ -401,21 +401,21 @@ This page is generated from the code (`mise run shots`).
 | `swarm.task.add` `[title]` | `a` (goallead), `a` (goalplan) | add a task after the one under the cursor, in its phase: a new plan version |
 | `swarm.task.move` `<1|-1>` | `J` (goalplan), `K` (goalplan) | move the plan's task down (1) or up (-1); past its phase, into the next |
 | `swarm.task.drop` | `x` (goalplan) | drop the plan's task under the cursor; nothing waits for it any more |
-| `swarm.replan` `[feedback]` | `r` (goalplan) | ask the swarm's lead to re-plan, with your feedback |
-| `swarm.answer` `[answer]` | `i` (goalplan), `i` (swarmask) | answer the swarm question under the cursor (Needs you, the plan's log), else the first open one; on one someone else answered, an overrule |
-| `swarm.answer.option` `<n>` | `1` (goallead), `2` (goallead), `3` (goallead), `4` (goallead), `5` (goallead), `6` (goallead), `7` (goallead), `8` (goallead), `9` (goallead), `1` (goalplan), `2` (goalplan), `3` (goalplan), `4` (goalplan), `5` (goalplan), `6` (goalplan), `7` (goalplan), `8` (goalplan), `9` (goalplan), `1` (swarmask), `2` (swarmask), `3` (swarmask), `4` (swarmask), `5` (swarmask), `6` (swarmask), `7` (swarmask), `8` (swarmask), `9` (swarmask) | answer the swarm question under the cursor (else the first open one) with its option n (1 is the first) |
-| `swarm.controller` | `c` (goalplan), `c` (swarmask) | hand the swarm question under the cursor to heed's controller: it answers what is within its authority and suggests an answer for what is yours |
-| `swarm.similar` | `A` (swarmask) | make your next answer to the swarm question under the cursor the answer to similar questions too |
-| `swarm.overrule` `[answer]` |  | answer again the swarm question under the cursor that someone else answered |
+| `swarm.replan` `[feedback]` | `r` (goalplan) | ask the run's lead to re-plan, with your feedback |
+| `swarm.answer` `[answer]` | `i` (goalplan), `i` (swarmask) | answer the goal question under the cursor (Needs you, the plan's log), else the first open one; on one someone else answered, an overrule |
+| `swarm.answer.option` `<n>` | `1` (goallead), `2` (goallead), `3` (goallead), `4` (goallead), `5` (goallead), `6` (goallead), `7` (goallead), `8` (goallead), `9` (goallead), `1` (goalplan), `2` (goalplan), `3` (goalplan), `4` (goalplan), `5` (goalplan), `6` (goalplan), `7` (goalplan), `8` (goalplan), `9` (goalplan), `1` (swarmask), `2` (swarmask), `3` (swarmask), `4` (swarmask), `5` (swarmask), `6` (swarmask), `7` (swarmask), `8` (swarmask), `9` (swarmask) | answer the goal question under the cursor (else the first open one) with its option n (1 is the first) |
+| `swarm.controller` | `c` (goalplan), `c` (swarmask) | hand the goal question under the cursor to heed's controller: it answers what is within its authority and suggests an answer for what is yours |
+| `swarm.similar` | `A` (swarmask) | make your next answer to the goal question under the cursor the answer to similar questions too |
+| `swarm.overrule` `[answer]` |  | answer again the goal question under the cursor that someone else answered |
 | `swarm.log.who` `[actor]` | `w` (goalplan) | the steering log by who decided: everyone, you, the controller, the lead, agents, heed |
 | `swarm.log.jump` | `q` (goalplan) | from a steering row to the question it is about, from a question to its answer; elsewhere to the log |
-| `swarm.send` `<to> <text>` |  | a message to a swarm agent (a task's number, lead, or @all), typed in once it is idle |
+| `swarm.send` `<to> <text>` |  | a message to a goal run agent (a task's number, lead, or @all), typed in once it is idle |
 | `swarm.diff` | `d` (goalplan) | the plan version under the cursor's whole diff against the one before (again: short) |
 | `swarm.restore` `[version]` | `u` (goalplan) | make a plan version current again, as a new version |
-| `swarm.followup` | `F` (goaldoc), `F` (goallead), `F` (goalpage), `F` (goalplan), `F` (goals) | start a follow-up swarm on the goal: the last one's team and limits, its follow-ups for the lead (the form first) |
-| `swarm.summary` |  | the swarm's end-of-build summary: written again from its record, and the lead asked to write its part |
-| `swarm.stuck` `<estimate|errors|quiet|peer|you> <value>` |  | when the goal's swarm counts a worker as stuck: estimate (×), errors, quiet, peer and you (minutes) |
-| `swarm.merge` `<off|auto|heed|repo>` |  | get it merged for the goal's swarm's PRs: off, auto, heed, or repo (each PR's repo says; the default). In merge order either way |
+| `swarm.followup` | `F` (goaldoc), `F` (goallead), `F` (goalpage), `F` (goalplan), `F` (goals) | start a follow-up run on the goal: the last one's team and limits, its follow-ups for the lead (the form first) |
+| `swarm.summary` |  | the run's end-of-build summary: written again from its record, and the lead asked to write its part |
+| `swarm.stuck` `<estimate|errors|quiet|peer|you> <value>` |  | when the goal's run counts a worker as stuck: estimate (×), errors, quiet, peer and you (minutes) |
+| `swarm.merge` `<off|auto|heed|repo>` |  | get it merged for the goal's run's PRs: off, auto, heed, or repo (each PR's repo says; the default). In merge order either way |
 | `swarm.rule.delete` `[rule number]` |  | delete one of the goal's repeat rules: the controller stops answering with it |
 | `review.recheck` `[reviewer]` | `r` (goaldoc), `r` (goalpage), `r` (goals) | re-check: the reviewer under the cursor looks again now (elsewhere in Goals: every reviewer the goal needs) |
 | `reviewer.spawn` `[kind]` |  | spawn a reviewer on the goal, as the spawn panel says (or of the kind given) |

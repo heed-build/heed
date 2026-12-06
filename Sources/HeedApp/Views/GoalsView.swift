@@ -422,7 +422,7 @@ struct GoalFormView: View {
                         // A goal with lanes is a swarm: the wizard splits it across agents, and Go starts them.
                         Text("then the wizard: plan, panel, done, split, go")
                             .font(Theme.ui(12)).foregroundStyle(Theme.fg3)
-                            .help("Split puts its parts on your agents; Go starts them as a swarm")
+                            .help("Split puts its parts on your agents; Go starts them")
                     }
                     Spacer()
                     KeyHint(keys: "<Esc>", label: "cancel")

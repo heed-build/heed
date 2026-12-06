@@ -98,10 +98,10 @@ queue goes through the queue's PRs, oldest first:
 | fell behind its base | brings the PR up to date (`update_branches`) |
 | fails a green rule | holds the PR, and turns auto-merge off if it was on: GitHub might merge what the rule catches |
 | is paused | holds the PR |
-| is a swarm's PR whose task waits for one not merged yet | holds the PR, and turns auto-merge off if it was on |
+| is a goal's PR whose task waits for one not merged yet | holds the PR, and turns auto-merge off if it was on |
 | was opened by someone who can't write to the repo | holds the PR: see [Which PRs heed merges](#which-prs-heed-merges) |
 
-A swarm's PRs go through in the swarm's merge order instead, in the places they hold among the other PRs
+A goal's PRs go through in the run's merge order instead, in the places they hold among the other PRs
 ([Landing](../goals/running/landing.md)).
 
 GitHub does the merging, so the repo has to allow auto-merge (Settings ▸ General ▸ Allow auto-merge). The queue says so

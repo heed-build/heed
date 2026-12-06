@@ -177,6 +177,37 @@ public struct WizardCalls: Sendable {
     "context": ["..."]}]}.
     """
 
+    /// The split for Getting it done's granularity slider: asked once, at the finest level, so every coarser notch is
+    /// made from it by merging (`SplitGranularity`) and dragging the slider calls no model.
+    static let fineSplitSystem = """
+    You split an agreed software plan into the smallest parts that coding agents can each finish in one go, in \
+    parallel where the work allows. Each part is one small pull request in one repo: a short title (at most six \
+    words), the repo it is in (one of the repos listed, or null), its size (XS under 45 minutes, S under 90, M under \
+    3 hours; never L: split it), an estimate ("1h 30m"), the ids of the parts it must wait for (after), one to three \
+    done-when lines a machine can check (at most twelve words each, taken from the goal's criteria where they fit), \
+    and its context: folders, files, PRs or decisions its agent starts from. Give each part a group: the name (at \
+    most four words) of the bigger part it would belong to if the whole plan were done in four to six large parts; \
+    parts of one group have the same name. Put reviews and walk-throughs last. Use as many parts as the plan really \
+    has, at most twenty-four. Reply with only JSON: {"parts": [{"id": "short-id", "title": "...", "repo": "...", \
+    "size": "S", "estimate": "1h", "after": ["short-id"], "doneWhen": ["..."], "context": ["..."], \
+    "group": "..."}]}.
+    """
+
+    /// The plan split at the finest level (`fineSplitSystem`): the draft the granularity slider coarsens.
+    public func splitFinest(
+        plan: WizardPlan, criteria: [String], repos: [String], goal: String, version: Int?
+    ) async throws -> (SplitDraft, WizardCost) {
+        let prompt = "# The plan\n" + PlanTalk.render(plan) + "\n\n# Done when\n"
+            + criteria.map { "- \($0)" }.joined(separator: "\n")
+            + "\n\n# Repos\n" + (repos.isEmpty ? "(none named)" : repos.map { "- \($0)" }.joined(separator: "\n"))
+        let answer = try await ask(Self.fineSplitSystem, prompt, step: .split, operation: "wizard split fine")
+        do {
+            return try (SplitDraft.parse(answer.text, goal: goal, fromPlan: version), answer.cost)
+        } catch {
+            throw LLMError.unparseable(agent: answer.cost.agent, text: answer.text)
+        }
+    }
+
     /// The agreed plan and its done-when, split into parts (`SplitDraft`); assignment puts them on agents after.
     public func split(
         plan: WizardPlan, criteria: [String], repos: [String], goal: String, version: Int?

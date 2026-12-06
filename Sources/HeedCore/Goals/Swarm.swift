@@ -228,6 +228,11 @@ public struct SwarmSettings: Hashable, Sendable, Codable {
     public var helpers: [String]?
     /// Tasks whose PR waits for you before it merges, whatever the merge setting (How careful's "you").
     public var waitForYou: [String]?
+    /// The notch of the Getting it done autonomy slider it was started with; nil: a swarm from before it, whose
+    /// notch is read from its other settings (`effectiveAutonomy`).
+    public var notch: GoalAutonomy?
+    /// The tier the lead runs on; nil: a swarm from before it (a terminal lead on the agent's own model).
+    public var leadTier: LeadTier?
 
     public init(
         repos: [String] = [], lead: GoalItem.Owner = GoalItem.Owner(agent: "claude"), workers: [Worker] = [],
@@ -245,7 +250,8 @@ public struct SwarmSettings: Hashable, Sendable, Codable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case repos, lead, workers, limits, autonomy, stuck, merge, host, askEverything, care, helpers, waitForYou
+        case repos, lead, workers, limits, autonomy, stuck, merge, host, askEverything, care, helpers, waitForYou,
+             notch, leadTier
     }
 
     /// Settings stored before stuck detection (or the merge setting) read with their defaults; before hosts, on this
@@ -264,6 +270,16 @@ public struct SwarmSettings: Hashable, Sendable, Codable {
         care = try values.decodeIfPresent(CareLevel.self, forKey: .care)
         helpers = try values.decodeIfPresent([String].self, forKey: .helpers)
         waitForYou = try values.decodeIfPresent([String].self, forKey: .waitForYou)
+        notch = try values.decodeIfPresent(GoalAutonomy.self, forKey: .notch)
+        leadTier = try values.decodeIfPresent(LeadTier.self, forKey: .leadTier)
+    }
+
+    /// How much say you keep, as the slider's notch: the one it was started with. A swarm from before the slider is
+    /// read so that nothing about it changes: every question yours (`askEverything`) is ask me, anything else plan
+    /// changes, which is how the controller always treated them. Whether a plan change waits for you stays
+    /// `autonomy`'s.
+    public var effectiveAutonomy: GoalAutonomy {
+        notch ?? (askEverything ? .askMe : .planChanges)
     }
 
     /// The task's worker runs as a helper.

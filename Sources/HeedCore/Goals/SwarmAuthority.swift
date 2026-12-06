@@ -119,10 +119,25 @@ public enum SwarmAuthority {
         return .other
     }
 
+    /// Whether the controller may answer a question of this category at a notch of the autonomy slider. The categories
+    /// that are always yours never are, at any notch: handing over more hands over only what was never yours.
+    /// Ask me: none. Plan changes (and swarms from before the slider): reversible choices and idle agents. Only when
+    /// stuck and hands off: also what heed cannot place and the plan's scope.
+    public static func controllerMay(_ category: Category, at autonomy: GoalAutonomy) -> Bool {
+        guard !category.alwaysYou else { return false }
+        switch autonomy {
+        case .askMe: return false
+        case .planChanges: return category.controllerMay
+        case .onlyWhenStuck, .handsOff: return category.controllerMay || category == .other || category == .scope
+        }
+    }
+
     /// Who may answer, in order. `peer`: the task a worker's question goes to first, when it was addressed (`--to`) or
-    /// inferred (the nearest work, whose worker is at work); nil when there is none.
+    /// inferred (the nearest work, whose worker is at work); nil when there is none. `autonomy`: the swarm's notch
+    /// (`SwarmSettings.effectiveAutonomy`): it decides whether the controller has a step on the ladder.
     public static func classify(
-        _ text: String, options: [String] = [], asker: Asker, to target: Target? = nil, peer: String? = nil
+        _ text: String, options: [String] = [], asker: Asker, to target: Target? = nil, peer: String? = nil,
+        autonomy: GoalAutonomy = .planChanges
     ) -> Verdict {
         let category = category(text, options: options)
         if category.alwaysYou {
@@ -133,23 +148,39 @@ public enum SwarmAuthority {
         let addressed: String? = if case let .task(task) = target { task } else { nil }
         let peer = addressed ?? (target == .lead ? nil : peer)
         let peerStep: [Answerer] = peer == nil ? [] : [.peer]
+        let controller: [Answerer] = controllerMay(category, at: autonomy) ? [.controller] : []
         switch category {
         case .scope:
             if case .worker = asker {
                 return Verdict(
-                    category: category, ladder: [.lead, .you],
-                    reason: "the plan's scope: the lead answers a worker's, its structural changes wait for you"
+                    category: category, ladder: [.lead] + controller + [.you],
+                    reason: controller.isEmpty
+                        ? "the plan's scope: the lead answers a worker's, its structural changes wait for you"
+                        : "the plan's scope: the lead answers a worker's, then the controller"
                 )
             }
-            return Verdict(category: category, ladder: [.you], reason: "the plan's scope: the lead's is yours")
+            // The lead's own scope questions are yours, unless you handed over everything.
+            let handed: [Answerer] = autonomy == .handsOff ? [.controller] : []
+            return Verdict(
+                category: category, ladder: handed + [.you],
+                reason: handed.isEmpty ? "the plan's scope: the lead's is yours" : "the plan's scope: hands off"
+            )
         case .implementation, .reassign:
             let lead: [Answerer] = target == .lead && asker != .lead ? [.lead] : []
             return Verdict(
-                category: category, ladder: lead + peerStep + [.controller, .you], peer: peer,
-                reason: "\(category.title): the controller may answer it"
+                category: category, ladder: lead + peerStep + controller + [.you], peer: peer,
+                reason: controller.isEmpty
+                    ? "\(category.title): you asked to see every question"
+                    : "\(category.title): the controller may answer it"
             )
         case .other:
             let lead: [Answerer] = target == .lead && asker != .lead ? [.lead] : []
+            if !controller.isEmpty {
+                return Verdict(
+                    category: category, ladder: lead + peerStep + controller + [.you], peer: peer,
+                    reason: "heed cannot place it: the controller tries, then you"
+                )
+            }
             return Verdict(
                 category: category, ladder: lead + peerStep + [.you], peer: peer,
                 reason: "heed cannot place it: yours" + (peer == nil && lead.isEmpty ? "" : ", after who was asked")

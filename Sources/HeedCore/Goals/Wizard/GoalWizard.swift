@@ -111,6 +111,9 @@ public struct GoalWizard: Hashable, Sendable, Codable {
     public var careful: CareLevel?
     /// Step 6: the choices as you set them; nil: their defaults.
     public var go: GoChoices?
+    /// The Getting it done stage: the three sliders, the lead and GitHub tracking, as you set them; nil: their defaults
+    /// (`GoalWizard.settings`). It replaces `careful` and `go`, which only wizards from before it still hold.
+    public var gettingItDone: GettingItDone?
     /// The swarm Go started (`<goal>/swarm-<n>`), once it did.
     public var swarm: String?
     public var costs: [WizardCost]

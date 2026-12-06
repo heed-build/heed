@@ -330,6 +330,18 @@ public enum SplitFixtures {
         return String(decoding: data, as: UTF8.self)
     }
 
+    /// The finest split of a small plan: six parts in three groups, as the granularity slider's source.
+    static let fineSplitJSON = """
+    {"parts": [
+    {"id": "targets", "title": "Resolve targets", "size": "S", "estimate": "1h", "group": "Redirects"}, \
+    {"id": "table", "title": "Targets table", "size": "S", "estimate": "1h", "after": ["targets"], \
+    "group": "Redirects"}, \
+    {"id": "moves", "title": "Moved pages", "size": "M", "estimate": "2h", "after": ["table"], "group": "Redirects"}, \
+    {"id": "check", "title": "Link check", "size": "S", "estimate": "1h", "after": ["table"], "group": "Validator"}, \
+    {"id": "ci", "title": "Check in CI", "size": "XS", "estimate": "30m", "after": ["check"], "group": "Validator"}, \
+    {"id": "docs", "title": "Write it up", "size": "S", "estimate": "1h", "after": ["moves", "ci"], "group": "Docs"}]}
+    """
+
     static let halvesJSON = """
     {"parts": [{"id": "first-half", "title": "The first half", "size": "S", "estimate": "1h 30m"}, \
     {"id": "second-half", "title": "The second half", "size": "S", "estimate": "1h 40m", "after": ["first-half"]}]}

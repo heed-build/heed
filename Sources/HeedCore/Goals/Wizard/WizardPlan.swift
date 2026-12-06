@@ -30,20 +30,30 @@ public struct PlanTurn: Hashable, Sendable, Codable {
 public struct WizardPlan: Hashable, Sendable, Codable {
     public var title: String
     public var summary: String
+    /// The items' titles, one line each: what `GOAL.md`'s Plan section lists and older plans were made of. With
+    /// `items`, derived from them.
     public var steps: [String]
+    /// The plan itself: items with what they are, wait for, touch and test (`PlanItem`). Empty for a plan made before
+    /// items, whose `steps` read as items without detail (`itemsOrSteps`).
+    public var items: [PlanItem]
     public var constraints: [String]
     public var risks: [String]
     public var audience: String
     public var outOfScope: [String]
     public var decisions: [String]
+    /// Reviewers the planner would invite, at most three.
+    public var reviewers: [PlanReviewerSuggestion]
 
     public init(
         title: String, summary: String = "", steps: [String] = [], constraints: [String] = [], risks: [String] = [],
-        audience: String = "", outOfScope: [String] = [], decisions: [String] = []
+        audience: String = "", outOfScope: [String] = [], decisions: [String] = [], items: [PlanItem] = [],
+        reviewers: [PlanReviewerSuggestion] = []
     ) {
         self.title = title
         self.summary = summary
-        self.steps = steps
+        self.items = items
+        self.reviewers = Array(reviewers.prefix(PlanReviewerSuggestion.most))
+        self.steps = items.isEmpty ? steps : items.map(\.title)
         self.constraints = constraints
         self.risks = risks
         self.audience = audience
@@ -51,8 +61,46 @@ public struct WizardPlan: Hashable, Sendable, Codable {
         self.decisions = decisions
     }
 
+    private enum CodingKeys: String, CodingKey {
+        case title, summary, steps, items, constraints, risks, audience, outOfScope, decisions, reviewers
+    }
+
+    /// Plans saved before items decode unchanged: no items, no suggested reviewers.
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        try self.init(
+            title: values.decode(String.self, forKey: .title),
+            summary: values.decodeIfPresent(String.self, forKey: .summary) ?? "",
+            steps: values.decodeIfPresent([String].self, forKey: .steps) ?? [],
+            constraints: values.decodeIfPresent([String].self, forKey: .constraints) ?? [],
+            risks: values.decodeIfPresent([String].self, forKey: .risks) ?? [],
+            audience: values.decodeIfPresent(String.self, forKey: .audience) ?? "",
+            outOfScope: values.decodeIfPresent([String].self, forKey: .outOfScope) ?? [],
+            decisions: values.decodeIfPresent([String].self, forKey: .decisions) ?? [],
+            items: values.decodeIfPresent([PlanItem].self, forKey: .items) ?? [],
+            reviewers: values.decodeIfPresent([PlanReviewerSuggestion].self, forKey: .reviewers) ?? []
+        )
+    }
+
+    /// The items, or for a plan made of lines only, one item per line (ids `p1`…), so everything that reads items
+    /// reads old plans too.
+    public var itemsOrSteps: [PlanItem] {
+        items.isEmpty ? steps.enumerated().map { PlanItem(id: "p\($0.offset + 1)", title: $0.element) } : items
+    }
+
+    /// The phases the items name, in the order they first appear; empty when none does.
+    public var phases: [String] {
+        var phases: [String] = []
+        for phase in items.compactMap(\.phase) where !phases.contains(phase) {
+            phases.append(phase)
+        }
+        return phases
+    }
+
     /// The headings of the plan's own sections in `GOAL.md`.
     public static let stepsHeading = "Plan"
+    /// The per-item detail, for agents: what each item is, waits for, touches and tests.
+    public static let detailsHeading = "Plan details"
     public static let constraintsHeading = "Constraints"
     public static let risksHeading = "Risks"
     public static let audienceHeading = "Who it is for"
@@ -68,6 +116,13 @@ public struct WizardPlan: Hashable, Sendable, Codable {
         }
         let own: [(String, String)] = [
             (Self.stepsHeading, steps.enumerated().map { "\($0.offset + 1). \($0.element)" }.joined(separator: "\n")),
+            (
+                Self.detailsHeading,
+                items.contains(where: \.hasDetail)
+                    ? items.enumerated().flatMap { $0.element.lines(
+                        number: $0.offset + 1
+                    ) }.joined(separator: "\n") : ""
+            ),
             (Self.constraintsHeading, constraints.map { "- \($0)" }.joined(separator: "\n")),
             (Self.risksHeading, risks.map { "- \($0)" }.joined(separator: "\n")),
             (Self.audienceHeading, audience),
@@ -111,7 +166,8 @@ public struct WizardPlan: Hashable, Sendable, Codable {
             title: title.isEmpty ? fallbackTitle : title, summary: text("summary"), steps: list("steps"),
             constraints: list("constraints"), risks: list("risks"),
             audience: text(object["audience"] != nil ? "audience" : "who"),
-            outOfScope: list(object["outOfScope"] != nil ? "outOfScope" : "out_of_scope"), decisions: list("decisions")
+            outOfScope: list(object["outOfScope"] != nil ? "outOfScope" : "out_of_scope"), decisions: list("decisions"),
+            items: PlanItem.list(from: object), reviewers: PlanReviewerSuggestion.list(object["reviewers"])
         )
     }
 }

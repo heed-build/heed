@@ -37,10 +37,13 @@ public extension GoalStore {
 /// Why the mirror did nothing.
 public enum GoalMirrorError: Error, Equatable, CustomStringConvertible {
     case noTracker(String)
+    /// The tracking row is not complete: why.
+    case notReady(String)
 
     public var description: String {
         switch self {
         case let .noTracker(goal): "\(goal) has no tracker repo yet: goal.tracker org/name sets one"
+        case let .notReady(problem): problem
         }
     }
 }
@@ -79,9 +82,27 @@ public extension GoalOps {
             try store.save(item)
         }
         var state = try mirror(of: id)
-        state = GoalMirrorState(on: state.on && repo != nil, repo: repo)
+        state = GoalMirrorState(on: state.on && repo != nil, repo: repo, subIssues: state.subIssuesChoice)
         try store.save(mirror: state, goal: id)
         return goal
+    }
+
+    /// The Getting it done row, applied: the tracker repo, whether each part gets a sub-issue, and mirroring on or off,
+    /// in that order, so turning it on never publishes before the tracker and the sub-issue choice are set. Off leaves
+    /// the issues as they are. Nothing here writes to GitHub: the mirror's sync does, once it is on.
+    @discardableResult
+    func apply(tracking: GoalTracking, goal id: String, now: Date) throws -> GoalMirrorState {
+        if let problem = tracking.problem { throw GoalMirrorError.notReady(problem) }
+        if tracking.on { try setTracker(goal: id, repo: tracking.repo, now: now) }
+        try updateMirror(goal: id) { $0.subIssues = tracking.subIssues }
+        return try setMirror(goal: id, on: tracking.on)
+    }
+
+    /// The Getting it done row as the goal has it now: mirroring, its tracker and its sub-issue choice.
+    func tracking(of id: String) throws -> GoalTracking {
+        let state = try mirror(of: id)
+        let repo = try store.goal(id)?.tracker?.repo
+        return GoalTracking(on: state.on, repo: repo, subIssues: state.subIssues)
     }
 
     /// Mirroring on or off. On is the one confirmation: from then on heed writes on its own. Off leaves the issues as
@@ -192,7 +213,8 @@ public actor GoalMirrorSync {
                       repo.isEmpty || repo == tracker
                 else { break }
                 if state.repo != tracker {
-                    try await update(id) { $0 = GoalMirrorState(on: true, repo: tracker) }
+                    try await update(id) { $0 = GoalMirrorState(on: true, repo: tracker, subIssues: $0.subIssuesChoice)
+                    }
                     continue
                 }
                 repo = tracker
@@ -248,7 +270,7 @@ public actor GoalMirrorSync {
         }
         return GoalMirrorRender.specs(
             goal: goal, doc: doc, snapshot: snapshot, lenses: quality.lenses, requiredLenses: required,
-            issues: state.items.mapValues(\.number), swarm: swarm
+            issues: state.items.mapValues(\.number), swarm: swarm, subIssues: state.subIssues
         )
     }
 

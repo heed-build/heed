@@ -26,12 +26,15 @@ public struct GoalMirrorState: Hashable, Sendable, Codable {
     public var lastComment: Int64?
     /// Colleague changes to sub-issues waiting for you (closed while heed has the item open, and the other way).
     public var asks: [MirrorAsk]
+    /// Whether each part gets a sub-issue; nil: it does (every goal before the choice existed).
+    public var subIssuesChoice: GoalTracking.SubIssues?
 
     public init(
         on: Bool = false, repo: String? = nil, meta: MirroredIssue? = nil, items: [String: MirroredIssue] = [:],
         syncedAt: Date? = nil, error: String? = nil, pending: Int = 0, seen: Date? = nil, lastComment: Int64? = nil,
-        asks: [MirrorAsk] = []
+        asks: [MirrorAsk] = [], subIssues: GoalTracking.SubIssues? = nil
     ) {
+        subIssuesChoice = subIssues
         self.on = on
         self.repo = repo
         self.meta = meta
@@ -45,6 +48,12 @@ public struct GoalMirrorState: Hashable, Sendable, Codable {
     }
 
     public static let off = GoalMirrorState()
+
+    /// A sub-issue per part, or the meta issue alone.
+    public var subIssues: GoalTracking.SubIssues {
+        get { subIssuesChoice ?? .perPart }
+        set { subIssuesChoice = newValue }
+    }
 
     public func issue(_ key: MirrorKey) -> MirroredIssue? {
         switch key {
@@ -326,7 +335,7 @@ public enum GoalMirrorRender {
     /// number, for "after #n"; `swarm`: the swarm whose merge order the meta issue shows.
     public static func specs(
         goal: HeedGoal, doc: GoalDoc, snapshot: GoalSnapshot, lenses: [GoalScore.Lens], requiredLenses: Set<Stage>,
-        issues: [String: Int] = [:], swarm: Swarm? = nil
+        issues: [String: Int] = [:], swarm: Swarm? = nil, subIssues: GoalTracking.SubIssues = .perPart
     ) -> [MirrorSpec] {
         let items = snapshot.items(of: goal.id).sorted { ($0.createdAt, $0.id) < ($1.createdAt, $1.id) }
         let evidence = snapshot.evidence(of: goal.id)
@@ -341,7 +350,10 @@ public enum GoalMirrorRender {
                 swarm.run, tasks: swarm.tasks, items: items, evidence: evidence, issues: issues
             )
         } ?? []
-        return [meta(goal: goal, doc: doc, lenses: lenses, pulls: pulls, swarm: section)] + items.map { item in
+        let metaSpec = meta(goal: goal, doc: doc, lenses: lenses, pulls: pulls, swarm: section)
+        // The meta issue alone: it lists the parts, and no part gets an issue of its own.
+        guard subIssues == .perPart else { return [metaSpec] }
+        return [metaSpec] + items.map { item in
             self.item(
                 item, goal: goal, column: Board.column(item, evidence: evidence),
                 marks: Stages.of(item, evidence: evidence, requiredLenses: requiredLenses), evidence: evidence,

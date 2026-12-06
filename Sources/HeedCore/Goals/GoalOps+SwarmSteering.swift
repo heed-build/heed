@@ -44,7 +44,9 @@ public extension GoalOps {
             let tasks = try approvedTasks(swarm)
             peer = SwarmLadder.peer(for: task, tasks: tasks, live: Set(swarm.liveWorkers.map(\.task)))
         }
-        let verdict = SwarmAuthority.classify(text, options: choices, asker: asker, to: target, peer: peer)
+        let verdict = SwarmAuthority.classify(
+            text, options: choices, asker: asker, to: target, peer: peer, autonomy: swarm.settings.effectiveAutonomy
+        )
         let to: String? = switch target {
         case .lead?: SwarmAddress.lead.raw
         case .you?: SwarmAddress.you.raw

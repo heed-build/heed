@@ -57,7 +57,8 @@ struct DashboardView: View {
                         }
                     }
                 }
-                .padding(Theme.gap)
+                // The wells reach the page's edges: the gutter beside them is the one the page already sits in.
+                .padding(.vertical, Theme.gap)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
             }
         }

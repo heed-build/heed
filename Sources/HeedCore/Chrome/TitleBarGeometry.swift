@@ -4,8 +4,9 @@ import Foundation
 /// them. Pure numbers, so the app only applies them. Points; y grows upward from the bottom of the bar, as in the
 /// titlebar view the buttons live in.
 public enum TitleBarGeometry {
-    /// The bar's height: the standard toolbar height of a Mac app.
-    public static let barHeight: Double = 52
+    /// The bar's height: the switcher with a gutter above and below it (`Gutters`), so the islands under the bar sit
+    /// a gutter from the switcher and the switcher a gutter from the window's top.
+    public static let barHeight: Double = Gutters.barHeight
     /// The traffic lights' diameter.
     public static let buttonDiameter: Double = 14
     /// From one button's left edge to the next's: the system's own spacing.

@@ -226,14 +226,28 @@ struct LedgerTests {
         #expect(Ledger.idle(sessions: [quiet], entries: [:], settings: off, now: now).isEmpty)
     }
 
-    @Test func removalWaitsForTheSummary() async {
+    /// The timeout sits on a manual clock that never moves, so the only thing that can end the wait is the summary
+    /// landing. The summary lands when the test lets it (after checking removal has not gone ahead), not after a
+    /// real-time sleep a loaded machine could stretch past the timeout.
+    @Test func removalWaitsForTheSummary() async throws {
         let order = Mutex<[String]>([])
-        await Ledger.summarizeThenRemove(timeout: .seconds(30)) {
-            try? await Task.sleep(for: .milliseconds(50))
-            order.withLock { $0.append("summary") }
-        } remove: {
-            order.withLock { $0.append("remove") }
+        let clock = ManualClock()
+        let (gate, open) = AsyncStream<Void>.makeStream()
+        let removal = Task {
+            await Ledger.summarizeThenRemove(timeout: .seconds(30), clock: clock) {
+                for await _ in gate {
+                    break
+                }
+                order.withLock { $0.append("summary") }
+            } remove: {
+                order.withLock { $0.append("remove") }
+            }
         }
+        // The wait is armed: removal is now blocked on the summary alone.
+        try await waitUntil { clock.sleeping == 1 }
+        #expect(order.withLock { $0 }.isEmpty, "removal went ahead before the summary landed")
+        open.yield()
+        await removal.value
         #expect(order.withLock { $0 } == ["summary", "remove"])
     }
 

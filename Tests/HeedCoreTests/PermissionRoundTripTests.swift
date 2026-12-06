@@ -102,6 +102,26 @@ struct PermissionRoundTripTests {
         #expect(outcome.fallback == .ceiling)
     }
 
+    @Test func theCeilingHoldsAgainstAReplyThatArrivesFasterThanItIsRead() async throws {
+        // A reader that never has to wait (a loaded machine reads slower than heed writes) used to look at its deadline
+        // only when a read would block, so a reply that never ends was never given up on.
+        let path = Self.path()
+        let clock = ManualClock()
+        let flood = try Trickle(path: path, flood: true)
+        defer { flood.stop() }
+        let ask = Self.ask()
+        let hook = Task {
+            try await onThread {
+                PermissionHook.exchange(ask, socket: path, ceiling: 0.3, receiptWait: 0.3, clock: clock)
+            }
+        }
+        try await waitUntil { flood.sent.value >= 64 * 1024 }
+        clock.advance(by: .milliseconds(300))
+        let outcome = try await finished(hook)
+        #expect(outcome.answer == .pass)
+        #expect(outcome.fallback == .ceiling)
+    }
+
     @Test func aHookRejoinsAHeedThatRestartedAndGetsItsAnswer() async throws {
         let path = Self.path()
         let clock = ManualClock()
@@ -370,7 +390,8 @@ private final class Trickle: @unchecked Sendable {
     /// Bytes written so far.
     let sent = Box(0)
 
-    init(path: String) throws {
+    /// `flood`: writes as fast as the reader takes it instead of a byte every 20 ms.
+    init(path: String, flood: Bool = false) throws {
         self.path = path
         listener = socket(AF_UNIX, SOCK_STREAM, 0)
         var address = HookServer.address(path)
@@ -388,6 +409,16 @@ private final class Trickle: @unchecked Sendable {
             var byte: UInt8 = 0x7B
             // For ten seconds at most, a hang guard: a client that waits for the line fails rather than hangs.
             let until = Date().addingTimeInterval(10)
+            if flood {
+                let chunk = [UInt8](repeating: 0x7B, count: 4096)
+                while !stopped.value, Date() < until {
+                    let written = write(fd, chunk, chunk.count)
+                    guard written > 0 else { break }
+                    sent.update { $0 += written }
+                }
+                close(fd)
+                return
+            }
             while !stopped.value, Date() < until, write(fd, &byte, 1) == 1 {
                 sent.update { $0 += 1 }
                 Thread.sleep(forTimeInterval: 0.02)

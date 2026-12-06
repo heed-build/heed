@@ -225,7 +225,11 @@ public final class ControlServer: @unchecked Sendable {
         self.handler = handler
     }
 
-    deinit { stop() }
+    /// Not `stop()`: the last reference can be released by a block running on `queue` (`publish`, `interim` and
+    /// `answer`
+    /// hold the server while they run), and `queue.sync` from the queue's own thread traps (signal 5). Nothing else can
+    /// reach the server once it is deinitializing, so it tears down in place.
+    deinit { tearDown() }
 
     /// Binds the socket (mode 0600), replacing a stale one. Throws when another Heed is listening there.
     public func start() throws {
@@ -264,17 +268,20 @@ public final class ControlServer: @unchecked Sendable {
     }
 
     public func stop() {
-        queue.sync {
-            acceptSource?.cancel()
-            acceptSource = nil
-            for fd in clients.keys {
-                drop(fd)
-            }
-            if listener >= 0 {
-                close(listener)
-                unlink(path)
-                listener = -1
-            }
+        queue.sync { tearDown() }
+    }
+
+    /// Must run on `queue`, or with no other reference to the server left.
+    private func tearDown() {
+        acceptSource?.cancel()
+        acceptSource = nil
+        for fd in clients.keys {
+            drop(fd)
+        }
+        if listener >= 0 {
+            close(listener)
+            unlink(path)
+            listener = -1
         }
     }
 
@@ -511,6 +518,10 @@ public final class ControlClient {
                 pending.removeSubrange(pending.startIndex ... newline)
                 return try ControlCoding.decode(ControlReply.self, line: line)
             }
+            // Looked at before every read, not only when a read would block: a reply that keeps arriving in pieces
+            // (heed slow to finish a line, a machine too loaded to read as fast as it is written) never blocks, so the
+            // wait below would never get the chance to notice the deadline.
+            if let deadline, deadline.hasPassed { throw ControlClientError.timedOut }
             var buffer = [UInt8](repeating: 0, count: 65536)
             let count = buffer.withUnsafeMutableBytes { read(fd, $0.baseAddress, $0.count) }
             if count < 0, errno == EAGAIN || errno == EINTR {

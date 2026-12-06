@@ -19,7 +19,8 @@ enum Theme {
     }
 
     /// Sections sit this far from each other and from the window's edge; their contents sit `inset` from theirs.
-    static let gap: CGFloat = 10
+    /// One number everywhere (`Gutters.gap`): section to section, section to window edge, the switcher to both.
+    static let gap = CGFloat(Gutters.gap)
     static let inset: CGFloat = 16
 
     // The calm surfaces (design/calm): a darker canvas the windows sit on, rounded sections on it, raised and selected

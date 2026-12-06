@@ -13,9 +13,9 @@ struct TitleBarGeometryTests {
         }
     }
 
-    @Test("the bar is 52 points")
+    @Test("the bar is the switcher and a gutter above and below it")
     func height() {
-        #expect(TitleBarGeometry.barHeight == 52)
+        #expect(TitleBarGeometry.barHeight == 50)
     }
 
     @Test("the tabs start after the last button, and with no buttons in full screen they close up")
@@ -30,7 +30,7 @@ struct TitleBarGeometryTests {
     func frame() {
         let frame = TitleBarGeometry.titlebarFrame(windowWidth: 1440, windowHeight: 900)
         #expect(frame.y + frame.height == 900)
-        #expect(frame.height == 52)
+        #expect(frame.height == 50)
         #expect(frame.width == 1440)
     }
 }

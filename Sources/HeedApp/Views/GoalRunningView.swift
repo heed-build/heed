@@ -11,14 +11,14 @@ struct GoalRunningView: View {
     var body: some View {
         if let running = model.runningGoal(goal) {
             VStack(alignment: .leading, spacing: 12) {
-                RunningHeader(running: running).shotRegion(.goalRunHeader)
+                RunningHeader(running: running).shotRegion(.goalRunHeader).padding(.horizontal, 10)
                 switch model.goals.sub {
                 case .lead: LeadPage(running: running)
                 case .board: BoardPage(running: running).shotRegion(.goalBoardPage)
                 case .plan: GoalPlanPane(goal: goal).shotRegion(.goalPlanPage)
                 }
             }
-            .padding(.horizontal, 20).padding(.top, 6)
+            .padding(.top, 6)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else {
             NoPlanView(goal: goal)

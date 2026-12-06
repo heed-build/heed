@@ -47,42 +47,48 @@ struct MainWindow: View {
 
     private var content: some View {
         // Rounded sections on a darker canvas, ten points apart, with no divider between them.
-        VStack(spacing: Theme.gap) {
+        // The top bar holds its own gutters (`Gutters`): a gap above the switcher and one below it, so the first
+        // island sits a gap under the switcher as it sits a gap from every other island and edge.
+        VStack(spacing: 0) {
             TitleBar().shotRegion(.titleBar)
-            if model.tutor != nil { TutorBanner().shotRegion(.tutorBanner) }
-            GeometryReader { geometry in
-                HStack(spacing: Theme.gap) {
-                    switch model.view {
-                    case .sessions:
-                        if model.railShown {
-                            SessionRail().flatIsland().shotRegion(.rail)
-                        } else {
-                            Sidebar(width: geometry.size.width < 1000 ? 260 : 330).flatIsland().shotRegion(.sidebar)
-                        }
-                        if let ask = model.askSelected {
-                            AskDetail(ask: ask).frame(maxWidth: .infinity).shotRegion(.center).section()
-                        } else {
-                            CenterColumn()
-                        }
-                        // The inspector gives way first on narrow windows; `zi` hides it outright.
-                        if geometry.size.width >= 1180 {
-                            if model.inspectorVisible {
-                                Inspector().shotRegion(.inspector)
-                            } else if model.currentSession != nil {
-                                InspectorStrip().shotRegion(.inspector)
+            VStack(spacing: Theme.gap) {
+                if model.tutor != nil { TutorBanner().shotRegion(.tutorBanner) }
+                GeometryReader { geometry in
+                    HStack(spacing: Theme.gap) {
+                        switch model.view {
+                        case .sessions:
+                            if model.railShown {
+                                SessionRail().flatIsland().shotRegion(.rail)
+                            } else {
+                                Sidebar(width: geometry.size.width < 1000 ? 260 : 330).flatIsland().shotRegion(.sidebar)
                             }
+                            if let ask = model.askSelected {
+                                AskDetail(ask: ask).frame(maxWidth: .infinity).shotRegion(.center).section()
+                            } else {
+                                CenterColumn()
+                            }
+                            // The inspector gives way first on narrow windows; `zi` hides it outright.
+                            if geometry.size.width >= 1180 {
+                                if model.inspectorVisible {
+                                    Inspector().shotRegion(.inspector)
+                                } else if model.currentSession != nil {
+                                    InspectorStrip().shotRegion(.inspector)
+                                }
+                            }
+                        case .browse, .repos, .notes, .watch, .autopilot, .autopilotWhere, .autopilotRepo,
+                             .autopilotDone:
+                            // Browse draws its own two sections: the rail and the repo's lists, Autopilot's tab or one
+                            // of
+                            // its queries.
+                            otherView
+                        default:
+                            // Goals, Autopilot and the dashboard draw their own sections on the canvas.
+                            if model.view.drawsItsOwnSections { otherView } else { otherView.section() }
                         }
-                    case .browse, .repos, .notes, .watch, .autopilot, .autopilotWhere, .autopilotRepo, .autopilotDone:
-                        // Browse draws its own two sections: the rail and the repo's lists, Autopilot's tab or one of
-                        // its queries.
-                        otherView
-                    default:
-                        // Goals, Autopilot and the dashboard draw their own sections on the canvas.
-                        if model.view.drawsItsOwnSections { otherView } else { otherView.section() }
                     }
                 }
+                StatusBar().shotRegion(.statusBar)
             }
-            StatusBar().shotRegion(.statusBar)
         }
         .padding(.horizontal, Theme.gap)
         .padding(.bottom, Theme.gap)
@@ -326,7 +332,7 @@ private struct ViewTab: View {
         .fixedSize()
         .padding(.leading, 11)
         .padding(.trailing, 13)
-        .frame(height: 30)
+        .frame(height: Gutters.switcherHeight)
         .liftedSelection(active, radius: 10)
         .overlay(alignment: .topTrailing) {
             if dot { Circle().fill(Theme.block).frame(width: 6, height: 6).padding(.top, 4).padding(.trailing, 5) }

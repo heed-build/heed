@@ -341,6 +341,10 @@ private struct ViewTab: View {
 struct StatusBar: View {
     @Environment(AppModel.self) private var model
     @State private var contextWidth: CGFloat = 400
+    /// Where the left content ends and the right content starts, and the bar's width: what the Run control may use.
+    @State private var leftEdge: CGFloat = 0
+    @State private var rightEdge: CGFloat = 10000
+    @State private var barWidth: CGFloat = 1000
 
     var body: some View {
         HStack(spacing: 12) {
@@ -362,19 +366,34 @@ struct StatusBar: View {
             } else {
                 context
             }
-            NoticeCounts()
-            if model.view == .sessions, let worktree = model.statusWorktree, model.mode != .command, !model.filtering {
-                StatusWorktreeButton(worktree: worktree)
-                if let diff = model.statusDiff { StatusDiffButton(diff: diff) }
+            HStack(spacing: 12) {
+                NoticeCounts()
+                if model.view == .sessions, let worktree = model.statusWorktree, model.mode != .command,
+                   !model.filtering
+                {
+                    StatusWorktreeButton(worktree: worktree)
+                    if let diff = model.statusDiff { StatusDiffButton(diff: diff) }
+                }
+                if model.pendingKeys.isEmpty {
+                    hintsLine
+                } else {
+                    // Half a sequence: the keys so far, and the card over this one that lists what can follow.
+                    Text(model.pendingKeys).font(Theme.mono(12.5)).foregroundStyle(Theme.fg)
+                    Text("waiting for the next key").foregroundStyle(Theme.fg3)
+                }
+                Text(position).foregroundStyle(Theme.fg2)
             }
-            if model.pendingKeys.isEmpty {
-                hintsLine
-            } else {
-                // Half a sequence: the keys so far, and the card over this one that lists what can follow.
-                Text(model.pendingKeys).font(Theme.mono(12.5)).foregroundStyle(Theme.fg)
-                Text("waiting for the next key").foregroundStyle(Theme.fg3)
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("statusbar")).minX } action: { rightEdge = $0 }
+        }
+        .coordinateSpace(name: "statusbar")
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
+        // Centred in the free middle, between what the bar says on its left and on its right.
+        .overlay {
+            if model.mode != .command, model.mode != .hint, !model.filtering {
+                RunControlView(free: RunControl.centredFree(
+                    total: Double(barWidth), left: Double(leftEdge), right: Double(barWidth - rightEdge)
+                ))
             }
-            Text(position).foregroundStyle(Theme.fg2)
         }
         .font(Theme.ui(12.5))
         .foregroundStyle(Theme.fg3)
@@ -414,6 +433,7 @@ struct StatusBar: View {
                 Text(problem).foregroundStyle(Theme.err).lineLimit(1).truncationMode(.middle)
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("statusbar")).maxX } action: { leftEdge = $0 }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contextWidth = $0 }
     }
@@ -1128,12 +1148,12 @@ struct TaskPickerView: View {
                     if cursorTask?.opensInEditor == true {
                         hint("↩", "open in VS Code")
                     } else {
-                        hint("↩", "run in Runs")
-                        hint("⇧↩", "in a terminal tab")
+                        hint("↩", "run in the card")
+                        hint("⇧↩", "in a tab")
                     }
                     hint("⌃r", "read again")
+                    hint("esc", "close")
                     Spacer()
-                    hint("esc", "")
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)
@@ -1144,6 +1164,9 @@ struct TaskPickerView: View {
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.line))
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .shadow(color: Theme.shadow(0.5), radius: 30).shotRegion(.picker)
+            // Anchored to the footer's Run control: centred over it, opening upward from the status bar.
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            .padding(.bottom, 38 + Theme.gap * 2)
         }
     }
 
@@ -1156,7 +1179,7 @@ struct TaskPickerView: View {
     }
 
     private func row(_ task: TaskSpec, index _: Int, query: String, selected: Bool) -> some View {
-        let last = model.lastRun(of: task)
+        let last = model.lastRunBadge(of: task)
         return HStack(spacing: 12) {
             Text(task.chipName).font(Theme.mono(11.5, weight: .medium)).foregroundStyle(task.source.chipColor)
                 .lineLimit(1).fixedSize()
@@ -1170,8 +1193,10 @@ struct TaskPickerView: View {
             Spacer(minLength: 8)
             if task.opensInEditor {
                 Text("Open in VS Code").font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
-            } else if let last {
-                Text(last).font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
+            } else {
+                Text(last.glyph).font(Theme.mono(11.5))
+                    .foregroundStyle(last.glyph == "✓" ? Theme.done : last.glyph == "✕" ? Theme.err : Theme.fg3)
+                Text(last.age).font(Theme.mono(11)).foregroundStyle(Theme.fg3).frame(minWidth: 28, alignment: .trailing)
             }
         }
         .padding(.horizontal, 12)

@@ -183,6 +183,12 @@ enum Theme {
         return Font(NSFont(descriptor: descriptor, size: size) ?? base)
     }
 
+    /// One column of the mono face at `size`: what a view measures a line of mono text in.
+    static func monoColumn(_ size: CGFloat) -> CGFloat {
+        let font = NSFont(name: "JetBrains Mono", size: size) ?? .monospacedSystemFont(ofSize: size, weight: .regular)
+        return max(("0" as NSString).size(withAttributes: [.font: font]).width, 6)
+    }
+
     /// Chrome: mono, at the share of the sans size `CalmFace` sets.
     static func ui(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
         monoFont(CGFloat(CalmFace.size(Double(size), role: .chrome)), weight)

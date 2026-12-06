@@ -156,6 +156,13 @@ public enum Commands {
             .panes,
             arguments: "[name]"
         ),
+        .init("task.rerun", "run the session's last task again in the Runs card (the footer's Run control)", .panes),
+        .init(
+            "task.show",
+            "show the Runs card at the last run: the running one, else the one that finished last",
+            .panes
+        ),
+        .init("task.stop", "stop the session's running task", .panes),
         .init("task.refresh", "read the session's tasks again (mise, make, package.json)", .panes),
         .init(
             "task.run.tab", "run a task in a terminal tab of its own, instead of the Runs card (no name: pick one)",

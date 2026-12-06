@@ -190,16 +190,25 @@ struct TaskPaletteTests {
         TaskSpec(name: name, command: name, source: builtIn ? .dotnet : .mise, builtIn: builtIn)
     }
 
-    @Test func whatTheRepoDefinesComesBeforeTheBuiltIns() {
-        let ordered = TaskPalette.ordered([task("dotnet test", builtIn: true), task("test"), task("lint")])
-        #expect(ordered.map(\.name) == ["test", "lint", "dotnet test"])
+    private func pinned(_ name: String) -> TaskSpec { TaskSpec(name: name, command: name, source: .config) }
+
+    @Test func pinnedComesFirstThenWhatTheRepoDefinesThenTheBuiltIns() {
+        let ordered = TaskPalette.ordered([
+            task("dotnet test", builtIn: true), task("lint"), pinned("deploy"), task("test"), pinned("docs"),
+        ])
+        #expect(ordered.map(\.name) == ["deploy", "docs", "lint", "test", "dotnet test"])
     }
 
     @Test func eachSectionHasOneHeadingAtItsFirstRow() {
-        let ordered = TaskPalette.ordered([task("test"), task("lint"), task("dotnet test", builtIn: true)])
+        let make = TaskSpec(name: "all", command: "make all", source: .make)
+        let ordered = TaskPalette.ordered([
+            task("test"), pinned("deploy"), task("lint"), make, task("dotnet test", builtIn: true),
+        ])
         let headings = ordered.indices
             .map { TaskPalette.heading(for: ordered[$0], after: $0 > 0 ? ordered[$0 - 1] : nil) }
-        #expect(headings == [TaskPalette.definedHeading, nil, TaskPalette.builtInHeading])
+        #expect(headings == [
+            "Pinned", "Found in this worktree · mise", nil, "Found in this worktree · make", "Built in",
+        ])
         let onlyBuiltIn = [task("dotnet test", builtIn: true)]
         #expect(TaskPalette.heading(for: onlyBuiltIn[0], after: nil) == TaskPalette.builtInHeading)
     }
@@ -207,21 +216,6 @@ struct TaskPaletteTests {
     @Test func thePaletteSaysWhereARunGoes() {
         #expect(TaskPalette.place(directory: "/srv/w", location: .host("box")).where == "box")
         #expect(TaskPalette.place(directory: "/srv/w", location: .local).where == "this Mac")
-    }
-
-    @Test func aTasksLastRunReadsAsPassedFailedOrRunning() {
-        var runs = TaskRuns()
-        let now = Date(timeIntervalSince1970: 2_000_000)
-        guard case let .opened(opened) = runs.start(task("test"), directory: "/w", location: .local, now: now)
-        else {
-            Issue.record("not opened")
-            return
-        }
-        #expect(TaskPalette.lastRun(runs.tabs[0], now: now) == "running")
-        runs.finish(pane: opened.id, code: 0, at: now)
-        #expect(TaskPalette.lastRun(runs.tabs[0], now: now.addingTimeInterval(130)) == "passed · 2 m ago")
-        runs.finish(pane: opened.id, code: 2, at: now)
-        #expect(TaskPalette.lastRun(runs.tabs[0], now: now.addingTimeInterval(20)) == "exit 2 · just now")
     }
 
     @Test func theOutputGoesToTheAgentAsFencedExternalTextNotAsPlainText() {

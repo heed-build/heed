@@ -37,7 +37,7 @@ public enum DefaultKeys {
         // Sizes as in vim: the focused pane grows or shrinks; = makes them all equal again.
         ("<C-w>>", "pane.wider"), ("<C-w><lt>", "pane.narrower"), ("<C-w>+", "pane.taller"),
         ("<C-w>-", "pane.shorter"), ("<C-w>=", "pane.equalize"),
-        ("gt", "tab.next"), ("gT", "tab.prev"), ("gn", "tab.new"), ("!", "task.run"),
+        ("gt", "tab.next"), ("gT", "tab.prev"), ("gn", "tab.new"), ("!", "task.run"), ("g!", "task.rerun"),
         ("g>", "tab.move.right"), ("g<lt>", "tab.move.left"),
         // A helper on the session's PR: watch it in a split, or take it over (the band over its panes says so).
         ("gW", "helper.watch"), ("gO", "helper.takeover"),

@@ -156,18 +156,28 @@ public struct TaskRuns: Hashable, Sendable {
 
 /// The Run a task palette's order and words.
 public enum TaskPalette {
-    /// What the repo defines first (by source, as discovery found them), then the built-in commands.
+    /// Pinned tasks (the config's), then what the worktree defines by source as discovery found them, then the
+    /// built-in commands.
     public static func ordered(_ tasks: [TaskSpec]) -> [TaskSpec] {
-        tasks.filter { !$0.builtIn } + tasks.filter(\.builtIn)
+        tasks.filter { !$0.builtIn && $0.source == .config } + tasks.filter { !$0.builtIn && $0.source != .config }
+            + tasks.filter(\.builtIn)
     }
 
-    public static let definedHeading = "In this worktree"
-    public static let builtInHeading = "Built in · this repo defines none for these"
+    public static let pinnedHeading = "Pinned"
+    public static let builtInHeading = "Built in"
+
+    /// `Found in this worktree · mise`.
+    public static func foundHeading(source: TaskSource) -> String { "Found in this worktree · \(source.rawValue)" }
+
+    private static func heading(of task: TaskSpec) -> String {
+        if task.builtIn { return builtInHeading }
+        return task.source == .config ? pinnedHeading : foundHeading(source: task.source)
+    }
 
     /// The heading that goes above `task`, given the one before it: nil when it continues a section.
     public static func heading(for task: TaskSpec, after previous: TaskSpec?) -> String? {
-        if previous == nil { return task.builtIn ? builtInHeading : definedHeading }
-        return previous?.builtIn == task.builtIn ? nil : (task.builtIn ? builtInHeading : definedHeading)
+        let heading = heading(of: task)
+        return previous.map { Self.heading(of: $0) } == heading ? nil : heading
     }
 
     /// What the card under the search field says about where a run goes: the agent's working folder, and where.
@@ -176,22 +186,6 @@ public enum TaskPalette {
             directory.hasPrefix(Paths.home + "/") ? "~" + directory.dropFirst(Paths.home.count) : directory,
             location.hostName ?? "this Mac"
         )
-    }
-
-    /// `passed · 2 m ago`, `running`, `exit 1 · 3 m ago`: a task's last run as the palette reads it.
-    public static func lastRun(_ run: TaskRun, now: Date) -> String {
-        guard let finished = run.finished else { return "running" }
-        let ago = ago(now.timeIntervalSince(finished))
-        guard let exit = run.exit else { return "stopped · \(ago)" }
-        return exit == 0 ? "passed · \(ago)" : "exit \(exit) · \(ago)"
-    }
-
-    static func ago(_ seconds: TimeInterval) -> String {
-        let total = max(Int(seconds), 0)
-        if total < 60 { return "just now" }
-        if total < 3600 { return "\(total / 60) m ago" }
-        if total < 86400 { return "\(total / 3600) h ago" }
-        return "\(total / 86400) d ago"
     }
 
     /// What Send to agent types: the run, its outcome and what it printed. The output is a program's text, so it goes

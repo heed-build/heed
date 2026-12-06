@@ -571,6 +571,21 @@ enum Shots {
             prepare: { $0.loadSessionPanelFixture(.pr) }
         ),
         Shot(id: "sessions/task-picker", keys: "!", crop: .picker, prepare: withDiscoveredTasks),
+        // The footer's Run control in each state, and the palette opening upward from it.
+        Shot(id: "sessions/run-control-idle", crop: .statusBar, cropPadding: 0, prepare: withRunControl(.idle)),
+        Shot(id: "sessions/run-control-running", crop: .statusBar, cropPadding: 0, prepare: withRunControl(.running)),
+        Shot(id: "sessions/run-control-passed", crop: .statusBar, cropPadding: 0, prepare: withRunControl(.passed)),
+        Shot(id: "sessions/run-control-failed", crop: .statusBar, cropPadding: 0, prepare: withRunControl(.failed)),
+        Shot(id: "sessions/run-control-none", crop: .statusBar, cropPadding: 0, prepare: withRunControl(.none)),
+        Shot(
+            id: "sessions/run-control-1190", size: CGSize(width: 1190, height: 720), crop: .statusBar, cropPadding: 0,
+            prepare: withRunControl(.passed)
+        ),
+        Shot(
+            id: "sessions/run-control-narrow", size: CGSize(width: 860, height: 720), crop: .statusBar,
+            cropPadding: 0, prepare: withRunControl(.failed)
+        ),
+        Shot(id: "sessions/run-control-palette", keys: "!", prepare: withRunControl(.palette)),
         // A run opens the card under the agent's without taking the keys: the pill stays NORMAL.
         Shot(id: "sessions/runs-card", crop: .runsColumn, prepare: withRuns()),
         // ⌃w j onto the card: RUN, with its two keys on the status card.
@@ -1303,6 +1318,48 @@ enum Shots {
             [.init(name: "test", pane: "run-test-live", exit: 0, ranFor: 134, endedAgo: 120)],
             focused: false
         )
+    }
+
+    enum RunControlShot { case idle, running, passed, failed, none, palette }
+
+    /// The session under the cursor with the tasks of `withDiscoveredTasks` (and a pinned one), and its Runs card in
+    /// the
+    /// state the footer's control shows.
+    private static func withRunControl(_ shot: RunControlShot) -> @MainActor (AppModel) -> Void {
+        { model in
+            let all = [
+                TaskSpec(name: "deploy docs", command: "mise run docs:deploy", source: .config),
+                TaskSpec(name: "test", command: "mise run test", source: .config),
+                TaskSpec(name: "build", command: "mise run build", source: .config),
+                TaskSpec(name: "lint", command: "mise run lint", source: .mise, detail: "Run the linters"),
+                TaskSpec(name: "shots", command: "mise run shots", source: .mise, detail: "Render the docs shots"),
+                TaskSpec(name: "dotnet test", command: "dotnet test", source: .dotnet, builtIn: true),
+            ]
+            model.showTasks(shot == .none ? [] : all)
+            switch shot {
+            case .idle, .none: break
+            case .running:
+                model.showRuns(
+                    [.init(name: "test", pane: "rc-test", exit: nil, ranFor: 42, endedAgo: 0)],
+                    focused: false
+                )
+            case .passed:
+                model.showRuns(
+                    [.init(name: "test", pane: "rc-test", exit: 0, ranFor: 60, endedAgo: 120)],
+                    focused: false
+                )
+            case .failed:
+                model.showRuns(
+                    [.init(name: "test", pane: "rc-test", exit: 1, ranFor: 60, endedAgo: 300)],
+                    focused: false
+                )
+            case .palette:
+                model.showRuns([
+                    .init(name: "test", pane: "rc-test", exit: 0, ranFor: 60, endedAgo: 120, source: .config),
+                    .init(name: "build", pane: "rc-build", exit: 1, ranFor: 30, endedAgo: 300, source: .config),
+                ], focused: false)
+            }
+        }
     }
 
     /// The anchors session's Runs card: `test` running, `lint` and `docs` passed (the design's run-live board), or with

@@ -15,10 +15,9 @@ import Testing
     }
 
     @Test func aHandleClosedBeforeTheReadIsTheEnd() throws {
-        let pipe = Pipe()
-        let descriptor = pipe.fileHandleForReading.fileDescriptor
-        try pipe.fileHandleForReading.close()
-        #expect(readAvailable(descriptor: descriptor).isEmpty)
+        // The number of a descriptor that was just closed is handed to the next file any parallel test opens, and
+        // a read of it then succeeds or blocks. A number no process holds is a bad descriptor every time.
+        #expect(readAvailable(descriptor: Int32.max).isEmpty)
     }
 
     @Test func closingTheHandleWhileALoopReadsEndsTheLoop() throws {

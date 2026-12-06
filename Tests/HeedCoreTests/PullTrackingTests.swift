@@ -112,6 +112,136 @@ struct PullTrackingTests {
         #expect(!tracked)
     }
 
+    // MARK: A PR has one session
+
+    private func claimant(
+        _ id: String,
+        active: Double,
+        branches: [String] = ["feature"],
+        path: String? = nil
+    ) -> Session {
+        var session = Session(
+            id: id, title: "session \(id)", repos: [repo], branch: branches[0], agent: "claude",
+            state: .init(.working), lastActivity: Date(timeIntervalSince1970: active),
+            createdAt: Date(timeIntervalSince1970: 1000)
+        )
+        session.branches = branches
+        session.worktreePaths = path.map { [$0] } ?? []
+        return session
+    }
+
+    private func worktree(_ path: String, on branch: String) -> Worktree {
+        Worktree(repo: repo, path: path, branch: branch, head: "a", isMain: false)
+    }
+
+    private func upserted(_ changes: [DomainChange]) -> [String: Session] {
+        Dictionary(uniqueKeysWithValues: changes.compactMap {
+            if case let .sessionUpserted(session) = $0 { (session.id, session) } else { nil }
+        })
+    }
+
+    @Test func twoSessionsOnOneWorktreeAreOneTracker() {
+        // A second session on the same worktree (resumed, imported, a fix started on the PR's branch).
+        let wt = worktree("/wt/r/feature", on: "feature")
+        let old = claimant("old", active: 100, path: wt.path), new = claimant("new", active: 200, path: wt.path)
+        let changes = upserted(PullTracking.changes(
+            sessions: [old, new], pulls: [pull(7, branch: "feature")], worktrees: [wt]
+        ))
+        #expect(changes["new"]?.trackedPRs.map(\.number) == [7])
+        // The other one tracked nothing and has no change to show for it.
+        #expect(changes["old"] == nil)
+    }
+
+    @Test func theSessionOnTheBranchNowBeatsOneThatWasThere() {
+        // `past` ran on `feature` once and is more recent; `now` has the worktree that is on it.
+        let past = claimant("past", active: 900, path: "/wt/r/elsewhere")
+        let now = claimant("now", active: 100, branches: ["feature"], path: "/wt/r/next")
+        let changes = upserted(PullTracking.changes(
+            sessions: [past, now], pulls: [pull(7, branch: "feature")],
+            worktrees: [worktree("/wt/r/elsewhere", on: "other"), worktree("/wt/r/next", on: "feature")]
+        ))
+        #expect(changes["now"]?.trackedPRs.map(\.number) == [7])
+        #expect(changes["past"] == nil)
+    }
+
+    @Test func theOneAlreadyTrackingKeepsItWhenTheOtherIsMoreRecent() {
+        var holder = claimant("holder", active: 100)
+        holder.trackedPRs = [PullRef(repo: repo, number: 7)]
+        let busier = claimant("busier", active: 900)
+        #expect(PullTracking.changes(sessions: [holder, busier], pulls: [pull(7, branch: "feature")]).isEmpty)
+    }
+
+    @Test func aPRAlreadyOnTwoSessionsSettlesToOne() {
+        var first = claimant("first", active: 100), second = claimant("second", active: 200)
+        first.trackedPRs = [PullRef(repo: repo, number: 7)]
+        second.trackedPRs = [PullRef(repo: repo, number: 7)]
+        let changes = upserted(PullTracking.changes(sessions: [first, second], pulls: [pull(7, branch: "feature")]))
+        #expect(changes["second"] == nil)
+        let loser = changes["first"]
+        #expect(loser?.trackedPRs.isEmpty == true)
+        // Nothing adds it back, and the timeline says where it went.
+        #expect(loser?.untrackedPRs == [PullRef(repo: repo, number: 7)])
+        #expect(loser?.timeline.last?.text == "PR r#7 is tracked by session second")
+        // Settled: running it again changes nothing.
+        let settled = [loser!, second]
+        #expect(PullTracking.changes(sessions: settled, pulls: [pull(7, branch: "feature")]).isEmpty)
+    }
+
+    @Test func aChatNeverClaimsAndAHandUntrackStays() {
+        var stopped = claimant("stopped", active: 900)
+        stopped.untrackedPRs = [PullRef(repo: repo, number: 7)]
+        let other = claimant("other", active: 100)
+        let changes = upserted(PullTracking.changes(sessions: [stopped, other], pulls: [pull(7, branch: "feature")]))
+        #expect(changes["other"]?.trackedPRs.map(\.number) == [7])
+        #expect(changes["stopped"] == nil)
+    }
+
+    @Test func takingItOnPurposeMovesItFromTheOthers() {
+        var holder = claimant("holder", active: 100)
+        holder.trackedPRs = [PullRef(repo: repo, number: 7), PullRef(repo: repo, number: 8)]
+        let taker = claimant("taker", active: 50)
+        let changes = upserted(PullOwnership.release(
+            PullRef(repo: repo, number: 7), besides: taker, in: [holder, taker], at: Date()
+        ))
+        #expect(changes["holder"]?.trackedPRs.map(\.number) == [8])
+        #expect(changes["holder"]?.untrackedPRs.map(\.number) == [7])
+        #expect(changes["taker"] == nil)
+    }
+
+    @Test func aLinkedPRAnotherSessionHasIsOnlySuggested() {
+        var stack = claimant("stack", active: 100)
+        stack.trackedPRs = [PullRef(repo: repo, number: 1)]
+        var owner = claimant("owner", active: 100, branches: ["top"])
+        owner.trackedPRs = [PullRef(repo: repo, number: 2)]
+        let wt = worktree("/wt/r/top", on: "top")
+        owner.worktreePaths = [wt.path]
+        let third = claimant("third", active: 100, branches: ["third"])
+        let top = pull(2, branch: "top"), free = pull(3, branch: "elsewhere")
+        func reference(_ number: Int) -> PullDetail.Reference {
+            PullDetail.Reference(
+                ref: PullRef(repo: repo, number: number), title: "t", author: "me", state: "OPEN",
+                createdAt: Date(timeIntervalSince1970: 2000)
+            )
+        }
+        let sessions = [stack, owner, third]
+        let all = [top, free]
+        let taken = Set(all.filter { candidate in
+            PullOwnership.isTaken(candidate.ref, besides: stack, in: sessions, pull: candidate, worktrees: [wt])
+        }.map(\.ref))
+        #expect(taken == [top.ref])
+        let (track, suggest) = PullTracking.linked(
+            [reference(2), reference(3)], session: stack, viewer: "me", taken: taken
+        )
+        #expect(track.map(\.ref.number) == [3])
+        #expect(suggest.map(\.ref.number) == [2])
+        // The one on the branch now takes it even before it tracks it.
+        var onBranch = owner
+        onBranch.trackedPRs = []
+        #expect(PullOwnership.isTaken(
+            top.ref, besides: stack, in: [stack, onBranch], pull: top, worktrees: [wt]
+        ))
+    }
+
     // MARK: PRs that link back
 
     @Test func linkedPRsThatAreYoursAndNewerAreTracked() {

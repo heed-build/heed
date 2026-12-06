@@ -1011,6 +1011,11 @@ enum Shots {
         // A repo: its header over the list and the reader, the tabs, how it stands, the actions as glyphs.
         Shot(id: "github/browse-repo", keys: "gb", prepare: { model in
             model.browse.go(to: .repo(Repo(org: "acme", name: "docs-toolkit")))
+            // Queries is folded so the Repos group, the one this shot is in, shows whole: the rail is drawn unscrolled
+            // here, and a group that did not fit left a sliver of its header's glyph at the foot.
+            model.perform(CommandInvocation(
+                name: "rail.toggle", arguments: [RailCollapse.groupKey(rail: "browse", group: "queries")]
+            ))
         }),
         // A fresh install: no scope chosen, so the queries run inside every org with a checkout.
         Shot(id: "github/browse-fresh", keys: "gb", prepare: { model in
@@ -1417,7 +1422,8 @@ enum Shots {
             cropPadding: 0
         ),
         Shot(id: "history/mindmap-inside", keys: "ghMjl"),
-        Shot(id: "history/ledger", keys: "ghL"),
+        // Tall enough for the Numbers card whole under the summary: at the default height the clamped island cuts it.
+        Shot(id: "history/ledger", size: CGSize(width: 1440, height: 1000), keys: "ghL"),
         // An entry with three versions, the second shown: what it changed from the first.
         Shot(id: "history/ledger-versions", keys: "ghLj<lt>", crop: .ledgerDetail, cropPadding: 0),
         Shot(

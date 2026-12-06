@@ -123,7 +123,8 @@ extension AppModel {
             history: history,
             decider: decider,
             mode: mode,
-            draft: answerDraft(goal: board.swarm.goal, mode: mode)
+            draft: answerDraft(goal: board.swarm.goal, mode: mode),
+            autonomy: board.swarm.settings.effectiveAutonomy
         )
         let now = Clock.now
         switch outcome {

@@ -45,7 +45,10 @@ means it plans from your words alone.
 
 On the right, the plan builds up. Every version is saved as a new version of the goal's `GOAL.md` too: the summary
 as the goal, the out-of-scope list as **Not the goal**, your decisions in **Decisions**, and the steps, constraints,
-risks and who it is for in sections of their own. Under it, five meters say how complete the plan is: scope,
+risks and who it is for in sections of their own. The planner writes the plan as **items**, as many as the work has:
+each a title, a size and a phase, with a sentence on what it is, what it comes after, what it touches, how it is tested
+and what the planner is unsure of. The steps are the items' titles; the rest is in a **Plan details** section agents read.
+The planner also suggests up to three reviewers worth inviting, each with a line on why. Under it, five meters say how complete the plan is: scope,
 constraints, risks, who it's for and out of scope, each scored by a cheap model after every answer. heed says when it
 thinks the plan is complete enough; **Good enough** (`⌘↩`) moves on whenever you like.
 

@@ -65,7 +65,7 @@ public enum SwarmController {
     /// that fails or is off is a decline, and the question goes to you.
     public static func decide(
         _ row: SwarmSteer, category: SwarmAuthority.Category, history: [SwarmRepeat.Answered], decider: any Decider,
-        mode: Mode = .onItsOwn, draft: Draft? = nil
+        mode: Mode = .onItsOwn, draft: Draft? = nil, autonomy: GoalAutonomy = .planChanges
     ) async -> Outcome {
         let state = state(row)
         let subject = "swarm-question:\(row.swarm)#\(row.id ?? 0)"
@@ -95,7 +95,7 @@ public enum SwarmController {
             }
         }
         let mayAnswer = switch mode {
-        case .onItsOwn: category.controllerMay
+        case .onItsOwn: SwarmAuthority.controllerMay(category, at: autonomy)
         case .askedByYou: !category.alwaysYou
         }
         guard mayAnswer || mode == .askedByYou else {
@@ -103,7 +103,10 @@ public enum SwarmController {
         }
         guard let question = question(row) else {
             // Nothing to pick from: a reversible choice gets a drafted answer, which only you apply.
-            guard category.controllerMay, let draft, let text = await draft(row).flatMap(draftAnswer) else {
+            guard SwarmAuthority
+                .controllerMay(category, at: autonomy) || (mode == .askedByYou && category.controllerMay),
+                let draft, let text = await draft(row).flatMap(draftAnswer)
+            else {
                 return .decline("the question has no options to pick from")
             }
             return .draft(text)

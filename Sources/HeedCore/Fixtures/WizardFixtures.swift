@@ -269,6 +269,8 @@ public enum WizardFixtures {
             """
         case "wizard split":
             text = SplitFixtures.splitJSON(small: !request.call.prompt.contains("Schema v2"))
+        case "wizard split fine":
+            text = SplitFixtures.fineSplitJSON
         case "wizard split part":
             text = SplitFixtures.halvesJSON
         case "wizard replacements":

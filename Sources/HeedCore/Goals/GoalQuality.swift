@@ -331,7 +331,7 @@ public struct GoalQuality: Hashable, Sendable {
                 state.config = config
                 states[config.id] = state
             case let .run(start):
-                runs.append(record.at)
+                if !start.trigger.exemptFromBudget { runs.append(record.at) }
                 states[start.reviewer]?.lastRun = start
                 states[start.reviewer]?.lastRunAt = record.at
             case let .review(result):

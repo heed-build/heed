@@ -177,6 +177,8 @@ public struct Objection: Hashable, Sendable, Codable, Identifiable {
     public var text: String
     public var evidence: String?
     public var file: String?
+    /// The plan item it is about, when a plan review raised it (`PlanItem.id`).
+    public var item: String?
     public var state: State
     public var firstSeen: Date
     public var lastSeen: Date
@@ -185,8 +187,9 @@ public struct Objection: Hashable, Sendable, Codable, Identifiable {
 
     public init(
         id: String, severity: Severity, text: String, evidence: String? = nil, file: String? = nil,
-        state: State = .open, firstSeen: Date, lastSeen: Date? = nil, fixedAt: Date? = nil
+        state: State = .open, firstSeen: Date, lastSeen: Date? = nil, fixedAt: Date? = nil, item: String? = nil
     ) {
+        self.item = item
         self.id = id
         self.severity = severity
         self.text = text
@@ -206,8 +209,13 @@ public struct ReviewReport: Hashable, Sendable, Codable {
         public var text: String
         public var evidence: String?
         public var file: String?
+        /// The plan item it is about (a plan review's `item`), when it names one.
+        public var item: String?
 
-        public init(severity: Severity, text: String, evidence: String? = nil, file: String? = nil) {
+        public init(
+            severity: Severity, text: String, evidence: String? = nil, file: String? = nil, item: String? = nil
+        ) {
+            self.item = item
             self.severity = severity
             self.text = text
             self.evidence = evidence
@@ -258,7 +266,8 @@ public struct ReviewReport: Hashable, Sendable, Codable {
             guard let body = text(entry["text"] ?? entry["title"] ?? entry["message"]) else { return nil }
             let severity = text(entry["severity"]).flatMap(Severity.init(loose:)) ?? .med
             return Raised(
-                severity: severity, text: body, evidence: text(entry["evidence"]), file: text(entry["file"])
+                severity: severity, text: body, evidence: text(entry["evidence"]), file: text(entry["file"]),
+                item: text(entry["item"])
             )
         }
         let ran: [String] = (object["ran"] as? [Any] ?? []).compactMap { item in
@@ -326,6 +335,7 @@ public enum ObjectionMatch {
                 kept.text = item.text
                 kept.evidence = item.evidence ?? match.evidence
                 kept.file = item.file ?? match.file
+                kept.item = item.item ?? match.item
                 kept.lastSeen = at
                 kept.fixedAt = nil
                 if kept.state == .fixed { kept.state = .open }
@@ -335,7 +345,7 @@ public enum ObjectionMatch {
                 guard !result.contains(where: { $0.id == exact }) else { continue }
                 result.append(Objection(
                     id: exact, severity: item.severity, text: item.text, evidence: item.evidence, file: item.file,
-                    firstSeen: at
+                    firstSeen: at, item: item.item
                 ))
             }
         }

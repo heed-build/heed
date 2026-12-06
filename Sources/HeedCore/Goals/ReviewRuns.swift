@@ -18,6 +18,9 @@ public enum ReviewTrigger: Hashable, Sendable, Codable {
     case areaChanged(String)
     /// A PR fixing one of an evaluator's findings merged: a re-walk.
     case fixMerged(String)
+    /// A planner round in the wizard: the plan reviewers read plan version `n`. Never held back by the day's budget and
+    /// not counted in it: planning a goal must not use up what its PRs are reviewed with.
+    case planRound(Int)
 
     public var text: String {
         switch self {
@@ -27,12 +30,16 @@ public enum ReviewTrigger: Hashable, Sendable, Codable {
         case let .prUpdated(ref): "after \(ref) changed"
         case let .prMerged(ref): "after \(ref) merged"
         case let .goalVersion(number): "after GOAL.md v\(number)"
+        case let .planRound(number): "after plan v\(number)"
         case .nightly: "nightly"
         case .manual: "you asked"
         case let .asked(who): "\(who) asked"
         case let .personaGap(name): "a gap: nobody has looked as \(name)"
         }
     }
+
+    /// The wizard's plan rounds are outside the day's reviewer budget.
+    public var exemptFromBudget: Bool { if case .planRound = self { true } else { false } }
 
     /// The triggers from a goal's PRs between two looks: `before` and `after` map `org/repo#n` to its head and state
     /// (`open`, `merged`, `closed`). A PR new to the goal opened, a head that moved changed, a state that became merged
@@ -81,7 +88,7 @@ public enum ReviewPlanner {
     /// Who runs for `trigger`. A reviewer runs when it is live, not running, its lens is required (custom ones always
     /// are), its policy takes the trigger, and it is under its bar or there is new evidence since its last review
     /// (`basis` moved); a manual re-check runs it anyway. Each run takes one of the day's `limit` runs; a manual one
-    /// is never held back by the budget but still counts.
+    /// is never held back by the budget but still counts; a wizard's plan round is never held back and is not counted.
     public static func plan(
         trigger: ReviewTrigger, only: Set<String>? = nil, reviewers: [ReviewerState], bars: [GoalLens: Double],
         basis: ReviewBasis, used: Int, limit: Int
@@ -122,7 +129,7 @@ public enum ReviewPlanner {
                 }
             }
             // A plan is all manual or all automatic: a manual one never waits, and its run is counted next time.
-            if manual {
+            if manual || trigger.exemptFromBudget {
                 plan.run.append(id)
             } else if left > 0 {
                 plan.run.append(id)
@@ -221,7 +228,8 @@ public enum ReviewRun {
                 + "sentence or two\", \"objections\": [{\"severity\": \"high|med|low\", \"text\": \"one sentence\", "
                 + "\"evidence\": \"what shows it\", \"file\": \"path\"}], \"ran\": [\"commands you ran\"], "
                 + "\"files\": <how many files you read>}. high: it must change before the goal is done; med: it "
-                + "should; low: worth knowing. End your reply with the same JSON."
+                + "should; low: worth knowing. When the plan lists items with ids (the Plan details section), add "
+                + "\"item\": \"<the item's id>\" to an objection about one. End your reply with the same JSON."
         )
         // The goal, its reviewer and heed's own record: your words and heed's, nobody else's.
         return .owner(lines.joined(separator: "\n"))

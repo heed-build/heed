@@ -62,12 +62,20 @@ public enum PlanTalk {
     file. Ask ONE question at a time, the one whose answer changes the plan most, short and concrete, naming files or \
     numbers you found. Offer two or three short options a person would pick from (at most six words each) when the \
     answer is a choice; none when it is open. Keep the plan updated after every answer: a short title, a one or two \
-    sentence summary of the outcome, three to six numbered steps (imperative, at most eight words each), constraints, \
-    risks, who it is for, what is out of scope, and the decisions taken so far. Set complete to true when scope, \
-    constraints, risks, audience and out of scope are clear enough for agents; then the question is a one-line \
-    confirmation. Reply with only JSON, no prose and no code fence: {"question": "...", "options": ["..."], \
-    "complete": false, "plan": {"title": "...", "summary": "...", "steps": ["..."], "constraints": ["..."], \
-    "risks": ["..."], "audience": "...", "outOfScope": ["..."], "decisions": ["..."]}}
+    sentence summary of the outcome, and the plan's items, as many as the work really has (a small goal a handful, \
+    a big one twenty or more): each a short imperative title (at most eight words) with a stable id (p1, p2, ... \
+    never renumbered between rounds), a size (XS, S, M or L), a sentence of description, the ids it comes after, \
+    the folders or files it touches, how it is tested, a phase (Foundations, Build or Verify), your confidence in it \
+    from 0 to 10, and, only when you are not sure, what you are unsure of. Then constraints, risks, who it is for, \
+    what is out of scope, and the decisions taken so far. Suggest up to three reviewers worth inviting, by kind \
+    (plan-critic, implementation, perf-prober, security, test-architect, docs-reader, ux-evaluator, dx-evaluator) \
+    with one line on why. Set complete to true when scope, constraints, risks, audience and out of scope are clear \
+    enough for agents; then the question is a one-line confirmation. Reply with only JSON, no prose and no code \
+    fence: {"question": "...", "options": ["..."], "complete": false, "plan": {"title": "...", "summary": "...", \
+    "items": [{"id": "p1", "title": "...", "size": "S", "description": "...", "after": ["p0"], "touches": ["..."], \
+    "tests": ["..."], "phase": "Build", "confidence": 8, "unsure": "..."}], "constraints": ["..."], \
+    "risks": ["..."], "audience": "...", "outOfScope": ["..."], "decisions": ["..."], \
+    "reviewers": [{"kind": "security", "why": "..."}]}}
     """
 
     /// The turn's input: the goal, the plan as it stands, the conversation so far, and what to do next.
@@ -120,8 +128,17 @@ public enum PlanTalk {
     public static func render(_ plan: WizardPlan) -> String {
         var lines = ["Title: \(plan.title)"]
         if !plan.summary.isEmpty { lines.append("Summary: \(plan.summary)") }
-        for (index, step) in plan.steps.enumerated() {
-            lines.append("\(index + 1). \(step)")
+        if plan.items.isEmpty {
+            for (index, step) in plan.steps.enumerated() {
+                lines.append("\(index + 1). \(step)")
+            }
+        } else {
+            for (index, item) in plan.items.enumerated() {
+                lines += item.lines(number: index + 1)
+                if let confidence = item.confidence {
+                    lines.append("   confidence: \(GoalBarTable.number(confidence))")
+                }
+            }
         }
         func list(_ name: String, _ items: [String]) {
             if !items.isEmpty { lines.append("\(name): " + items.joined(separator: "; ")) }
@@ -149,7 +166,11 @@ public enum PlanTalk {
         .filter { !$0.isEmpty }
         let planObject = object["plan"] as? [String: Any]
         guard !question.isEmpty || planObject != nil else { return nil }
-        let plan = WizardPlan.from(planObject ?? [:], fallbackTitle: fallbackTitle)
+        var plan = WizardPlan.from(planObject ?? [:], fallbackTitle: fallbackTitle)
+        // Reviewers beside the plan are read as the plan's.
+        if plan.reviewers.isEmpty {
+            plan.reviewers = PlanReviewerSuggestion.list(object["reviewers"])
+        }
         let complete = (object["complete"] as? Bool) ?? ((object["complete"] as? String) == "true")
         return PlanReply(question: question, options: Array(options.prefix(3)), plan: plan, complete: complete)
     }

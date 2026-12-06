@@ -72,11 +72,15 @@ public struct SplitPart: Hashable, Sendable, Codable, Identifiable {
     public var note: String?
     /// You chose its agent (a drag, `a`, `J` `K`): assignment keeps it there.
     public var pinned: Bool
+    /// The coarser part it belongs to, when the split was made at the finest level: parts of one group merge first
+    /// when the granularity goes down (`SplitGranularity`).
+    public var group: String?
 
     public init(
         task: SwarmTask, repo: String? = nil, size: PartSize? = nil, context: [String] = [], later: Bool = false,
-        note: String? = nil, pinned: Bool = false
+        note: String? = nil, pinned: Bool = false, group: String? = nil
     ) {
+        self.group = group?.isEmpty == true ? nil : group
         var task = task
         let size = size ?? task.estimate.map(PartSize.init(minutes:)) ?? .m
         if task.estimate == nil { task.estimate = size.typicalMinutes }
@@ -170,7 +174,8 @@ public struct SplitDraft: Hashable, Sendable, Codable {
     }
 
     /// The split call's JSON: `{"lead": {"agent", "model"}, "parts": [{"id", "title", "repo", "size", "estimate",
-    /// "after", "doneWhen", "context"}]}`, the swarm plan's task JSON (`SwarmPlanInput`) with a part's repo, size and
+    /// "after", "doneWhen", "context", "group"}]}`, the swarm plan's task JSON (`SwarmPlanInput`) with a part's repo,
+    /// size and
     /// context beside it. Text around the JSON is ignored, as models add it.
     public static func parse(_ text: String, goal: String, fromPlan: Int? = nil) throws -> SplitDraft {
         guard let data = LLMDialect.jsonObject(in: text),
@@ -202,7 +207,8 @@ public struct SplitDraft: Hashable, Sendable, Codable {
             task.after = task.after.filter { ids.contains($0) && $0 != task.id }
             let size = (entry["size"] as? String).flatMap(PartSize.init(word:))
             let context = SwarmPlanInput.strings(entry["context"]).map(GoalDoc.oneLine).filter { !$0.isEmpty }
-            return SplitPart(task: task, repo: entry["repo"] as? String, size: size, context: context)
+            let group = (entry["group"] as? String).map(GoalDoc.oneLine)
+            return SplitPart(task: task, repo: entry["repo"] as? String, size: size, context: context, group: group)
         }
         var lead: GoalItem.Owner?
         if let value = object["lead"] {

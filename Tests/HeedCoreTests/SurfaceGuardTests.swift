@@ -18,6 +18,8 @@ enum SurfaceLint {
         text.components(separatedBy: "\n").count { line in
             let code = line.trimmingCharacters(in: .whitespaces)
             guard !code.hasPrefix("//") else { return false }
+            // The plain-text test first: a Regex in a debug build is slow, and it held a pool thread for a minute.
+            guard code.contains("(Theme.") else { return false }
             return code.contains(/(fill|background)\(Theme\.(section|bg2|canvas|pane|paneHeader)\b/)
         }
     }
@@ -80,11 +82,15 @@ enum SelectionLint {
             let code = line.trimmingCharacters(in: .whitespaces)
             guard !code.hasPrefix("//") else { continue }
             let statement = lines[index ..< min(index + 3, lines.count)].joined(separator: " ")
-            if code.contains(/(strokeBorder|\.stroke)\(/),
+            // Each pattern waits behind a plain-text test that every line it can match passes: a Regex in a debug
+            // build is slow, and this ran for a minute on a thread the whole suite shares.
+            if code.contains("stroke"), code.contains(/(strokeBorder|\.stroke)\(/),
                statement.range(of: "\\b(\(words))\\b[^?\n]{0,40}\\?", options: .regularExpression) != nil
             { count += 1 }
-            if code.contains(/\?\s*Theme\.(bg3|raised2?|selected)\b[^\n]*:\s*(\.clear|Color\.clear)/) { count += 1 }
-            if code.contains(/alignment: \.leading\) \{ if [^}]*(isCursor|selected|cursor|current)/) { count += 1 }
+            if code.contains("Theme."), code.contains("lear"),
+               code.contains(/\?\s*Theme\.(bg3|raised2?|selected)\b[^\n]*:\s*(\.clear|Color\.clear)/) { count += 1 }
+            if code.contains("alignment: .leading"),
+               code.contains(/alignment: \.leading\) \{ if [^}]*(isCursor|selected|cursor|current)/) { count += 1 }
         }
         return count
     }
@@ -381,9 +387,18 @@ struct SurfaceGuardTests {
         ]
         let me = "Tests/HeedCoreTests/SurfaceGuardTests.swift"
         for file in try appSources() + coreSources() where file.path != me {
-            for word in retired where file.text.contains(word) {
+            // A byte search: `String.contains` over every source file ran for seconds in a debug build.
+            let bytes = Array(file.text.utf8)
+            for word in retired where Self.has(word, in: bytes) {
                 Issue.record("\(file.path) still names \(word)")
             }
+        }
+    }
+
+    private static func has(_ word: String, in bytes: [UInt8]) -> Bool {
+        let needle = Array(word.utf8)
+        return bytes.withUnsafeBufferPointer { hay in
+            needle.withUnsafeBufferPointer { memmem(hay.baseAddress, hay.count, $0.baseAddress, $0.count) != nil }
         }
     }
 

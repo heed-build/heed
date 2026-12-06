@@ -5,8 +5,7 @@ description: One place to answer what agents ask permission for, from every sess
 # Approvals
 
 Agents wait on permissions to run a command, edit a file, fetch a page or push a branch. heed gathers the requests
-from every session into one place. The title bar shows them as an amber pill, with the agents' initials and how many
-are waiting; `gy` opens them.
+from every session into one place. The title bar counts them in the amber (blocked) segment of its Needs you pill; `gy` opens them.
 
 ![The title bar's pill: five asks from four agents](../images/shots/agents/approvals-pill.png)
 

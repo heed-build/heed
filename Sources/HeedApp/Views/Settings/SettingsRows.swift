@@ -154,14 +154,11 @@ struct SettingsCard<Content: View>: View {
     private func section(@ViewBuilder _ body: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             if search != nil {
-                SettingsBreadcrumb(title: title).padding(.leading, 4)
+                SettingsCardTitle(title: title).padding(.leading, 4)
             } else {
+                // The card's name says what; its note is the tooltip.
                 Text(title).font(Theme.ui(14, weight: .semibold)).foregroundStyle(Theme.fg).padding(.leading, 4)
-            }
-            if let note, !model.settingsFilter.onlyModified, search == nil {
-                Text(note).font(Theme.ui(12)).foregroundStyle(Theme.fg3)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, 4)
+                    .help(note ?? "")
             }
             body().environment(\.settingsCardTitle, title)
         }
@@ -306,12 +303,19 @@ struct SettingRow<Control: View>: View {
         return parent.label
     }
 
+    /// The sentence under the label: only while a search matched words in it (what the match was).
+    private func shownDetail(_ detail: String?) -> String? {
+        guard let detail, !detail.isEmpty, let search, !search.ranges(in: detail).isEmpty else { return nil }
+        return detail
+    }
+
     private func text(
         _ entries: [SettingsEntry], label: String, modified: [SettingsEntry], problems: [SettingProblem]
     ) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 8) {
                 Text(searchHighlighted(label, search)).font(Theme.ui(14, weight: .semibold))
+                    .help(detail ?? entries.first?.detail ?? "")
                     .foregroundStyle(problems.isEmpty ? Theme.fg : Theme.err)
                 // Changed from heed's default: the blue dot, and ↺ at the row's end.
                 if !modified.isEmpty, problems.isEmpty {
@@ -327,7 +331,8 @@ struct SettingRow<Control: View>: View {
                 Text(searchHighlighted(SettingsCatalog.keyText(path), search)).font(Theme.mono(11))
                     .foregroundStyle(Theme.fg3)
             }
-            if let detail = detail ?? entries.first?.detail, !detail.isEmpty {
+            // The label says what; the tooltip says why. The sentence shows only where a search found its words in it.
+            if let detail = shownDetail(detail ?? entries.first?.detail) {
                 Text(searchHighlighted(detail, search)).font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
                     .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)

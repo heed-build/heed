@@ -25,7 +25,7 @@ public extension Tutor {
         ) { _, now, _ in now.pinned == 2 },
         TutorStep(
             "Needs you",
-            say: "Codex has been waiting on a question. It sits under NEEDS YOU, and the amber pill at the top says so too. From anywhere:",
+            say: "Codex has been waiting on a question. It sits under NEEDS YOU, and the Needs you pill at the top says so too (violet for asking, amber for blocked). From anywhere:",
             keys: ["{session.attention}"], target: "needsYou",
             doneLine: "On the session that needs you. {session.attention} again goes to the next one."
         ) { _, now, _ in now.needsYou },
@@ -602,7 +602,7 @@ public extension Tutor {
             ) { _, now, _ in now.needsYou },
             TutorStep(
                 "What they ask, in one place",
-                say: "The amber pill up top counts agents waiting on a permission. {approvals.open} lists them all, "
+                say: "The amber segment of the Needs you pill up top counts agents blocked on a permission. {approvals.open} lists them all, "
                     + "oldest first; ⎋ closes, they keep waiting.",
                 keys: ["{approvals.open}", "⎋"], target: "dialog",
                 doneLine: "There, y allows the selected one and n denies it, and the next is selected; Y and N answer all."

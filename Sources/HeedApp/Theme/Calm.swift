@@ -380,30 +380,35 @@ struct ModePill: View {
     }
 }
 
-/// The top bar's single signal: what is waiting for you. Amber capsule, a blocked diamond, counts in words.
+/// The top bar's single signal, "Needs you", as two joined segments: violet for asking, amber for blocked, each a glyph
+/// and a count. The whole pill is one button; it opens the list it counts.
 struct NeedsYouPillView: View {
     let pill: NeedsYouPill
     var compact = false
     let run: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
-            StateGlyph(state: .blocked, size: 11)
-            ForEach(Array(pill.parts.enumerated()), id: \.offset) { index, part in
-                if index > 0 { Text("·").foregroundStyle(Theme.block.opacity(0.6)) }
-                Text(compact ? "\(part.count)" : part.text)
+        HStack(spacing: 0) {
+            ForEach(Array(pill.parts.enumerated()), id: \.offset) { _, part in
+                let tint = part.kind == .asking ? Theme.ask : Theme.block
+                HStack(spacing: 6) {
+                    StateGlyph(state: part.kind == .asking ? .asking : .blocked, size: 11)
+                    Text(compact ? "\(part.count)" : part.text)
+                }
+                .foregroundStyle(tint)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 5)
+                .background(tint.opacity(0.13))
             }
         }
         .font(Theme.ui(12.5, weight: .semibold))
-        .foregroundStyle(Theme.block)
         .lineLimit(1)
         .fixedSize()
-        .padding(.horizontal, 13)
-        .padding(.vertical, 5)
-        .background(Capsule().fill(Theme.block.opacity(0.09)))
+        .clipShape(Capsule())
         .contentShape(Capsule())
         .tap(run)
-        .accessibilityLabel(pill.text())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(pill.label)
         .accessibilityAddTraits(.isButton)
     }
 }

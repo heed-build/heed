@@ -610,7 +610,7 @@ extension AppModel {
         }
         if let why = BrowseKeep.refusal(run) { return say(why) }
         guard BrowseVerbs.mayKeep(runs: config.browse.runs) else {
-            return say("Not kept: \(BrowseVerbs.editsOff). A kept run is a full session, and a chat run stays a chat.")
+            return say("Not kept: \(BrowseVerbs.editsOff)")
         }
         let id = run.id
         let runs = browse.runs

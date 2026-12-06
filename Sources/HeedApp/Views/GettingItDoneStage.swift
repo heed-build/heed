@@ -498,9 +498,10 @@ private struct LaneBoard: View {
                 startPoint: .top,
                 endPoint: .bottom
             )))
+        // Selected is the one SEL fill under the node's own tint; the edge only says it is on the critical chain.
+        .heedSelected(selected, radius: 6)
         .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(
-            selected ? Theme.fg : onChain ? Theme.block.opacity(0.75) : Theme.fg.opacity(0.16),
-            lineWidth: selected ? 1.5 : 1
+            onChain ? Theme.block.opacity(0.75) : Theme.fg.opacity(0.16)
         ))
         .opacity(dim ? 0.35 : 1)
         .contentShape(Rectangle())

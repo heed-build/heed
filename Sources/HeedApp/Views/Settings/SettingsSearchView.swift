@@ -271,8 +271,8 @@ struct SettingsSearchPane: View {
 }
 
 /// A card's name while searching: its title, as a page's section has it; a click opens the first of its rows on its
-/// page, and the hover says where they are (`Model calls, Limits`). No crumb line.
-struct SettingsBreadcrumb: View {
+/// page, and the hover says where they are (`Model calls, Limits`). The title only: no crumb, no path.
+struct SettingsCardTitle: View {
     @Environment(AppModel.self) private var model
     @Environment(\.settingsPage) private var page
     @Environment(\.settingsCrumbs) private var crumbs

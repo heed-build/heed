@@ -34,7 +34,7 @@ whatever else it says, and what the words do not place goes to you too.
 | Anything else | A peer, then you |
 
 How much of that ladder you keep is the goal's **autonomy**, four notches: *ask me everything* (the controller answers
-nothing), *plan changes* (the table above, and what every swarm used before the notches), *only when stuck* (the
+nothing), *plan changes* (the table above, and what every goal used before the notches), *only when stuck* (the
 controller also tries what heed cannot place, and a worker's scope question after the lead) and *hands off* (it also
 answers the lead's own scope questions). The first five rows of the table, the ones that are always yours, are yours at
 every notch. A goal started before the notches runs as *plan changes*, or *ask me everything* when you chose to see

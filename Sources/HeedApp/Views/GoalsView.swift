@@ -43,7 +43,9 @@ struct GoalsView: View {
                         } else if let goal = goals.selected {
                             switch goals.pane {
                             case .overview, .unassigned:
-                                if let page = model.goalPage(goal.id) {
+                                if LeadModel.enabled {
+                                    LeadChatView(goal: goal)
+                                } else if let page = model.goalPage(goal.id) {
                                     GoalBoardPage(goal: goal, page: page).shotRegion(.goalPage)
                                 } else {
                                     GoalOverviewPane(goal: goal).shotRegion(.goalsOverview)

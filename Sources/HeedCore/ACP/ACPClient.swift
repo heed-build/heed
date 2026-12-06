@@ -95,6 +95,18 @@ public actor ACPClient {
         return id
     }
 
+    /// `session/new` for a goal's lead (`ACP.leadSessionParams`): the session's id.
+    public func newLeadSession(
+        cwd: String, mcpServers: [JSONValue], serverName: String, timeout: Duration = .seconds(60)
+    ) async throws -> String {
+        let result = try await request(
+            ACP.Method.sessionNew,
+            ACP.leadSessionParams(cwd: cwd, mcpServers: mcpServers, serverName: serverName), timeout: timeout
+        )
+        guard let id = result["sessionId"]?.string else { throw ACPError.badResponse(ACP.Method.sessionNew) }
+        return id
+    }
+
     /// `session/prompt`: returns when the turn ends, however long it works (updates arrive as `events` meanwhile).
     public func prompt(sessionID: String, text: Prompt) async throws -> ACPStopReason {
         let result = try await request(

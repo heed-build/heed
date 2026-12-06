@@ -19,6 +19,27 @@ func emit(_ data: Data, to handle: FileHandle = .standardError) -> Bool {
 let environment = ProcessInfo.processInfo.environment
 let arguments = Array(CommandLine.arguments.dropFirst())
 
+// `heed swarm mcp`: the goal lead's tools (ask, note, report) as an MCP server over stdio, started by heed for the
+// lead's ACP session. Each tool call goes to the app over the control socket with the lead's token.
+if arguments.count == 2, arguments[0] == "swarm", arguments[1] == "mcp" {
+    let server = SwarmMCPServer { tool, input in
+        guard let request = SwarmMCPRegistration.request(tool: tool, arguments: input, environment: environment) else {
+            return .failure("heed swarm mcp: run it from a heed session (no HEED_SESSION_ID)")
+        }
+        do {
+            let client = try ControlClient(deadline: .after(.seconds(20), on: ContinuousClock()))
+            return try SwarmMCPRegistration.result(client.call(request))
+        } catch {
+            return .failure("heed is not answering: \(error)")
+        }
+    }
+    while let line = readLine(strippingNewline: true) {
+        guard !line.isEmpty, let answer = server.handle(line) else { continue }
+        guard emit(Data((answer + "\n").utf8), to: .standardOutput) else { exit(0) }
+    }
+    exit(0)
+}
+
 // `heed goal …` and `heed swarm …`: the goal this pane's session is on, over the control socket. The app runs every
 // change through GoalOps; this process only parses and prints (and, for `ask`, waits for the answer). Exit codes in
 // `GoalExit`.
@@ -121,7 +142,7 @@ if let verb = arguments.first, ControlCommandLine.verbs.contains(verb) {
             while true {
                 guard try emit(ControlCoding.line(client.next()), to: .standardOutput) else { exit(0) }
             }
-        case .start, .send, .show, .goal, .memory, .permission, .recall:
+        case .start, .send, .show, .goal, .memory, .permission, .recall, .lead:
             print(reply.session ?? "")
         }
         exit(0)

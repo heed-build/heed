@@ -63,6 +63,30 @@ public enum ACP {
         ]
     }
 
+    /// `session/new` for a goal's lead: read and search tools allowed, everything that changes something refused, and
+    /// the swarm MCP server (`mcpServers`) allowed whole. Like `locked` for claude-agent-acp (no setting sources, no
+    /// hooks, no bypass mode), but the server is passed and named in the allow rules so a call does not stop to ask.
+    /// Adapters that ignore `_meta` (codex) ask per call instead: `LeadSession` answers those.
+    public static func leadSessionParams(cwd: String, mcpServers: [JSONValue], serverName: String) -> JSONValue {
+        [
+            "cwd": .string(cwd), "mcpServers": .array(mcpServers),
+            "_meta": ["claudeCode": ["options": [
+                "settingSources": [],
+                "allowDangerouslySkipPermissions": false,
+                "settings": [
+                    "permissions": [
+                        "allow": ["Read", "Glob", "Grep", .string("mcp__\(serverName)")],
+                        "deny": ["Edit", "Write", "NotebookEdit", "Bash", "WebFetch", "WebSearch"],
+                        "defaultMode": "default",
+                    ],
+                    "disableAllHooks": true,
+                    "enableAllProjectMcpServers": false,
+                    "enabledMcpjsonServers": [],
+                ],
+            ]]],
+        ]
+    }
+
     public static func setModeParams(sessionID: String, mode: String) -> JSONValue {
         ["sessionId": .string(sessionID), "modeId": .string(mode)]
     }

@@ -1386,7 +1386,7 @@ final class AppModel {
                 maxAgeDays: config.attention.maxAgeDays, caller: "github.sync"
             )
             syncSchedule.fetched(parts, at: Date())
-            let pullChanges = PullTracking.changes(sessions: sessions, pulls: state.pulls)
+            let pullChanges = PullTracking.changes(sessions: sessions, pulls: state.pulls, worktrees: worktrees)
             if state.sameData(as: github) {
                 // Nothing new: only the stamp moves. It is saved as every sync is, and the domain is left alone.
                 githubStamp = state.stamp
@@ -1915,6 +1915,8 @@ final class AppModel {
             guard let pull = PullRef(url: url), session.track(pull, because: "opened by \(session.agent)") else {
                 return
             }
+            // The agent that opened it is the one that tracks it.
+            commit(PullOwnership.release(pull, besides: session, in: sessions, at: Clock.now))
             logPilot(pull, .watch, "opened by \(session.agent) in \(session.title)")
             fetchDetail(pull)
         case let .issueAdd(url):
@@ -5763,7 +5765,9 @@ final class AppModel {
         guard let references = detail.references, !references.isEmpty else { return }
         let changes = sessions.filter { $0.trackedPRs.contains(detail.ref) }.compactMap { session -> DomainChange? in
             var updated = session
-            let added = PullTracking.linked(references, session: session, viewer: github.viewer).track
+            let added = PullTracking.linked(
+                references, session: session, viewer: github.viewer, taken: taken(by: references, besides: session)
+            ).track
                 .filter { updated.track($0.ref, because: "links to \(detail.ref.repo.name)#\(detail.ref.number)") }
             return added.isEmpty ? nil : .sessionUpserted(updated)
         }
@@ -5780,7 +5784,16 @@ final class AppModel {
         guard let references = pullDetails[ref.description]?.references,
               let session = sessions.first(where: { $0.trackedPRs.contains(ref) })
         else { return [] }
-        return PullTracking.linked(references, session: session, viewer: github.viewer).suggest
+        return PullTracking.linked(
+            references, session: session, viewer: github.viewer, taken: taken(by: references, besides: session)
+        ).suggest
+    }
+
+    /// The referenced PRs another session tracks or is on the branch of: a PR has one session.
+    private func taken(by references: [PullDetail.Reference], besides session: Session) -> Set<PullRef> {
+        Set(references.map(\.ref).filter {
+            PullOwnership.isTaken($0, besides: session, in: sessions, pull: github.pull($0), worktrees: worktrees)
+        })
     }
 
     private func trackPull(_ argument: String?) {
@@ -5801,6 +5814,10 @@ final class AppModel {
         updateCurrent { session in
             session.untrackedPRs.removeAll { $0 == pull }
             session.track(pull, because: "by you")
+        }
+        // By hand moves it here: the session that had it stops tracking it.
+        if let session = currentSession {
+            commit(PullOwnership.release(pull, besides: session, in: sessions, at: Clock.now))
         }
         flash = "tracking \(pull.repo.name)#\(pull.number)"
         if !isFixture { Task { await syncGitHub(parts: [.pulls]) } }

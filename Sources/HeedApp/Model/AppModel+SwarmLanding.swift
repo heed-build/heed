@@ -118,7 +118,7 @@ extension AppModel {
         guard var session = sessions.first(where: { $0.id == host }),
               session.track(ref, because: "swarm \(swarm.number) task \(SwarmPlan.short(task))")
         else { return }
-        commit(.sessionUpserted(session))
+        commit([.sessionUpserted(session)] + PullOwnership.release(ref, besides: session, in: sessions, at: Clock.now))
         logPilot(ref, .watch, "opened by a worker of swarm \(swarm.number)")
         fetchDetail(ref)
     }

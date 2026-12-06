@@ -329,28 +329,38 @@ public enum PullTracking {
         }
     }
 
-    public static func changes(sessions: [Session], pulls: [PullRequest], now: Date = Date()) -> [DomainChange] {
-        sessions.compactMap { session -> DomainChange? in
-            var updated = session
-            let added = pulls.filter { pull in
-                session.branches.contains(pull.headBranch) && session.repos.contains(pull.ref.repo)
-                    && updated.track(pull.ref, because: "branch \(pull.headBranch)", at: now)
+    /// What the sync's PRs change in who tracks what: a PR on one of a session's branches is tracked by that session,
+    /// and a PR is tracked by one session only (`PullOwnership`). Where several sessions claim it (they share a
+    /// worktree, or ran on the same branch), one wins and the others stop tracking it for good.
+    public static func changes(
+        sessions: [Session], pulls: [PullRequest], worktrees: [Worktree] = [], now: Date = Date()
+    ) -> [DomainChange] {
+        var updated = sessions
+        for pull in pulls {
+            let claimants = updated.filter { PullOwnership.claims($0, pull: pull) }
+            guard let winner = PullOwnership.winner(among: claimants, pull: pull, worktrees: worktrees),
+                  let at = updated.firstIndex(where: { $0.id == winner.id })
+            else { continue }
+            updated[at].track(pull.ref, because: "branch \(pull.headBranch)", at: now)
+            for index in updated.indices where index != at && updated[index].trackedPRs.contains(pull.ref) {
+                PullOwnership.release(pull.ref, from: &updated[index], to: updated[at], at: now)
             }
-            return added.isEmpty ? nil : .sessionUpserted(updated)
         }
+        return zip(sessions, updated).compactMap { $0 == $1 ? nil : .sessionUpserted($1) }
     }
 
     /// PRs that mention one of a session's PRs: yours, open, and opened after the session started are its own
     /// (follow-ups, companion changes); anyone else's are only suggested.
+    /// `taken`: PRs another session tracks (or is on the branch of). A PR has one tracker, so those are only suggested.
     public static func linked(
-        _ references: [PullDetail.Reference], session: Session, viewer: String?
+        _ references: [PullDetail.Reference], session: Session, viewer: String?, taken: Set<PullRef> = []
     ) -> (track: [PullDetail.Reference], suggest: [PullDetail.Reference]) {
         let fresh = references.filter { reference in
             !session.trackedPRs.contains(reference.ref) && !session.untrackedPRs.contains(reference.ref)
                 && reference.state == "OPEN"
         }
         let mine = fresh.filter { reference in
-            viewer.map { reference.author?.lowercased() == $0.lowercased() } == true
+            !taken.contains(reference.ref) && viewer.map { reference.author?.lowercased() == $0.lowercased() } == true
                 && (reference.createdAt.map { $0 >= session.createdAt } ?? false)
         }
         return (mine, fresh.filter { !mine.contains($0) })

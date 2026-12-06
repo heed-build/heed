@@ -3547,6 +3547,9 @@ final class AppModel {
         case "task.run": runTask(named: command.arguments.joined(separator: " ").nilIfEmpty)
         case "task.run.tab": runTask(named: command.arguments.joined(separator: " ").nilIfEmpty, inTab: true)
         case "task.refresh": refreshTasks()
+        case "task.rerun": rerunLastTask()
+        case "task.show": showRunsCard()
+        case "task.stop": stopRunningTask()
         case "taskrun.send", "taskrun.again", "taskrun.stop", "taskrun.copy", "taskrun.zoom", "taskrun.next",
              "taskrun.prev", "taskrun.close", "taskrun.close.finished", "taskrun.close.all", "taskrun.leave":
             performTaskRun(command.name)

@@ -120,12 +120,11 @@ extension AppModel {
 
     func cancelTaskPicker() { taskPicker = nil }
 
-    /// How the task's tab in the card last went, as the palette reads it (`passed · 2 m ago`); nil when it has none.
-    func lastRun(of task: TaskSpec) -> String? {
-        guard let id = taskPicker?.sessionID,
-              let run = taskRuns[id]?.tabs.first(where: { $0.name == task.name && $0.source == task.source })
-        else { return nil }
-        return TaskPalette.lastRun(run, now: Clock.now)
+    /// How the task's tab in the card last went, as the palette reads it (`✓ 2m`, `✕ 5m`, `○` never run).
+    func lastRunBadge(of task: TaskSpec) -> (glyph: String, age: String) {
+        let run = taskPicker.flatMap { taskRuns[$0.sessionID] }?.tabs
+            .first { $0.name == task.name && $0.source == task.source }
+        return RunControl.badge(of: run, now: Clock.now)
     }
 
     /// Tasks set from outside discovery for the session under the cursor: the fake world's, for screenshots.
@@ -174,6 +173,56 @@ extension AppModel {
         TerminalSurfaces.shared.autostartPanes.insert(pane.id)
         commit(.layoutChanged(session: sessionID, layout))
         flash = "running \(task.name) (\(task.source.rawValue))"
+    }
+
+    // MARK: The Run control
+
+    /// The footer's Run control: where the footer shows a session's worktree (Sessions, not a chat), what that
+    /// worktree last ran. Nil elsewhere.
+    var runControl: (state: RunControl.State, worktree: String)? {
+        guard view == .sessions, let session = currentSession, !session.isChat,
+              let (path, _, _) = taskWorktree(of: session)
+        else { return nil }
+        // Not read yet counts as having tasks: "no tasks" is only said after the worktree was read and offered none.
+        let hasTasks = taskCache[path].map { !$0.tasks.isEmpty } ?? true
+        let state = RunControl.state(of: taskRuns[session.id]?.tabs ?? [], hasTasks: hasTasks, now: Clock.now)
+        return (state, URL(fileURLWithPath: path).lastPathComponent)
+    }
+
+    /// Reads the focused session's tasks when the control first shows for it, so "no tasks" is true and not a guess.
+    func readTasksForControl() {
+        guard let session = currentSession, let (path, location, pinned) = taskWorktree(of: session),
+              taskCache[path] == nil
+        else { return }
+        Task { await loadTasks(path: path, location: location, pinned: pinned) }
+    }
+
+    /// `task.rerun` (`g!`, a click on `test ✓ 2m`): the session's last task again in the card; the palette when
+    /// nothing ran yet.
+    func rerunLastTask() {
+        guard let id = currentSession?.id, let runs = taskRuns[id], let last = RunControl.last(of: runs.tabs) else {
+            return runTask(named: nil)
+        }
+        if let running = runs.tabs.first(where: \.isRunning) { return showRunsCard(at: running.id) }
+        runAgain(last)
+    }
+
+    /// `task.show`: the card with the running tab open, else the one that finished last.
+    func showRunsCard(at pane: String? = nil) {
+        guard let id = currentSession?.id, let runs = taskRuns[id], !runs.isEmpty else {
+            return flash = "no runs here (! runs a task)"
+        }
+        let target = pane ?? runs.tabs.first(where: \.isRunning)?.id ?? RunControl.last(of: runs.tabs)?.id
+        if let index = target.flatMap({ runs.index(ofPane: $0) }) { selectRun(index) }
+    }
+
+    /// `task.stop`: ⌃c into the running task, whichever tab is open.
+    func stopRunningTask() {
+        guard let id = currentSession?.id, let runs = taskRuns[id],
+              let index = runs.tabs.firstIndex(where: \.isRunning)
+        else { return flash = "nothing is running" }
+        editRuns { $0.select(index) }
+        stopRun()
     }
 
     // MARK: The Runs card
@@ -308,9 +357,12 @@ extension AppModel {
 
     /// The tab's task again, in the same tab. Still running: it says so and stays.
     private func runAgain() {
-        guard let session = currentSession, let run = currentRuns?.current,
-              let (path, location, _) = taskWorktree(of: session)
-        else { return }
+        guard let run = currentRuns?.current else { return }
+        runAgain(run)
+    }
+
+    private func runAgain(_ run: TaskRun) {
+        guard let session = currentSession, let (path, location, _) = taskWorktree(of: session) else { return }
         // The task as the worktree defines it now, else as the tab ran it.
         let task = taskCache[path]?.tasks.first { $0.name == run.name && $0.source == run.source }
             ?? TaskSpec(name: run.name, command: run.command, source: run.source)

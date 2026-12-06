@@ -84,9 +84,20 @@ when it passed, a red square when it failed.
 test = "dotnet test"
 ```
 
-`!` (`:task.run`) opens **Run a task**: a palette over the session's worktree. Under the search field it shows the
-agent's working folder and where it is, this Mac or a host, so you know where a run goes. The pinned tasks and what heed
-finds in the worktree come first, each with a chip for where it comes from:
+The **Run control** in the middle of the status bar is the way in: `▶ Run · test ✓ 2m  !`. It shows in Sessions, where
+the bar names the session's worktree, and follows the session under the cursor. A click on **Run** opens the palette
+(`:task.run`, `!`). A click on the result (`test ✓ 2m`) runs the last task again in the Runs card (`:task.rerun`, `g!`).
+The result is the last run in the card: a green ✓ when it passed, a red ✕ when it failed (it stays until the next run,
+and a click on it opens the card at the failure with `:task.show`), `■` when it was stopped. While a run is going the
+control shows the working glyph, the task and its elapsed time, and **stop** (`:task.stop`); a click on the task brings
+the card into view. With no run yet it is just **Run**, and **no tasks** (dimmed) says the worktree offers none. When
+the bar is tight the control drops its key, then the task's name, then the age, and goes entirely before it would touch
+the branch or the path.
+
+`!` (`:task.run`) opens **Run a task**: a palette over the session's worktree, opening upward from the Run control.
+Under the search field it shows the agent's working folder and where it is, this Mac or a host, so you know where a run
+goes. The list has three groups: **Pinned**, **Found in this worktree · <source>** and **Built in**. Each row has a chip for
+where it comes from, and what heed finds is:
 
 - **mise**: the repo's own tasks from `mise tasks ls`, not global or hidden ones, run with `mise run`. A mise config
   that is not trusted yet offers none, and the picker says so.
@@ -113,8 +124,8 @@ project file.
 
 Type to narrow the list. `↩` runs the task under the cursor in the **Runs card**, `⇧↩` (`:task.run.tab`) opens it in a
 terminal tab of its own instead, where it stays beside the agent's tabs. A launch configuration heed cannot run says
-**Open in VS Code** and `↩` opens the worktree there. A task that ran in the card says how it went (`passed · 2 m
-ago`). What a worktree offers is read the first time the palette opens on it; `⌃r` (`:task.refresh`) reads it again,
+**Open in VS Code** and `↩` opens the worktree there. Every other row ends with how its last run in the card went:
+`✓` and its age, `✕` and its age, `■` stopped, `…` running, `○` never run. What a worktree offers is read the first time the palette opens on it; `⌃r` (`:task.refresh`) reads it again,
 after a branch added a target or you trusted a mise config. `:task.run <name>` runs one by name without the palette.
 
 ### The Runs card

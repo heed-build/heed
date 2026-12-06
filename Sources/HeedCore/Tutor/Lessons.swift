@@ -378,7 +378,7 @@ public extension Tutor {
             TutorStep(
                 "What is on it",
                 say: "{goal.open} moves to the sessions and chats on the goal; {goal.open} on one goes there.",
-                keys: ["{goal.open}", "{goal.open}"], target: "goalsOverview",
+                keys: ["{goal.open}", "{goal.open}"], target: "goalsList",
                 doneLine: "On that session, in Sessions. Its summary carries the goal's name."
             ) { _, now, seen in seen.contains { $0.goalFocus == "links" } && now.view == "sessions" },
             TutorStep(
@@ -392,7 +392,7 @@ public extension Tutor {
                 say: "{goal.doc} shows the goal's GOAL.md and its versions. {goal.edit} edits it in place; every save "
                     + "is a version, and an older one restores as a new one.",
                 keys: ["{goal.doc}"], target: "goalsDoc",
-                doneLine: "{goal.doc} again is the overview."
+                doneLine: "{goal.doc} again is the goal's page."
             ) { _, now, _ in now.goalPane == "doc" },
             TutorStep(
                 "The work suggests",
@@ -406,40 +406,11 @@ public extension Tutor {
                     && seen.contains { $0.goalSelected == now.goalSelected && $0.goalProposals > now.goalProposals }
             },
             TutorStep(
-                "Its board",
-                say: "{goal.board} shows the goal's items as a board. Cards move on their own as evidence arrives: a "
-                    + "session working, a PR opened, a merge.",
-                keys: ["{goal.board}"], target: "goalsBoard",
-                doneLine: "h l move between columns, j k between cards; ↩ opens what a card is."
-            ) { _, now, _ in now.goalPane == "board" && now.goalItems > 0 },
-            TutorStep(
-                "Move a card",
-                say: "{goal.item.move right} moves the card under the cursor a column right ({goal.item.move left}: "
-                    + "left), or drag it. It stays there until new evidence about it moves it on.",
-                keys: ["{goal.item.move right}"], target: "goalsBoard",
-                doneLine: "{goal.item.work} starts work on a card's item, Start work filled in from it."
-            ) { start, now, _ in now.goalMoves > start.goalMoves },
-            TutorStep(
-                "Reviewers",
-                say: "Not every goal needs a 10: heed reads the goal and sets a bar per lens (code review, tests, "
-                    + "docs…). Reviewers are agents that look at the work in a worktree of their own and score how "
-                    + "happy they are. {goal.reviewers} shows them.",
-                keys: ["{goal.reviewers}"], target: "goalReviewers",
-                doneLine: "Each reviewer's score, its trend, and on the right the goal's bars against their scores."
-            ) { _, now, _ in now.goalPane == "reviewers" },
-            TutorStep(
-                "Accept a risk",
-                say: "{goal.focus} moves to the reviewers, j to the implementation reviewer, {goal.focus} again to its "
-                    + "objections. {review.accept} on one accepts the risk: it stops counting fully against the score.",
-                keys: ["{goal.focus}", "j", "{goal.focus}", "{review.accept}"], target: "goalReviewerDetail",
-                doneLine: "Its score moved, with why underneath. {review.fix} starts a session to fix one instead, "
-                    + "{review.why} asks the reviewer in a chat."
-            ) { start, now, _ in now.goalAccepted > start.goalAccepted },
-            TutorStep(
                 "Stranger walks",
                 say: "Evaluators walk the goal as a stranger would: a fresh clone, the README only, every step timed, "
-                    + "and a friction log of where they got stuck. {goal.evaluations} shows them.",
-                keys: ["{goal.evaluations}"], target: "goalEvaluations",
+                    + "and a friction log of where they got stuck. {goal.doc} goes back to the goal's page first; "
+                    + "{goal.evaluations} shows them.",
+                keys: ["{goal.doc}", "{goal.evaluations}"], target: "goalEvaluations",
                 doneLine: "The DX evaluator's walk on the left; on the right the same walk through other lenses "
                     + "({eval.lens 1} picks the next)."
             ) { _, now, _ in now.goalPane == "evaluations" },
@@ -475,48 +446,53 @@ public extension Tutor {
             ) { start, now, _ in now.goalAsks < start.goalAsks },
             TutorStep(
                 "A goal at work",
-                say: "A goal can be worked by several agents at once: a lead agent drafts a plan, you change it and "
-                    + "approve it, and then agents take its ready tasks, each in a tab and worktree of its own. With "
-                    + "lead_chat on, the lead is a chat that asks with answers you tap. {goal.swarm} shows this "
-                    + "goal's plan.",
+                say: "A goal can be worked by several agents at once, and its lead talks to you: {goal.lead} opens its "
+                    + "chat. The lead reports when something changed, asks with answers you tap, and takes what you "
+                    + "type. On the right: what is at work, the plan, how close the goal is and its PRs.",
+                keys: ["{goal.lead}"], target: "goalLead",
+                doneLine: "A question waits as a card; tapping an answer is the whole reply. The amber chip in the "
+                    + "header counts what waits for you. {lead.say} types to the lead, {swarm.task.add} adds a task "
+                    + "and {swarm.pause} pauses the goal."
+            ) { _, now, _ in now.goalPane == "overview" && now.goalSub == "lead" },
+            TutorStep(
+                "Who does what",
+                say: "{goal.board} shows the agents as lanes against time, each part filling as it works, with the "
+                    + "parts listed under it as Working, Planned and Done. A click on a part highlights it in both.",
+                keys: ["{goal.board}"], target: "goalBoardPage",
+                doneLine: "The now line is where the work is. A part waiting on another is drawn with a line to it."
+            ) { _, now, _ in now.goalPane == "overview" && now.goalSub == "board" },
+            TutorStep(
+                "The plan",
+                say: "{goal.swarm} shows the plan by phase, who does each task and what it waits for; on the right "
+                    + "the lead's questions, every version and who decided what. {swarm.replan} asks the lead to "
+                    + "re-plan; once it runs, {swarm.task.pause} pauses a task, and {swarm.order} shows the plan in "
+                    + "merge order. :swarm.merge auto, heed or off sets how its PRs merge.",
                 keys: ["{goal.swarm}"], target: "swarmPlan",
-                doneLine: "Its plan by phase, who does each task and what it waits for; on the right the lead's "
-                    + "questions, every version and who decided what. {swarm.replan} asks the lead to re-plan; once "
-                    + "it runs, {swarm.task.pause} pauses a task, and {swarm.order} shows the plan in merge order: "
-                    + "what a task waits for merges first. The header says how its PRs merge: :swarm.merge auto, heed "
-                    + "or off sets that for the whole goal."
-            ) { _, now, _ in now.goalPane == "plan" },
+                doneLine: "{swarm.task.add} adds a task and shows what it does to the finish and the spend first."
+            ) { _, now, _ in now.goalPane == "overview" && now.goalSub == "plan" },
             TutorStep(
                 "Who decided what",
-                say: "Every answer, pause, swap and plan change is a row in the swarm's steering log, kept for good, "
+                say: "Every answer, pause, swap and plan change is a row in the goal's steering log, kept for good, "
                     + "and an overrule is a row of its own. {swarm.log.who} shows the whole log, by who decided.",
                 keys: ["{swarm.log.who}"], target: "swarmSteering",
                 doneLine: "{swarm.log.who} again shows only yours, then the controller's, the lead's, the agents' and "
                     + "heed's. {swarm.log.jump} goes between a question and its answer; on an answer someone else "
-                    + "gave, a digit or {swarm.answer} overrules it. Questions that are yours wait in Needs you."
-            ) { _, now, _ in now.goalPane == "plan" && now.goalFocus == "steering" },
-            TutorStep(
-                "The swarm at a glance",
-                say: "{goal.map} draws the swarm as a map: the goal on the left, its phases as columns, each task a "
-                    + "card coloured by its state, and an edge for what it waits for.",
-                keys: ["{goal.map}"], target: "swarmMap",
-                doneLine: "h and l move between columns, j and k between cards. {goal.agents} shows what each agent "
-                    + "is doing, for how long against its estimate, and whether it looks stuck; once the swarm is "
-                    + "done, its end-of-build summary, where {swarm.followup} starts a follow-up."
-            ) { _, now, _ in now.goalPane == "map" },
+                    + "gave, a digit or {swarm.answer} overrules it. Questions that are yours wait as cards on the "
+                    + "lead's page."
+            ) { _, now, _ in now.goalSub == "plan" && now.goalFocus == "steering" },
             TutorStep(
                 "One of your own",
                 say: "{goal.new} opens a new goal; :goal.new with a title makes one at once. Make one.",
                 keys: [":goal.new Faster search↩"], target: "goalsList",
-                doneLine: "It opens on its overview, with a card that says what to do first."
+                doneLine: "It opens on its page, which offers to plan it."
             ) { start, now, _ in
                 now.goals > start.goals && now.goalPane == "overview" && now.goalNextStep == "sharpen"
             },
             TutorStep(
                 "Sharpen it first",
-                say: "The card shows the next step, why it matters and its key, and ticks steps off from what is true "
-                    + "of the goal, not from clicks. First: {goal.sharpen} asks a model what the goal is and is not.",
-                keys: ["{goal.sharpen}"], target: "goalGuide",
+                say: "heed reads what is true of the goal, not what you clicked, to say what to do next. First: "
+                    + "{goal.sharpen} asks a model what the goal is and is not.",
+                keys: ["{goal.sharpen}"], target: "goalsOverview",
                 doneLine: "Its suggestions wait in GOAL.md; nothing changes until you say yes."
             ) { _, now, _ in now.goalPane == "doc" && now.goalProposals > 0 },
             TutorStep(
@@ -533,12 +509,11 @@ public extension Tutor {
             ) { start, now, _ in start.goalProposals > 0 && now.goalProposals == 0 },
             TutorStep(
                 "What is next",
-                say: "{goal.doc} goes back to the overview. The tabs above every pane switch between them by click "
-                    + "or key.",
-                keys: ["{goal.doc}"], target: "goalGuide",
-                doneLine: "Sharpen and Done when are ticked off; next is adding the work, then the quality bars ("
-                    + "{goal.reviewers}, and {goal.bars.accept} there once they are right) and starting it. What is "
-                    + "left, criteria and bars, sits under the card and in the goal's row."
+                say: "{goal.doc} goes back to the goal's page, which offers to plan it.",
+                keys: ["{goal.doc}"], target: "goalsOverview",
+                doneLine: "Sharpen and Done when are ticked off; next is the plan, then the quality bars "
+                    + "(:goal.bars.accept once they are right) and starting it. How close the goal is sits on the "
+                    + "running goal's rail and in its row."
             ) { _, now, _ in now.goalPane == "overview" && now.goalNextStep == "work" },
             TutorStep(
                 "Items from GitHub",

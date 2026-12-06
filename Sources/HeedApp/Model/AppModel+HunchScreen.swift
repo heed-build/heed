@@ -84,11 +84,13 @@ extension AppModel {
         say("Hunch is reading the pane's last \(HunchScreen.lines) lines")
     }
 
-    /// The agent pane under the cursor, and what its decisions are about: the agents pane's live worker, else the
-    /// selected session's agent.
+    /// The agent pane under the cursor, and what its decisions are about: the part picked on the Board, when it is at
+    /// work, else the selected session's agent.
     private func paneUnderCursor() -> (pane: String, subject: String)? {
-        if view == .goals, goals.pane == .agents, let task = goals.selectedTask {
-            return liveWorker(on: task.id).map { ($0.paneID, "task:\(task.id)") }
+        if view == .goals, goals.pane == .overview, goals.sub == .board, let task = goals.wizard.pagePart,
+           let live = liveWorker(on: task)
+        {
+            return (live.paneID, "task:\(task)")
         }
         guard let session = currentSession, let layout = layouts[session.id], let (_, pane) = agentPane(in: layout)
         else { return nil }

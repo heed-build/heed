@@ -7,7 +7,7 @@ description: "Item sources: a goal whose items come from a GitHub query, one ite
 Some goals are a set of things on GitHub: review every open PR in a repo, close every issue labelled `flaky`, get the
 dependency bumps merged. Typing an item per PR would be busywork, and the list would be out of date by tomorrow. A
 **source** is the query instead: heed keeps one item per PR or issue it finds, adds the new ones as they appear, and
-moves each one along the board as it is reviewed, merged or closed.
+moves each one along as it is reviewed, merged or closed.
 
 ![A goal's sources in its overview](../images/shots/goals/sources.png)
 
@@ -51,11 +51,9 @@ Whatever the rule, a PR that merged or closed has nothing left to do: its card g
 open now, so its card goes back to Planned with **review re-requested**, and to Done once you review again. Right-click
 a source in the overview for **Done when**, or `:goal.source.rule s1 reviewed`.
 
-![PRs a source found, on the board](../images/shots/goals/source-board.png)
-
-On the board an item a source found is in **Planned** while it waits (for a review goal, a PR waiting for your review
-is work to do), **Working** once a session works on it, **Verify** for a PR that waits to land (any rule but
-`reviewed`), and **Done** once its rule is met. Its card says which PR or issue it is and who opened it.
+An item a source found is **planned** while it waits (for a review goal, a PR waiting for your review
+is work to do), **working** once a session works on it, in **verify** for a PR that waits to land (any rule but
+`reviewed`), and **done** once its rule is met. It says which PR or issue it is and who opened it.
 
 ## Keeping in step
 
@@ -77,10 +75,8 @@ search stops), and the overview says when there are more. A search that fails le
 
 ![heed's proposal on a goal that reads like a set](../images/shots/goals/source-proposal.png)
 
-![The proposal in a new goal's first steps](../images/shots/goals/source-guided.png)
-
 When a goal reads like a set over GitHub (its title or its goal statement says "review all open PRs in acme/web",
-"close every issue labelled flaky"), heed proposes the source on the goal's overview: `y` adds it, **no**
+"close every issue labelled flaky"), heed proposes the source on the goal's page: `y` adds it, **no**
 (`:goal.source.dismiss`) says not to propose it again. While a proposal waits, the status bar offers `y` on the goal's list and
 overview. On a new goal it is part of the first steps: **Add the work** shows the proposal and `y`,
 and adding a source (proposed or your own) ticks the step off, before its first sync has filled the board. A cheap decision (`[decisions]`, when they are on) says what

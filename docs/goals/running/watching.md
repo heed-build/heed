@@ -1,5 +1,5 @@
 ---
-description: "Watching a run: the agents pane, each worker's activity, the stuck signal and the ladder it starts, what the run used, the map, and what changed since you last looked."
+description: "Watching a run: the Lead page and its rail, the Board of who does what, each worker's activity, the stuck signal and the ladder it starts, and what the run used."
 ---
 
 # Watching
@@ -10,39 +10,36 @@ reference for the run machinery Go runs.
 :::
 
 A running run has several agents at work at once, each in a tab of its own. You do not have to open those tabs to
-know how it goes: the agents pane shows what every agent is doing, for how long and whether it looks stuck, the map
-shows the whole run at a glance, and "since you last looked" says what changed while you were away. heed watches the
-workers for you too: one that looks stuck is nudged, then helped, on its own.
+know how it goes: the [lead](lead.md) reports when something changed, the rail beside its chat shows what is at work,
+and the Board shows who does what. heed watches the workers for you too: one that looks stuck is nudged, then helped,
+on its own.
 
-## The agents pane
+## The rail
 
-`W` on a goal (`:goal.agents`) opens its run's agents; `W` again goes back to the overview.
+On the Lead page (`L`) the rail on the right holds, top to bottom:
 
-![The agents pane: the workers on the left, the one under the cursor in the middle, what changed and what needs you on the right](../../images/shots/goals/swarm-agents-scene.png)
+- a filter for parts and pull requests (click it, or `:rail.filter`; `⎋` clears it) and a toggle per agent, which hide
+  that agent's parts and PRs;
+- **Working on**: each part at work with a bar of moving stripes that fills toward its estimate, and when it ends. A
+  part that looks stuck says so in amber. A click opens the part on the Board;
+- **Plan**: the parts in one segmented bar by where they stand, the phase line (`Foundation ✓ Build 1/4`), the hours
+  left, the spend against the limit, and, when the goal [mirrors to GitHub](../github.md), the sync line
+  (`docs-planning #2850 · 2/8 sub-issues closed · synced 2m ago`, in amber when writes wait or one failed). Hover the card
+  and the whole outline opens to its left: phases, each part with its state, agent, what it waits for and its estimate,
+  the parts a filter hides dimmed;
+- **How close**: the confidence ring, each quality bar against its score and the done-when lines;
+- **Pull requests**: a card per PR with its state in a word and the part it is for; a click opens it.
 
-![The agents list: four workers with their state, their progress against the estimate, and 2.2 stuck while it waits for an answer](../../images/shots/goals/swarm-agents.png)
+Each section folds (`:rail.fold working|plan|close|pulls`), and the dock at the foot has Add a task, Change pace,
+`GOAL.md` and Pause or Resume.
 
-| Where | What it shows |
-|---|---|
-| Left | Every task a worker ran on: its state (working, asking, stuck, or where its PR is), what it is doing now and since when, and its time on the task against its estimate. The bar turns amber over the estimate or when it looks stuck |
-| Middle | The worker under the cursor: what it does now and what it blocks, its time on the task, its stuck signal; its progress notes (`heed goal note`) and heed's stuck episodes; its activity, newest first: tool calls (failures in red), files changed, and what was said to it and by it |
-| Right | What changed since you last looked, and Needs you: this run's questions that are yours, the selected worker's first, each with what every choice would change |
+## The Board
 
-The cursor starts on the worker that most needs a look: a stuck one, else the first at work.
-
-| Key | Does |
-|---|---|
-| `j` `k` | Move between workers |
-| `s`, `↩` | The worker's tab (its whole transcript) |
-| `p` | Pause or resume its task |
-| `t` | Hand its task to another agent |
-| `1`…`9` | Answer the first question in Needs you with that option |
-| `i` | Type an answer to it |
-| `c` | Ask the controller |
-| `F` | Once the run is done: a follow-up run ([The summary](summary.md)) |
-
-A click selects a worker, a double click opens its tab, a right click has the task's menu. The menu bar's Goals menu
-has the same under **A run's agents**.
+`B` on a goal (`:goal.board`) is who does what: a lane per agent against a time ruler, each part a block as wide as
+its estimate that fills as it works, a now line, and the lead's spine with its moves. Hover a block to see what it
+waits on and a line to the part it follows. Under the lanes the parts are listed as **Working**, **Planned** and
+**Done**; a click on a row or a block highlights it in both, and `h` `l` `j` `k` move between parts, `↩` folds one out
+and `s` goes to its worker's tab. `B` again goes back to the Lead.
 
 ## Activity
 
@@ -88,7 +85,7 @@ downloaded, Hunch reads the last 20 lines of each working worker's pane as *work
 looping or erroring* or *done*: at most once a minute per worker, only when its screen changed, and never on the main
 thread. Waiting and stuck are signals; working and done are not, and a reading Hunch is less than 50% sure of leaves
 it to heed's guess. Otherwise heed guesses from the screen as it always has: a permission or question prompt on a pane
-whose hooks say working reads waiting. The agents pane's stuck signal says which one read it: *its screen reads stuck
+whose hooks say working reads waiting. The stuck signal says which one read it: *its screen reads stuck
 (Hunch)*, *its screen reads waiting (heed's guess)*, and under it Hunch's newest reading with its confidence.
 `:hunch.screen` has Hunch read the worker under the cursor now.
 
@@ -107,8 +104,6 @@ When a worker is stuck, heed climbs the ladder for it, and every step is a steer
    is typed into the worker's pane.
 3. **Over.** Once it moves again (or its worker ends), the episode ends.
 
-![A stuck worker in the agents pane](../../images/shots/goals/swarm-stuck.png)
-
 ![A worker Hunch reads as stuck, the signal naming Hunch](../../images/shots/goals/swarm-stuck-hunch.png)
 
 ![The steering log of an automatic escalation](../../images/shots/goals/swarm-escalation.png)
@@ -121,47 +116,7 @@ the estimate is a ratio), and is a steering row. A follow-up run starts with the
 Each worker's hooks report its tokens and cost (estimated from `[usage.prices]` when the agent reports none). heed
 keeps them on the worker's record as it works, every cent or ten thousand tokens, not only when it ends, so the run's
 dollars count work in progress, a restart loses nothing, and reaching the dollar limit pauses it as before
-([Running](running.md#at-a-limit)). The agents pane's header and the map show the run's spend and tokens against its
-limits.
-
-## The map
-
-`V` on a goal (`:goal.map`) draws its run as a map: the goal and its lead on the left, the plan's phases as columns,
-each task a card coloured by its state (done, working, asking, blocked, stuck, waiting), and an edge for every task it
-waits for. A task that waits for nothing hangs off the goal. A small plan is drawn larger to fill the pane; a large one
-is never shrunk below its own size, so its cards stay readable: it scrolls both ways, and moving the cursor with the
-map's keys keeps its card in view.
-
-A dot on a dotted path is something on its way: a message, an answer or a question heed has not handed to its agent
-yet (it hands things over only when the agent is idle and you are not typing to it, see
-[Steering](steering.md)), and each question that waits for you, on its way to the goal and its lead. The dot sits next
-to the card it goes to and says what it is (`msg`, `ask`, `answer`, with a count when several go the same way). The
-goal's card stands for the lead, you, the controller and heed alike. While the window is open the dot pulses gently.
-
-![The map: the goal and its lead on the left, the tasks in two columns by phase, and the ask and msg dots on the lines between them](../../images/shots/goals/swarm-map.png)
-
-| Key | Does |
-|---|---|
-| `h` `l` | Between columns: the goal, then each phase |
-| `j` `k` | Between the cards of a column |
-| `s`, `↩` | The card's worker, in its tab |
-| `p` | Pause or resume its task |
-| `t` | Hand its task to another agent |
-| `e` | Edit the task, in the plan |
-
-Over the map, the run's numbers in a line (agents, tasks done, time, spend, its lead); under it, the map's keys, each
-one clickable. What changed since you last looked and the questions that are yours are on the agents pane (`W`), so
-the graph has the whole width. The status bar lists the map's own keys; a goal's list keys (`a` archive, `n` new) are not offered there, as they do
-not work there.
-
-## Since you last looked
-
-Opening a run's agents or its map shows what changed since you last opened them: tasks started and merged, workers
-that got stuck and moved again, PRs moved, a limit reached, questions asked, the answers you and the controller gave,
-and plan versions made. With model calls on, a cheap model puts it in two or three sentences (cached until something
-new happens); without them, heed's own list of what happened is the text.
-
-![Since you last looked](../../images/shots/goals/swarm-since.png)
+([Running](running.md#at-a-limit)). The Plan card shows the run's spend against its limits.
 
 ## Not yet
 

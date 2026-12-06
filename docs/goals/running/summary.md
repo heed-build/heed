@@ -10,7 +10,7 @@ reference for the run machinery Go runs.
 :::
 
 When a run is done (every task merged, in merge order), heed writes its end-of-build summary from the run's record,
-and asks the lead to write its part. The summary is on the run's agents pane (`W`), on the goal's page, and in
+and asks the lead to write its part. The summary opens from the done goal's Lead page (**Open the summary**, `:goal.summary`), and is in
 History's ledger; its decisions go into `GOAL.md`.
 
 ![The end-of-build summary: elapsed time, agent time, agents, plan versions and spend, the four merged PRs, who did what and when, the questions and what the agents ran into](../../images/shots/goals/swarm-summary.png)

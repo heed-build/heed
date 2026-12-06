@@ -8,7 +8,7 @@ Not every goal needs a 10. A spike needs its code to make sense; a public API ne
 security looked at too. heed decides how good is good enough for each goal, shows what it decided and why, and marks
 the goal done once it gets there.
 
-![A goal's quality bars](../images/shots/goals/quality-bars.png)
+The bars sit in **How close** on the running goal's rail, each against its score.
 
 ## The profile
 
@@ -56,8 +56,8 @@ says what moved and why (`v4: DX first run now 8 (was –)`). heed spawns a revi
 
 ### Saying the bars are right
 
-The bars heed works out are a suggestion until you have looked: the Quality bars panel in Reviewers says whether they
-are heed's or yours. `y` there (`:goal.bars.accept`) says they are right for this goal and records them as yours; a
+The bars heed works out are a suggestion until you have looked: the goal's row in the list says whether they
+are heed's or yours. `:goal.bars.accept` says they are right for this goal and records them as yours; a
 pin does the same. A goal's first steps wait for this, and if heed moves the bars afterwards (a new `GOAL.md` version
 changed the profile) they ask you to look again.
 

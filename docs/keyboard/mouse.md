@@ -112,13 +112,11 @@ opened in the browser (`gB`), or its session reopened (`R`).
 
 In [Goals](../goals/index.md), a click picks a goal and a double-click opens it. A right-click on a goal offers what
 belongs to it, its `GOAL.md`, its reviewers, personas and evaluations, mirroring it to GitHub and its tracker, and
-archiving it. On the overview, a session or chat on the goal goes there or comes off; a reviewer opens in Reviewers;
-a row of **Implementation state** shows its item on the board.
+archiving it. On a goal with no plan yet, a session or chat on the goal goes there or comes off. On a running goal, a click on a
+part in the rail or on the Board highlights it in both, and a button in the lead's chat answers it.
 
-On the [board](../goals/items.md#the-board), drag a card to another column to move it, as `H` and `L` do; a right-click
-on a card opens it, starts work on it, moves it to any column, marks it done or splits it. A change to `GOAL.md` that
-waits for you has **accept**, **no** and **reword** buttons, and the same in its right-click menu. Reviewers,
-objections, personas, evaluation lenses and friction entries each have a right-click menu of what their keys do.
+A change to `GOAL.md` that waits for you has **accept**, **no** and **reword** buttons, and the same in its right-click
+menu. Personas, evaluation lenses and friction entries each have a right-click menu of what their keys do.
 
 ## Dialogs
 

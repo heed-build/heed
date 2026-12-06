@@ -34,7 +34,7 @@ struct GoalsView: View {
                     .shotRegion(.goalsList)
                 // The header and the page sit on the canvas: data is in wells, objects you act on are raised cards.
                 VStack(spacing: Theme.gap) {
-                    if goals.pane == .unassigned || goals.selected != nil {
+                    if goals.pane == .unassigned || (goals.selected != nil && goals.pane != .overview) {
                         GoalPaneBar().padding(.horizontal, 6).shotRegion(.goalPaneBar)
                     }
                     Group {
@@ -42,22 +42,10 @@ struct GoalsView: View {
                             UnassignedPane()
                         } else if let goal = goals.selected {
                             switch goals.pane {
-                            case .overview, .unassigned:
-                                if let swarm = model.goals.board?.swarm, swarm.leadKind == .acp {
-                                    LeadChatView(swarm: swarm, goal: goal)
-                                } else if let page = model.goalPage(goal.id) {
-                                    GoalBoardPage(goal: goal, page: page).shotRegion(.goalPage)
-                                } else {
-                                    GoalOverviewPane(goal: goal).shotRegion(.goalsOverview)
-                                }
+                            case .overview, .unassigned: GoalRunningView(goal: goal)
                             case .doc: GoalDocPane(goal: goal).shotRegion(.goalsDoc)
-                            case .board: GoalBoardPane(goal: goal).shotRegion(.goalsBoard)
-                            case .reviewers: GoalReviewersPane(goal: goal)
                             case .personas: GoalPersonasPane(goal: goal)
                             case .evaluations: GoalEvaluationsPane(goal: goal)
-                            case .plan: GoalPlanPane(goal: goal)
-                            case .agents: GoalAgentsPane(goal: goal)
-                            case .map: GoalMapPane(goal: goal)
                             }
                         } else {
                             EmptyState(
@@ -137,7 +125,6 @@ private struct GoalList: View {
                             KeyHint("goal.focus", scope: scope, label: "what is on it")
                         }
                         KeyHint("goal.doc", scope: scope, label: "GOAL.md")
-                        KeyHint("goal.reviewers", scope: scope, label: "reviewers")
                         if model.binds("goal.archive", in: scope) {
                             KeyHint("goal.archive", scope: scope, label: "archive")
                         }
@@ -232,164 +219,6 @@ private struct GoalRow: View {
         }
         parts.append("v\(goal.version)")
         return parts.joined(separator: " · ")
-    }
-}
-
-// MARK: Overview
-
-private struct GoalOverviewPane: View {
-    @Environment(AppModel.self) private var model
-    let goal: HeedGoal
-
-    var body: some View {
-        let overview = model.goalOverview(goal)
-        let doc = model.goals.snapshot.docs[goal.id]
-        let goals = model.goals
-        ListScroll {
-            VStack(alignment: .leading, spacing: 18) {
-                GoalHeader(goal: goal, statement: doc?.goal ?? "")
-                if let guide = goals.shownGuide(of: goal) { GoalGuideCard(guide: guide).shotRegion(.goalGuide) }
-                // The score, the criteria and the items are What is left's, once; one quiet line counts the rest.
-                Text([
-                    overview.sessions == 1 ? "1 session" : "\(overview.sessions) sessions",
-                    overview.pulls.isEmpty ? "no PRs yet" : "\(overview.merged) of \(overview.pulls.count) PRs merged",
-                ].joined(separator: " · "))
-                    .font(Theme.mono(12)).foregroundStyle(Theme.fg2)
-                    .padding(.top, -8)
-                HStack(alignment: .top, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 16) {
-                        GoalLeftPanel(goal: goal).shotRegion(.goalLeft)
-                        GoalMatrix(goal: goal).shotRegion(.goalMatrix)
-                        OnTheGoal(rows: overview.rows)
-                    }
-                    VStack(alignment: .leading, spacing: 16) {
-                        // A goal fed by sources (or with one proposed) shows them first: they are its work.
-                        let sourced = !goals.snapshot.sources(of: goal.id).sources.isEmpty
-                            || goals.snapshot.sources(of: goal.id).proposal != nil
-                        if sourced { GoalSourcesPanel(goal: goal).shotRegion(.goalSources) }
-                        HowHappy(goal: goal).shotRegion(.goalHappy)
-                        GoalSwarmPanel(goal: goal).shotRegion(.goalSwarm)
-                        GoalMirrorPanel(goal: goal).shotRegion(.goalMirror)
-                        GoalPanel(
-                            title: "Resulting PRs",
-                            note: overview.pulls.isEmpty ? "" : "\(overview.pulls.count)"
-                        ) {
-                            if overview.pulls.isEmpty {
-                                Quiet("None yet: PRs the goal's sessions open show here.")
-                            }
-                            ForEach(overview.pulls) { pull in
-                                HStack(spacing: 8) {
-                                    Text("#" + String(pull.ref.number)).font(Theme.mono(11.5))
-                                        .foregroundStyle(Theme.fg3)
-                                    Text(pull.title ?? pull.ref.repo.name).font(Theme.ui(12.5)).lineLimit(1)
-                                    Spacer(minLength: 6)
-                                    PullWord(state: pull.state)
-                                }
-                                .clickRuns(CommandInvocation(name: "overlay.item", target: .pull(pull.ref)))
-                            }
-                        }
-                        NeedsYou(goal: goal, rows: overview.rows, questions: doc?.openQuestions ?? [])
-                        GoalPanel(title: "Last time", note: overview.lastTime.map { Clock.relative($0.at) } ?? "") {
-                            if let last = overview.lastTime {
-                                Text(last.title).font(Theme.mono(11.5)).foregroundStyle(Theme.fg3)
-                                Text(last.summary).font(Theme.ui(12.5)).foregroundStyle(Theme.fg)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            } else {
-                                Quiet("Where the work was left shows here once the ledger has a summary of one of "
-                                    + "the goal's sessions.")
-                            }
-                        }
-                        // Not fed by sources: where to add one, last.
-                        if !sourced { GoalSourcesPanel(goal: goal).shotRegion(.goalSources) }
-                    }
-                    .frame(width: 340)
-                }
-            }
-            .padding(24)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-        }
-    }
-}
-
-/// The goal's status, its TLDR and keys, and its statement. The title and version are the object header's, once.
-struct GoalHeader: View {
-    @Environment(AppModel.self) private var model
-    let goal: HeedGoal
-    let statement: String
-
-    var body: some View {
-        let scope = model.goals.scope
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                if goal.status != .active { PullWord(state: goal.status.rawValue) }
-                if model.tldrBadge(goal.id) != nil { TLDRChip(goal: goal.id) }
-                Spacer(minLength: 12)
-                if model.binds("goal.sharpen", in: scope) {
-                    KeyHint("goal.sharpen", scope: scope, label: "sharpen", color: Theme.fg2)
-                }
-                if model.binds("goal.edit", in: scope) {
-                    KeyHint("goal.edit", scope: scope, label: "edit", color: Theme.fg2)
-                }
-                if model.binds("goal.archive", in: scope) {
-                    KeyHint(
-                        "goal.archive", scope: scope, label: goal.status == .archived ? "bring back" : "archive",
-                        color: Theme.fg2
-                    )
-                }
-            }
-            if !statement.isEmpty {
-                Text(statement).font(Theme.ui(13.5)).foregroundStyle(Theme.fg2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-}
-
-/// The sessions and chats on the goal, newest first: ⇥ moves the cursor here, ↩ goes to one.
-private struct OnTheGoal: View {
-    @Environment(AppModel.self) private var model
-    let rows: [GoalOverview.Row]
-
-    var body: some View {
-        let goals = model.goals
-        GoalPanel(title: "On this goal", note: "\(rows.count)") {
-            if rows.isEmpty {
-                Quiet("Nothing yet. On a session, 'g… :goal.attach puts it here, or right-click it.")
-            }
-            VStack(spacing: 0) {
-                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                    let isCursor = goals.focus == .links && index == goals.linkCursor
-                    HStack(spacing: 10) {
-                        if let state = row.state { StateGlyph(state: state) } else {
-                            Circle().strokeBorder(Theme.line, lineWidth: 1.5).frame(width: 12, height: 12)
-                        }
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(row.title).font(Theme.ui(13, weight: .medium)).lineLimit(1)
-                            Text([row.place, row.link.kind == .chat ? "chat" : nil, row.open ? nil : "closed"]
-                                .compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " · "))
-                                .font(Theme.mono(11)).foregroundStyle(Theme.fg3).lineLimit(1)
-                        }
-                        Spacer(minLength: 6)
-                        if isCursor {
-                            KeyHint("goal.open", scope: "goals", label: row.open ? "go there" : "closed")
-                        }
-                    }
-                    .padding(.horizontal, 8)
-                    .frame(height: 44)
-                    .heedSelected(isCursor, radius: 8)
-                    .overlay(alignment: .leading) { if isCursor { Theme.block.frame(width: 2) } }
-                    .hint(goals.focus == .links ? model.hintLabel(for: .row(.goals, index)) : nil)
-                    .contentShape(Rectangle())
-                    .tap { model.clickGoalLink(index) }
-                    .simultaneousGesture(TapGesture(count: 2).onEnded { model.clickGoalLink(index, open: true) })
-                    .rightClickMenu {
-                        guard model.clicksReachLists else { return false }
-                        model.clickGoalLink(index)
-                        return true
-                    } _: { model.goalLinkMenu(index) }
-                }
-            }
-        }
     }
 }
 

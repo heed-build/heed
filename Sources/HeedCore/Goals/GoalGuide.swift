@@ -157,10 +157,10 @@ public enum GoalStep: String, CaseIterable, Hashable, Sendable, Codable {
         switch self {
         case .sharpen: "goal.sharpen"
         case .doneWhen: "goal.edit"
-        case .work: "goal.item.add"
-        case .bars: "goal.reviewers"
+        case .work: "goal.plan"
+        case .bars: "goal.bars.accept"
         case .mirror: "goal.mirror"
-        case .start: "goal.board"
+        case .start: "swarm.start"
         }
     }
 
@@ -168,21 +168,15 @@ public enum GoalStep: String, CaseIterable, Hashable, Sendable, Codable {
         switch self {
         case .sharpen: "sharpen"
         case .doneWhen: "edit GOAL.md"
-        case .work: "add an item"
-        case .bars: "the bars"
+        case .work: "ask the planner"
+        case .bars: "confirm the bars"
         case .mirror: "mirror"
-        case .start: "the board"
+        case .start: "swarm it"
         }
     }
 
     /// Another way to do it, when there is one: a swarm instead of a session, the planner instead of typing.
-    public var alternative: (command: String, action: String)? {
-        switch self {
-        case .work: ("goal.plan", "ask the planner")
-        case .start: ("swarm.start", "swarm it")
-        default: nil
-        }
-    }
+    public var alternative: (command: String, action: String)? { nil }
 
     /// A step the goal does fine without: it never is the next step.
     public var optional: Bool { self == .mirror }
@@ -308,12 +302,12 @@ public struct GoalGuide: Hashable, Sendable {
                 if mine.bars == now {
                     return .done("you confirmed \(now.count) bar\(now.count == 1 ? "" : "s")")
                 }
-                return .waiting("the bars changed since you confirmed them", command: "goal.reviewers")
+                return .waiting("the bars changed since you confirmed them", command: "goal.bars.accept")
             }
             if quality.profile != nil {
                 return .waiting(
                     "heed set \(now.count) bar\(now.count == 1 ? "" : "s") from GOAL.md: confirm or change them",
-                    command: "goal.reviewers"
+                    command: "goal.bars.accept"
                 )
             }
             return .todo
@@ -361,94 +355,5 @@ public enum GoalSharpenFixture {
         edits.append(["section": "openQuestions", "op": "add", "text": "Who checks the result before it ships?"])
         let data = (try? JSONSerialization.data(withJSONObject: ["edits": edits], options: [.sortedKeys])) ?? Data()
         return String(decoding: data, as: UTF8.self)
-    }
-}
-
-/// The panes of a goal, as the tab strip in Goals' header shows them: each with the command (and so the key) that
-/// opens it, and a count where something waits. The swarm's panes show only when the goal has a swarm.
-public enum GoalPaneTabs {
-    public struct Tab: Hashable, Sendable, Identifiable {
-        /// `GoalsBrowser.Pane`'s raw value.
-        public var pane: String
-        public var title: String
-        /// What opens it; `goal.overview` for the overview.
-        public var command: String
-        /// Its SF Symbol in the header's button group.
-        public var glyph: String
-        /// Something waits there: proposals, open objections, questions for you.
-        public var count: Int
-        public var id: String { pane }
-    }
-
-    public struct Counts: Hashable, Sendable {
-        public var proposals = 0
-        public var objections = 0
-        public var gaps = 0
-        public var questions = 0
-        public var needsYou = 0
-        public var asks = 0
-
-        public init(
-            proposals: Int = 0, objections: Int = 0, gaps: Int = 0, questions: Int = 0, needsYou: Int = 0,
-            asks: Int = 0
-        ) {
-            self.proposals = proposals
-            self.objections = objections
-            self.gaps = gaps
-            self.questions = questions
-            self.needsYou = needsYou
-            self.asks = asks
-        }
-    }
-
-    /// `swarm`: the goal has a swarm; `approved`: its plan was approved (its agents and map have something to show).
-    public static func tabs(swarm: Bool, approved: Bool, counts: Counts = Counts()) -> [Tab] {
-        var tabs = [
-            Tab(pane: "overview", title: "Overview", command: "goal.overview", glyph: "square.grid.2x2", count: 0),
-            Tab(pane: "doc", title: "GOAL.md", command: "goal.doc", glyph: "doc.text", count: counts.proposals),
-            Tab(pane: "board", title: "Board", command: "goal.board", glyph: "rectangle.split.3x1", count: 0),
-            Tab(
-                pane: "reviewers",
-                title: "Reviewers",
-                command: "goal.reviewers",
-                glyph: "checkmark.circle",
-                count: counts.objections
-            ),
-            Tab(pane: "personas", title: "Personas", command: "goal.personas", glyph: "person", count: counts.gaps),
-            Tab(pane: "evaluations", title: "Evaluations", command: "goal.evaluations", glyph: "chart.bar", count: 0),
-        ]
-        if swarm {
-            tabs.append(Tab(
-                pane: "plan",
-                title: "Swarm",
-                command: "goal.swarm",
-                glyph: "bolt",
-                count: counts.questions
-            ))
-        }
-        if swarm, approved {
-            tabs.append(Tab(
-                pane: "agents",
-                title: "Agents",
-                command: "goal.agents",
-                glyph: "macwindow",
-                count: counts.needsYou
-            ))
-            tabs.append(Tab(
-                pane: "map",
-                title: "Map",
-                command: "goal.map",
-                glyph: "point.3.connected.trianglepath.dotted",
-                count: 0
-            ))
-        }
-        tabs.append(Tab(
-            pane: "unassigned",
-            title: "Unassigned",
-            command: "goal.unassigned",
-            glyph: "tray",
-            count: counts.asks
-        ))
-        return tabs
     }
 }

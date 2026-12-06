@@ -18,7 +18,13 @@ final class LeadModel {
     var spend = 0.0
     /// Its cap in dollars; 0: none.
     var cap = 0.0
-    var typing = ""
+    var input = EditableText()
+    /// The field owns the keyboard (`lead.say`); ⎋ leaves it.
+    var editing = false
+    /// Scrolls the feed to this card once (the header's `N need you` chip sets it).
+    var scrollTo: String?
+    /// The four facts as heed last counted them, for the newest status card.
+    var pulse: LeadPulse?
     /// Why the chat lead did not start, or stopped: the page says so and offers the terminal lead.
     var failure: String?
     /// Why this swarm's lead is a terminal tab, when it is (the chat is off, no ACP way, it failed to start).
@@ -71,6 +77,7 @@ final class LeadModel {
         let feed = await session.feed
         items = feed.items
         phase = await session.phase
+        pulse = feed.lastPulse
         spend = await session.spend
         save(feed)
     }
@@ -87,9 +94,10 @@ final class LeadModel {
     }
 
     func send() {
-        let text = typing.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = input.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, let session else { return }
-        typing = ""
+        input.set("")
+        editing = false
         // Pause and stop cancel the turn under way first (`urgent`); the rest waits its turn.
         let urgent = ["stop", "pause", "stop it", "wait"].contains(text.lowercased())
         Task { await session.steer(text, urgent: urgent) }

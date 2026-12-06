@@ -247,24 +247,10 @@ public enum DefaultKeys {
         // is under the cursor (without one, they do what they do in the list), ↩ folds it out, s steers it, i answers
         // your next step (SplitKeys.page).
         "goalpage": laid(SplitKeys.page, over: goals),
-        // A goal's board (B): h l columns, j k cards, H L move the card, a adds one (n as well: it is new there),
-        // s or o starts work on it, D is done, - splits it.
-        "goalboard": paneWith([
-            ("a", "goal.item.add"), ("n", "goal.item.add"), ("H", "goal.item.move left"),
-            ("L", "goal.item.move right"), ("h", "goal.item.column -1"), ("l", "goal.item.column 1"),
-            ("s", "goal.item.work"), ("o", "goal.item.work"), ("<CR>", "goal.item.open"), ("D", "goal.item.done"),
-            ("-", "goal.item.split"), ("<Tab>", ""), ("<S-Tab>", ""),
-        ]),
         // A goal's GOAL.md (E): y n on the first change waiting, c rewords it, u takes back heed's last, w sharpens.
         "goaldoc": goalsWith([
             ("y", "goal.proposal.accept"), ("n", "goal.proposal.reject"), ("c", "goal.proposal.edit"),
             ("u", "goal.undo"), ("w", "goal.sharpen"),
-        ]),
-        // A goal's Reviewers (R): A accepts a risk, s starts a session to fix, c asks why, N spawns a reviewer, r has
-        // them all look again, y says the goal's bars are right.
-        "goalreviewers": paneWith([
-            ("A", "review.accept"), ("s", "review.fix"), ("c", "review.why"), ("N", "reviewer.spawn"),
-            ("r", "review.recheck"), ("y", "goal.bars.accept"),
         ]),
         // A goal's Personas (P): s spawns the persona as a session, c as a chat, N as a reviewer; e edits its file,
         // r works the list out again, p shares (publishes) the persona to the library.
@@ -272,12 +258,18 @@ public enum DefaultKeys {
             ("s", "persona.session"), ("c", "persona.chat"), ("N", "persona.reviewer"), ("e", "persona.edit"),
             ("r", "persona.derive"), ("p", "persona.share"),
         ]),
-        // A goal's Evaluations (X): s starts a session to fix the friction, A accepts it (as a risk in Reviewers), r
+        // A goal's Evaluations (X): s starts a session to fix the friction, A accepts it as a risk, r
         // walks again, h l pick the lens.
         "goalevals": paneWith([
             ("s", "eval.fix"), ("A", "eval.accept"), ("r", "eval.rewalk"), ("h", "eval.lens -1"), ("l", "eval.lens 1"),
         ]),
-        // A goal's swarm (S): e edits the task, a adds one, J K move it, x drops it, r asks the lead to re-plan, A
+        // The Lead page (L): a adds a task, s changes the pace, p pauses or resumes, i types to the lead; the capitals
+        // switch the page, as everywhere in Goals.
+        "goallead": paneWith([
+            ("a", "swarm.task.add"), ("s", "lead.pace"), ("p", "swarm.pause"), ("i", "lead.say"),
+            ("n", "goal.new"), ("F", "swarm.followup"),
+        ] + (1 ... 9).map { ("\($0)", "swarm.answer.option \($0)") }),
+        // The Plan page (S): e edits the task, a adds one, J K move it, x drops it, r asks the lead to re-plan, A
         // approves the plan, y n answer a change waiting (as in GOAL.md), 1…9 pick that option of the question under
         // the cursor (else the first open one) and i types an answer, d the version's whole diff, u restores it.
         "goalplan": paneWith([
@@ -296,23 +288,6 @@ public enum DefaultKeys {
             // Once it is done: F starts a follow-up swarm on the goal.
             ("F", "swarm.followup"),
         ] + (1 ... 9).map { ("\($0)", "swarm.answer.option \($0)") }),
-        // A swarm's agents (W): j k move between workers, s or ↩ goes to its tab, p pauses its task, t swaps its agent;
-        // on the right Needs you: 1…9 pick an option of the question under the cursor (its worker's, else the first
-        // waiting), i types an answer, c asks the controller. Once the swarm is done, its summary on top (F starts a
-        // follow-up) and the agents under it, as before.
-        "goalagents": paneWith([
-            ("s", "swarm.task.open"), ("<CR>", "swarm.task.open"), ("p", "swarm.task.pause"),
-            ("t", "swarm.task.swap"), ("i", "swarm.answer"), ("c", "swarm.controller"), ("F", "swarm.followup"),
-        ] + (1 ... 9).map { ("\($0)", "swarm.answer.option \($0)") }),
-        // The swarm's map (T): h l between columns (the goal, then each phase), j k between the cards of one; s or ↩
-        // goes to the card's worker, p pauses its task, t swaps its agent, e edits it in the plan.
-        "goalmap": paneWith([
-            ("h", "swarm.map.move h"), ("l", "swarm.map.move l"), ("j", "swarm.map.move j"),
-            ("k", "swarm.map.move k"), ("<Left>", "swarm.map.move h"), ("<Right>", "swarm.map.move l"),
-            ("<Down>", "swarm.map.move j"), ("<Up>", "swarm.map.move k"), ("s", "swarm.task.open"),
-            ("<CR>", "swarm.task.open"), ("p", "swarm.task.pause"), ("t", "swarm.task.swap"),
-            ("e", "swarm.task.edit"), ("F", "swarm.followup"), ("<Tab>", ""), ("<S-Tab>", ""),
-        ]),
         // Goals › Unassigned (U): y n m i answer heed's asks (y on a suggested goal makes it), u undoes, g? shows or
         // hides how heed decides (? stays help, as everywhere).
         "unassigned": paneWith([
@@ -560,16 +535,14 @@ public enum DefaultKeys {
 
     /// Every view of Goals, by key scope: the list and overview, and each pane of a goal.
     public static let goalScopes = [
-        "goals", "goalboard", "goaldoc", "goalreviewers", "goalpersonas", "goalevals", "goalplan", "goalagents",
-        "goalmap", "unassigned", "goalpage",
+        "goals", "goallead", "goaldoc", "goalpersonas", "goalevals", "goalplan", "unassigned", "goalpage",
     ]
 
     /// The capitals that switch a goal's pane. They work the same in every view of Goals, and no pane may bind one of
     /// them to an action of its own: `S` opens the swarm from Personas as from anywhere else.
     public static let goalPanes: [(String, String)] = [
-        ("E", "goal.doc"), ("B", "goal.board"), ("R", "goal.reviewers"), ("P", "goal.personas"),
-        ("X", "goal.evaluations"), ("U", "goal.unassigned"), ("S", "goal.swarm"), ("W", "goal.agents"),
-        ("V", "goal.map"),
+        ("E", "goal.doc"), ("L", "goal.lead"), ("B", "goal.board"), ("S", "goal.swarm"), ("P", "goal.personas"),
+        ("X", "goal.evaluations"), ("U", "goal.unassigned"),
     ]
 
     /// Goals' list keys with `overrides` laid over (an empty command drops the key): GOAL.md, where the goal is the

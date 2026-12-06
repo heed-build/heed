@@ -7,17 +7,6 @@ import HeedCore
 extension AppModel {
     // MARK: Moving
 
-    /// `goal.swarm`: the goal's swarm, its plan and steering; again: the overview.
-    func toggleGoalPlan() {
-        if view != .goals {
-            view = .goals
-            if goals.pane != .plan { goals.togglePlan() }
-        } else {
-            goals.togglePlan()
-        }
-        endGoalEditing()
-    }
-
     // MARK: The form
 
     /// `swarm.new`: a new goal, through the wizard: a goal with lanes is a swarm, and Go starts it. Words: its title,
@@ -351,7 +340,7 @@ extension AppModel {
             case let .success(swarm):
                 view = .goals
                 goals.point(to: swarm.goal)
-                if goals.pane != .plan { goals.togglePlan() }
+                openGoalPage(.plan)
                 startLead(swarm)
             case let .failure(error): say("no swarm started: \(error)")
             }
@@ -660,7 +649,7 @@ extension AppModel {
     /// `swarm.diff`: the version under the cursor's whole diff, or its first lines.
     func togglePlanDiff() {
         guard view == .goals, goals.board != nil else { return say("no swarm here") }
-        if goals.pane != .plan { goals.togglePlan() }
+        openGoalPage(.plan)
         goals.fullDiff.toggle()
     }
 
@@ -724,7 +713,7 @@ extension AppModel {
     func beginPlanAnswer(_ draft: PlanDraft) { beginPlanDraft(draft) }
 
     private func beginPlanDraft(_ draft: PlanDraft) {
-        if goals.pane != .plan { goals.togglePlan() }
+        openGoalPage(.plan)
         goals.planDraft = draft
         textInputActive = true
     }

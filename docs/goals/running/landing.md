@@ -143,7 +143,6 @@ order.
 Done ends the run, not the goal. The goal is done only by its own rule (every criterion has evidence and every lens
 meets its bar), which may need a follow-up run. The goal's page says so:
 
-![A goal whose run landed](../../images/shots/goals/swarm-goal-done.png)
 
 ## On GitHub
 

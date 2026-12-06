@@ -50,6 +50,7 @@ enum ShotRegion: String, CaseIterable {
          goalPaneBar, goalGuide, goalLeft,
          goalRow
     case goalsBoard, goalMatrix, goalProposals
+    case goalRunHeader, goalLead, goalRail, goalOutline, goalBoardPage, goalPlanPage
     case goalsUnassigned, goalAsk
     case goalReviewers, goalReviewerList, goalReviewerDetail, goalSpawn, goalBars, goalHappy
     case goalPersonas, goalPersonaList, goalPersonaWhy, goalPersonaFile

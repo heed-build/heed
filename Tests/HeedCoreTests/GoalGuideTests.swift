@@ -67,7 +67,7 @@ struct GoalGuideTests {
         // heed worked the profile out: the step waits for you to look.
         #expect(state([decision(.product, .model)]) == .waiting(
             "heed set \(GoalProfile(stakes: .product).bars().count) bars from GOAL.md: confirm or change them",
-            command: "goal.reviewers"
+            command: "goal.bars.accept"
         ))
         // You said they are right.
         let mine = decision(.product, .you)
@@ -77,7 +77,7 @@ struct GoalGuideTests {
         later.at = t0 + 60
         #expect(state([mine, later]) == .waiting(
             "the bars changed since you confirmed them",
-            command: "goal.reviewers"
+            command: "goal.bars.accept"
         ))
         // A pin is you changing them.
         #expect(state([decision(.product, .model), QualityRecord(goal: "g", at: t0 + 1, entry: .pins([.docs: 5]))])
@@ -167,27 +167,5 @@ struct GoalGuideTests {
             GoalSharpenFixture.answer(title: "x", doc: sharpDoc), goal: "g", from: "sharpen", now: t0
         )
         #expect(sharp.map(\.section) == [.openQuestions])
-    }
-
-    @Test func paneTabsNameEveryPaneOnce() {
-        let all = GoalPaneTabs.tabs(swarm: true, approved: true, counts: .init(proposals: 3))
-        #expect(all.map(\.pane) == [
-            "overview", "doc", "board", "reviewers", "personas", "evaluations", "plan", "agents", "map", "unassigned",
-        ])
-        #expect(all[1].count == 3)
-        // Every tab's command is one of Goals' pane keys (or the overview), so the strip shows the same keys.
-        let panes = Set(DefaultKeys.goalPanes.map(\.1))
-        for tab in all where tab.pane != "overview" {
-            #expect(panes.contains(tab.command), "\(tab.command)")
-        }
-        #expect(Set(DefaultKeys.goalPanes.map(\.1)).isSubset(of: Set(all.map(\.command))))
-        #expect(!GoalPaneTabs.tabs(swarm: false, approved: false).contains { $0.pane == "plan" })
-        #expect(!GoalPaneTabs.tabs(swarm: true, approved: false).contains { $0.pane == "map" })
-    }
-
-    @Test func everyPaneTabHasItsOwnGlyphForTheButtonGroup() {
-        let all = GoalPaneTabs.tabs(swarm: true, approved: true)
-        #expect(all.allSatisfy { !$0.glyph.isEmpty })
-        #expect(Set(all.map(\.glyph)).count == all.count)
     }
 }

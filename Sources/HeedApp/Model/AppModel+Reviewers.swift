@@ -6,157 +6,20 @@ import HeedCore
 /// through `GoalOps`, and the goal marked done once every criterion has evidence and every required lens is at its bar.
 /// The pure parts are in HeedCore (`GoalProfile`, `GoalScore`, `ReviewPlanner`, `ReviewRun`, `GoalQuality`).
 extension AppModel {
-    // MARK: The pane
-
-    /// `goal.reviewers`: the Reviewers pane, or back to the overview.
-    func toggleGoalReviewers() {
-        endGoalEditing()
-        if view != .goals {
-            view = .goals
-            if goals.pane != .reviewers { goals.toggleReviewers() }
-            return
-        }
-        goals.toggleReviewers()
-    }
-
-    func clickReviewer(_ index: Int) {
-        guard clicksReachLists, view == .goals else { return }
-        clickedOutsideTerminal()
-        goals.setFocus(.reviewers)
-        goals.setCursor(index)
-    }
-
-    func clickObjection(_ index: Int) {
-        guard clicksReachLists, view == .goals else { return }
-        clickedOutsideTerminal()
-        goals.setFocus(.objections)
-        goals.setCursor(index)
-    }
-
-    func reviewerMenu(_ index: Int) -> [MenuEntry] {
-        let reviewers = goals.reviewers
-        guard let goal = goals.selected, reviewers.indices.contains(index) else { return [] }
-        let reviewer = reviewers[index]
-        return ContextMenus.reviewer(
-            goal: goal.id, id: reviewer.id, title: reviewer.config.title, running: reviewer.running
-        )
-    }
-
-    func objectionMenu(_ index: Int) -> [MenuEntry] {
-        let objections = goals.objections
-        guard let goal = goals.selected, let reviewer = goals.selectedReviewer, objections.indices.contains(index)
-        else { return [] }
-        let objection = objections[index]
-        return ContextMenus.objection(
-            goal: goal.id, reviewer: reviewer.id, id: objection.id, text: objection.text,
-            accepted: objection.state == .acceptedRisk
-        )
-    }
-
-    /// The reviewer and objection a command acts on: a right-click's row (`goal/reviewer[/objection]`), else the
-    /// cursor's.
-    private var reviewSubject: (goal: HeedGoal, reviewer: ReviewerState, objection: Objection?)? {
-        if case let .row(view: "goals", id: id) = commandTarget {
-            let parts = id.split(separator: "/").map(String.init)
-            if parts.count >= 2, let goal = goals.snapshot.goal(parts[0]),
-               let reviewer = goals.qualities[goal.id]?.reviewer(parts[1])
-            {
-                let objection = parts.count > 2 ? reviewer.objections.first { $0.id == parts[2] } : nil
-                return (goal, reviewer, objection)
-            }
-        }
-        guard view == .goals, goals.pane == .reviewers, let goal = goals.selected,
-              let reviewer = goals.selectedReviewer
-        else { return nil }
-        return (goal, reviewer, goals.selectedObjection)
-    }
-
     // MARK: Actions
 
-    /// `review.recheck [reviewer]`: in Reviewers, the reviewer under the cursor (or named) looks again now; elsewhere
-    /// in Goals, every reviewer the goal needs. Yours, so the budget does not hold it back (it still counts).
+    /// `review.recheck [reviewer]`: every reviewer the goal needs looks again now, or the one named. Yours, so the
+    /// budget does not hold it back (it still counts).
     func recheckReviewers(_ words: [String]) {
-        guard let goal = (view == .goals ? goals.selected : nil) ?? reviewSubject?.goal else {
-            return say("no goal here")
-        }
-        var only: Set<String>?
-        if let name = words.first {
-            only = [name]
-        } else if let subject = reviewSubject, goals.focus == .reviewers || goals.focus == .objections {
-            only = [subject.reviewer.id]
-        }
-        runReviewers(goal: goal, trigger: .manual, only: only)
-    }
-
-    /// `review.accept`: accept the risk of the objection under the cursor, or open an accepted one again.
-    func acceptRisk() {
-        guard let subject = reviewSubject, let objection = subject.objection else {
-            return say("no objection here: R opens Reviewers, ⇥ moves to a reviewer's objections")
-        }
-        guard objection.state != .fixed else { return say("that one is fixed already") }
-        let state: Objection.State = objection.state == .acceptedRisk ? .open : .acceptedRisk
-        let now = Clock.now
-        let table = config.goals.bars
-        goals.run { ops in
-            try await ops.setObjection(
-                goal: subject.goal.id, reviewer: subject.reviewer.id, objection: objection.id, state, now: now,
-                table: table
-            )
-        } done: { [weak self] result in
-            switch result {
-            case let .success(quality):
-                let score = quality.reviewer(subject.reviewer.id)?.score.map { GoalBarTable.number($0.value) } ?? "–"
-                self?.say(state == .acceptedRisk ? "risk accepted: \(subject.reviewer.config.title) now \(score)"
-                    : "open again: \(subject.reviewer.config.title) now \(score)")
-                self?.checkDone(subject.goal.id, quality: quality)
-            case let .failure(error): self?.say("\(error)")
-            }
-        }
-    }
-
-    /// `review.fix`: Start work with the objection filled in, and the goal named.
-    func fixObjection() {
-        guard let subject = reviewSubject, let objection = subject.objection else {
-            return say("no objection here: R opens Reviewers, ⇥ moves to a reviewer's objections")
-        }
-        var lines = [
-            "Fix this objection from the \(subject.reviewer.config.kind.title.lowercased()) on the goal "
-                + "\"\(subject.goal.title)\" (its GOAL.md: \(Paths.tilde(goals.files.doc(subject.goal.id).path))):",
-            "",
-            "[\(objection.severity.rawValue)] \(objection.text)",
-        ]
-        if let evidence = objection.evidence { lines.append("Evidence: \(evidence)") }
-        if let file = objection.file { lines.append("File: \(file)") }
-        perform(CommandInvocation(name: "work.start", arguments: [lines.joined(separator: "\n")]))
-    }
-
-    /// `review.why`: a chat seeded with the reviewer's review, asking it to explain.
-    func askReviewerWhy() {
-        guard let subject = reviewSubject else { return say("no reviewer here: R opens Reviewers") }
-        let reviewer = subject.reviewer
-        var lines = [
-            "You are the \(reviewer.config.kind.title.lowercased()) for the goal \"\(subject.goal.title)\" (its "
-                + "GOAL.md: \(Paths.tilde(goals.files.doc(subject.goal.id).path))). Here is your last review; explain "
-                + "your reasoning and answer my questions about it.",
-            "",
-            "Score: \(reviewer.score.map { GoalBarTable.number($0.value) } ?? "–") (\(reviewer.score?.basis ?? "not scored yet"))",
-        ]
-        if !reviewer.summary.isEmpty { lines.append("Summary: \(reviewer.summary)") }
-        for objection in reviewer.ordered {
-            lines.append("- [\(objection.severity.rawValue), \(objection.state.text)] \(objection.text)"
-                + (objection.evidence.map { " (evidence: \($0))" } ?? ""))
-        }
-        if let objection = subject.objection {
-            lines += ["", "Why is this one \(objection.severity.rawValue)? \(objection.text)"]
-        }
-        perform(CommandInvocation(name: "chat.new", arguments: [lines.joined(separator: "\n")]))
+        guard view == .goals, let goal = goals.selected else { return say("no goal here") }
+        runReviewers(goal: goal, trigger: .manual, only: words.first.map { [$0] })
     }
 
     /// `reviewer.spawn [kind]`: a reviewer on the goal, as the spawn panel says (or of the kind given). Custom ones
     /// need their instructions.
     func spawnReviewer(_ words: [String]) {
         guard let goal = goals.selected else { return say("no goal here") }
-        var draft = goals.spawn
+        var draft = GoalsBrowser.Spawn()
         if let name = words.first {
             guard let kind = ReviewerKind(rawValue: name) else {
                 return say("no reviewer kind \(name): " + ReviewerKind.allCases.map(\.rawValue).joined(separator: ", "))
@@ -165,12 +28,7 @@ extension AppModel {
             if kind == .custom, words.count > 1 { draft.instructions = words.dropFirst().joined(separator: " ") }
         }
         if draft.kind == .custom, draft.instructions.trimmingCharacters(in: .whitespaces).isEmpty {
-            view = .goals
-            if goals.pane != .reviewers { goals.toggleReviewers() }
-            goals.spawn.kind = .custom
-            goals.spawnTyping = true
-            textInputActive = true
-            return say("a custom reviewer needs its instructions: type them, ⌘↩ spawns it")
+            return say("a custom reviewer needs its instructions: :reviewer.spawn custom <what it should look for>")
         }
         let table = config.goals.bars
         let reviewer = ReviewerConfig(
@@ -185,9 +43,6 @@ extension AppModel {
             guard let self else { return }
             switch result {
             case let .success(spawned):
-                goals.spawn.instructions = ""
-                if goals.pane != .reviewers { goals.toggleReviewers() }
-                goals.point(reviewer: spawned.id)
                 let required = spawned.kind.lens
                     .map { goals.qualities[goal.id]?.lenses.map(\.lens).contains($0) ?? false }
                 say("\(spawned.title) on \(goal.title)" + (required == false
@@ -199,36 +54,21 @@ extension AppModel {
         }
     }
 
-    /// Keys while the custom reviewer's instructions are typed.
-    func answerSpawnText(_ stroke: KeyStroke) -> Bool {
-        guard goals.spawnTyping else { return false }
-        switch stroke {
-        case .escape:
-            goals.spawnTyping = false
-            textInputActive = false
-        case KeyStroke("CR", .command):
-            goals.spawnTyping = false
-            textInputActive = false
-            spawnReviewer([])
-        default: return false
-        }
-        return true
-    }
-
-    /// `reviewer.remove`: the reviewer under the cursor off the goal; its history stays.
-    func removeReviewer() {
-        guard let subject = reviewSubject else { return say("no reviewer here: R opens Reviewers") }
+    /// `reviewer.remove <reviewer>`: the reviewer off the goal; its history stays.
+    func removeReviewer(_ words: [String]) {
+        guard view == .goals, let goal = goals.selected else { return say("no goal here") }
+        guard let name = words.first, let reviewer = goals.qualities[goal.id]?.reviewer(name)
+        else { return say("reviewer.remove <reviewer>: which one comes off") }
         let table = config.goals.bars
-        var removed = subject.reviewer.config
+        var removed = reviewer.config
         removed.removed = true
-        let reviewer = removed
+        let config = removed
         let now = Clock.now
-        let goal = subject.goal
         goals.run { ops in
-            try await ops.spawn(reviewer, goal: goal.id, now: now, table: table)
+            try await ops.spawn(config, goal: goal.id, now: now, table: table)
         } done: { [weak self] result in
             if case let .failure(error) = result { return self?.say("\(error)") ?? () }
-            self?.say("\(subject.reviewer.config.title) is off \(goal.title)")
+            self?.say("\(reviewer.config.title) is off \(goal.title)")
         }
     }
 
@@ -265,7 +105,7 @@ extension AppModel {
         }
     }
 
-    /// `goal.bars.accept` (`y` in Reviewers): the goal's bars as they stand are right, recorded as yours.
+    /// `goal.bars.accept` : the goal's bars as they stand are right, recorded as yours.
     func confirmGoalBars() {
         guard let goal = goals.selected else { return say("no goal here") }
         let now = Clock.now

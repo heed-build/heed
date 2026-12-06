@@ -29,8 +29,7 @@ steering.
 A run plans, approves, runs and lands: workers start on ready tasks and open their pull requests
 ([Running](running.md)), the PRs merge in a merge order, stacked ones moved on as their parents merge
 ([Landing](landing.md)), and you steer it: agents' questions go to whoever may answer them, heed's controller answers
-what is within its authority, and what is yours waits in Needs you ([Steering](steering.md)). You watch it in the
-agents pane and on its map, where a stuck worker is nudged and helped on its own ([Watching](watching.md)), and a done
+what is within its authority, and what is yours waits in Needs you ([Steering](steering.md)). You watch it on the Lead page and the Board, where a stuck worker is nudged and helped on its own ([Watching](watching.md)), and a done
 run writes its end-of-build summary, from which one key starts a follow-up ([The summary](summary.md)).
 :::
 
@@ -102,12 +101,11 @@ other.
 
 ## On the goal's page
 
-The goal's overview shows its run: its state and plan version, the tasks and estimate, what waits for you, and past
-runs; once it runs, its progress (tasks done of all) and its agents at work against the cap. `S` opens the run's
-plan ([The plan](plan.md)); `S` again goes back. The goal's row in the list says `swarm planning`, `swarm approved`,
+The goal's Lead page is the [lead's chat](lead.md) with a rail beside it: what is at work, the plan with its progress
+(parts done of all), how close the goal is and its PRs ([Watching](watching.md#the-rail)). The Board (`B`) shows who does
+what, and the Plan (`S`) the plan itself ([The plan](plan.md)); each again goes back to the Lead. The goal's row in the list says `swarm planning`, `swarm approved`,
 `swarm running` and so on while one is going.
 
-![A goal's run on its overview](../../images/shots/goals/swarm-goal-page.png)
 
 `:swarm.stop` ends the goal's run: nothing more starts, its workers' tabs close (their worktrees stay), and its plan
 and steering stay readable.

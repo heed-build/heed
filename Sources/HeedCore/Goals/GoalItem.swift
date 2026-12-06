@@ -385,10 +385,10 @@ public enum Board {
             }
         }
 
-        /// The word `goal.item.move` takes for it.
+        /// The word a column is named by.
         public var word: String { self == .toExplore ? "explore" : rawValue }
 
-        /// A column from `goal.item.move`'s word: its name, or the start of its title.
+        /// A column from its word: its name, or the start of its title.
         public init?(word: String) {
             let key = word.lowercased()
             guard !key.isEmpty,

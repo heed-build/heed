@@ -559,8 +559,9 @@ extension AppModel {
 
     /// The fake world's running swarm (shots, previews): the anchors goal's run with its workers, their states and
     /// the PRs they opened, as if heed had started them. Nothing runs.
-    func loadRunningSwarmFixture(_ variant: SwarmFixtures.Running = .running) {
-        guard isFixture else { return }
+    @discardableResult
+    func loadRunningSwarmFixture(_ variant: SwarmFixtures.Running = .running) -> String? {
+        guard isFixture else { return nil }
         let fixture = goals.loadRunningFixture(variant)
         for worker in fixture.swarm.liveWorkers {
             let pane = "fixture-worker-\(worker.id)"
@@ -572,5 +573,6 @@ extension AppModel {
             runStates[pane] = SwarmFixtures.workerStates[worker.task] ?? .working
         }
         if variant == .landing || variant == .done || variant == .summary { loadLandingFixture(fixture) }
+        return fixture.swarm.id
     }
 }

@@ -14,54 +14,54 @@ it, and its `GOAL.md` says what the goal is, what it is not, when it is done, wh
 
 `n` in Goals makes a goal and walks it through the new-goal wizard: talk the plan through, have a panel of personas
 read it, say what done looks like, [split it across your agents](split.md), choose [how careful and go](go.md). [Your first
-goal](first-goal.md) walks through it. Once it went, the goal opens on [its page](split.md#the-goals-page): the same
-board, live, with one next step for you on top. A
-goal made another way (`:goal.new` with a title, or from a session) opens on its overview as below, and
-`:goal.wizard` walks it through the wizard whenever you like.
+goal](first-goal.md) walks through it. Once it went, the goal opens on [its page](#a-running-goals-page): the lead's chat
+and a rail of what is at work. A goal made another way (`:goal.new` with a title, or from a session) opens on a page that
+offers to plan it, and `:goal.wizard` walks it through the wizard whenever you like.
 
-A goal made without the wizard opens on its overview with a **Next step** card: what to do now, why it matters, and its key or button.
-Beside it are all the first steps, each ticked off by what is true of the goal, never by a click:
+heed says what to do next from what is true of the goal, never from a click:
 
 1. **Sharpen it** (`w`). A model suggests what the goal is and what it is not; each suggestion waits in `GOAL.md` for
    your yes (`y`) or no (`n`). Done once you have answered them, or when `GOAL.md` already says what the goal is
    and is not.
 2. **Say when it is done** (`e` edits `GOAL.md`). Done once **Done when** has a line. These lines are what evidence
    checks off and what the confidence ring counts.
-3. **Add the work** (`:goal.item.add`, or `:goal.plan` to ask the planner). Done once the goal has an item.
-4. **Choose the quality bars** (`R`). heed works out bars from `GOAL.md`, but the step waits for you: done once you
-   said they are right (`y` in Reviewers) or pinned one (`:goal.bar`). If heed moves them after that, it asks you to
-   look again.
+3. **Add the work** (`:goal.plan` asks the planner). Done once the goal has an item.
+4. **Choose the quality bars** (`:goal.bars.accept`). heed works out bars from `GOAL.md`, but the step waits for you:
+   done once you said they are right or pinned one (`:goal.bar`). If heed moves them after that, it asks you to look
+   again.
 5. **Mirror it to GitHub** (`M`), optional: it is listed but never the next step.
-6. **Start the work** (`B`, then `s` on an item, or `:swarm.start`, which opens the wizard). Done once a session, chat or run is on the goal,
-   or it has a swarm.
+6. **Start the work** (`:swarm.start`, which opens the wizard). Done once a session, chat or run is on the goal, or it
+   has a swarm.
 
-![A new goal's next-steps card](../images/shots/goals/guided-card.png)
+The goal's row in the list says its next step too.
 
-While the card shows, the goal's row in the list says its next step too. **hide** on the card (or `:goal.guide`)
-hides it for that goal; it comes back on its own when a step it had ticked off stops being true (the done-when lines
-were taken out, say), and `:goal.guide` shows it again.
+## A running goal's page
 
-![A new goal: the card on its overview, its next step in the list](../images/shots/goals/guided.png)
+A goal with a swarm opens on its **Lead** page. The header holds the page's three pages as one group of buttons, **Lead**,
+**Board** and **Plan**, each with its key; the state sits at the right (`running · 3 agents · 7h`) with an amber
+`N need you` chip when something waits, which takes you to the card. The title is under them, whole. There is no
+breadcrumb and no tab strip: GOAL.md, Personas, Evaluations and Unassigned are commands (`E` `P` `X` `U`), and `E`
+again comes back.
 
-After sharpening, the card has moved on:
+- **Lead** (`L`) is the [lead's chat](running/lead.md) with the goal's rail beside it: Working on, the Plan card (hover
+  for the whole outline), How close and the goal's pull requests, and the dock with Add a task, Change pace, `GOAL.md`
+  and Pause.
+- **Board** (`B`) is who does what: each agent a lane against time, a now line, parts filling as they work, and the
+  parts listed as Working, Planned and Done under it.
+- **Plan** (`S`) is the plan by phase with the lead's questions, its versions and the steering log
+  ([Swarms](running/index.md)).
 
-![The card after sharpening](../images/shots/goals/guided-sharpened.png)
+A goal that stalled, failed, is paused or is done says so on the Lead page, in the lead's place, and offers what fits:
+retry the part that stopped, restart the lead, resume, open the summary, close the goal.
 
-## Where you are and how far it is
-
-The header above every pane of a goal holds the goal's name and version, and beside them its panes as one group of buttons,
-each with its key and a count where something waits for you: changes in `GOAL.md`, open objections in Reviewers,
-personas no one covers, and the lead's questions in Swarm, and what needs you in Agents. Swarm shows once the goal has a
-swarm, Agents and Map once its plan is approved. A click on a button opens the pane as its key does. Away from the
-overview, the goal's ring and `1/3 criteria · 2/11 items · 1/4 bars` sit at the right of the header. Unassigned is
-Goals' own page, opened from the row at the foot of the list, with its count of asks.
-
-![The pane tabs](../images/shots/goals/pane-tabs.png)
+How close the goal is sits in the rail: the ring, each quality bar against its score and each done-when line with its
+evidence; the reviewers behind the bars are [Reviewers](reviewers.md), a command now (`:review.recheck`,
+`:reviewer.spawn`) and not a pane.
 
 ## The list
 
 Each goal shows its score ring, how many sessions and chats are on it, its `GOAL.md` version, how far it is (criteria
-met, items done, bars reached) and, while its card shows, its next step. The ring is the
+met, items done, bars reached) and its next step. The ring is the
 goal's confidence: how many of its done-when criteria are met and how close its reviewers are to the goal's quality
 bars ([Quality bars](quality.md)). It shows `–` until there is something to count. Active goals come first, then done ones, then archived ones; `/` filters them.
 
@@ -71,56 +71,32 @@ bars ([Quality bars](quality.md)). It shows `–` until there is something to co
 | `⇥` | Move to what is on the goal, and back |
 | `↩` | What is on the goal; on a session or chat, go there |
 | `n` | New goal: a title and what it is |
-| `E` | The goal's `GOAL.md` and its versions; again, the overview |
+| `E` | The goal's `GOAL.md` and its versions; again, the goal's page |
 | `e` | Edit `GOAL.md` in place |
 | `a` | Archive the goal; on an archived one, bring it back |
 | `x` | Take the session or chat under the cursor off the goal |
-| `B` | The goal as a board; again, the overview ([Items and the board](items.md)) |
+| `L` `B` `S` | The running goal's Lead, Board and Plan; `B` and `S` again, the Lead ([Swarms](running/index.md)) |
 | `w` | Ask a model to sharpen the goal; what it suggests waits in `GOAL.md` |
 | `y` | Yes to the item source heed proposes for the goal ([Item sources](sources.md)) |
-| `R` | The goal's reviewers and quality bars ([Reviewers](reviewers.md)); again, the overview |
 | `r` | Re-check: every reviewer the goal needs looks again |
-| `P` | Who the goal needs ([Personas](../personas/goal-panels.md)); again, the overview |
-| `X` | Stranger walks of the goal, their friction logs and scores ([Evaluations](evaluations.md)); again, the overview |
+| `P` | Who the goal needs ([Personas](../personas/goal-panels.md)); again, the goal's page |
+| `X` | Stranger walks of the goal, their friction logs and scores ([Evaluations](evaluations.md)); again, the goal's page |
 | `M` | Mirror the goal to GitHub for colleagues to follow; again, stop ([GitHub mirror](github.md)) |
-| `S` | The goal's swarm: its plan, the lead's questions, versions and steering ([Swarms](running/index.md)); again, the overview |
-| `W` `V` | The swarm's agents and its map (view it), once its plan is approved; again, the overview |
 | `T` | The goal's TL;DR: where it stands, what is settled and what is still open ([Your first goal](first-goal.md#tldr)) |
 | `U` | Unassigned: how heed put new work on goals, and its asks ([How work finds its goal](attach.md)) |
 
-The capitals that open a goal's panes, `E` `B` `R` `P` `X` `U` `S` `W` `V`, and `T` for the TL;DR, work the same from every pane of Goals, and no
-pane uses one for anything else. In a pane, a lowercase key acts on the thing under the cursor and means the same
-wherever it applies: `s` starts a session on it, `c` a chat about it, `e` edits it, `x` drops it, `a` adds one (on the
-board and in a swarm's plan), `r` does it again, and `y` and `n` answer a change waiting for you.
+The capitals that open a goal's pages, `E` `L` `B` `S` `P` `X` `U`, and `T` for the TL;DR, work the same from every page of Goals, and no
+page uses one for anything else. On the Lead page the lowercase keys are its own: `a` adds a task, `s` changes the
+pace, `p` pauses or resumes, `i` types to the lead, `1`...`9` answer a question. In Personas, Evaluations, Unassigned and the
+Plan, a lowercase key acts on the thing under the cursor and means the same wherever it applies: `s` starts a session on
+it, `c` a chat about it, `e` edits it, `x` drops it, `a` adds one (in a swarm's plan), `r` does it again, and `y` and
+`n` answer a change waiting for you.
 
-The lowercase keys in the table above act on the goal, so they work only here, in the overview and in `GOAL.md`. In
-the board, Reviewers, Personas, Evaluations, Unassigned and the swarm's plan a key means that pane's own thing (`r` in
-Reviewers re-checks its reviewers) or what it means outside Goals, and never archives, detaches or edits the goal.
+The lowercase keys that act on the goal (`a` `x` `e` `w` `u` `r` `y`) work only on the list and in `GOAL.md`. Every
+other page means its own thing by them or what they mean outside Goals, and never archives, detaches or edits the goal.
 
 Everything here also takes the mouse: a click picks a goal, a double-click opens it, and a right-click offers what
 the keys do.
-
-## The overview
-
-![A goal's overview](../images/shots/goals/overview.png)
-
-The goal's title and statement, the next-steps card while it shows, then the sessions and chats on it and how many of
-their PRs merged. **What is left** is where the page shows how far the goal is, once: the score ring and what it is
-made of, the progress line (criteria met from **Done when**, items done, bars reached), the done-when criteria not met
-first (met ones with their evidence), and each quality bar against its score, under-bar ones first. On the goal's other
-panes the pane bar carries the ring and the progress line instead.
-
-![What is left](../images/shots/goals/progress.png)
- **Implementation state** is the goal's items by stage (see
-[Items and the board](items.md)). **On this goal** lists its sessions and chats newest first, closed ones too;
-**Resulting PRs** lists their PRs with where each stands; **Needs you** lists the changes to `GOAL.md` waiting for
-you, the open questions and the goal's sessions that wait on you; **Last time** is the newest ledger summary of one of
-its sessions, so you see where the work was left. **How happy are they** lists its reviewers with their scores and which
-way each moved; a click opens it in [Reviewers](reviewers.md). **On GitHub** shows where the goal mirrors to, its
-meta issue and its last sync, and a colleague's change waiting for your answer ([GitHub mirror](github.md)). **Sources**
-lists the GitHub queries the goal's items come from, each with its done rule and how many of its items are done, and
-the source heed proposes when the goal reads like a set over GitHub; a goal fed by sources shows them first
-([Item sources](sources.md)).
 
 ## GOAL.md
 
@@ -239,7 +215,7 @@ tell_agents = true
 - [Your first goal](first-goal.md): the new-goal wizard, from the plan to the panel and what done looks like.
 - [Split it across your agents](split.md): parts, one agent each, on one board.
 - [How careful, and go](go.md): the quality machinery to use, and starting the work.
-- [Items and the board](items.md): where items come from, and the stages evidence fills.
+- [Items](items.md): where items come from, and the stages evidence fills.
 - [Item sources](sources.md): items from a GitHub query, one per PR or issue.
 - [How work finds its goal](attach.md): sessions and chats put on their goal by themselves.
 - [Quality bars](quality.md): how good each part must be, and when a goal is done.

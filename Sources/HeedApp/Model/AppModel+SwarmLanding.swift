@@ -277,7 +277,7 @@ extension AppModel {
     func toggleMergeOrder() {
         guard goals.board != nil
         else { return say(goals.selected.map { "\($0.title) has no swarm" } ?? "no goal here") }
-        if goals.pane != .plan { goals.togglePlan() }
+        openGoalPage(.plan)
         goals.toggleOrder()
         say(goals.byMergeOrder ? "the plan in merge order: what each task waits for merges first"
             : "the plan by phase")

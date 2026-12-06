@@ -8,7 +8,7 @@ A goal lives in heed, but the people around it do not all use heed. The mirror p
 follow along: one issue for the goal, and a sub-issue for each of its items, in a repo of the team's choosing. heed
 keeps them up to date on its own; what colleagues do there comes back to you as questions, never as changes.
 
-![A mirrored goal's overview](../images/shots/goals/mirror.png)
+![A mirrored goal's page: the tracker, its meta issue and last sync](../images/shots/goals/mirror.png)
 
 ## The tracker
 
@@ -30,7 +30,7 @@ goals_tracker = "acme/docs-planning"
 
 `:goal.tracker org/name` sets a goal's tracker; `:goal.tracker none` takes it off. Before a tracker is taken, heed
 checks it with a read: the repo exists, has issues turned on, is not archived, and you have triage access or more
-there (sub-issues and closing need it). A tracker that fails the check is not set, and the overview says why.
+there (sub-issues and closing need it). A tracker that fails the check is not set, and the goal's page says why.
 
 Changing a goal's tracker starts the mirror over in the new repo. The issues in the old one stay as they are.
 
@@ -63,7 +63,7 @@ the goal's progress on the meta issue. Its body says where the item stands and i
 merged PR, or that it was moved by hand), and reopens if the item moves back. The meta issue closes when the goal is
 done or archived.
 
-Items show their sub-issue number on the overview's matrix and on their card; the overview's **On GitHub** panel
+Items show their sub-issue number in the plan; the **On GitHub** panel on the Plan page (or on the page of a goal with no plan yet)
 shows the tracker, the meta issue (click it, or `:goal.mirror.open`, to open it), the last sync and anything that went
 wrong.
 

@@ -33,6 +33,10 @@ struct GoalPlanPane: View {
                             SwarmQuestions(board: board).shotRegion(.swarmQuestions)
                             if let pending = board.pending { PendingChange(board: board, pending: pending) }
                             RepeatRules(board: board).shotRegion(.swarmRules)
+                            GoalMirrorPanel(goal: goal).shotRegion(.goalMirror)
+                            if !goals.snapshot.sources(of: goal.id).sources.isEmpty {
+                                GoalSourcesPanel(goal: goal).shotRegion(.goalSources)
+                            }
                             PlanVersions(board: board).shotRegion(.swarmVersions)
                             SteeringLog(board: board, full: false).shotRegion(.swarmSteering)
                         }
@@ -881,6 +885,14 @@ private struct PlanEditor: View {
                 FieldNoteView(note: notes.note(for: "owner", tried: draft.tried))
                 field("After (1.2, 2.1)", \.fields.after, note: "after", notes)
                 field("Done when (one per line)", \.fields.doneWhen, lines: 3)
+                if let impact = model.addTaskImpact(draft) {
+                    // The lead's numbers, heed's: the same ones its confirm chip carries.
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("If you add it").font(Theme.ui(10.5)).foregroundStyle(Theme.fg3)
+                        ForEach(impact.lines, id: \.self) { Text($0).font(Theme.ui(12)).foregroundStyle(Theme.fg) }
+                    }
+                    .axID("plan-impact")
+                }
             } else {
                 if case let .answer(id) = draft.kind,
                    let question = model.goals.board?.questions.first(where: { $0.id == id })
@@ -1105,7 +1117,7 @@ struct GoalSwarmPanel: View {
                                 .foregroundStyle(Theme.fg3).fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    KeyHint("goal.agents", scope: "goals", label: "its summary", color: Theme.fg2)
+                    KeyHint("goal.summary", scope: "goallead", label: "its summary", color: Theme.fg2)
                 } else {
                     Quiet("No swarm going. A swarm plans the goal's work with a lead agent and runs it in parallel.")
                 }

@@ -16,6 +16,8 @@ public struct GoalRailModel: Hashable, Sendable {
         public var progress: Double
         /// Its worker looks stuck.
         public var stuck: Bool
+        /// Hours the part has left by its estimate (never 0 while it runs).
+        public var hoursLeft: Double = 0
     }
 
     /// One part in the plan's outline.
@@ -26,6 +28,21 @@ public struct GoalRailModel: Hashable, Sendable {
         public var agent: String?
         public var state: SwarmTaskStatus.State
         public var reason: String?
+        /// The plan's phase the part is in (`Foundation`, `Build`).
+        public var phase: String = ""
+        /// The numbers of the parts it waits for.
+        public var after: [String] = []
+        /// Minutes, as the plan estimated.
+        public var estimate: Int?
+    }
+
+    /// One phase of the plan: its parts done of its parts.
+    public struct Phase: Hashable, Sendable, Identifiable {
+        public var name: String
+        public var done: Int
+        public var total: Int
+        public var id: String { name }
+        public var finished: Bool { total > 0 && done == total }
     }
 
     /// The plan's bar: parts by where they stand, in the order the segments are drawn (done first).
@@ -41,6 +58,17 @@ public struct GoalRailModel: Hashable, Sendable {
         /// The parts the plan has, whatever a filter hides from `parts`.
         public var total: Int
         public var version: Int
+        /// The phases in plan order, with what is done in each.
+        public var phases: [Phase] = []
+        /// Hours the plan has left by its estimates (the longest chain is the lanes' business; this is the sum over
+        /// the agents at work, as the footer's `about 12 h left`).
+        public var hoursLeft: Double = 0
+        /// The phase the work is in: the first not finished.
+        public var currentPhase: String? { phases.first { !$0.finished }?.name }
+        /// `Foundation ✓  Build 0/4  Verify 0/2`.
+        public var phaseLine: String {
+            phases.map { $0.finished ? "\($0.name) ✓" : "\($0.name) \($0.done)/\($0.total)" }.joined(separator: "  ")
+        }
     }
 
     /// How close the goal is: its confidence, the done-when lines and the lenses at their bar.
@@ -120,6 +148,8 @@ public struct GoalRailModel: Hashable, Sendable {
         let swarm = board.swarm
         func number(_ id: String) -> String { numbers[id] ?? SwarmPlan.short(id) }
         var parts: [Part] = []
+        var phaseCounts: [(name: String, done: Int, total: Int)] = []
+        var hoursLeft = 0.0
         var working: [Working] = []
         var pulls: [Pull] = []
         var counts: [SwarmTaskStatus.State: Int] = [:]
@@ -129,14 +159,22 @@ public struct GoalRailModel: Hashable, Sendable {
             let agent = (swarm.lastWorker(on: task.id)?.owner ?? task.owner)?.agent
             parts.append(Part(
                 id: task.id, number: number(task.id), title: task.title, agent: agent, state: status.state,
-                reason: status.reason
+                reason: status.reason, phase: task.phase, after: task.after.map(number), estimate: task.estimate
             ))
+            if let index = phaseCounts.firstIndex(where: { $0.name == task.phase }) {
+                phaseCounts[index].total += 1
+                if status.state == .done { phaseCounts[index].done += 1 }
+            } else {
+                phaseCounts.append((task.phase, status.state == .done ? 1 : 0, 1))
+            }
+            if status.state != .done { hoursLeft += Double(task.estimate ?? 90) / 60 }
             if status.state == .working, let worker = swarm.liveWorkers.last(where: { $0.task == task.id }) {
                 let estimate = Double(max(task.estimate ?? 90, 1)) * 60
+                let progress = min(now.timeIntervalSince(worker.startedAt) / estimate, 0.95)
                 working.append(Working(
                     id: task.id, number: number(task.id), title: task.title, agent: worker.owner.agent,
-                    since: worker.startedAt, progress: min(now.timeIntervalSince(worker.startedAt) / estimate, 0.95),
-                    stuck: stuck.contains(task.id)
+                    since: worker.startedAt, progress: progress, stuck: stuck.contains(task.id),
+                    hoursLeft: max((1 - progress) * estimate / 3600, 0.1)
                 ))
             }
             if let fact = facts[task.id], let ref = fact.ref {
@@ -156,7 +194,8 @@ public struct GoalRailModel: Hashable, Sendable {
             plan: Plan(
                 done: count(.done), landed: count(.pr, .green, .merged), working: count(.working),
                 waiting: count(.waiting, .ready, .paused), stalled: count(.stalled), parts: parts, total: parts.count,
-                version: swarm.plan
+                version: swarm.plan, phases: phaseCounts.map { Phase(name: $0.name, done: $0.done, total: $0.total) },
+                hoursLeft: hoursLeft
             ),
             close: Close(score: score, criteriaMet: met.met, criteriaTotal: met.total, lenses: lenses),
             pulls: pulls, sync: sync(mirror, tasks: tasks, now: now), agents: agents
@@ -192,6 +231,13 @@ public struct GoalRailModel: Hashable, Sendable {
 
     /// The rows that match: `query` in a part's title, number or agent; parts of agents not in `agents` (those toggled
     /// off) hidden. An empty query and every agent on is the whole rail.
+    /// The parts a filter hides, for the outline to dim them instead of dropping them (the outline shows the whole
+    /// plan; `filtered` is what the rail's own rows show).
+    public func dimmed(query: String, agents on: Set<String>? = nil) -> Set<String> {
+        let shown = Set(filtered(query: query, agents: on).plan.parts.map(\.id))
+        return Set(plan.parts.map(\.id)).subtracting(shown)
+    }
+
     public func filtered(query: String, agents on: Set<String>? = nil) -> GoalRailModel {
         let needle = query.trimmingCharacters(in: .whitespaces).lowercased()
         func keep(title: String, number: String, agent: String?) -> Bool {

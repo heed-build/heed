@@ -8,51 +8,6 @@ import HeedCore
 extension AppModel {
     // MARK: The panes
 
-    /// `goal.agents`: the swarm's agents (and, once it is done, its summary); again: the overview.
-    func toggleGoalAgents() {
-        if view != .goals {
-            view = .goals
-            if goals.pane != .agents { goals.toggleAgents() }
-        } else {
-            goals.toggleAgents()
-        }
-        endGoalEditing()
-        guard goals.pane == .agents else { return }
-        // The cursor on the worker that most needs a look: a stuck one, else the first at work.
-        if let board = goals.board {
-            let tasks = goals.agentTasks
-            let index = tasks.firstIndex { stuckSignal($0.id, board: board)?.strong == true }
-                ?? tasks.firstIndex { liveWorker(on: $0.id) != nil }
-            if let index { goals.setAgentCursor(index) }
-        }
-        lookAtSwarm()
-    }
-
-    /// `goal.map`: the swarm as a map; again: the overview.
-    func toggleGoalMap() {
-        if view != .goals {
-            view = .goals
-            if goals.pane != .map { goals.toggleMap() }
-        } else {
-            goals.toggleMap()
-        }
-        endGoalEditing()
-        if goals.pane == .map { lookAtSwarm() }
-    }
-
-    /// `swarm.map.move h|j|k|l`: the map's cursor between columns and between the cards of one.
-    func moveMap(_ word: String?) {
-        guard let layout = mapLayout() else { return say("no swarm plan to map here") }
-        let (columns, rows): (Int, Int) = switch word {
-        case "h": (-1, 0)
-        case "l": (1, 0)
-        case "j": (0, 1)
-        case "k": (0, -1)
-        default: (0, 0)
-        }
-        goals.mapCursor = SwarmMap.move(from: goals.mapCursor, columns: columns, rows: rows, in: layout)
-    }
-
     /// The selected goal's swarm as the map lays it out: its approved plan (the current one before approval).
     func mapLayout() -> SwarmMap.Layout? {
         guard let board = goals.board, let goal = goals.snapshot.goal(board.swarm.goal) else { return nil }
@@ -83,78 +38,14 @@ extension AppModel {
         return SwarmMap.flights(SwarmMap.inFlight(board.steering), in: layout)
     }
 
-    /// `swarm.task.edit` from any pane of the swarm: in the agents pane or the map, the plan opens on the task first.
+    /// `swarm.task.edit` from any page of the goal: on the Board, the part picked there opens in the Plan first.
     func editPlanTaskFromAnyPane() {
-        if view == .goals, goals.pane == .agents || goals.pane == .map, let task = goals.selectedTask {
-            goals.togglePlan()
-            goals.pointTask(task.id)
+        if view == .goals, goals.pane == .overview, goals.sub != .plan, let part = goals.wizard.pagePart {
+            openGoalPage(.plan)
+            goals.pointTask(part)
             goals.setFocus(.tasks)
         }
         editPlanTask()
-    }
-
-    // MARK: Since you last looked
-
-    /// Opening a swarm's agents or map: what changed since you last opened it, then now is when you last looked.
-    func lookAtSwarm() {
-        guard let board = goals.board else { return }
-        let id = board.swarm.id
-        let now = Clock.now
-        let since = swarmLastLooked[id] ?? board.swarm.startedAt
-        let tasks = runTasks(board).isEmpty ? goals.planTasks : runTasks(board)
-        let digest = SwarmDigest.of(
-            board, since: since, tasks: tasks, states: swarmSchedule(board)?.states ?? [:], now: now
-        )
-        swarmDigests[id] = digest
-        if !isFixture {
-            swarmLastLooked[id] = now
-            UserDefaults.standard.set(
-                swarmLastLooked.mapValues(\.timeIntervalSince1970), forKey: Self.lastLookedKey
-            )
-        }
-        loadActivity(board)
-        writeDigest(digest, board: board)
-    }
-
-    static let lastLookedKey = "heed.swarms.lastLooked"
-
-    /// At launch: when you last opened each swarm.
-    func loadLastLooked() {
-        guard !isFixture else { return }
-        let stored = UserDefaults.standard.dictionary(forKey: Self.lastLookedKey) as? [String: Double] ?? [:]
-        swarmLastLooked = stored.mapValues { Date(timeIntervalSince1970: $0) }
-    }
-
-    /// The digest's text: cached by its key; a cheap model call when model calls are on, else heed's facts.
-    private func writeDigest(_ digest: SwarmDigest, board: SwarmBoard) {
-        let key = digest.key(board.swarm.id)
-        guard swarmDigestText[key] == nil else { return }
-        // The fake world's watched swarm reads as a model would have put it, the same every time.
-        if isFixture || tutor != nil {
-            swarmDigestText[key] = board.swarm.goal == SwarmFixtures.anchors && board.swarm.status.active
-                ? SwarmFixtures.digestText : digest.plain
-            return
-        }
-        guard config.llm.enabled, digest.facts != ["Nothing changed."] else {
-            swarmDigestText[key] = digest.plain
-            return
-        }
-        swarmDigestText[key] = digest.plain
-        let summarizer = summarizer
-        let title = goals.snapshot.goal(board.swarm.goal)?.title ?? board.swarm.goal
-        Task { [weak self] in
-            guard let text = try? await summarizer.summarize(
-                kind: .swarmDigest, inputs: digest.inputs(title: title), caller: "swarm.digest"
-            ) else { return }
-            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmed.isEmpty { self?.swarmDigestText[key] = trimmed }
-        }
-    }
-
-    /// The text "since you last looked" shows for the selected goal's swarm, with the digest it is about.
-    func digestShown(_ board: SwarmBoard) -> (digest: SwarmDigest, text: String)? {
-        guard let digest = swarmDigests[board.swarm.id] else { return nil }
-        return (digest, swarmDigestText[digest.key(board.swarm.id)] ?? digest.plain)
     }
 
     // MARK: Activity
@@ -267,7 +158,6 @@ extension AppModel {
     /// done swarms' summaries; activity past its keep pruned now and then.
     func startSwarmWatch() {
         guard !isFixture, tutor == nil else { return }
-        loadLastLooked()
         watchTask?.cancel()
         watchTask = Task { [weak self] in
             while !Task.isCancelled {
@@ -433,8 +323,8 @@ extension AppModel {
                 "The swarm is done. Write its end-of-build summary: heed swarm summary --outcome TEXT "
                     + "--decision TEXT --follow-up TEXT."
             )
-            say("swarm \(swarm.number) on \(goal.title) is done: its summary is on the goal's swarm "
-                + "(\(keyText(for: "goal.agents", in: "goals"))) and in Insights' ledger")
+            say("swarm \(swarm.number) on \(goal.title) is done: its summary is on the goal's Lead "
+                + "page (\(keyText(for: "goal.summary", in: "goallead"))) and in Insights' ledger")
         }
     }
 
@@ -565,29 +455,15 @@ extension AppModel {
         ContextMenus.repeatRule(id: id, question: question)
     }
 
-    /// The swarm's questions at your step, the agents pane's worker's first, then oldest first: Needs you's queue in
-    /// the agents and map panes, whose first one 1…9, i and c act on.
+    /// The swarm's questions at your step, oldest first: what the Lead page's cards and the header chip count, and
+    /// whose first one 1…9, i and c act on.
     func waitingOnYou(_ board: SwarmBoard) -> [SwarmSteering.Question] {
-        let mine = goals.pane == .agents ? goals.selectedAgentTask.map { SwarmAddress.task($0.id).raw } : nil
-        return board.openQuestions.filter { question in
+        board.openQuestions.filter { question in
             SwarmLadder.position(question.row, rows: board.steering).step == .you
-        }.sorted { ($0.row.from == mine ? 0 : 1, $0.row.at) < ($1.row.from == mine ? 0 : 1, $1.row.at) }
+        }.sorted { $0.row.at < $1.row.at }
     }
 
     // MARK: Clicks
-
-    func clickAgent(_ index: Int) {
-        guard clicksReachLists, view == .goals else { return }
-        clickedOutsideTerminal()
-        goals.setFocus(.agents)
-        goals.setAgentCursor(index)
-    }
-
-    func clickMapCard(_ id: String) {
-        guard clicksReachLists, view == .goals else { return }
-        clickedOutsideTerminal()
-        goals.mapCursor = id
-    }
 
     func agentMenu(_ task: SwarmTask) -> [MenuEntry] {
         guard let board = goals.board else { return [] }
@@ -608,7 +484,6 @@ extension AppModel {
         loadRunningSwarmFixture(variant)
         steeringBoards = goals.boards.filter { $0.key == "\(SwarmFixtures.anchors)/swarm-1" }
         workerActivity = SwarmFixtures.activity(now: Clock.now)
-        swarmLastLooked["\(SwarmFixtures.anchors)/swarm-1"] = SwarmFixtures.lastLooked(now: Clock.now)
         noteAsks()
         updateScope()
     }

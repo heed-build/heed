@@ -743,11 +743,11 @@ struct SwarmPullLine: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Text("swarm \(pull.number) · \(pull.label)").foregroundStyle(Theme.fg2)
+            Text("goal run \(pull.number) · \(pull.label)").foregroundStyle(Theme.fg2)
             if pull.hold != nil { Text("held").foregroundStyle(Theme.block) }
         }
         .font(Theme.mono(11))
         .lineLimit(1)
-        .help(pull.hold.map { "Held: \($0)" } ?? "Its place in the swarm's merge order")
+        .help(pull.hold.map { "Held: \($0)" } ?? "Its place in the goal's merge order")
     }
 }

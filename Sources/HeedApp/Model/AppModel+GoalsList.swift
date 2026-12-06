@@ -90,7 +90,12 @@ extension AppModel {
             goal: goal, board: board, states: states, wizard: wizard, doc: goals.snapshot.docs[goal.id],
             hasWork: working, now: Clock.now
         )
-        let glance = GoalGlance(goal: goal, facts: facts, states: states, tasks: tasks)
+        var glance = GoalGlance(goal: goal, facts: facts, states: states, tasks: tasks)
+        // A shot of the goal's page in a state (stalled, paused...) shows that state in the list as well.
+        if isFixture, let phase = fixturePhase, goals.board?.swarm.goal == goal.id {
+            glance.phase = phase
+            glance.line = GoalGlance(goal: goal, facts: GoalPhaseFixtures.facts(phase)).line
+        }
         let repo = isFixture ? Self.fixtureRepo(goal.id) : goalRepoSlugs(goal.id).first
             .flatMap { $0.split(separator: "/").last.map(String.init) }
         return GoalsListView.Entry(goal: goal, glance: glance, repo: repo)

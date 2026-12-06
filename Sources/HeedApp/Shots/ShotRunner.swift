@@ -40,6 +40,8 @@ struct Shot {
     /// Draw the window's chrome (corners, traffic lights). Off for pages that frame shots themselves.
     var chrome = true
     var size = CGSize(width: 1440, height: 900)
+    /// A goal to open on (by id) before the keys, so a shot never depends on where the list's cursor lands.
+    var goal: String?
     /// Keys typed into the fake world first, in vim notation.
     var keys = ""
     /// Browse's Worktrees tab, opened before the keys: on all checkouts, or on the repo the rail lists first.
@@ -123,6 +125,7 @@ enum ShotRunner {
         ShotMode.item = shot.item
         let model = AppModel(domain: Fixtures.named(shot.fixture) ?? Fixtures.main, isFixture: true)
         shot.prepare?(model)
+        if let goal = shot.goal { model.openGoalFixture(goal) }
         switch shot.worktrees {
         case .all?: model.showWorktrees(of: nil)
         case .firstRepo?: model.showWorktrees(of: model.sortedRepos.first?.repo)

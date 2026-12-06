@@ -171,7 +171,8 @@ private struct BoardPage: View {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 8) {
                             Text("Who does what").font(Theme.ui(12.5, weight: .bold)).foregroundStyle(Theme.fg)
-                            Text("\(page.done) of \(page.total) done · about \(SplitSchedule.text(page.hoursLeft))")
+                            Text("\(page.done) of \(page.total) done"
+                                + (page.hoursLeft >= 1 / 12 ? " · about \(SplitSchedule.text(page.hoursLeft))" : ""))
                                 .font(Theme.ui(12)).foregroundStyle(Theme.fg3)
                         }
                         SplitBoardView(

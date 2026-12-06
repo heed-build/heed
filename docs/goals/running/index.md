@@ -16,10 +16,10 @@ it, and a team of agents works the plan's parts side by side, each in a worktree
 next to Goals: it is the goal at work. It reuses the goal's `GOAL.md`, its items and board, its evidence, reviewers
 and done rule, the GitHub mirror and `heed goal`. [The lead](lead.md) talks to you in a chat on the goal's Lead page.
 
-A goal [split in the wizard](../split.md) already has a plan of parts, each on an agent. A part is a run task (its owner the
+A goal [split in the wizard](../go.md) already has a plan of parts, each on an agent. A part is a run task (its owner the
 part's agent, its estimate, what it waits for and when it is done) with a repo, a size and context beside it; the
 wizard's [Go](../go.md) step hands them to the run as its first plan, approved. A run's goal opens on the same board, live, once its plan is approved
-([the goal's page](../split.md#the-goals-page)).
+([the Board](../split.md)).
 
 The goal outlives the run. A goal has at most one run going at a time; when it ends the goal carries on as a
 normal goal, and a follow-up run is the next run on the same goal. Old runs stay readable with their plans and

@@ -217,7 +217,8 @@ private struct PlanCard: View {
             Text(plan.phaseLine).font(Theme.ui(11)).foregroundStyle(Theme.done).lineLimit(1)
             Theme.hairline2.frame(height: 1)
             HStack {
-                Text("about \(SplitSchedule.text(plan.hoursLeft)) left").foregroundStyle(Theme.fg3)
+                Text(plan.hoursLeft >= 1 / 12 ? "about \(SplitSchedule.text(plan.hoursLeft)) left" : "nothing left")
+                    .foregroundStyle(Theme.fg3)
                 Spacer()
                 if let spend { Text(spend).foregroundStyle(Theme.fg3) }
             }
@@ -243,6 +244,7 @@ private struct PlanCard: View {
                 PlanOutline(rail: rail, dimmed: dimmed)
                     .frame(width: 360)
                     .offset(x: -372, y: -20)
+                    .shotRegion(.goalOutline)
                     .allowsHitTesting(false)
                     .zIndex(20)
             }
@@ -318,7 +320,6 @@ private struct PlanOutline: View {
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.raised))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.hairline2))
         .shadow(color: .black.opacity(0.35), radius: 14, y: 6)
-        .shotRegion(.goalOutline)
     }
 }
 
@@ -374,12 +375,15 @@ struct GoalDock: View {
 
     var body: some View {
         let paused = running.phase == .paused
+        let finished = running.phase == .done || running.phase == .failed
         ActionsDock(
             tab: DockTab(
                 text: "\(running.dockName) · \(running.phase.title)",
                 mark: running.phase == .running ? .working : running.phase.needsAttention ? .lit(.block) : .none
             ),
-            actions: [
+            actions: finished ? [
+                DockAction("GOAL.md", glyph: "doc.text", command: "goal.doc", scope: "goallead"),
+            ] : [
                 DockAction("Add a task", glyph: "plus", command: "swarm.task.add", scope: "goallead"),
                 DockAction("Change pace", glyph: "speedometer", command: "lead.pace", scope: "goallead"),
                 DockAction("GOAL.md", glyph: "doc.text", command: "goal.doc", scope: "goallead"),

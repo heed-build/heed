@@ -54,11 +54,13 @@ extension AppModel {
         // The chat's cards and the steering rows are one list (a card is its row), so the larger count is the count.
         var cards = 0
         var proposals = 0
+        var approvals = 0
         for item in lead?.items ?? [] {
             if case let .question(question) = item, question.answer == nil { cards += 1 }
             if case let .proposal(proposal) = item, proposal.state == .pending { proposals += 1 }
+            if case let .approval(_, _, state) = item, state == "waiting" { approvals += 1 }
         }
-        let needYou = max(questions, cards) + proposals + (board.swarm.held == nil ? 0 : 1)
+        let needYou = max(questions, cards) + proposals + approvals + (board.swarm.held == nil ? 0 : 1)
             + (board.pending == nil ? 0 : 1)
         let agents = Set(board.swarm.liveWorkers.map(\.owner.agent)).count
         let started = board.swarm.runningAt ?? board.swarm.startedAt
@@ -123,7 +125,9 @@ extension AppModel {
         lead.phase = .ready
         lead.spend = 0.42
         lead.items = shot == .terminal ? [] : RunningGoalFeed.items(shot)
-        lead.pulse = LeadPulse(done: 1, total: 8, barsMet: 1, barsTotal: 4, finishHours: 16, spend: 5)
+        lead.pulse = LeadPulse(done: 1, total: 4, barsMet: 4, barsTotal: 7, finishHours: 16, spend: 5)
+        if shot ==
+            .done { lead.pulse = LeadPulse(done: 4, total: 4, barsMet: 7, barsTotal: 7, finishHours: nil, spend: 11) }
         switch shot {
         case .typing:
             lead.editing = true
@@ -136,8 +140,10 @@ extension AppModel {
         }
         goals.sub = page
         view = .goals
+        goals.point(to: goals.snapshot.swarms.first { $0.id == swarm }?.goal ?? "")
         goals.show(.overview)
         goals.setSub()
+        goals.refilter()
         updateScope()
     }
 
@@ -167,10 +173,19 @@ extension AppModel {
         showGoalSub(.lead)
         guard let swarm = goals.board?.swarm else { return }
         let lead = leadModel(swarm.id)
+        // The first card that waits, whatever it asks: a question, an approval or a proposal.
         for item in lead.items {
-            if case let .question(question) = item, question.answer == nil {
+            switch item {
+            case let .question(question) where question.answer == nil:
                 lead.scrollTo = "question-\(question.id)"
                 return
+            case let .approval(id, _, state) where state == "waiting":
+                lead.scrollTo = "approval-\(id)"
+                return
+            case let .proposal(proposal) where proposal.state == .pending:
+                lead.scrollTo = "proposal-\(proposal.id)"
+                return
+            default: break
             }
         }
     }

@@ -104,10 +104,6 @@ When a worker is stuck, heed climbs the ladder for it, and every step is a steer
    is typed into the worker's pane.
 3. **Over.** Once it moves again (or its worker ends), the episode ends.
 
-![A worker Hunch reads as stuck, the signal naming Hunch](../../images/shots/goals/swarm-stuck-hunch.png)
-
-![The steering log of an automatic escalation](../../images/shots/goals/swarm-escalation.png)
-
 `:swarm.stuck <estimate|errors|quiet|peer|you> <value>` changes a setting for the goal's run (`0` turns one off;
 the estimate is a ratio), and is a steering row. A follow-up run starts with the same settings.
 

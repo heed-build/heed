@@ -235,7 +235,7 @@ private struct AgentSessions: View {
             if agent.modelFlag != nil || agent.effortFlag != nil {
                 SettingRow(
                     "agent.model", "agent.effort", target: target, label: "Model and effort",
-                    detail: "What its sessions start on when nothing else picks one (Start work, a swarm, a handoff).",
+                    detail: "What its sessions start on when nothing else picks one (Start work, a goal, a handoff).",
                     defaultText: "the agent's own"
                 ) {
                     ConfigModelPicker(

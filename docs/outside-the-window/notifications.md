@@ -34,10 +34,10 @@ time there is something to say, not when Heed starts; System Settings › Notifi
   shows Claude's prompt with the cursor on `1. Yes`; otherwise it brings Heed forward on the session, so you answer it
   yourself. macOS asks you to unlock first when the screen is locked. Other agents' prompts get Open only.
 
-- **Swarm questions.** A question of a goal's swarm that is yours to answer is in
+- **Goal questions.** A question of a goal's run that is yours to answer is in
   [Needs you](../sessions/sidebar.md#needs-you); it notifies as an agent asking does, once, without a grace or a
   reminder, and several at once come as one ("3 things want you in Needs you"). Open brings Heed forward on the ask. A
-  reminder from the swarm notifies again. Items already there when Heed started are not notified.
+  reminder from the run notifies again. Items already there when Heed started are not notified.
 
 - **Quiet hours.** `[attention] quiet` names hours with no notifications, in local time (`"22:00-07:00"` crosses
   midnight). What starts needing you meanwhile is not notified when they end, and gets no reminder: Needs you and the

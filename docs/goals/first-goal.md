@@ -30,10 +30,21 @@ On the right is the plan as **items**, one line each with its size, a dot where 
 confidence ring. Tap an item (`↩`) to open it: what it is, what it waits for, what it touches, how it is tested, what
 the planner doubts.
 
+![An item open: what it waits for, what it touches, how it is tested and what the planner doubts](../images/shots/goals/wizard-plan-item.png)
+
+The ring shows the reviewers' score for the item where they objected to it, else the planner's own confidence; an item
+with neither has no ring, never a made-up one.
+
 `r` reads the full plan as it is written. Every version is also a new version of the goal's `GOAL.md`.
+
+![The plan as it is written](../images/shots/goals/wizard-plan-raw.png)
 
 At the foot of the chat, one prompt says where the plan stands: the planner working, not ready (with the reasons and
 **Start anyway**), or the quality bars met (**Keep planning** or **Continue**).
+
+![The planner is working](../images/shots/goals/wizard-prompt-working.png)
+
+![Not ready yet: the reasons, and Start anyway](../images/shots/goals/wizard-prompt-not-ready.png)
 
 Under the plan, the reviewers reading it, one line each: who, the score, what it said. The plan critic always reads it;
 the planner suggests up to three more and **Invite** (`+`) takes one.
@@ -46,6 +57,11 @@ how it is checked (a test, a CI step, a command, or nothing yet). A line nothing
 `1` `2` `3` highlight one, `↩` uses it; `d` defines it with an agent. Under the lines, the quality bars they set.
 
 ![The Done when stage](../images/shots/goals/wizard-done.png)
+
+![Adding a line: typed under the lines, its check proposed](../images/shots/goals/wizard-done-add.png)
+
+The quality bars under the lines are display only for now: they show what the lines set, and dragging one changes
+nothing. Change a line and the bars follow.
 
 `⌘↩` writes the lines into `GOAL.md`'s **Done when**, each with its check after it.
 

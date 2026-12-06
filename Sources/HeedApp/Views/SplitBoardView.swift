@@ -506,11 +506,13 @@ struct SplitBoardView<Fold: View>: View {
 
     private func nowLine(_ layout: SplitBoardLayout, _ now: Double) -> some View {
         let x = layout.x(min(now, layout.span))
+        // At the right edge the label goes to the line's left, where it is not cut off.
+        let flip = x > layout.x(layout.span) - 34
         return ZStack(alignment: .topLeading) {
             Rectangle().fill(Theme.block).frame(width: 1.5, height: layout.height - layout.metrics.top + 2)
                 .offset(x: x, y: layout.metrics.top - 2)
             Text("now").font(Theme.mono(9.5, weight: .semibold)).foregroundStyle(Theme.block)
-                .fixedSize().offset(x: x + 4, y: layout.metrics.top - 12)
+                .fixedSize().offset(x: flip ? x - 26 : x + 4, y: layout.metrics.top - 12)
         }
         .allowsHitTesting(false)
     }

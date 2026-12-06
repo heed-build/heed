@@ -98,6 +98,8 @@ private struct PlanPane: View {
                             if index < items.count - 1 { Theme.hairline.frame(height: 1) }
                         }
                     }
+                    // Room for the cursor's ring at the edges, which the scroll would clip.
+                    .padding(.horizontal, 3).padding(.vertical, 3)
                 }
             }
             ReviewersSection(wizard: wizard, suggestions: plan?.reviewers ?? [])
@@ -205,8 +207,8 @@ private struct PlanItemRow: View {
         let waits = item.after.compactMap { id in items.firstIndex { $0.id == id }.map { String($0 + 1) } }
         return VStack(alignment: .leading, spacing: 4) {
             detail("after", waits.isEmpty ? "none" : waits.joined(separator: ", "))
-            if !item.touches.isEmpty { detail("touches", item.touches.joined(separator: "  ·  ")) }
-            if !item.tests.isEmpty { detail("tests", item.tests.joined(separator: "  ·  ")) }
+            if !item.touches.isEmpty { detail("touches", item.touches.joined(separator: ", ")) }
+            if !item.tests.isEmpty { detail("tests", item.tests.joined(separator: ", ")) }
             if let phase = item.phase { detail("phase", phase) }
             if let unsure = item.unsure { detail("unsure", unsure, tint: Theme.block) }
         }
@@ -288,7 +290,8 @@ private struct ReviewerLineView: View {
                 .frame(width: 118, alignment: .leading).lineLimit(1)
             Text(line.score.map { GoalBarTable.number($0) } ?? "").font(Theme.mono(12)).foregroundStyle(Theme.fg2)
                 .frame(width: 28, alignment: .leading)
-            Text(line.text).font(Theme.mono(11.5)).foregroundStyle(Theme.fg3).lineLimit(1)
+            Text(line.text).font(Theme.mono(11.5)).foregroundStyle(Theme.fg3).lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             if !line.invited, PlanReviewerLine.canInvite(model.goals.wizard.current?.invited ?? []) {
                 Text("Invite").font(Theme.mono(11.5)).foregroundStyle(Theme.fg2)

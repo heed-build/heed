@@ -154,10 +154,10 @@ enum Shots {
             prepare: withChats
         ),
         Shot(id: "landing/history", chrome: false, keys: "ghL"),
-        // A goal's overview: its numbers, its items by stage, what is on it, its reviewers and where it waits on you.
-        Shot(id: "landing/goals", chrome: false, keys: "gGj"),
-        // A swarm's map: the goal and its lead, phases as columns, tasks by state, one of them stuck.
-        Shot(id: "landing/swarms", chrome: false, keys: "gGjVlj", prepare: { $0.loadWatchFixture() }),
+        // A running goal: the lead's chat with a question waiting, and the rail of what is at work.
+        Shot(id: "landing/goals", chrome: false, prepare: { $0.loadRunningGoalFixture(.running) }),
+        // The same goal's Board: each agent a lane against time, the parts under it.
+        Shot(id: "landing/swarms", chrome: false, prepare: { $0.loadRunningGoalFixture(.running, page: .board) }),
         // The new landing page (docs/heed-landing-new.html): one real screenshot per act, each the fallback of a future
         // clip.
         // Recall's Ask page, the whole window: the memory act's picture.
@@ -1492,35 +1492,81 @@ enum Shots {
     /// The new-goal wizard on the designs' goal (`WizardFixtures`): each stage, the bars, the prompt in its states, the
     /// TL;DR over the wizard (at Getting it done, where it says where the goal is going) and over a goal's page.
     static let wizard: [Shot] = [
-        Shot(id: "goals/wizard-plan", crop: .goalWizard, cropPadding: 0, prepare: { $0.loadWizardFixture(.plan) }),
+        Shot(
+            id: "goals/wizard-plan",
+            size: CGSize(width: 1440, height: 1220),
+            crop: .goalWizard,
+            cropPadding: 0,
+            prepare: { $0.loadWizardFixture(.plan) }
+        ),
         // A goal made from a session with a handoff: the agent's handoff above the planner's first question.
         Shot(id: "goals/wizard-plan-handoff", crop: .wizardPlan, cropPadding: 0, prepare: { $0.loadHandoffFixture() }),
         Shot(id: "goals/wizard-scene", prepare: { $0.loadWizardFixture(.plan) }),
         Shot(id: "goals/wizard-discard", keys: "D", prepare: { $0.loadWizardFixture(.plan) }),
         Shot(id: "goals/wizard-meters", crop: .wizardMeters, cropPadding: 16, prepare: { $0.loadWizardFixture(.plan) }),
         Shot(id: "goals/wizard-rail", crop: .wizardRail, cropPadding: 0, prepare: { $0.loadWizardFixture(.doneWhen) }),
-        Shot(id: "goals/wizard-plan-item", crop: .goalWizard, cropPadding: 0, prepare: { model in
-            model.loadWizardFixture(.plan)
-            model.goals.wizard.row = 2
-            model.perform(CommandInvocation(name: "wizard.expand"))
-        }),
-        Shot(id: "goals/wizard-plan-raw", crop: .goalWizard, cropPadding: 0, prepare: { model in
-            model.loadWizardFixture(.plan)
-            model.perform(CommandInvocation(name: "wizard.raw"))
-        }),
-        Shot(id: "goals/wizard-prompt-working", crop: .goalWizard, cropPadding: 0, prepare: { model in
-            model.loadWizardFixture(.plan)
-            model.goals.wizard.busy[WizardFixtures.goalID] = "reviewing item 3"
-        }),
-        Shot(id: "goals/wizard-prompt-not-ready", crop: .goalWizard, cropPadding: 0, prepare: { model in
-            model.loadWizardFixture(.plan)
-            model.loadWizardNotReady()
-        }),
-        Shot(id: "goals/wizard-done", crop: .goalWizard, cropPadding: 0, prepare: { $0.loadWizardFixture(.doneWhen) }),
-        Shot(id: "goals/wizard-done-add", keys: "a", crop: .goalWizard, cropPadding: 0, prepare: { model in
-            model.loadWizardFixture(.doneWhen)
-            model.goals.wizard.typing = WizardBrowser.Typing(kind: .addLine, text: "the docs build does not get slower")
-        }),
+        Shot(
+            id: "goals/wizard-plan-item",
+            size: CGSize(width: 1440, height: 1220),
+            crop: .goalWizard,
+            cropPadding: 0,
+            prepare: { model in
+                model.loadWizardFixture(.plan)
+                model.goals.wizard.row = 2
+                model.perform(CommandInvocation(name: "wizard.expand"))
+            }
+        ),
+        Shot(
+            id: "goals/wizard-plan-raw",
+            size: CGSize(width: 1440, height: 1220),
+            crop: .goalWizard,
+            cropPadding: 0,
+            prepare: { model in
+                model.loadWizardFixture(.plan)
+                model.perform(CommandInvocation(name: "wizard.raw"))
+            }
+        ),
+        Shot(
+            id: "goals/wizard-prompt-working",
+            size: CGSize(width: 1440, height: 1220),
+            crop: .goalWizard,
+            cropPadding: 0,
+            prepare: { model in
+                model.loadWizardFixture(.plan)
+                model.goals.wizard.busy[WizardFixtures.goalID] = "reviewing item 3"
+            }
+        ),
+        Shot(
+            id: "goals/wizard-prompt-not-ready",
+            size: CGSize(width: 1440, height: 1220),
+            crop: .goalWizard,
+            cropPadding: 0,
+            prepare: { model in
+                model.loadWizardFixture(.plan)
+                model.loadWizardNotReady()
+            }
+        ),
+        Shot(
+            id: "goals/wizard-done",
+            size: CGSize(width: 1440, height: 1220),
+            crop: .goalWizard,
+            cropPadding: 0,
+            prepare: { $0.loadWizardFixture(.doneWhen) }
+        ),
+        Shot(
+            id: "goals/wizard-done-add",
+            size: CGSize(width: 1440, height: 1220),
+            keys: "a",
+            crop: .goalWizard,
+            cropPadding: 0,
+            prepare: { model in
+                model.loadWizardFixture(.doneWhen)
+                model.goals.wizard.typing = WizardBrowser.Typing(
+                    kind: .addLine,
+                    text: "the docs build does not get slower"
+                )
+            }
+        ),
         Shot(
             id: "goals/wizard-tldr",
             keys: "T",
@@ -1528,35 +1574,65 @@ enum Shots {
             cropPadding: 0,
             prepare: { $0.loadWizardFixture(.gettingItDone) }
         ),
-        Shot(id: "goals/wizard-tldr-page", keys: "gGjT", crop: .tldr, cropPadding: 16),
+        Shot(id: "goals/wizard-tldr-page", goal: "anchors-survive-page-moves", keys: "T", crop: .tldr, cropPadding: 16),
     ] + split
 
     /// Getting it done (`WizardFixtures.fineSplit`): the sliders and the live distribution, a part picked, GitHub
     /// tracking on, the launch moment, and the goal's page while it builds.
     static let split: [Shot] = [
-        Shot(id: "goals/go", crop: .goalWizard, cropPadding: 0, prepare: { $0.loadWizardFixture(.gettingItDone) }),
+        Shot(
+            id: "goals/go",
+            size: CGSize(width: 1440, height: 1220),
+            crop: .goalWizard,
+            cropPadding: 0,
+            prepare: { $0.loadWizardFixture(.gettingItDone) }
+        ),
         Shot(id: "goals/go-scene", prepare: { $0.loadWizardFixture(.gettingItDone) }),
-        Shot(id: "goals/go-part", crop: .goalWizard, cropPadding: 0, prepare: { model in
-            model.loadWizardFixture(.gettingItDone)
-            model.perform(CommandInvocation(name: "go.part", arguments: ["3"]))
-        }),
-        Shot(id: "goals/go-small", crop: .goalWizard, cropPadding: 0, prepare: { model in
-            model.loadWizardFixture(.gettingItDone)
-            model.perform(CommandInvocation(name: "go.pick", arguments: ["granularity", "1"]))
-            model.perform(CommandInvocation(name: "go.pick", arguments: ["budget", "10"]))
-        }),
-        Shot(id: "goals/go-github", crop: .goalWizard, cropPadding: 0, prepare: { model in
-            model.loadWizardFixture(.gettingItDone)
-            model.loadWizardTracking()
-        }),
-        Shot(id: "goals/go-launch", crop: .goalWizard, cropPadding: 0, prepare: { model in
-            model.loadWizardFixture(.gettingItDone)
-            model.goals.wizard.launching = WizardBrowser.Launch(
-                at: Clock.now.addingTimeInterval(-1.4),
-                agents: 3,
-                tracking: false
-            )
-        }),
+        Shot(
+            id: "goals/go-part",
+            size: CGSize(width: 1440, height: 1220),
+            crop: .goalWizard,
+            cropPadding: 0,
+            prepare: { model in
+                model.loadWizardFixture(.gettingItDone)
+                model.perform(CommandInvocation(name: "go.part", arguments: ["3"]))
+            }
+        ),
+        Shot(
+            id: "goals/go-small",
+            size: CGSize(width: 1440, height: 1220),
+            crop: .goalWizard,
+            cropPadding: 0,
+            prepare: { model in
+                model.loadWizardFixture(.gettingItDone)
+                model.perform(CommandInvocation(name: "go.pick", arguments: ["granularity", "1"]))
+                model.perform(CommandInvocation(name: "go.pick", arguments: ["budget", "10"]))
+            }
+        ),
+        Shot(
+            id: "goals/go-github",
+            size: CGSize(width: 1440, height: 1500),
+            crop: .goalWizard,
+            cropPadding: 0,
+            prepare: { model in
+                model.loadWizardFixture(.gettingItDone)
+                model.loadWizardTracking()
+            }
+        ),
+        Shot(
+            id: "goals/go-launch",
+            size: CGSize(width: 1440, height: 1220),
+            crop: .goalWizard,
+            cropPadding: 0,
+            prepare: { model in
+                model.loadWizardFixture(.gettingItDone)
+                model.goals.wizard.launching = WizardBrowser.Launch(
+                    at: Clock.now.addingTimeInterval(-1.4),
+                    agents: 3,
+                    tracking: false
+                )
+            }
+        ),
         // The goal in the list once it went: its row reads as its page does.
         Shot(id: "goals/page-list", crop: .goalsList, cropPadding: 0, prepare: { $0.loadSplitFixture(.page) }),
     ]
@@ -1564,42 +1640,77 @@ enum Shots {
     /// Goals (`gG`), on the fake world's goals (`GoalFixtures`).
     static let goals: [Shot] = wizard + [
         Shot(id: "goals/goals", keys: "gG"),
+        // The list rail in all eight states: quiet, dense, one group folded, and the rail shut.
+        Shot(
+            id: "goals/rail",
+            size: CGSize(width: 1440, height: 1200),
+            crop: .goalsList,
+            cropPadding: 0,
+            prepare: { $0.loadRailStatesFixture() }
+        ),
+        Shot(
+            id: "goals/rail-dense",
+            size: CGSize(width: 1440, height: 1200),
+            crop: .goalsList,
+            cropPadding: 0,
+            prepare: { $0.loadRailStatesFixture(dense: true) }
+        ),
+        Shot(
+            id: "goals/rail-folded",
+            size: CGSize(width: 1440, height: 1200),
+            crop: .goalsList,
+            cropPadding: 0,
+            prepare: { $0.loadRailStatesFixture(fold: .done) }
+        ),
+        Shot(
+            id: "goals/rail-shut",
+            size: CGSize(width: 1440, height: 1200),
+            crop: .goalsList,
+            cropPadding: 0,
+            prepare: { $0.loadRailStatesFixture(shut: true) }
+        ),
         // The goal with three versions: what is on it, its PRs and where its work was left.
-        Shot(id: "goals/overview", keys: "gG", crop: .goalsOverview, cropPadding: 0),
-        Shot(id: "goals/doc", keys: "gGjE"),
+        Shot(id: "goals/doc", goal: "anchors-survive-page-moves", keys: "E"),
         // The running goal (the anchors goal, whose lead is a chat): the Lead page with its rail, the header, the
         // rail's
         // hover outline, a proposal's confirm chips, typing to the lead, the lead lost, stalled, paused and done, and a
         // lead that is a terminal tab. The Board and the Plan are the other two pages.
-        Shot(id: "goals/lead", keys: "gGj", prepare: { $0.loadRunningGoalFixture(.running) }),
-        Shot(id: "goals/lead-header", keys: "gGj", crop: .goalRunHeader, cropPadding: 8, prepare: {
+        Shot(id: "goals/lead", prepare: { $0.loadRunningGoalFixture(.running) }),
+        Shot(id: "goals/lead-header", crop: .goalRunHeader, cropPadding: 8, prepare: {
             $0.loadRunningGoalFixture(.running)
         }),
-        Shot(id: "goals/lead-rail", keys: "gGj", crop: .goalRail, cropPadding: 8, prepare: {
+        Shot(id: "goals/lead-rail", crop: .goalRail, cropPadding: 8, prepare: {
             $0.loadRunningGoalFixture(.running)
         }),
-        Shot(id: "goals/lead-outline", keys: "gGj", crop: .goalOutline, cropPadding: 16, prepare: {
+        Shot(id: "goals/lead-outline", crop: .goalOutline, cropPadding: 16, prepare: {
             $0.loadRunningGoalFixture(.running)
             $0.goals.outlineShown = true
             $0.goals.railFilter.set("valid")
         }),
-        Shot(id: "goals/lead-proposal", keys: "gGj", crop: .goalLead, cropPadding: 8, prepare: {
+        Shot(id: "goals/lead-proposal", crop: .goalLead, cropPadding: 8, prepare: {
             $0.loadRunningGoalFixture(.proposal)
         }),
-        Shot(id: "goals/lead-typing", keys: "gGj", crop: .goalLead, cropPadding: 8, prepare: {
+        Shot(id: "goals/lead-typing", crop: .goalLead, cropPadding: 8, prepare: {
             $0.loadRunningGoalFixture(.typing)
         }),
-        Shot(id: "goals/lead-stalled", keys: "gGj", prepare: { $0.loadRunningGoalFixture(.stalled) }),
-        Shot(id: "goals/lead-lost", keys: "gGj", prepare: { $0.loadRunningGoalFixture(.lost) }),
-        Shot(id: "goals/lead-paused", keys: "gGj", prepare: { $0.loadRunningGoalFixture(.paused) }),
-        Shot(id: "goals/lead-done", keys: "gGj", prepare: { $0.loadRunningGoalFixture(.done) }),
-        Shot(id: "goals/lead-terminal", keys: "gGj", crop: .goalLead, cropPadding: 8, prepare: {
+        Shot(id: "goals/lead-stalled", prepare: { $0.loadRunningGoalFixture(.stalled) }),
+        Shot(id: "goals/lead-lost", prepare: { $0.loadRunningGoalFixture(.lost) }),
+        Shot(id: "goals/lead-paused", prepare: { $0.loadRunningGoalFixture(.paused) }),
+        Shot(id: "goals/lead-done", prepare: { $0.loadRunningGoalFixture(.done) }),
+        Shot(id: "goals/lead-terminal", crop: .goalLead, cropPadding: 8, prepare: {
             $0.loadRunningGoalFixture(.terminal)
         }),
-        Shot(id: "goals/board-page", keys: "gGj", crop: .goalBoardPage, cropPadding: 8, prepare: {
+        Shot(id: "goals/board-page", crop: .goalBoardPage, cropPadding: 8, prepare: {
             $0.loadRunningGoalFixture(.running, page: .board)
         }),
-        Shot(id: "goals/plan-page", keys: "gGj", crop: .goalPlanPage, cropPadding: 8, prepare: {
+        // Adding a task on the Plan page: what it would do to the finish and the spend, before it is added.
+        Shot(id: "goals/plan-add", crop: .goalPlanPage, cropPadding: 8, prepare: {
+            $0.loadRunningGoalFixture(.running, page: .plan)
+            $0.perform(CommandInvocation(name: "swarm.task.add"))
+            $0.goals.planDraft?.fields.title = "Check redirects against the site map"
+            $0.goals.planDraft?.fields.estimate = "90"
+        }),
+        Shot(id: "goals/plan-page", crop: .goalPlanPage, cropPadding: 8, prepare: {
             $0.loadRunningGoalFixture(.running, page: .plan)
         }),
         // New goal from the session under the cursor: its title and prompt filled in.
@@ -1608,7 +1719,13 @@ enum Shots {
             model.goals.form?.statement = "Every editor rule passes the 0.17 spec tests, and the suite runs on each PR."
         }),
         Shot(id: "goals/doc-unfinished", keys: "gG:goal.new<Space>Faster<Space>search<CR>", then: ["E"]),
-        Shot(id: "goals/proposals", keys: "gGjE", crop: .goalProposals, cropPadding: 8),
+        Shot(
+            id: "goals/proposals",
+            goal: "anchors-survive-page-moves",
+            keys: "E",
+            crop: .goalProposals,
+            cropPadding: 8
+        ),
         Shot(id: "goals/session-chip", keys: "", crop: .sidebar, cropPadding: 0),
         Shot(id: "goals/inspector", keys: "", crop: .inspectorGoal, cropPadding: 8),
         // Unassigned: what heed decided about new work lately, its ask, and a goal it suggests.
@@ -1622,7 +1739,7 @@ enum Shots {
         Shot(
             id: "goals/mirror",
             size: CGSize(width: 1440, height: 1300),
-            keys: "gGj",
+            goal: "anchors-survive-page-moves",
             crop: .goalMirror,
             cropPadding: 8,
             prepare: { model in
@@ -1632,28 +1749,64 @@ enum Shots {
         ),
         // Item sources: a goal reviewing an invented repo's open PRs, one item per PR, each done once you reviewed it;
         // the board they make; and a goal heed read as a set of issues, its proposed source waiting for y.
-        Shot(id: "goals/sources", keys: "gGk", crop: .goalSources, cropPadding: 8, prepare: {
+        Shot(id: "goals/sources", goal: ItemSourceFixtures.reviewGoal, crop: .goalSources, cropPadding: 8, prepare: {
             $0.loadSourcesFixture()
         }),
-        Shot(id: "goals/source-proposal", keys: "gGkk", crop: .goalSources, cropPadding: 8, prepare: {
-            $0.loadSourcesFixture()
-        }),
-        Shot(id: "goals/source-form", keys: "gGk", crop: .sourceForm, cropPadding: 24, prepare: { model in
-            model.loadSourcesFixture()
-            model.perform(CommandInvocation(name: "view.goals"))
-            model.perform(CommandInvocation(name: "row.prev"))
-            model.perform(CommandInvocation(name: "goal.source.add"))
-            model.goals.sourceForm?.query = "reviews acme/widgets"
-        }),
+        Shot(
+            id: "goals/source-proposal",
+            goal: ItemSourceFixtures.issuesGoal,
+            crop: .goalSources,
+            cropPadding: 8,
+            prepare: {
+                $0.loadSourcesFixture()
+            }
+        ),
+        Shot(
+            id: "goals/source-form",
+            goal: ItemSourceFixtures.reviewGoal,
+            crop: .sourceForm,
+            cropPadding: 24,
+            prepare: { model in
+                model.loadSourcesFixture()
+                model.perform(CommandInvocation(name: "view.goals"))
+                model.perform(CommandInvocation(name: "row.prev"))
+                model.perform(CommandInvocation(name: "goal.source.add"))
+                model.goals.sourceForm?.query = "reviews acme/widgets"
+            }
+        ),
         // Personas (P): who the goal needs, gaps first; the first gap under the cursor, its evidence and its file.
-        Shot(id: "goals/personas", keys: "gGjP<Tab>"),
-        Shot(id: "goals/persona-table", keys: "gGjP<Tab>", crop: .goalPersonaList, cropPadding: 8),
-        Shot(id: "goals/persona-file", keys: "gGjP<Tab>", crop: .goalPersonaFile, cropPadding: 8),
+        Shot(id: "goals/personas", goal: "anchors-survive-page-moves", keys: "P<Tab>"),
+        Shot(
+            id: "goals/persona-table",
+            goal: "anchors-survive-page-moves",
+            keys: "P<Tab>",
+            crop: .goalPersonaList,
+            cropPadding: 8
+        ),
+        Shot(
+            id: "goals/persona-file",
+            goal: "anchors-survive-page-moves",
+            keys: "P<Tab>",
+            crop: .goalPersonaFile,
+            cropPadding: 8
+        ),
         // Evaluations (X): the DX evaluator's two walks, its friction log, and the lens picker.
-        Shot(id: "goals/evaluations", keys: "gGjX<Tab>", crop: .goalEvaluations, cropPadding: 0),
-        Shot(id: "goals/walk", keys: "gGjX", crop: .goalEvaluator, cropPadding: 8),
-        Shot(id: "goals/friction", keys: "gGjX<Tab>", crop: .goalFriction, cropPadding: 8),
-        Shot(id: "goals/lenses", keys: "gGjX", crop: .goalLenses, cropPadding: 8),
+        Shot(
+            id: "goals/evaluations",
+            goal: "anchors-survive-page-moves",
+            keys: "X<Tab>",
+            crop: .goalEvaluations,
+            cropPadding: 0
+        ),
+        Shot(id: "goals/walk", goal: "anchors-survive-page-moves", keys: "X", crop: .goalEvaluator, cropPadding: 8),
+        Shot(
+            id: "goals/friction",
+            goal: "anchors-survive-page-moves",
+            keys: "X<Tab>",
+            crop: .goalFriction,
+            cropPadding: 8
+        ),
+        Shot(id: "goals/lenses", goal: "anchors-survive-page-moves", keys: "X", crop: .goalLenses, cropPadding: 8),
         // Swarms (S): the diagrams goal's lead drafted v2 and asks two things; the anchors goal's plan is approved.
         Shot(id: "goals/swarm-new", crop: .swarmForm, cropPadding: 24, prepare: { model in
             model.openNewSwarmForm([])
@@ -1697,37 +1850,47 @@ enum Shots {
             model.goals.swarmForm?.limits = SwarmSettings.Limits(agents: 3, hours: 3, dollars: 30)
             model.setSwarmRepoEntry("globex/report-engine")
         }),
-        Shot(id: "goals/swarm-plan", keys: "gGS", crop: .swarmPlan, cropPadding: 0),
-        Shot(id: "goals/swarm-questions", keys: "gGS", crop: .swarmQuestions, cropPadding: 8),
-        Shot(id: "goals/swarm-approved", keys: "gGjS"),
-        Shot(id: "goals/swarm-diff", keys: "gGjS<Tab>j", crop: .swarmVersions, cropPadding: 8),
-        Shot(id: "goals/swarm-edit", keys: "gGSje", crop: .swarmEditor, cropPadding: 8),
+        Shot(
+            id: "goals/swarm-plan",
+            goal: "sequence-diagrams-read-cleanly",
+            keys: "S",
+            crop: .swarmPlan,
+            cropPadding: 0
+        ),
+        Shot(
+            id: "goals/swarm-questions",
+            goal: "sequence-diagrams-read-cleanly",
+            keys: "S",
+            crop: .swarmQuestions,
+            cropPadding: 8
+        ),
+        Shot(id: "goals/swarm-approved", goal: "anchors-survive-page-moves", keys: "S"),
+        Shot(
+            id: "goals/swarm-diff",
+            goal: "anchors-survive-page-moves",
+            keys: "S<Tab>j",
+            crop: .swarmVersions,
+            cropPadding: 8
+        ),
         // The anchors swarm running: 1.2 merged and done, 1.1's PR green, two workers stacked on it, one asking.
-        Shot(id: "goals/swarm-running", keys: "gGjS", prepare: { $0.loadRunningSwarmFixture(.running) }),
-        Shot(id: "goals/swarm-stacked", keys: "gGjS", crop: .swarmTask, cropPadding: 8, prepare: {
-            $0.loadRunningSwarmFixture(.running)
-            $0.shotTaskRegions = ["validator-speed": .swarmTask]
-        }),
+        Shot(
+            id: "goals/swarm-running",
+            goal: "anchors-survive-page-moves",
+            keys: "S",
+            prepare: { $0.loadRunningSwarmFixture(.running) }
+        ),
         // The same swarm at its 4 h limit: paused, the plan pane says so, and Needs you asks for more.
-        Shot(id: "goals/swarm-limit", keys: "gGjS", crop: .swarmLimit, cropPadding: 8, prepare: {
-            $0.loadRunningSwarmFixture(.pausedAtLimit)
-        }),
         Shot(id: "goals/swarm-limit-ask", keys: typed(":asks.focus limit") + "<CR>", crop: .center, prepare: {
             $0.loadRunningSwarmFixture(.pausedAtLimit)
         }),
         // Landing: every task has its PR; the merge order on the right, the two PRs stacked on #412 held after it.
-        Shot(id: "goals/swarm-landing", keys: "gGjS", prepare: { $0.loadRunningSwarmFixture(.landing) }),
-        Shot(id: "goals/swarm-order", keys: "gGjS", crop: .swarmOrder, cropPadding: 8, prepare: {
-            $0.loadRunningSwarmFixture(.landing)
-        }),
-        Shot(id: "goals/swarm-held", keys: "gGjS", crop: .swarmHeld, cropPadding: 8, prepare: {
-            $0.loadRunningSwarmFixture(.landing)
-            $0.shotTaskRegions = ["sample-site": .swarmHeld]
-        }),
+        Shot(
+            id: "goals/swarm-landing",
+            goal: "anchors-survive-page-moves",
+            keys: "S",
+            prepare: { $0.loadRunningSwarmFixture(.landing) }
+        ),
         // m: the outline itself in merge order.
-        Shot(id: "goals/swarm-merge-order", keys: "gGjSm", crop: .swarmOutline, cropPadding: 8, prepare: {
-            $0.loadRunningSwarmFixture(.landing)
-        }),
         // The repo's merge queue takes the swarm's PRs in its order, the held ones held.
         Shot(
             id: "goals/swarm-merge-queue",
@@ -1736,7 +1899,12 @@ enum Shots {
             prepare: { $0.loadRunningSwarmFixture(.landing) }
         ),
         // Done: every task merged, the stacked PRs moved to main first; the goal page says the goal stays open.
-        Shot(id: "goals/swarm-done", keys: "gGjS", prepare: { $0.loadRunningSwarmFixture(.done) }),
+        Shot(
+            id: "goals/swarm-done",
+            goal: "anchors-survive-page-moves",
+            keys: "S",
+            prepare: { $0.loadRunningSwarmFixture(.done) }
+        ),
         // Steering: the running anchors swarm's questions in Needs you (one with the controller's suggestion), its
         // steering log with the controller's answer you overruled, and one task's agent-to-agent log.
         Shot(
@@ -1753,18 +1921,8 @@ enum Shots {
                 $0.loadSteeringFixture()
             }
         ),
-        Shot(id: "goals/swarm-steering", keys: "gGjS<Tab><Tab>jjjjj", crop: .swarmSteering, cropPadding: 8, prepare: {
-            $0.loadSteeringFixture()
-        }),
-        Shot(id: "goals/swarm-agent-log", keys: "gGjSjj", crop: .swarmAgentLog, cropPadding: 8, prepare: {
-            $0.loadSteeringFixture()
-        }),
-        Shot(id: "goals/swarm-escalation", keys: "gGjS<Tab><Tab>", crop: .swarmSteering, cropPadding: 8, prepare: {
-            $0.loadWatchFixture()
-        }),
         Shot(
             id: "goals/swarm-summary",
-            keys: "gGj",
             crop: .swarmSummary,
             cropPadding: 0,
             prepare: {

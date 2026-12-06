@@ -5,20 +5,17 @@ import HeedCore
 enum RunningGoalFeed {
     static func items(_ shot: AppModel.RunningGoalShot) -> [LeadItem] {
         var items: [LeadItem] = [
-            .line("PR #2837 opened for part 2"),
             .line("PR #2836 opened for part 1"),
-            .line("Part 2 done, PR #2837 merged"),
-            .line("pa started part 4, cross-link validator"),
+            .line("Part 1 done, PR #2836 merged"),
+            .line("Codex started part 3, anchor ids from heading text"),
             .status(
-                since: "Parts 1 and 2 finished; PRs #2836 and #2837 merged.", next: "Parts 3, 4 and 5 are running now.",
+                since: "Part 1 finished; PR #2836 merged.", next: "Parts 2 and 3 are running now.",
                 deltas: [
-                    "parts 0 to 1 of 8", "bars 0 to 1 of 4", "finish sooner by 3 h, about 16 h away",
+                    "parts 0 to 1 of 4", "bars 3 to 4 of 7", "finish sooner by 3 h, about 16 h away",
                     "spend $4.00 to $5.00",
                 ]
             ),
-            .line("Part 1 done, PR #2836 merged"),
-            .line("ef started part 3, anchor ids from heading text"),
-            .line("hu started part 5, validator in ci"),
+            .line("Claude started part 2, redirects for moved pages"),
         ]
         switch shot {
         case .proposal:
@@ -36,7 +33,7 @@ enum RunningGoalFeed {
         default:
             items.append(.approval(
                 id: "fixture-ask",
-                text: "ef asks to run `mise run docs` in part 3's worktree",
+                text: "Codex asks to run mise run docs in part 3's worktree",
                 state: "waiting"
             ))
             items.append(.question(LeadQuestion(
@@ -48,10 +45,17 @@ enum RunningGoalFeed {
             )))
         }
         if shot == .done {
-            items
-                .append(
-                    .agent("Every done-when line is met. I wrote what was built, what was decided and what is left.")
-                )
+            // The last report says it is over, as the card under it does.
+            items = [
+                .line("PR #2836 opened for part 1"), .line("Part 1 done, PR #2836 merged"),
+                .line("Codex started part 3, anchor ids from heading text"),
+                .line("Part 4 done, PR #2841 merged"),
+                .status(
+                    since: "Parts 2 to 4 finished; PRs #2839 to #2841 merged.",
+                    next: "Nothing is running. The summary is written.",
+                    deltas: ["parts 1 to 4 of 4", "bars 4 to 7 of 7", "spend $5.00 to $11.00"]
+                ),
+            ]
         }
         return items
     }

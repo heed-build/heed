@@ -45,8 +45,6 @@ agents.
 Everything takes the mouse too: a click puts the cursor on a task, a double-click edits it, a right-click offers what
 the keys do; a click on a question's choice answers with it.
 
-![Editing a task](../../images/shots/goals/swarm-edit.png)
-
 Every change you make is a new plan version, and a row in the steering log saying what you did. In the editor ⌘↩
 saves and ⎋ leaves; `after` takes task numbers (`1.2, 2.1`) or ids, and a plan where tasks wait for each other in a
 circle is refused with the circle named.

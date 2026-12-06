@@ -424,7 +424,7 @@ private struct HelperSide: View {
     private var then: String {
         switch helper.kind {
         case .part:
-            "It opens the part's PR itself; the swarm tracks it, and the goal's page shows where it is."
+            "It opens the part's PR itself; the goal tracks it, and the goal's page shows where it is."
         case .review:
             "heed shows you the comments it drafted. Nothing is posted until you send it."
         case .green, .conflict:

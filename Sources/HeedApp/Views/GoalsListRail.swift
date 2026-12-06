@@ -331,9 +331,10 @@ struct GoalListRow: View {
                 Text(entry.goal.title)
                     .font(Theme.mono(12.5)).foregroundStyle(entry.goal.status == .archived ? Theme.fg3 : Theme.fg)
                     .lineLimit(1)
-                if !dense {
+                if !dense, !stateLine.isEmpty {
                     Text(stateLine).font(Theme.mono(11))
-                        .foregroundStyle(facts.phase.needsAttention ? Theme.block : Theme.fg3)
+                        .foregroundStyle(facts.phase == .failed ? Theme.err : facts.phase.needsAttention ? Theme
+                            .block : Theme.fg3)
                         .lineLimit(1)
                 }
             }
@@ -373,13 +374,17 @@ struct GoalListRow: View {
         .axID("goal-row-\(index + 1)")
     }
 
-    /// `needs you · 1 question`: the phase, then why.
+    /// The one line under the title. Grouped by state the group header already says which, so the line gives only why
+    /// (`a question`, `quiet 74 min`); otherwise it starts with the state.
     private var stateLine: String {
         let facts = entry.glance
+        let byState = model.goals.listView.grouping == .status
         switch facts.phase {
-        case .planning, .archived: return facts.phase.title
-        case .running, .paused: return facts.phase.title + (facts.total > 0 ? " · \(facts.line)" : "")
-        default: return facts.phase.title + " · " + facts.line
+        case .planning, .archived: return byState ? facts.line : facts.phase.title
+        case .running, .paused:
+            let why = facts.total > 0 || facts.phase == .paused ? facts.line : ""
+            return byState ? why : [facts.phase.title, why].filter { !$0.isEmpty }.joined(separator: " · ")
+        default: return byState ? facts.line : facts.phase.title + " · " + facts.line
         }
     }
 }

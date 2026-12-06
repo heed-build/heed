@@ -13,7 +13,7 @@ The menu bar owl counts the sessions that need you, and its menu lists them.
 
 - [The menu bar](menu-bar.md): an owl that counts what needs you.
 - [The Dock](dock.md): the same count, as a badge.
-- [Notifications](notifications.md): a notification when a session starts needing you, or when a swarm's question is yours. None arrive in quiet hours.
+- [Notifications](notifications.md): a notification when a session starts needing you, or when a goal's question is yours. None arrive in quiet hours.
 - [Global shortcuts](global-shortcuts.md): Start work from any app, and heed to the front.
 
 The Dock icon shows the same count as a badge in the state's colour.

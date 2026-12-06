@@ -242,12 +242,14 @@ public struct GoalGlance: Hashable, Sendable, Identifiable {
             if let held = facts.swarm?.held, !facts.needs.contains(.limit(held)) {
                 reasons.append(GoalNeed.limit(held).text)
             }
-            return reasons.isEmpty ? "waits for you" : reasons.joined(separator: ", ") + " wait for you"
+            // One reason in its words, several as a count: the rail's line is short.
+            if reasons.count == 1 { return reasons[0] }
+            return reasons.isEmpty ? "waits for you" : "\(reasons.count) things wait for you"
         case .stalled:
             if facts.allBlocked { return "nothing left can move" }
             let since = facts.lastProgress ?? facts.swarm?.runningAt ?? facts.swarm?.startedAt ?? facts.now
-            return "quiet for \(Int(facts.now.timeIntervalSince(since) / 60)) min"
-        case .failed: return facts.leadLost ? "the lead was lost" : "stopped with the done-when unmet"
+            return "quiet \(Int(facts.now.timeIntervalSince(since) / 60)) min"
+        case .failed: return facts.leadLost ? "lead lost" : "done-when unmet"
         case .paused: return "paused by you"
         case .done: return "every criterion met"
         case .archived: return "archived"

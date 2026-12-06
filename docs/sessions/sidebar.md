@@ -145,7 +145,7 @@ heed asks you that is not a session is not in the list: the rail shows sessions 
 
 - a goal's proposals to `GOAL.md`, and a goal heed marked done (`:goal.reopen` undoes it);
 - heed's which-goal question for a new session or chat ([Attach](../goals/attach.md));
-- a swarm's question that is yours, a limit it paused at, or PRs heed could not move to their new base
+- a goal's question that is yours, a limit it paused at, or PRs heed could not move to their new base
   ([Steering](../goals/running/steering.md));
 - reviewers held by the day's budget or with nowhere to run, and spawns held past the goal's cap;
 - a colleague's change to one of a goal's sub-issues on GitHub ([the mirror](../goals/github.md)).
@@ -153,11 +153,11 @@ heed asks you that is not a session is not in the list: the rail shows sessions 
 `gN` goes to the first ask (`:asks.focus <text>` to the one with the text in its title), `j` and `k` move through them
 and on to the sessions, and `⎋` goes back to the session. The center shows the ask in place of a
 session's panes, with its card and its keys: `y` `n` `m` `i` answer a which-goal question, `1`…`9` `i` `c` `A` answer a
-swarm's, `y` and `n` the limits, the held spawns and the colleague's change, `↩` goes to the goal. `x`, `zz` and the
+goal's, `y` and `n` the limits, the held spawns and the colleague's change, `↩` goes to the goal. `x`, `zz` and the
 other keys that act on a session do nothing while an ask is chosen. `ga` goes to the next session that needs you, and
 when none does, to the asks.
 
-A swarm's question notifies as an agent asking does ([Notifications](../outside-the-window/notifications.md)).
+A goal's question notifies as an agent asking does ([Notifications](../outside-the-window/notifications.md)).
 
 ## Watching
 

@@ -38,7 +38,7 @@ permission asks with one key.
 
 ## 4. Goals and personas
 
-![Goals: work that outlives one session, with its items on a board](images/shots/landing/goals.png)
+![Goals: work that outlives one session, a running goal with its lead's chat and what is at work](images/shots/landing/goals.png)
 
 A [goal](goals/index.md) holds work that outlives a session. heed splits a goal across your agents, and a lead agent
 keeps the plan. [Personas](personas/index.md) read the plan and look in on sessions.

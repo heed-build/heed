@@ -61,8 +61,6 @@ The run's limits replace the goal's spawn caps while it runs.
 Evidence moves the task's item on as for any item: a worker starting is `built`, its PR puts it in verify,
 the merge in done. A worker checks its done-when with `heed goal criterion check <n> --item <id> --evidence <text>`.
 
-![A task stacked on its blocker's open PR, its worker asking](../../images/shots/goals/swarm-stacked.png)
-
 The plan's header adds the run's numbers: tasks done, agents at work against the cap, hours and dollars against the
 limits. The goal's page shows progress and agents too.
 
@@ -95,8 +93,6 @@ A right-click on a task offers the same, and the hints under the plan are clicka
 Swapping is a small plan change: the plan stays approved. Dropping a task (`x`) stops its worker too.
 
 ## At a limit
-
-![Paused at its hours limit](../../images/shots/goals/swarm-limit.png)
 
 A run that reaches its hours or dollars stops starting work and asks you in Needs you: `y` raises that limit by half
 (at least an hour or $5) and it goes on, `n` keeps it paused and stops asking. `:swarm.pause` on a paused run does

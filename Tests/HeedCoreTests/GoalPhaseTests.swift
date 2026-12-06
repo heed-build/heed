@@ -151,11 +151,11 @@ struct GoalPhaseTests {
     @Test func theGlanceSaysWhyInOneLineForEveryState() {
         func line(_ facts: GoalPhaseFacts) -> String { GoalGlance(goal: goal, facts: facts).line }
         #expect(line(facts(swarm(.running, held: .dollars))).contains("the budget"))
-        #expect(line(facts(swarm(.running), progress: t0, at: 74)) == "quiet for 74 min")
+        #expect(line(facts(swarm(.running), progress: t0, at: 74)) == "quiet 74 min")
         #expect(line(facts(swarm(.running), allBlocked: true)) == "nothing left can move")
-        #expect(line(facts(swarm(.running), leadLost: true)) == "the lead was lost")
+        #expect(line(facts(swarm(.running), leadLost: true)) == "lead lost")
         #expect(line(facts(swarm(.paused))) == "paused by you")
-        #expect(line(facts(swarm(.running), needs: [.question, .merge])) == "a question, a PR to merge wait for you")
+        #expect(line(facts(swarm(.running), needs: [.question, .merge])) == "2 things wait for you")
         #expect(GoalGlance(goal: goal, facts: facts(swarm(.running))).phase == .running)
     }
 
@@ -174,7 +174,7 @@ struct GoalPhaseFixtureTests {
         let glances = GoalPhaseFixtures.glances(now: t0)
         #expect(glances.map(\.phase) == GoalPhase.allCases)
         #expect(glances.allSatisfy { !$0.line.isEmpty })
-        #expect(glances.first { $0.phase == .stalled }?.line == "quiet for 74 min")
+        #expect(glances.first { $0.phase == .stalled }?.line == "quiet 74 min")
         #expect(glances.first { $0.phase == .needsYou }?.needs == [.question, .limit(.dollars)])
     }
 }

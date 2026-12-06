@@ -39,7 +39,7 @@ public enum Commands {
         .init("session.attention", "next session needing you; none: the first ask that is not a session", .move),
         .init(
             "asks.focus",
-            "Needs you's asks that are not sessions (a goal's, a swarm's): the first, then the next, or the one with the text in it",
+            "Needs you's asks that are not sessions (a goal's): the first, then the next, or the one with the text in it",
             .move, arguments: "[text]"
         ),
         .init("asks.leave", "back from an ask to the session under the cursor", .move),
@@ -717,54 +717,54 @@ public enum Commands {
         .init("goal.reopen", "not done yet: undo heed marking the goal done (held until something new)", .selection),
         .init(
             "swarm.new",
-            "new swarm: a new goal through the wizard (a goal with lanes is a swarm; Go starts it); same as n in Goals",
+            "new goal run: a new goal through the wizard (a goal with lanes is a goal run; Go starts it); same as n in Goals",
             .selection, arguments: "[title]"
         ),
         .init(
             "swarm.start",
-            "swarm this goal: its wizard, where Split puts its parts on agents and Go starts them",
+            "start the work: its wizard, where Split puts its parts on agents and Go starts them",
             .selection
         ),
         .init(
-            "swarm.stop", "stop the goal's swarm: nothing more starts, its plan and steering stay readable", .selection
+            "swarm.stop", "stop the goal's run: nothing more starts, its plan and steering stay readable", .selection
         ),
         .init(
             "swarm.pause",
-            "pause the goal's swarm (again: resume): nothing more starts, workers at work finish their turn",
+            "pause the goal's run (again: resume): nothing more starts, workers at work finish their turn",
             .selection
         ),
         .init(
-            "swarm.approve", "approve the swarm's plan (or the change waiting for you): its tasks become items",
+            "swarm.approve", "approve the run's plan (or the change waiting for you): its tasks become items",
             .selection
         ),
         .init("swarm.accept", "yes to the plan change waiting for you: it becomes the approved plan", .selection),
         .init(
             "swarm.task.pause",
-            "pause the swarm task under the cursor (again: resume): its worker stops, its worktree stays",
+            "pause the goal task under the cursor (again: resume): its worker stops, its worktree stays",
             .selection
         ),
         .init(
             "swarm.task.swap",
-            "hand the swarm task under the cursor to another agent; a working worker hands over its worktree",
+            "hand the goal task under the cursor to another agent; a working worker hands over its worktree",
             .selection, arguments: "<agent[:model]>"
         ),
         .init(
             "swarm.task.host",
-            "where the swarm task under the cursor runs: a host, local for this Mac, or - for where the swarm runs",
+            "where the goal task under the cursor runs: a host, local for this Mac, or - for where the run runs",
             .selection, arguments: "<host|local|->"
         ),
         .init(
-            "swarm.host", "where the new swarm runs, in its form: a host, or local for this Mac", .selection,
+            "swarm.host", "where the new run runs, in its form: a host, or local for this Mac", .selection,
             arguments: "<host|local>"
         ),
-        .init("swarm.task.open", "the swarm task under the cursor's worker: its tab", .selection),
+        .init("swarm.task.open", "the goal task under the cursor's worker: its tab", .selection),
         .init(
             "swarm.land",
             "move the task under the cursor's stacked PR to where the PR it stacks on merged (again after gh refused)",
             .selection
         ),
         .init(
-            "swarm.order", "the swarm's plan in merge order (what each task waits for merges first), or by phase again",
+            "swarm.order", "the run's plan in merge order (what each task waits for merges first), or by phase again",
             .selection
         ),
         .init(
@@ -806,30 +806,30 @@ public enum Commands {
         ),
         .init("swarm.task.drop", "drop the plan's task under the cursor; nothing waits for it any more", .selection),
         .init(
-            "swarm.replan", "ask the swarm's lead to re-plan, with your feedback", .selection, arguments: "[feedback]"
+            "swarm.replan", "ask the run's lead to re-plan, with your feedback", .selection, arguments: "[feedback]"
         ),
         .init(
             "swarm.answer",
-            "answer the swarm question under the cursor (Needs you, the plan's log), else the first open one; on one "
+            "answer the goal question under the cursor (Needs you, the plan's log), else the first open one; on one "
                 + "someone else answered, an overrule", .selection, arguments: "[answer]"
         ),
         .init(
             "swarm.answer.option",
-            "answer the swarm question under the cursor (else the first open one) with its option n (1 is the first)",
+            "answer the goal question under the cursor (else the first open one) with its option n (1 is the first)",
             .selection, arguments: "<n>"
         ),
         .init(
             "swarm.controller",
-            "hand the swarm question under the cursor to heed's controller: it answers what is within its authority "
+            "hand the goal question under the cursor to heed's controller: it answers what is within its authority "
                 + "and suggests an answer for what is yours", .selection
         ),
         .init(
             "swarm.similar",
-            "make your next answer to the swarm question under the cursor the answer to similar questions too",
+            "make your next answer to the goal question under the cursor the answer to similar questions too",
             .selection
         ),
         .init(
-            "swarm.overrule", "answer again the swarm question under the cursor that someone else answered",
+            "swarm.overrule", "answer again the goal question under the cursor that someone else answered",
             .selection, arguments: "[answer]"
         ),
         .init(
@@ -842,7 +842,7 @@ public enum Commands {
             .selection
         ),
         .init(
-            "swarm.send", "a message to a swarm agent (a task's number, lead, or @all), typed in once it is idle",
+            "swarm.send", "a message to a goal run agent (a task's number, lead, or @all), typed in once it is idle",
             .selection, arguments: "<to> <text>"
         ),
         .init(
@@ -855,23 +855,23 @@ public enum Commands {
         ),
         .init(
             "swarm.followup",
-            "start a follow-up swarm on the goal: the last one's team and limits, its follow-ups for the lead (the form "
+            "start a follow-up run on the goal: the last one's team and limits, its follow-ups for the lead (the form "
                 + "first)",
             .selection
         ),
         .init(
             "swarm.summary",
-            "the swarm's end-of-build summary: written again from its record, and the lead asked to write its part",
+            "the run's end-of-build summary: written again from its record, and the lead asked to write its part",
             .selection
         ),
         .init(
             "swarm.stuck",
-            "when the goal's swarm counts a worker as stuck: estimate (×), errors, quiet, peer and you (minutes)",
+            "when the goal's run counts a worker as stuck: estimate (×), errors, quiet, peer and you (minutes)",
             .selection, arguments: "<estimate|errors|quiet|peer|you> <value>"
         ),
         .init(
             "swarm.merge",
-            "get it merged for the goal's swarm's PRs: off, auto, heed, or repo (each PR's repo says; the default). "
+            "get it merged for the goal's run's PRs: off, auto, heed, or repo (each PR's repo says; the default). "
                 + "In merge order either way",
             .selection, arguments: "<off|auto|heed|repo>"
         ),

@@ -5,8 +5,8 @@ description: How heed hands an agent what it sends it (feedback, notes, the cont
 # How Heed talks to agents
 
 Heed sends agents things on your behalf: a PR's feedback with `run_in = "session"`, a session's notes on its diff, the
-continue prompt after a resume, items added from GitHub (`a`), loose ends from the inspector, `heed send`, a swarm's
-messages and answers, a nudge to a swarm's lead, and the ask for a [handoff](../goals/index.md#the-handoff) when you
+continue prompt after a resume, items added from GitHub (`a`), loose ends from the inspector, `heed send`, a goal's
+messages and answers, a nudge to a goal's lead, and the ask for a [handoff](../goals/index.md#the-handoff) when you
 make a session a goal. Each one goes the best way the agent offers:
 
 | Agent | How | When |
@@ -16,7 +16,7 @@ make a session a goal. Each one goes the best way the agent offers:
 | any other, or either of those without its channel | Typed into its pane, Return pressed | Only while it is idle or done, and you have not typed there in the last 20 seconds |
 
 Where each went is on the session's activity ("sent 2 notes to claude, through Claude's inbox"), in the status line,
-in the Autopilot log for a PR's rounds, and in a swarm's rows. A message typed as always says nothing more.
+in the Autopilot log for a PR's rounds, and in a goal's rows. A message typed as always says nothing more.
 
 ![A note in the batch, and the header's Send 1 to the agent: it goes as one message, once the agent is idle](../images/shots/agents/messages-queued.png)
 

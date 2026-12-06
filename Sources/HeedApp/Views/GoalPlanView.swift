@@ -42,7 +42,7 @@ struct GoalPlanPane: View {
                         }
                     }
                 }
-                .frame(width: goals.focus == .steering ? 460 : 360)
+                .frame(width: goals.focus == .steering ? 460 : goals.planDraft != nil ? 420 : 360)
                 .frame(maxHeight: .infinity, alignment: .top)
             }
             .frame(maxHeight: .infinity, alignment: .top)
@@ -50,10 +50,10 @@ struct GoalPlanPane: View {
             .shotRegion(.swarmPlan)
         } else {
             EmptyState(
-                title: "No swarm on this goal",
-                detail: "A swarm is a burst of parallel work on the goal: a lead agent drafts a plan, you read and "
+                title: "Nothing runs on this goal",
+                detail: "A run is a burst of parallel work on the goal: a lead agent drafts a plan, you read and "
                     + "change it, and nothing runs before you approve it.",
-                actions: [EmptyState.Action("Swarm this goal", "swarm.start")]
+                actions: [EmptyState.Action("Start the work", "swarm.start")]
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -88,7 +88,7 @@ private struct PlanOutline: View {
                         .font(Theme.mono(11)).foregroundStyle(Theme.fg3).lineLimit(1)
                 }
                 Text(
-                    "Swarm \(swarm.number) · lead \(swarm.settings.lead.label) · \(swarm.settings.limits.line) · "
+                    "Run \(swarm.number) · lead \(swarm.settings.lead.label) · \(swarm.settings.limits.line) · "
                         + swarm.settings.autonomy.title.lowercased()
                 )
                 .font(Theme.ui(12)).foregroundStyle(Theme.fg3).lineLimit(1)
@@ -878,7 +878,7 @@ private struct PlanEditor: View {
                 field("Title", \.fields.title, note: "title", notes)
                 HStack(alignment: .top, spacing: 8) {
                     field("Phase", \.fields.phase)
-                    field("Host (empty: the swarm's)", \.fields.host, note: "host", notes)
+                    field("Host (empty: same)", \.fields.host, note: "host", notes)
                     field("Estimate", \.fields.estimate, note: "estimate", notes).frame(width: 80)
                 }
                 owner
@@ -1042,8 +1042,8 @@ struct GoalSwarmPanel: View {
         let active = runs.first { $0.status.active }
         let board = model.goals.board.flatMap { $0.swarm.goal == goal.id ? $0 : nil }
         GoalPanel(
-            title: "Swarm",
-            note: active.map { "swarm \($0.number)" } ?? (runs.isEmpty ? "" : "\(runs.count) past")
+            title: "Runs",
+            note: active.map { "run \($0.number)" } ?? (runs.isEmpty ? "" : "\(runs.count) past")
         ) {
             if let active {
                 HStack(spacing: 8) {
@@ -1106,7 +1106,7 @@ struct GoalSwarmPanel: View {
                     .font(Theme.mono(11)).foregroundStyle(Theme.fg3).lineLimit(1)
             } else {
                 if let last = runs.first, last.status == .done {
-                    Text("Swarm \(last.number) landed: every task merged, in merge order. The goal stays open until "
+                    Text("Run \(last.number) landed: every task merged, in merge order. The goal stays open until "
                         + "its own done rule holds.")
                         .font(Theme.ui(12.5)).foregroundStyle(Theme.done).fixedSize(horizontal: false, vertical: true)
                     if let summary = last.summary {
@@ -1119,16 +1119,16 @@ struct GoalSwarmPanel: View {
                     }
                     KeyHint("goal.summary", scope: "goallead", label: "its summary", color: Theme.fg2)
                 } else {
-                    Quiet("No swarm going. A swarm plans the goal's work with a lead agent and runs it in parallel.")
+                    Quiet("Nothing is running. A run plans the goal's work with a lead agent and does it in parallel.")
                 }
                 KeyHint(
                     runs.isEmpty ? "swarm.start" : "swarm.followup",
-                    label: runs.isEmpty ? "swarm this goal" : "a follow-up swarm", color: Theme.fg2
+                    label: runs.isEmpty ? "start the work" : "a follow-up run", color: Theme.fg2
                 )
             }
             ForEach(runs.filter { !$0.status.active }) { run in
                 HStack(spacing: 8) {
-                    Text("swarm \(run.number)").font(Theme.mono(11)).foregroundStyle(Theme.fg3)
+                    Text("run \(run.number)").font(Theme.mono(11)).foregroundStyle(Theme.fg3)
                     Text(run.status == .done ? "done · landed in merge order" : run.stateLine).font(Theme.ui(12))
                         .foregroundStyle(run.status == .done ? Theme.done : Theme.fg2).lineLimit(1)
                     Spacer(minLength: 6)
@@ -1153,7 +1153,7 @@ struct SwarmFormView: View {
             Theme.scrim.opacity(0.45)
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(form.goal == nil ? "New swarm" : "Swarm this goal").font(Theme.ui(16, weight: .semibold))
+                    Text(form.goal == nil ? "New run" : "Start the work").font(Theme.ui(16, weight: .semibold))
                     Text("Describe it. The lead plans it. You read the plan: nothing runs before you approve it.")
                         .font(Theme.ui(12)).foregroundStyle(Theme.fg3)
                 }
@@ -1362,7 +1362,7 @@ struct SwarmFormView: View {
         .padding(.horizontal, 8).padding(.vertical, 6)
         .background(RoundedRectangle(cornerRadius: 6).fill(Theme.bg))
         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line))
-        .help("Any repo: owner/name or a GitHub URL (checked on GitHub, cloned where the swarm runs), or a path to a "
+        .help("Any repo: owner/name or a GitHub URL (checked on GitHub, cloned where the run happens), or a path to a "
             + "checkout on this Mac. ↩ adds it.")
     }
 

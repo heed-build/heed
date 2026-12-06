@@ -31,7 +31,7 @@ public enum HeedControl {
 /// - `recall`: `arguments` (the tool's name, then its arguments as JSON), `session` and `pane` (the caller's, from its
 ///   token; `heed mcp`'s tool calls). Answered with `memory`. Whose memory is read is the token's session's org, never
 ///   a field of the request.
-/// - `lead`: as `recall`, for `heed swarm mcp`: the goal lead's tools (`ask`, `note`, `report`), answered with
+/// - `lead`: as `recall`, for `heed goal mcp`: the goal lead's tools (`ask`, `note`, `report`), answered with
 ///   `memory` (the tool's text).
 /// - `permission`: `permission` (a permission hook's ask), `session` and `pane`. Answered once you answer it in heed,
 ///   or with a pass when heed will not (`PermissionHook`). Heed first sends a line with only `received` (the ask's id)

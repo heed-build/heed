@@ -79,7 +79,7 @@ With a host's repo picked:
 - the agent starts there with the host's hook paths, and the line over the command says **will run on @host in zmx**,
   or **not persistent** when the host has no zmx.
 
-A session runs in one place: a cross-repo session takes repos all on this Mac or all on one host. A [swarm](../goals/swarms/running.md#on-a-host) can run on a host too, with its lead and workers there, each worker in a worktree of its own under the host's `worktree_root`. The host has to answer when you start. If the host does not answer, `gH` shows why.
+A session runs in one place: a cross-repo session takes repos all on this Mac or all on one host. A [swarm](../goals/running/running.md#on-a-host) can run on a host too, with its lead and workers there, each worker in a worktree of its own under the host's `worktree_root`. The host has to answer when you start. If the host does not answer, `gH` shows why.
 
 The [tutor](../getting-started/tutor.md)'s Hosts lesson (`:tutor hosts`) walks through the hosts dialog, the `@`
 filter and starting work on a pretend `@devbox`.

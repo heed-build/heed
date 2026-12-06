@@ -3,7 +3,7 @@ import Foundation
 import Testing
 
 /// The L0 spike of the ACP lead against the real adapters: `LeadSession` starts one, the lead asks a question through
-/// the heed-swarm MCP server (`heed swarm mcp`, over a real control socket), a tap answers it, steering arrives while
+/// the heed-goal MCP server (`heed goal mcp`, over a real control socket), a tap answers it, steering arrives while
 /// a turn runs, and the adapter is killed and respawned. Findings go to `$HEED_LIVE_CAPTURE/lead-<adapter>.txt`.
 @Suite(.enabled(if: Live.enabled, "live: HEED_LIVE=1 calls a model"), .serialized)
 struct LiveLeadTests {
@@ -94,6 +94,65 @@ struct LiveLeadTests {
         rig.keep(report)
     }
 
+    /// The lead over real `GoalOps`: its ask is a steering row, the tap is the owner's answer, and a proposal carries
+    /// heed's numbers and applies only on confirm.
+    @Test(.timeLimit(.minutes(10))) func claudeLeadOverRealOpsAsksProposesAndIsConfirmed() async throws {
+        let ops = try GoalOps(path: ":memory:", files: .fixture)
+        let now = Date()
+        let goal = try await ops.create(title: "G", statement: "x", now: now)
+        var swarm = try await ops.startSwarm(goal: goal.id, settings: SwarmSettings(), now: now)
+        swarm = try await ops.setLead(swarm: swarm.id, session: "lead-1", kind: .acp, now: now)
+        func task(_ slug: String, _ minutes: Int, after: [String] = []) -> SwarmTask {
+            SwarmTask(
+                id: "\(goal.id)/\(slug)", title: slug, phase: "Build", owner: GoalItem.Owner(agent: "claude"),
+                estimate: minutes, after: after.map { "\(goal.id)/\($0)" }
+            )
+        }
+        _ = try await ops.proposePlan(swarm: swarm.id, input: SwarmPlanInput(
+            tasks: [task("setup", 60), task("build", 120, after: ["setup"]), task("polish", 30)], note: nil, scope: []
+        ), now: now)
+        _ = try await ops.approvePlan(swarm: swarm.id, now: now)
+        let backend = SwarmLeadBackend(ops: ops, goal: goal.id, swarm: swarm.id, leadSession: "lead-1")
+        let rig = try await LeadRig.make(
+            name: "claude-ops", command: "npx -y @agentclientprotocol/claude-agent-acp", model: "haiku",
+            mode: "default",
+            environment: ["ANTHROPIC_MODEL": Live.model], backend: backend,
+            instructions: """
+            You lead a goal. The owner reads you in heed, as a chat. Tools from the heed-goal server: plan_show, ask, \
+            note, preview, propose. Do this in order. 1: call ask once with the question "Skip polish?" and the options \
+            ["yes", "no"], then end your turn. 2: when the owner answers yes, call plan_show, then preview with kind \
+            skip_task and the number of the task titled polish, then propose the same change with why "not needed". \
+            Then end your turn. Never edit files and never run commands.
+            """
+        )
+        defer { rig.cleanUp() }
+        let lead = rig.lead
+        var report: [String] = []
+        try await lead.start()
+        #expect(await rig.poll(60) { await !lead.feed.openQuestions.isEmpty })
+        let question = try #require(await lead.feed.openQuestions.first)
+        let rows = try await ops.board(of: swarm.id).questions
+        #expect(rows.contains { Int($0.id) == question.id && $0.row.actor == .lead }, "the ask is a steering row")
+        _ = await rig.poll(60) { await lead.isReady(turns: 1) }
+        await lead.answer(question: question.id, with: "yes")
+        let answers = await backend.answers()
+        #expect(answers[question.id] == "yes", "the tap is the owner's answer in the steering log")
+        #expect(await rig.poll(120) { await !lead.feed.pendingProposals.isEmpty })
+        let proposal = try #require(await lead.feed.pendingProposals.first)
+        report.append("proposal: \(proposal.change.line); heed's numbers: \(proposal.preview.lines)")
+        let before = try await ops.board(of: swarm.id).tasks.count
+        #expect(before == 3, "nothing changed before the owner confirmed")
+        #expect(proposal.change == .skipTask("2.1") || proposal.change.line.hasPrefix("skip"))
+        _ = await rig.poll(60) { await lead.isReady(turns: 2) }
+        await lead.settle(proposal: proposal.id, confirm: true)
+        let after = try await ops.board(of: swarm.id).tasks.map(\.title)
+        report.append("plan after confirm: \(after)")
+        #expect(!after.contains("polish") && after.count == 2)
+        await report.append("usage \(lead.usage) spend \(lead.spend) permissions \(lead.permissions)")
+        await lead.stop()
+        rig.keep(report)
+    }
+
     /// A quiet hour: twelve batched triggers (one every five minutes) on a lead whose context grows turn by turn.
     @Test(.timeLimit(.minutes(10))) func aQuietHourOnClaudeCostsLittle() async throws {
         let rig = try await LeadRig.make(
@@ -150,7 +209,7 @@ struct LiveLeadTests {
     }
 }
 
-/// A lead on a real adapter in a throwaway repo, with a real control socket the real `heed swarm mcp` calls.
+/// A lead on a real adapter in a throwaway repo, with a real control socket the real `heed goal mcp` calls.
 final class LeadRig: @unchecked Sendable {
     let lead: LeadSession
     let server: ControlServer
@@ -174,9 +233,10 @@ final class LeadRig: @unchecked Sendable {
         self.name = name
     }
 
-    static func make(name: String, command: String, model: String?, mode: String?, environment extra: [String: String])
-        async throws -> LeadRig
-    {
+    static func make(
+        name: String, command: String, model: String?, mode: String?, environment extra: [String: String],
+        backend: (any LeadBackend)? = nil, instructions: String? = nil
+    ) async throws -> LeadRig {
         let folder = try Live.scratch("lead-\(name)")
         let repo = try await Live.repo(in: folder, files: [
             "a.txt": "alpha\n", "b.txt": "bravo\n", "c.txt": "charlie\n",
@@ -204,9 +264,9 @@ final class LeadRig: @unchecked Sendable {
         let log = LiveLog<RecordingTransport>()
         let config = LeadSession.Config(
             directory: repo, model: model, mode: mode,
-            instructions: """
+            instructions: instructions ?? """
             You lead a tiny goal in this repo (three text files). The owner reads you in heed, as a chat. You have \
-            three tools from the heed-swarm server: ask, note, report. First, call ask exactly once with the \
+            three tools from the heed-goal server: ask, note, report. First, call ask exactly once with the \
             question "Which greeting should the README use?" and options ["hello", "hi"], then end your turn without \
             saying more. When the owner's answer arrives, call note once with a line that names the answer, then \
             reply with one short sentence. Never edit files and never run commands.
@@ -224,7 +284,10 @@ final class LeadRig: @unchecked Sendable {
                 return recording
             }
         )
-        let lead = LeadSession(config)
+        var config2 = config
+        config2.backend = backend
+        if backend != nil { config2.state = { await backend?.stateBlock() ?? "" } }
+        let lead = LeadSession(config2)
         holder.lead = lead
         let rig = LeadRig(lead: lead, server: server, folder: folder, name: name)
         rig.captured = log

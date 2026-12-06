@@ -68,9 +68,9 @@ wizard waits at Go, and `↩` on the goal comes back to it.
 | `⌘↩` | Start |
 | `S` | Save, start later |
 
-A goal with lanes is a swarm: Go fills in what [the swarm form](swarms/index.md) used to ask (repos from the parts,
+A goal with lanes is a swarm: Go fills in what [the swarm form](running/index.md) used to ask (repos from the parts,
 the lead from the split, a worker seat per agent, limits from At once, the time and the budget, the merge mode) and
-the [swarm machinery](swarms/index.md) runs it from there.
+the [swarm machinery](running/index.md) runs it from there.
 
 ### Parts on helpers
 

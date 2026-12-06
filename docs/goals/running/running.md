@@ -1,20 +1,20 @@
 ---
-description: "A swarm that runs: workers start on ready tasks in tabs of the lead's session, stack on their blockers' open PRs, open their own PRs, and stop at the swarm's limits."
+description: "A run that runs: workers start on ready tasks in tabs of the lead's session, stack on their blockers' open PRs, open their own PRs, and stop at the run's limits."
 ---
 
 # Running
 
 :::{note}
-New goals go through the [wizard](../first-goal.md), whose [Go](../go.md) step starts their swarm; this page is the
-reference for the swarm machinery Go runs.
+New goals go through the [wizard](../first-goal.md), whose [Go](../go.md) step starts their run; this page is the
+reference for the run machinery Go runs.
 :::
 
-Once you approve the plan, heed starts workers on the tasks that are ready, up to the swarm's limit on agents at
+Once you approve the plan, heed starts workers on the tasks that are ready, up to the run's limit on agents at
 once. Each worker is the task's agent in a tab of the lead's session, in a worktree of its own on the task's branch,
 with heed's hooks: its state, its usage and its end are heed's to see, as for a get it green run. Workers commit,
 push and open their pull request; heed never merges for them.
 
-![A running swarm: one task done, one PR green, two workers stacked on it](../../images/shots/goals/swarm-running.png)
+![A running run: one task done, one PR green, two workers stacked on it](../../images/shots/goals/swarm-running.png)
 
 ## When a task starts
 
@@ -34,15 +34,15 @@ twice: where its branch was made from, and that `gh pr create --base` takes that
 Once its parent merges, a stacked PR moves to where the parent merged and is rebased there
 ([Landing](landing.md)).
 
-Ready tasks start in plan order while the swarm is under its limits:
+Ready tasks start in plan order while the run is under its limits:
 
 - **Agents at once**: a cap, not a limit. A task waits for a free slot (`3 of 3 agents at work`).
 - **Hours** (counted from the first worker) and **dollars** (what its workers cost, reported or estimated): reaching
-  one pauses the swarm and asks you in Needs you.
+  one pauses the run and asks you in Needs you.
 - **Rate limits**: a task whose agent is rate limited waits until the limit lifts (`claude is rate limited until
   14:00`); the others go on.
 
-The swarm's limits replace the goal's spawn caps while it runs.
+The run's limits replace the goal's spawn caps while it runs.
 
 ## Where each task stands
 
@@ -66,7 +66,7 @@ the merge in Done. A worker checks its done-when with `heed goal criterion check
 The plan's header adds the run's numbers: tasks done, agents at work against the cap, hours and dollars against the
 limits. The goal's page shows progress and agents too.
 
-![A running swarm on the goal's page](../../images/shots/goals/swarm-goal-running.png)
+![A running run on the goal's page](../../images/shots/goals/swarm-goal-running.png)
 
 ## The run's state
 
@@ -88,7 +88,7 @@ a worker ending and how, running, landing, a limit reached.
 | `p` | Pause the task under the cursor: its worker stops, its worktree stays; again, it resumes (a stalled task too) |
 | `t` | Hand the task to another agent (`:swarm.task.swap claude:opus`). A worker at it stops and the new agent starts in its worktree, told what it takes over |
 | `s` | The task's worker, in its tab |
-| `:swarm.pause` | Pause the swarm: nothing more starts, workers at work finish their turn; again, it resumes |
+| `:swarm.pause` | Pause the run: nothing more starts, workers at work finish their turn; again, it resumes |
 | `:swarm.stop` | Stop it: its workers' tabs close, their worktrees and branches stay until you remove them |
 
 A right-click on a task offers the same, and the hints under the plan are clickable.
@@ -99,8 +99,8 @@ Swapping is a small plan change: the plan stays approved. Dropping a task (`x`) 
 
 ![Paused at its hours limit](../../images/shots/goals/swarm-limit.png)
 
-A swarm that reaches its hours or dollars stops starting work and asks you in Needs you: `y` raises that limit by half
-(at least an hour or $5) and it goes on, `n` keeps it paused and stops asking. `:swarm.pause` on a paused swarm does
+A run that reaches its hours or dollars stops starting work and asks you in Needs you: `y` raises that limit by half
+(at least an hour or $5) and it goes on, `n` keeps it paused and stops asking. `:swarm.pause` on a paused run does
 the same as `y`. Workers at work when it paused finish their turn. The dollars count what workers at work used so far, not only what
 ended workers cost: heed writes each worker's cost and tokens onto its record as it works, so a restart loses none of
 it ([Watching](watching.md#what-it-used)).
@@ -110,8 +110,8 @@ it ([Watching](watching.md#what-it-used)).
 ## A dropped task
 
 A task dropped from an approved plan stays on the goal as an item: on the board it keeps the column its evidence
-gives it and wears **DROPPED**, and the swarm no longer counts it, starts it or waits for it. Its worker, if one was
-at it, stops; its worktree and branch stay. An item the swarm took in (the goal had it before) goes back to being an
+gives it and wears **DROPPED**, and the run no longer counts it, starts it or waits for it. Its worker, if one was
+at it, stops; its worktree and branch stay. An item the run took in (the goal had it before) goes back to being an
 ordinary item.
 
 ## What a worker leaves
@@ -125,7 +125,7 @@ Workers' tabs are in the lead's session (or the newest open session on the goal 
 
 ## On a host
 
-A swarm runs where its form's **Where** says: this Mac, or one of your [hosts](../../hosts/index.md). On a host its
+A run runs where its form's **Where** says: this Mac, or one of your [hosts](../../hosts/index.md). On a host its
 lead is a session there, and each worker runs there as a session on a host does:
 
 - its worktree is made on the host, in the host's clone of the repo, under its `worktree_root`
@@ -134,15 +134,15 @@ lead is a session there, and each worker runs there as a session on a host does:
   event log, as a remote session's do;
 - its agent runs in zmx there, in a tab of the lead's session whose pane is an ssh to the host, with the host's strip
   over it; messages and answers heed hands it are typed into that pane like any worker's;
-- `heed goal` and `heed swarm` work in it: heed's `heed` on the host passes them to heed on this Mac
+- `heed goal` (and `heed swarm`, the same) work in it: heed's `heed` on the host passes them to heed on this Mac
   ([On a host](../cli.md#on-a-host));
 - its worktree's file changes are read over the host's shared ssh connection every three minutes (once a minute here),
   only while the host answers;
 - its worktree is kept on the host when it ends, so a resumed or handed-over task carries on there; it is registered
   in [Repos](../../worktrees/repos.md), so `dd` removes it on the host once you are done with it.
 
-A task can run somewhere else than the swarm: its `host` in the lead's plan, the plan editor's **Host** field, or
-`:swarm.task.host <host|local|->` on the task (`local` is this Mac, `-` where the swarm runs; a right-click offers the
+A task can run somewhere else than the run: its `host` in the lead's plan, the plan editor's **Host** field, or
+`:swarm.task.host <host|local|->` on the task (`local` is this Mac, `-` where the run runs; a right-click offers the
 hosts). It is a small plan change: the plan stays approved, and a worker already at it stays where it is. Its row in the
 plan wears the host's chip, as its row in the agents pane does.
 

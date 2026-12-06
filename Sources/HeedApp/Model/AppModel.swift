@@ -328,7 +328,7 @@ final class AppModel {
     /// The helpers heed runs on your behalf over ACP, and what their splits show (AppModel+Helpers).
     let helpers = HelpersModel()
     /// The goal lead's chat (L0 spike, `HEED_LEAD_CHAT=1`) and the lead sessions its tools answer for, by session id.
-    let lead = LeadModel()
+    @ObservationIgnored var leadModels: [String: LeadModel] = [:]
     @ObservationIgnored var leadSessions: [String: LeadSession] = [:]
     /// Personas in sessions: offers, looks, held PRs and the popover.
     let sessionPanel = SessionPanelModel()

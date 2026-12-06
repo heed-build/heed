@@ -102,7 +102,7 @@ queue goes through the queue's PRs, oldest first:
 | was opened by someone who can't write to the repo | holds the PR: see [Which PRs heed merges](#which-prs-heed-merges) |
 
 A swarm's PRs go through in the swarm's merge order instead, in the places they hold among the other PRs
-([Landing](../goals/swarms/landing.md)).
+([Landing](../goals/running/landing.md)).
 
 GitHub does the merging, so the repo has to allow auto-merge (Settings ▸ General ▸ Allow auto-merge). The queue says so
 when the repo does not. heed merges only PRs your sessions track.

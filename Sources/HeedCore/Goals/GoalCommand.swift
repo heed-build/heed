@@ -170,7 +170,12 @@ public enum GoalCommandLine {
                                              merging to main, more agents or time). Waits 9 minutes by default (give
                                              your shell tool its longest timeout), then exits 6
       ask --id <n> [--timeout <minutes>]     wait again for the answer to question n
-    heed swarm send|note|answer (heed swarm --help): messages to other agents, progress notes, answers
+      send <to> <text>                       a message to a task's agent (its number, 2.1), the lead, or @all
+      note <text>                            a progress note: what you are doing now, in a line
+      answer <question> <text>               answer a question heed handed you; it goes to the asker
+      summary [--outcome <text>] [--decision <text>]... [--follow-up <text>]...
+                                             the lead's end-of-run summary once the work is done
+    (heed swarm … is the same commands, kept for agents already running)
 
     Item ids are <goal>/<slug> or just <slug>. Exit codes: 0 done, proposed or answered, 1 refused, 2 usage, 3
     Heed not reachable, 4 no goal (attach first or pass --goal), 5 held for you in Needs you, 6 no answer before
@@ -181,6 +186,12 @@ public enum GoalCommandLine {
     public static let goalVariable = "HEED_GOAL"
 
     /// `heed goal`, `heed goal --help`, `heed goal help`: the usage, on stdout, exit 0.
+    /// `heed goal send|note|answer|summary`: the lead's verbs, parsed by `SwarmCommandLine`.
+    static func isLeadVerb(_ arguments: [String]) -> Bool {
+        guard arguments.first == "goal", arguments.count > 1 else { return false }
+        return ["send", "note", "answer", "summary"].contains(arguments[1])
+    }
+
     public static func wantsHelp(_ arguments: [String]) -> Bool {
         let words = arguments.first == "goal" || arguments.first == "swarm" ? Array(arguments.dropFirst()) : arguments
         return words.isEmpty || words.contains { $0 == "-h" || $0 == "--help" } || words.first == "help"
@@ -192,7 +203,8 @@ public enum GoalCommandLine {
         _ arguments: [String], environment: [String: String], read: (String) throws -> String = readFile
     ) throws -> ControlRequest {
         let session = environment[HeedEnvironment.sessionID].flatMap { $0.isEmpty ? nil : $0 }
-        var command = try arguments.first == "swarm" ? SwarmCommandLine.parse(arguments) : parse(arguments)
+        var command = try arguments.first == "swarm" || isLeadVerb(arguments)
+            ? SwarmCommandLine.parse(arguments) : parse(arguments)
         // A background run has no session: heed tells it its goal instead.
         if session == nil, let goal = environment[goalVariable], !goal.isEmpty {
             if command.goal == nil { command.goal = goal }

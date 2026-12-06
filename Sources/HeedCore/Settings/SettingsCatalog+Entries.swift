@@ -457,6 +457,28 @@ extension SettingsCatalog {
             since: "0.17.0"
         ) { .bool($0.goals.tellAgents) },
         global(
+            "goals.lead_chat", .goals, "Lead", "The lead is a chat",
+            "A goal's lead talks to you on the Lead page: it asks with answers you tap, reports what changed and "
+                + "proposes plan changes with heed's numbers for you to confirm. Runs over ACP: claude is verified, codex "
+                + "is not yet verified; other agents and goals already running keep the terminal lead.",
+            since: "0.49.0"
+        ) { .bool($0.goals.lead.chat) },
+        global(
+            "goals.lead_model", .goals, "Lead", "Lead model",
+            "The model a chat lead runs on: a mid tier by default. Its spend counts in the goal's budget.",
+            level: .advanced, since: "0.49.0", example: "lead_model = \"sonnet\""
+        ) { .text($0.goals.lead.model) },
+        global(
+            "goals.lead_model_complex", .goals, "Lead", "Lead model for a complex goal",
+            "The higher tier offered when a goal is complex (eight tasks or more).",
+            level: .advanced, since: "0.49.0", example: "lead_model_complex = \"opus\""
+        ) { .text($0.goals.lead.complexModel) },
+        global(
+            "goals.lead_cap", .goals, "Lead", "Lead spend cap",
+            "Dollars one goal's lead may spend before it waits for you to raise the cap. 0: no cap.",
+            level: .advanced, since: "0.49.0"
+        ) { .number($0.goals.lead.cap) },
+        global(
             "goals.auto_review", .goals, "Reviewers", "Reviewers run on their own",
             "When a goal's work changes (a PR opened, updated or merged, a new GOAL.md version) and nightly, for the "
                 + "lenses the goal requires; quiet once at their bar until something new. Off: only when you press "

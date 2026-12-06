@@ -19,12 +19,13 @@ func emit(_ data: Data, to handle: FileHandle = .standardError) -> Bool {
 let environment = ProcessInfo.processInfo.environment
 let arguments = Array(CommandLine.arguments.dropFirst())
 
-// `heed swarm mcp`: the goal lead's tools (ask, note, report) as an MCP server over stdio, started by heed for the
+// `heed goal mcp` (and `heed goal mcp`, the same): the goal lead's tools (ask, note, report) as an MCP server over
+// stdio, started by heed for the
 // lead's ACP session. Each tool call goes to the app over the control socket with the lead's token.
-if arguments.count == 2, arguments[0] == "swarm", arguments[1] == "mcp" {
+if arguments.count == 2, arguments[0] == "goal" || arguments[0] == "swarm", arguments[1] == "mcp" {
     let server = SwarmMCPServer { tool, input in
         guard let request = SwarmMCPRegistration.request(tool: tool, arguments: input, environment: environment) else {
-            return .failure("heed swarm mcp: run it from a heed session (no HEED_SESSION_ID)")
+            return .failure("heed goal mcp: run it from a heed session (no HEED_SESSION_ID)")
         }
         do {
             let client = try ControlClient(deadline: .after(.seconds(20), on: ContinuousClock()))

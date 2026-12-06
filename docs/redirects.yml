@@ -1,0 +1,8 @@
+redirects:
+  'goals/swarms/index.md': 'goals/running/index.md'
+  'goals/swarms/plan.md': 'goals/running/plan.md'
+  'goals/swarms/running.md': 'goals/running/running.md'
+  'goals/swarms/landing.md': 'goals/running/landing.md'
+  'goals/swarms/steering.md': 'goals/running/steering.md'
+  'goals/swarms/watching.md': 'goals/running/watching.md'
+  'goals/swarms/summary.md': 'goals/running/summary.md'

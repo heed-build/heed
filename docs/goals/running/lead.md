@@ -1,0 +1,52 @@
+---
+navigation_title: The lead
+description: "The goal's lead is a chat: it talks to you on the Lead page, asks with answers you tap, reports what changed, and proposes plan changes with heed's numbers for you to confirm."
+---
+
+# The lead
+
+With `lead_chat = true` under `[goals]` (see [the configuration reference](../../configuration/reference.md)), the lead of
+a new goal run is a chat instead of a terminal tab. The goal's **Lead** page shows the conversation: what the lead says as
+bubbles, quiet event lines for what happened in the work (an agent started, a PR opened or merged, a pause), cards for what
+needs you, and a field at the bottom to steer by typing.
+
+The lead works over [ACP](../../autopilot/helpers.md), the way helpers do, in the goal's first repo. It can read the repo and
+nothing else: it has no shell and cannot edit. Everything it does goes through heed's own tools, the ones a terminal lead
+used as `heed goal` commands: it reads the plan, asks, notes, messages and briefs agents, reports, proposes changes, and
+writes the summary. heed keeps the plan, the log and the numbers, so a lead that stops is replaced from the saved chat and
+the goal goes on.
+
+claude is the verified lead. codex has an ACP adapter and heed answers its permission asks itself, but it is not yet
+verified. An agent with no ACP way (cursor, for one), or an adapter that will not start, keeps the terminal lead, and the
+page says why.
+
+## Cards
+
+- **A question** has its answers as buttons. Tapping one answers it as you, and the lead hears it as its next message.
+  The same question is in Needs you; answering there fills the card in here too.
+- **A status card** carries the numbers heed counts (parts done, bars met, the finish, spend) and what moved since the
+  last one. A report that changes nothing is not shown: a report is for a change, never a timer.
+- **A proposal** is a change the lead wants to make to the plan: add a part, skip or resize one that has not started,
+  pause or resume. Its confirm chips carry heed's numbers, from the same schedule as the board and the spend so far: the
+  finish moves by this much, the spend by that, and what it would ask you. Nothing changes until you confirm, and a part
+  that has started is never touched.
+- **An approval** shows an agent's permission ask while it waits. The approvals window answers it.
+
+## Steering by typing
+
+Type to the lead any time. While it works your words wait for its turn to end; `stop` or `pause` cancels the turn first.
+heed also tells the lead what happens, as one message and never while it is working: an answer you gave elsewhere, an
+agent's note or question for it, a part that finished on the longest chain, a limit reached. A quiet goal sends nothing
+and costs nothing.
+
+## What it costs
+
+The lead runs on a mid-tier model (`lead_model`); on a complex goal (eight parts or more) the page offers the higher tier
+(`lead_model_complex`). Its spend is its own line in the goal's spend and counts against the budget. `lead_cap` is the most
+one goal's lead may spend: at the cap it waits, and the page offers to raise it.
+
+## When the lead is lost
+
+If the adapter stops, heed starts it again from the saved chat, keeping every question and what you decided. Two restarts
+within ten minutes are allowed; a third means the lead is lost. The page says why and offers **Restart the lead** and
+**Use a terminal lead**.

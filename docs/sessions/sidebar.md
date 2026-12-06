@@ -146,7 +146,7 @@ heed asks you that is not a session is not in the list: the rail shows sessions 
 - a goal's proposals to `GOAL.md`, and a goal heed marked done (`:goal.reopen` undoes it);
 - heed's which-goal question for a new session or chat ([Attach](../goals/attach.md));
 - a swarm's question that is yours, a limit it paused at, or PRs heed could not move to their new base
-  ([Steering](../goals/swarms/steering.md));
+  ([Steering](../goals/running/steering.md));
 - reviewers held by the day's budget or with nowhere to run, and spawns held past the goal's cap;
 - a colleague's change to one of a goal's sub-issues on GitHub ([the mirror](../goals/github.md)).
 

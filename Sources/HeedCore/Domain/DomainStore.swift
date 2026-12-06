@@ -1,5 +1,26 @@
 import Foundation
 
+/// What the store's write scheduling reads: the time, and a call after a delay. The app's is the system clock; the
+/// tests' is one they move by hand, so that no test waits for a timer to fire on a loaded machine.
+public protocol WriteClock: Sendable {
+    var now: ContinuousClock.Instant { get }
+    /// Runs `action` once `delay` has passed.
+    func after(_ delay: Duration, _ action: @escaping @Sendable () async -> Void)
+}
+
+public struct SystemWriteClock: WriteClock {
+    public init() {}
+
+    public var now: ContinuousClock.Instant { .now }
+
+    public func after(_ delay: Duration, _ action: @escaping @Sendable () async -> Void) {
+        Task {
+            try? await Task.sleep(for: delay)
+            await action()
+        }
+    }
+}
+
 /// Owns the persisted domain. Runs off the main actor: loading, applying and writing never touch the UI path.
 ///
 /// Writes are coalesced: a burst of changes (a git refresh across ten repos) produces one write, a moment later.
@@ -22,6 +43,7 @@ public actor DomainStore {
     private var writeAt: ContinuousClock.Instant?
     private var writeToken = 0
     private let backgroundInterval: Duration
+    private let clock: any WriteClock
     private var lastWrite: ContinuousClock.Instant?
     /// What each file last held, so a flush writes only the one whose part of the domain changed.
     private var writtenCore: Domain?
@@ -38,8 +60,9 @@ public actor DomainStore {
     public init(
         domain: Domain = .empty, file: URL?, log: EventLog? = nil, writeDelay: Duration = .milliseconds(250),
         minimumInterval: Duration = .seconds(5), quietInterval: Duration = .seconds(60),
-        backgroundInterval: Duration = .seconds(120)
+        backgroundInterval: Duration = .seconds(120), clock: any WriteClock = SystemWriteClock()
     ) {
+        self.clock = clock
         self.backgroundInterval = backgroundInterval
         self.domain = domain
         self.minimumInterval = minimumInterval
@@ -216,7 +239,7 @@ public actor DomainStore {
         guard let file else { return }
         let perf = Perf.begin("domain.flush")
         defer { perf.end() }
-        lastWrite = .now
+        lastWrite = clock.now
         let persisted = log == nil ? domain : domain.leavingLog
         let core = persisted.leavingBackground
         let background = persisted.background
@@ -226,12 +249,12 @@ public actor DomainStore {
             if write(cached, to: file) { writtenCore = core; wrote = true }
         }
         if background != writtenBackground {
-            let due = lastBackgroundWrite.map { ContinuousClock.now - $0 >= backgroundInterval } ?? true
+            let due = lastBackgroundWrite.map { clock.now - $0 >= backgroundInterval } ?? true
             if mode == .now || due {
                 let cached = CachedBackground(version: CachedBackground.currentVersion, background: background)
                 if write(cached, to: Self.backgroundFile(of: file)) {
                     writtenBackground = background
-                    lastBackgroundWrite = .now
+                    lastBackgroundWrite = clock.now
                     wrote = true
                 }
             } else {
@@ -259,11 +282,8 @@ public actor DomainStore {
     private func scheduleBackground() {
         guard !backgroundScheduled, let lastBackgroundWrite else { return }
         backgroundScheduled = true
-        let delay = max(.milliseconds(1), backgroundInterval - (ContinuousClock.now - lastBackgroundWrite))
-        Task {
-            try? await Task.sleep(for: delay)
-            self.flushBackground()
-        }
+        let delay = max(.milliseconds(1), backgroundInterval - (clock.now - lastBackgroundWrite))
+        clock.after(delay) { await self.flushBackground() }
     }
 
     private func flushBackground() {
@@ -291,28 +311,22 @@ public actor DomainStore {
         guard !logScheduled else { return }
         logScheduled = true
         let delay = writeDelay
-        Task {
-            try? await Task.sleep(for: delay)
-            await self.flushLog()
-        }
+        clock.after(delay) { await self.flushLog() }
     }
 
     private func scheduleWrite(quiet: Bool) {
         guard file != nil else { return }
-        let since = lastWrite.map { ContinuousClock.now - $0 }
+        let since = lastWrite.map { clock.now - $0 }
         var delay = writeDelay
         if let since { delay = max(delay, (quiet ? quietInterval : minimumInterval) - since) }
-        let due = ContinuousClock.now + delay
+        let due = clock.now + delay
         // Already scheduled for then or sooner: nothing to bring forward.
         if writeScheduled, let writeAt, writeAt <= due { return }
         writeScheduled = true
         writeAt = due
         writeToken += 1
         let token = writeToken
-        Task {
-            try? await Task.sleep(for: delay)
-            self.flushScheduled(token)
-        }
+        clock.after(delay) { await self.flushScheduled(token) }
     }
 
     private func flushScheduled(_ token: Int) {

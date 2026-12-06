@@ -4,6 +4,10 @@ import Testing
 
 /// The Worktrees tab's repo filter, and what each repo's line says from what heed already has.
 struct RepoBrowseTests {
+    /// Noon on a fixed day: "a minute ago" is today, whenever the suite runs (at 00:00:30 the wall clock's is
+    /// yesterday).
+    private static let noon = Calendar.current.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 12))!
+
     private let toolkit = Repo(org: "acme", name: "docs-toolkit")
     private let markgraph = Repo(org: "globex", name: "markgraph")
     private let scratch = Repo(org: "local", name: "scratch")
@@ -33,7 +37,7 @@ struct RepoBrowseTests {
     private let record = RepoRecord(repo: Repo(org: "acme", name: "docs-toolkit"), path: "/r", defaultBranch: "main")
 
     @Test func mainSaysHowItStandsAgainstOrigin() {
-        let now = Date()
+        let now = Self.noon
         let behind = RepoSummary.of(
             record, main: main(WorktreeStatus(behind: 3, upstream: "origin/main")), lastWorked: nil, hosts: [],
             setup: nil, now: now
@@ -59,7 +63,7 @@ struct RepoBrowseTests {
     }
 
     @Test func theLineSaysWhenHostsAndWhatSetupLacks() {
-        let now = Date()
+        let now = Self.noon
         let notSetUp = RepoSetupStatus(
             merging: .init(state: .notSetUp, text: "merging: not set up"),
             green: .init(state: .notSetUp, text: "green: not set up (ask)")

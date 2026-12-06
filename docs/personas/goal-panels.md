@@ -7,7 +7,7 @@ description: "Personas on a goal: the experts a goal needs, worked out from its 
 A persona is a kind of expert a goal needs in the room: a CI specialist, a performance engineer, someone who will read
 the docs cold. heed works out who is needed from the goal's board: what is planned, what reviewers object to, what is
 unanswered and what is failing. heed says why each persona is needed now. It also shows how much of the related work
-someone with that view has looked at. `P` in Goals opens the personas; `P` again goes back to the overview.
+someone with that view has looked at. `P` in Goals opens the personas; `P` again goes back to the goal's page.
 
 ![Personas: who the goal needs, gaps first, and the one under the cursor](../images/shots/goals/personas.png)
 

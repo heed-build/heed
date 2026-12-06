@@ -58,15 +58,14 @@ The run's limits replace the goal's spawn caps while it runs.
 | `merged` | Its PR merged; its done-when has no evidence yet |
 | `done` | Every line of its done-when has evidence, and nothing of it is still open; with no done-when, its PR merged |
 
-Evidence moves the task's item on the board as for any item: a worker starting is `built`, its PR puts it in Verify,
-the merge in Done. A worker checks its done-when with `heed goal criterion check <n> --item <id> --evidence <text>`.
+Evidence moves the task's item on as for any item: a worker starting is `built`, its PR puts it in verify,
+the merge in done. A worker checks its done-when with `heed goal criterion check <n> --item <id> --evidence <text>`.
 
 ![A task stacked on its blocker's open PR, its worker asking](../../images/shots/goals/swarm-stacked.png)
 
 The plan's header adds the run's numbers: tasks done, agents at work against the cap, hours and dollars against the
 limits. The goal's page shows progress and agents too.
 
-![A running run on the goal's page](../../images/shots/goals/swarm-goal-running.png)
 
 ## The run's state
 
@@ -109,7 +108,7 @@ it ([Watching](watching.md#what-it-used)).
 
 ## A dropped task
 
-A task dropped from an approved plan stays on the goal as an item: on the board it keeps the column its evidence
+A task dropped from an approved plan stays on the goal as an item: it keeps the stage its evidence
 gives it and wears **DROPPED**, and the run no longer counts it, starts it or waits for it. Its worker, if one was
 at it, stops; its worktree and branch stay. An item the run took in (the goal had it before) goes back to being an
 ordinary item.
@@ -144,9 +143,7 @@ lead is a session there, and each worker runs there as a session on a host does:
 A task can run somewhere else than the run: its `host` in the lead's plan, the plan editor's **Host** field, or
 `:swarm.task.host <host|local|->` on the task (`local` is this Mac, `-` where the run runs; a right-click offers the
 hosts). It is a small plan change: the plan stays approved, and a worker already at it stays where it is. Its row in the
-plan wears the host's chip, as its row in the agents pane does.
-
-![The agents pane with 2.1's worker on @devbox](../../images/shots/goals/swarm-agents-remote.png)
+plan wears the host's chip, as its lane does on the Board.
 
 A host that does not answer when a task should start stalls that task, saying why (`@devbox does not answer: gH shows
 why`); resume it once the host is back. Pull requests, stacking and moving a stacked PR on are GitHub's: heed runs

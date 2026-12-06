@@ -141,7 +141,6 @@ extension AppModel {
     func openGoalOnGitHub() {
         var item: GoalItem?
         if case let .row("goals", key)? = commandTarget { item = goals.snapshot.item(key) }
-        if item == nil, view == .goals, goals.pane == .board { item = goals.selectedCard }
         guard let goal = item.flatMap({ goals.snapshot.goal($0.goal) }) ?? mirrorSubject else {
             return say("no goal here")
         }

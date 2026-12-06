@@ -49,7 +49,7 @@ struct SwarmSummaryView: View {
                                 Text("· " + line).font(Theme.ui(12)).foregroundStyle(Theme.fg2)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
-                            KeyHint("swarm.followup", scope: "goalagents", label: "start a follow-up swarm")
+                            KeyHint("swarm.followup", scope: "goallead", label: "start a follow-up swarm")
                         }
                     }
                 }

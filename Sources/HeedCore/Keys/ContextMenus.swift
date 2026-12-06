@@ -225,7 +225,7 @@ public enum ContextMenus {
 
     /// A goal in the Goals list.
     public static func goal(
-        id: String, title: String, archived: Bool, docShown: Bool, reviewersShown: Bool = false, done: Bool = false,
+        id: String, title: String, archived: Bool, docShown: Bool, done: Bool = false,
         mirrored: Bool = false, meta: Int? = nil
     ) -> [MenuEntry] {
         let target = CommandTarget.row(view: "goals", id: id)
@@ -237,11 +237,10 @@ public enum ContextMenus {
             item("What belongs to it", "goal.open"),
             item(docShown ? "Back to the overview" : "GOAL.md and versions", "goal.doc"),
             item("Edit GOAL.md", "goal.edit"),
-            item(reviewersShown ? "Back to the overview" : "Reviewers and quality bars", "goal.reviewers"),
             item("Re-check every reviewer", "review.recheck"),
             item("Who it needs", "goal.personas"),
             item("Evaluations: stranger walks", "goal.evaluations"),
-            item("Swarm and its plan", "goal.swarm"),
+            item("The lead", "goal.lead"), item("Board", "goal.board"), item("Plan", "goal.swarm"),
         ])
         menu.section([
             item(mirrored ? "Stop mirroring to GitHub" : "Mirror to GitHub", "goal.mirror"),
@@ -261,21 +260,6 @@ public enum ContextMenus {
             tldr ? MenuItem("TL;DR", CommandInvocation(name: "goal.tldr")) : nil,
         ].compactMap(\.self))
         menu.section([MenuItem("Discard this goal…", CommandInvocation(name: "wizard.discard"))])
-        return menu.entries
-    }
-
-    /// A reviewer in the goal's Reviewers pane.
-    public static func reviewer(goal: String, id: String, title: String, running: Bool) -> [MenuEntry] {
-        let target = CommandTarget.row(view: "goals", id: "\(goal)/\(id)")
-        var menu = Menu(header: title)
-        menu.section([
-            MenuItem(
-                running ? "Running now" : "Re-check now",
-                CommandInvocation(name: "review.recheck", arguments: [id]), enabled: !running
-            ),
-            MenuItem("Ask it why", CommandInvocation(name: "review.why", target: target)),
-        ])
-        menu.section([MenuItem("Take it off the goal", CommandInvocation(name: "reviewer.remove", target: target))])
         return menu.entries
     }
 
@@ -397,22 +381,6 @@ public enum ContextMenus {
         return menu.entries
     }
 
-    /// An objection in a reviewer's detail.
-    public static func objection(goal: String, reviewer: String, id: String, text: String, accepted: Bool)
-        -> [MenuEntry]
-    {
-        let target = CommandTarget.row(view: "goals", id: "\(goal)/\(reviewer)/\(id)")
-        var menu = Menu(header: String(text.prefix(60)))
-        menu.section([
-            MenuItem(
-                accepted ? "Open it again" : "Accept the risk", CommandInvocation(name: "review.accept", target: target)
-            ),
-            MenuItem("Start a session to fix it", CommandInvocation(name: "review.fix", target: target)),
-            MenuItem("Ask the reviewer why", CommandInvocation(name: "review.why", target: target)),
-        ])
-        return menu.entries
-    }
-
     /// A lens in a goal's Evaluations: walk it now.
     public static func evaluation(goal _: String, lens: String, title: String, walking: Bool) -> [MenuEntry] {
         var menu = Menu(header: title)
@@ -450,29 +418,6 @@ public enum ContextMenus {
             MenuItem("Go to it", CommandInvocation(name: "goal.open", target: target)),
             MenuItem("Take off \(goal)", CommandInvocation(name: "goal.detach", target: target)),
         ])
-        return menu.entries
-    }
-
-    /// An item's card on a goal's board, or its row in the overview's matrix.
-    public static func goalItem(
-        id: String, title: String, column: Board.Column, question: Bool, issue: Int? = nil
-    ) -> [MenuEntry] {
-        let target = CommandTarget.row(view: "goals", id: id)
-        func item(_ title: String, _ command: String) -> MenuItem {
-            let parsed = CommandInvocation(parsing: command)
-            return MenuItem(title, CommandInvocation(name: parsed.name, arguments: parsed.arguments, target: target))
-        }
-        var menu = Menu(header: title)
-        menu.section([
-            item(question ? "Answer it in GOAL.md" : "Open what it is", "goal.item.open"),
-            item("Start work on it…", "goal.item.work"),
-        ])
-        menu.submenu("Move to", Board.Column.allCases.filter { $0 != column }.map { other in
-            item(other.title, "goal.item.move \(other.word)")
-        })
-        menu.section([item("Done", "goal.item.done"), item("Split it…", "goal.item.split")])
-        if let issue { menu.section([item("Open #\(issue) on GitHub", "goal.mirror.open")]) }
-        menu.section([MenuItem("Add an item…", CommandInvocation(name: "goal.item.add"))])
         return menu.entries
     }
 

@@ -59,11 +59,10 @@ struct TutorTests {
             "panes", "sidebar", "needsYou", "dialog", "viewTabs", "statusBar", "list", "reader", "pipeline",
             "worktreeTable", "confirm", "historyList", "diffBody", "pilotDetail", "autopilotCards", "autopilotDetail",
             "autopilotMatrix", "autopilotDone", "attentionTabs", "logList",
-            "logUsage", "goalsList", "goalsOverview", "goalsDoc", "inspectorGoal", "goalProposals", "goalsBoard",
-            "goalsUnassigned", "goalReviewers", "goalReviewerDetail", "goalPersonas", "swarmPlan", "swarmSteering",
-            "swarmMap",
+            "logUsage", "goalsList", "goalsOverview", "goalsDoc", "inspectorGoal", "goalProposals", "goalLead",
+            "goalsUnassigned", "goalBoardPage", "goalPersonas", "swarmPlan", "swarmSteering",
             "goalEvaluations",
-            "goalFriction", "goalGuide", "goalSources", "browseRail", "addRepo", "nextStep", "goalWizard", "wizardPlan",
+            "goalFriction", "goalSources", "browseRail", "addRepo", "nextStep", "goalWizard", "wizardPlan",
             "wizardPanel", "wizardDone", "tldr", "wizardSplit", "wizardCareful", "wizardGo",
         ]
         for lesson in [Tutor.tour] + Tutor.viewLessons {

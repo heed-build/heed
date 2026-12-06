@@ -9,35 +9,27 @@ import Observation
 @MainActor
 @Observable
 final class GoalsBrowser {
-    /// What the right of the view shows. Later parts add theirs (board, reviewers, personas, evaluations, unassigned)
-    /// as cases here, each a pane of its own.
+    /// What the right of the view shows. `overview` is the goal's page: for a goal with a swarm its Lead, Board and
+    /// Plan
+    /// (`sub`), else a pointer to the wizard. GOAL.md, the personas, the evaluations and Unassigned are panes of their
+    /// own, opened by a command and not by a tab.
     enum Pane: String {
-        case overview, doc, board, reviewers
+        case overview, doc
         /// Goals › Unassigned: heed's attach decisions, asks and suggested goals (`AttachBrowser`).
         case unassigned
         /// Who the goal needs (`PersonaBrowser`).
         case personas
         /// Stranger walks: an evaluator's walk, its friction log, and the lens picker.
         case evaluations
-        /// The goal's swarm: its plan by phase, the lead's questions, the versions and the steering log.
-        case plan
-        /// The swarm's agents: what each is doing, for how long, whether it looks stuck, its notes and activity; Needs
-        /// you on the right. Once the swarm is done, its end-of-build summary.
-        case agents
-        /// The swarm as a graph: the goal on the left, phases as columns, tasks as cards, dependencies as edges.
-        case map
     }
 
-    /// Where j and k move: the goals list, what belongs to the goal under the cursor, or (in Reviewers) its reviewers
-    /// and the objections of the one under the cursor.
+    /// Where j and k move: the goals list, what belongs to the goal under the cursor, or the personas.
     enum Focus: String {
-        case goals, links, reviewers, objections, personas
+        case goals, links, personas
         /// The friction log of the evaluation under the lens picker.
         case friction
-        /// The swarm plan's tasks, its versions, and its steering log.
+        /// The swarm plan's tasks, its versions, and its steering log (the Plan page's).
         case tasks, versions, steering
-        /// The agents pane's workers.
-        case agents
     }
 
     /// The spawn-a-reviewer panel: what the next reviewer is.
@@ -84,6 +76,18 @@ final class GoalsBrowser {
         var notes: [FieldNote] { FormChecks.source(query: query, repo: repo, rule: rule) }
     }
 
+    /// The running goal's page (`goal.lead`, `goal.board`, `goal.swarm`) and its right rail's local state: the filter
+    /// text (`rail.filter`), the agents toggled off, the sections folded, and the part the board highlights (a click on
+    /// its row).
+    var sub = GoalSubPage.lead
+    var railFilter = EditableText()
+    var railTyping = false
+    /// The Plan card's outline stays open (hover opens it; a shot sets this).
+    var outlineShown = false
+    var railOff: Set<String> = []
+    var railFolded: Set<String> = []
+    /// A done goal's summary shows in place of its done message.
+    var showSummary = false
     /// The new swarm form, and the plan pane's typing and cursors (`GoalsBrowser+Swarm`).
     var swarmForm: SwarmForm?
     var planDraft: PlanDraft?
@@ -397,12 +401,6 @@ final class GoalsBrowser {
         objectionCursor = 0
     }
 
-    func setObjectionCursor(_ index: Int) {
-        let count = objections.count
-        guard count > 0 else { return }
-        objectionCursor = min(max(index, 0), count - 1)
-    }
-
     /// Reads every goal's quality again (after an operation, or a reviewer run ended).
     func reloadQualities() {
         guard let ops else { return }
@@ -415,12 +413,8 @@ final class GoalsBrowser {
     }
 
     private func clampQualityCursors() {
-        reviewerCursor = min(reviewerCursor, max(reviewers.count - 1, 0))
-        objectionCursor = min(objectionCursor, max(objections.count - 1, 0))
         frictionCursor = min(frictionCursor, max(friction.count - 1, 0))
         if focus == .friction, friction.isEmpty { focus = .goals }
-        if focus == .objections, objections.isEmpty { focus = reviewers.isEmpty ? .goals : .reviewers }
-        if focus == .reviewers, reviewers.isEmpty { focus = .goals }
     }
 
     var files: GoalFiles { ops?.files ?? .fixture }
@@ -447,21 +441,7 @@ final class GoalsBrowser {
         if focus == .tasks { return setTaskCursor(index) }
         if focus == .versions { return setVersionCursor(index) }
         if focus == .steering { return setSteeringCursor(index) }
-        if focus == .agents { return setAgentCursor(index) }
         if focus == .personas { return personas.setCursor(index, count: personaRows.count) }
-        if pane == .board {
-            boardRow = min(max(index, 0), max(cards.count - 1, 0))
-            return
-        }
-        if focus == .reviewers {
-            let count = reviewers.count
-            guard count > 0 else { return }
-            let clamped = min(max(index, 0), count - 1)
-            if clamped != reviewerCursor { objectionCursor = 0 }
-            reviewerCursor = clamped
-            return
-        }
-        if focus == .objections { return setObjectionCursor(index) }
         if focus == .friction {
             let count = friction.count
             guard count > 0 else { return }
@@ -479,9 +459,6 @@ final class GoalsBrowser {
         guard clamped != cursor else { return }
         cursor = clamped
         linkCursor = 0
-        boardRow = 0
-        reviewerCursor = 0
-        objectionCursor = 0
         personas.setCursor(0, count: 1)
         personas.draft = nil
         frictionCursor = 0
@@ -537,69 +514,44 @@ final class GoalsBrowser {
     var scope: String {
         if let scope = wizard.scope { return scope }
         return switch pane {
-        case .board: "goalboard"
         case .doc: "goaldoc"
-        case .overview: "goals"
+        case .overview: board == nil ? "goals" : sub == .plan ? "goalplan" : sub == .lead ? "goallead" : "goals"
         case .unassigned: "unassigned"
-        case .reviewers: "goalreviewers"
         case .personas: "goalpersonas"
         case .evaluations: "goalevals"
-        case .plan: "goalplan"
-        case .agents: "goalagents"
-        case .map: "goalmap"
         }
     }
 
     var rowCount: Int {
         if pane == .unassigned { return attach.rows.count }
-        guard pane != .board else { return cards.count }
         return switch focus {
         case .goals: rows.count
         case .links: links.count
-        case .reviewers: reviewers.count
-        case .objections: objections.count
         case .personas: personaRows.count
         case .friction: friction.count
         case .tasks: planTasks.count
         case .versions: board?.versions.count ?? 0
         case .steering: shownSteering.count
-        case .agents: agentTasks.count
         }
     }
 
     var rowCursor: Int {
         if pane == .unassigned { return attach.cursor }
-        guard pane != .board else { return boardRow }
         return switch focus {
         case .goals: cursor
         case .links: linkCursor
-        case .reviewers: min(reviewerCursor, max(reviewers.count - 1, 0))
-        case .objections: min(objectionCursor, max(objections.count - 1, 0))
         case .personas: min(personas.cursor, max(personaRows.count - 1, 0))
         case .friction: min(frictionCursor, max(friction.count - 1, 0))
         case .tasks: taskCursor
         case .versions: versionCursor
         case .steering: steeringCursor
-        case .agents: min(agentCursor, max(agentTasks.count - 1, 0))
         }
     }
 
     /// `goal.focus`: between the list and what is on the goal; in Reviewers, the list, the reviewers and the
     /// objections of the one under the cursor, in turn.
     func toggleFocus() {
-        if pane == .plan { return togglePlanFocus() }
-        if pane == .agents {
-            focus = focus == .agents || agentTasks.isEmpty ? .goals : .agents
-            return
-        }
-        if pane == .reviewers {
-            switch focus {
-            case .goals, .links: focus = reviewers.isEmpty ? .goals : .reviewers
-            case .reviewers: focus = objections.isEmpty ? .goals : .objections
-            case .objections, .personas, .friction, .tasks, .versions, .steering, .agents: focus = .goals
-            }
-            return
-        }
+        if pane == .overview, board != nil, sub == .plan { return togglePlanFocus() }
         if pane == .personas {
             focus = focus == .personas || personaRows.isEmpty ? .goals : .personas
             return
@@ -614,14 +566,11 @@ final class GoalsBrowser {
     func setFocus(_ next: Focus) {
         switch next {
         case .links: focus = links.isEmpty ? .goals : .links
-        case .reviewers: focus = reviewers.isEmpty ? .goals : .reviewers
-        case .objections: focus = objections.isEmpty ? .goals : .objections
         case .personas: focus = personaRows.isEmpty ? .goals : .personas
         case .friction: focus = friction.isEmpty ? .goals : .friction
         case .tasks: focus = planTasks.isEmpty ? .goals : .tasks
         case .versions: focus = (board?.versions ?? []).isEmpty ? .goals : .versions
         case .steering: focus = shownSteering.isEmpty ? .goals : .steering
-        case .agents: focus = agentTasks.isEmpty ? .goals : .agents
         case .goals: focus = .goals
         }
     }
@@ -631,11 +580,6 @@ final class GoalsBrowser {
         if pointPlan(to: id) { return }
         if let item = snapshot.item(id) {
             point(to: item.goal)
-            if pane == .board {
-                let column = Board.column(item, evidence: snapshot.evidence)
-                boardColumn = column
-                boardRow = cards.firstIndex { $0.id == id } ?? 0
-            }
             return
         }
         if id.hasPrefix("edit:") {
@@ -661,24 +605,9 @@ final class GoalsBrowser {
         leftPane()
     }
 
-    /// `B`: the board, or back to the overview.
-    func toggleBoard() {
-        pane = pane == .board ? .overview : .board
-        draft = nil
-        if pane == .board { boardRow = min(boardRow, max(cards.count - 1, 0)) }
-    }
-
     func show(_ next: Pane) {
         pane = next
         if next != .doc { draft = nil }
-        leftPane()
-    }
-
-    /// `goal.reviewers`: the Reviewers pane, or back to the overview.
-    func toggleReviewers() {
-        pane = pane == .reviewers ? .overview : .reviewers
-        draft = nil
-        if pane == .reviewers, !reviewers.isEmpty, focus != .goals { focus = .reviewers }
         leftPane()
     }
 
@@ -691,17 +620,20 @@ final class GoalsBrowser {
         leftPane()
     }
 
-    /// Focus on reviewers or objections only holds while Reviewers shows, on personas while Personas does.
+    /// The goal's page changed sub-page (Lead, Board, Plan): what only one of them has the keyboard for lets go.
+    func setSub() {
+        leftPane()
+        if pane == .overview, board != nil, sub == .plan, focus == .goals, !planTasks.isEmpty { focus = .tasks }
+    }
+
+    /// Focus on personas only holds while Personas shows, on the plan's rows while the Plan page does.
     private func leftPane() {
-        if pane != .reviewers, focus == .reviewers || focus == .objections { focus = .goals }
         if pane != .personas, focus == .personas { focus = .goals }
         if pane != .evaluations, focus == .friction { focus = .goals }
-        if pane != .plan, focus == .tasks || focus == .versions || focus == .steering { focus = .goals }
-        if pane != .agents, focus == .agents { focus = .goals }
-        if pane != .plan { planDraft = nil }
-        if pane == .reviewers || pane == .personas || pane == .evaluations || pane == .plan, focus == .links {
-            focus = .goals
-        }
+        let onPlan = pane == .overview && board != nil && sub == .plan
+        if !onPlan, focus == .tasks || focus == .versions || focus == .steering { focus = .goals }
+        if !onPlan { planDraft = nil }
+        if pane == .personas || pane == .evaluations || onPlan, focus == .links { focus = .goals }
         if pane != .personas { personas.draft = nil }
     }
 

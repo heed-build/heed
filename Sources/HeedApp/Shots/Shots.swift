@@ -1532,10 +1532,8 @@ enum Shots {
         Shot(id: "goals/careful", crop: .wizardCareful, cropPadding: 0, prepare: { $0.loadSplitFixture(.careful) }),
         Shot(id: "goals/go", crop: .wizardGo, cropPadding: 0, prepare: { $0.loadSplitFixture(.go) }),
         Shot(id: "goals/go-scene", prepare: { $0.loadSplitFixture(.go) }),
-        Shot(id: "goals/page-building", crop: .goalPage, cropPadding: 0, prepare: { $0.loadSplitFixture(.page) }),
         // The goal in the list once it went: its row reads as its page does.
         Shot(id: "goals/page-list", crop: .goalsList, cropPadding: 0, prepare: { $0.loadSplitFixture(.page) }),
-        Shot(id: "goals/page-next", crop: .goalPageNext, cropPadding: 8, prepare: { $0.loadSplitFixture(.page) }),
     ]
 
     /// Goals (`gG`), on the fake world's goals (`GoalFixtures`).
@@ -1544,32 +1542,47 @@ enum Shots {
         // The goal with three versions: what is on it, its PRs and where its work was left.
         Shot(id: "goals/overview", keys: "gG", crop: .goalsOverview, cropPadding: 0),
         Shot(id: "goals/doc", keys: "gGjE"),
+        // The running goal (the anchors goal, whose lead is a chat): the Lead page with its rail, the header, the
+        // rail's
+        // hover outline, a proposal's confirm chips, typing to the lead, the lead lost, stalled, paused and done, and a
+        // lead that is a terminal tab. The Board and the Plan are the other two pages.
+        Shot(id: "goals/lead", keys: "gGj", prepare: { $0.loadRunningGoalFixture(.running) }),
+        Shot(id: "goals/lead-header", keys: "gGj", crop: .goalRunHeader, cropPadding: 8, prepare: {
+            $0.loadRunningGoalFixture(.running)
+        }),
+        Shot(id: "goals/lead-rail", keys: "gGj", crop: .goalRail, cropPadding: 8, prepare: {
+            $0.loadRunningGoalFixture(.running)
+        }),
+        Shot(id: "goals/lead-outline", keys: "gGj", crop: .goalOutline, cropPadding: 16, prepare: {
+            $0.loadRunningGoalFixture(.running)
+            $0.goals.outlineShown = true
+            $0.goals.railFilter.set("valid")
+        }),
+        Shot(id: "goals/lead-proposal", keys: "gGj", crop: .goalLead, cropPadding: 8, prepare: {
+            $0.loadRunningGoalFixture(.proposal)
+        }),
+        Shot(id: "goals/lead-typing", keys: "gGj", crop: .goalLead, cropPadding: 8, prepare: {
+            $0.loadRunningGoalFixture(.typing)
+        }),
+        Shot(id: "goals/lead-stalled", keys: "gGj", prepare: { $0.loadRunningGoalFixture(.stalled) }),
+        Shot(id: "goals/lead-lost", keys: "gGj", prepare: { $0.loadRunningGoalFixture(.lost) }),
+        Shot(id: "goals/lead-paused", keys: "gGj", prepare: { $0.loadRunningGoalFixture(.paused) }),
+        Shot(id: "goals/lead-done", keys: "gGj", prepare: { $0.loadRunningGoalFixture(.done) }),
+        Shot(id: "goals/lead-terminal", keys: "gGj", crop: .goalLead, cropPadding: 8, prepare: {
+            $0.loadRunningGoalFixture(.terminal)
+        }),
+        Shot(id: "goals/board-page", keys: "gGj", crop: .goalBoardPage, cropPadding: 8, prepare: {
+            $0.loadRunningGoalFixture(.running, page: .board)
+        }),
+        Shot(id: "goals/plan-page", keys: "gGj", crop: .goalPlanPage, cropPadding: 8, prepare: {
+            $0.loadRunningGoalFixture(.running, page: .plan)
+        }),
         // New goal from the session under the cursor: its title and prompt filled in.
         Shot(id: "goals/new", crop: .goalForm, cropPadding: 24, prepare: { model in
             model.perform(CommandInvocation(name: "goal.new", target: .session("s5")))
             model.goals.form?.statement = "Every editor rule passes the 0.17 spec tests, and the suite runs on each PR."
         }),
-        // The goal's items by stage, filled by evidence; its board; the changes to GOAL.md the work suggests.
-        Shot(
-            id: "goals/matrix", size: CGSize(width: 1440, height: 1300), keys: "gG", crop: .goalMatrix, cropPadding: 8
-        ),
-        // The pane switcher above every pane of a goal, and how far the goal is.
-        Shot(id: "goals/pane-tabs", keys: "gGjB", crop: .goalPaneBar, cropPadding: 0),
-        Shot(id: "goals/progress", keys: "gG", crop: .goalLeft, cropPadding: 8),
-        // A new goal: its overview with the next-steps card, its GOAL.md looking unfinished, and sharpened.
-        Shot(id: "goals/guided", keys: "gG:goal.new<Space>Faster<Space>search<CR>"),
-        Shot(
-            id: "goals/guided-card",
-            keys: "gG:goal.new<Space>Faster<Space>search<CR>",
-            crop: .goalGuide,
-            cropPadding: 8
-        ),
         Shot(id: "goals/doc-unfinished", keys: "gG:goal.new<Space>Faster<Space>search<CR>", then: ["E"]),
-        Shot(
-            id: "goals/guided-sharpened", keys: "gG:goal.new<Space>Faster<Space>search<CR>",
-            then: ["w", "y", "y", "y", "y", "E"], crop: .goalGuide, cropPadding: 8
-        ),
-        Shot(id: "goals/board", keys: "gGjB", crop: .goalsBoard, cropPadding: 0),
         Shot(id: "goals/proposals", keys: "gGjE", crop: .goalProposals, cropPadding: 8),
         Shot(id: "goals/session-chip", keys: "", crop: .sidebar, cropPadding: 0),
         Shot(id: "goals/inspector", keys: "", crop: .inspectorGoal, cropPadding: 8),
@@ -1579,10 +1592,6 @@ enum Shots {
         Shot(id: "goals/suggestion", keys: "gGUj", crop: .goalsUnassigned, cropPadding: 0),
         // heed's ask in Needs you, answered with one key.
         Shot(id: "goals/attach-ask", keys: typed(":asks.focus z-order") + "<CR>", crop: .center),
-        // Reviewers (R): the implementation reviewer under the cursor, its objections and why its score is what it is.
-        Shot(id: "goals/reviewers", keys: "gGjR<Tab>j", crop: .goalReviewerList, cropPadding: 0),
-        Shot(id: "goals/reviewer-detail", keys: "gGjR<Tab>j<Tab>", crop: .goalReviewerDetail, cropPadding: 8),
-        Shot(id: "goals/how-happy", keys: "gG", crop: .goalHappy, cropPadding: 8),
         // The goal mirrored to GitHub: its tracker, meta issue, last sync and a colleague's change waiting.
         // The anchors goal, mirrored, without the swarm's board that would make its overview a page.
         Shot(
@@ -1601,12 +1610,7 @@ enum Shots {
         Shot(id: "goals/sources", keys: "gGk", crop: .goalSources, cropPadding: 8, prepare: {
             $0.loadSourcesFixture()
         }),
-        Shot(id: "goals/source-board", keys: "gGkB", prepare: { $0.loadSourcesFixture() }),
         Shot(id: "goals/source-proposal", keys: "gGkk", crop: .goalSources, cropPadding: 8, prepare: {
-            $0.loadSourcesFixture()
-        }),
-        // The proposal in the guided card's Add the work, and the source dialog checking its query as it is typed.
-        Shot(id: "goals/source-guided", keys: "gGkk", crop: .goalGuide, cropPadding: 8, prepare: {
             $0.loadSourcesFixture()
         }),
         Shot(id: "goals/source-form", keys: "gGk", crop: .sourceForm, cropPadding: 24, prepare: { model in
@@ -1615,11 +1619,6 @@ enum Shots {
             model.perform(CommandInvocation(name: "row.prev"))
             model.perform(CommandInvocation(name: "goal.source.add"))
             model.goals.sourceForm?.query = "reviews acme/widgets"
-        }),
-        Shot(id: "goals/quality-bars", keys: "gGjR", crop: .goalBars, cropPadding: 8),
-        Shot(id: "goals/spawn", keys: "gGjR", crop: .goalSpawn, cropPadding: 8, prepare: { model in
-            model.goals.spawn.kind = .security
-            model.goals.spawn.policy = .nightly
         }),
         // Personas (P): who the goal needs, gaps first; the first gap under the cursor, its evidence and its file.
         Shot(id: "goals/personas", keys: "gGjP<Tab>"),
@@ -1678,27 +1677,12 @@ enum Shots {
         Shot(id: "goals/swarm-approved", keys: "gGjS"),
         Shot(id: "goals/swarm-diff", keys: "gGjS<Tab>j", crop: .swarmVersions, cropPadding: 8),
         Shot(id: "goals/swarm-edit", keys: "gGSje", crop: .swarmEditor, cropPadding: 8),
-        // Taller: the goal's next-steps card pushes the swarm panel below the fold of a 900-point window.
-        Shot(
-            id: "goals/swarm-goal-page", size: CGSize(width: 1440, height: 1300), keys: "gG", crop: .goalSwarm,
-            cropPadding: 8
-        ),
         // The anchors swarm running: 1.2 merged and done, 1.1's PR green, two workers stacked on it, one asking.
         Shot(id: "goals/swarm-running", keys: "gGjS", prepare: { $0.loadRunningSwarmFixture(.running) }),
         Shot(id: "goals/swarm-stacked", keys: "gGjS", crop: .swarmTask, cropPadding: 8, prepare: {
             $0.loadRunningSwarmFixture(.running)
             $0.shotTaskRegions = ["validator-speed": .swarmTask]
         }),
-        Shot(
-            id: "goals/swarm-goal-running",
-            size: CGSize(width: 1440, height: 640),
-            keys: "gGj",
-            crop: .goalPage,
-            cropPadding: 8,
-            prepare: {
-                $0.loadRunningSwarmFixture(.running)
-            }
-        ),
         // The same swarm at its 4 h limit: paused, the plan pane says so, and Needs you asks for more.
         Shot(id: "goals/swarm-limit", keys: "gGjS", crop: .swarmLimit, cropPadding: 8, prepare: {
             $0.loadRunningSwarmFixture(.pausedAtLimit)
@@ -1728,16 +1712,6 @@ enum Shots {
         ),
         // Done: every task merged, the stacked PRs moved to main first; the goal page says the goal stays open.
         Shot(id: "goals/swarm-done", keys: "gGjS", prepare: { $0.loadRunningSwarmFixture(.done) }),
-        Shot(
-            id: "goals/swarm-goal-done",
-            size: CGSize(width: 1440, height: 640),
-            keys: "gGj",
-            crop: .goalPage,
-            cropPadding: 8,
-            prepare: {
-                $0.loadRunningSwarmFixture(.done)
-            }
-        ),
         // Steering: the running anchors swarm's questions in Needs you (one with the controller's suggestion), its
         // steering log with the controller's answer you overruled, and one task's agent-to-agent log.
         Shot(
@@ -1760,45 +1734,18 @@ enum Shots {
         Shot(id: "goals/swarm-agent-log", keys: "gGjSjj", crop: .swarmAgentLog, cropPadding: 8, prepare: {
             $0.loadSteeringFixture()
         }),
-        // Watching: the agents pane with 2.2 stuck on the same build error (heed nudged it, then asked for it and the
-        // controller answered), what changed since you last looked, the map, the steering log of that escalation,
-        // and the done swarm's end-of-build summary.
-        Shot(
-            id: "goals/swarm-agents",
-            keys: "gGjW",
-            crop: .swarmAgents,
-            cropPadding: 0,
-            prepare: { $0.loadWatchFixture() }
-        ),
-        Shot(id: "goals/swarm-agents-scene", keys: "gGjW", prepare: { $0.loadWatchFixture() }),
-        // 2.1's worker on @devbox (k from the stuck 2.2): the chip on its row and over its detail.
-        Shot(id: "goals/swarm-agents-remote", keys: "gGjWk", prepare: { $0.loadWatchFixture(.remote) }),
-        Shot(id: "goals/swarm-stuck", keys: "gGjW", crop: .swarmAgent, cropPadding: 8, prepare: {
-            $0.loadWatchFixture()
-        }),
-        // With Hunch as the decider: its reading of 2.1's pane says stuck, and the signal names Hunch as its source.
-        Shot(id: "goals/swarm-stuck-hunch", keys: "gGjW", crop: .swarmAgent, cropPadding: 8, prepare: {
-            $0.loadHunchScreenFixture()
-        }),
-        Shot(id: "goals/swarm-since", keys: "gGjW", crop: .swarmDigest, cropPadding: 8, prepare: {
-            $0.loadWatchFixture()
-        }),
-        Shot(
-            id: "goals/swarm-map",
-            keys: "gGjVlj",
-            crop: .swarmMap,
-            cropPadding: 0,
-            prepare: { $0.loadWatchFixture() }
-        ),
         Shot(id: "goals/swarm-escalation", keys: "gGjS<Tab><Tab>", crop: .swarmSteering, cropPadding: 8, prepare: {
             $0.loadWatchFixture()
         }),
         Shot(
             id: "goals/swarm-summary",
-            keys: "gGjW",
+            keys: "gGj",
             crop: .swarmSummary,
             cropPadding: 0,
-            prepare: { $0.loadSummaryFixture() }
+            prepare: {
+                $0.loadRunningGoalFixture(.done)
+                $0.goals.showSummary = true
+            }
         ),
     ]
 

@@ -89,11 +89,10 @@ struct GoalWizardTests {
         await #expect(throws: GoalOpError.unknownGoal("nope")) { try await ops.startWizard(goal: "nope", now: t0) }
     }
 
-    @Test func tIsTheTLDREverywhereInGoalsAndVTheMap() {
+    @Test func tIsTheTLDREverywhereInGoals() {
         for scope in DefaultKeys.goalScopes {
             let keys = DefaultKeys.scoped[scope] ?? []
             #expect(keys.filter { $0.0 == "T" }.map(\.1) == ["goal.tldr"], "T in \(scope)")
-            #expect(keys.filter { $0.0 == "V" }.map(\.1) == ["goal.map"], "V in \(scope)")
             #expect(!keys.contains { $0.0 == "t" && $0.1 == "goal.tldr" }, "t in \(scope)")
         }
         for scope in ["wizardplan", "wizardpanel", "wizarddone", "wizardcareful", "wizardgo", "wizardchat", "tldr"] {

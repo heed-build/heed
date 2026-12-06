@@ -66,6 +66,16 @@ public struct ImpactPreview: Hashable, Sendable, Codable {
     /// What heed would ask you about if you confirm.
     public var asksYou: [String]
 
+    public init(
+        refusal: String? = nil, hoursBefore: Double, hoursAfter: Double, spendDelta: Double?, asksYou: [String]
+    ) {
+        self.refusal = refusal
+        self.hoursBefore = hoursBefore
+        self.hoursAfter = hoursAfter
+        self.spendDelta = spendDelta
+        self.asksYou = asksYou
+    }
+
     public var hoursDelta: Double { hoursAfter - hoursBefore }
 
     /// The lines on the confirm chips.

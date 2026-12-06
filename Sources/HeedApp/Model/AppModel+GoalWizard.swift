@@ -767,13 +767,13 @@ extension AppModel {
 
     // MARK: How careful's details
 
-    /// `careful.details` (`Q`): the goal's Reviewers, where the bars, lenses and reviewers behind each level are. The
+    /// `careful.details` (`Q`): the goal's page, where How close shows the bars and lenses behind each level. The
     /// wizard keeps its place.
     func openLaterStep() {
         guard let wizard = goals.wizard.current else { return }
         goals.wizard.open = nil
-        goals.show(.reviewers)
-        say("\(wizard.step.title): the bars and reviewers behind it; :goal.wizard comes back to the wizard")
+        goals.show(.overview)
+        say("\(wizard.step.title): the bars behind it are in How close; :goal.wizard comes back to the wizard")
     }
 
     // MARK: TL;DR

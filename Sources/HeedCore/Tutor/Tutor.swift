@@ -73,20 +73,20 @@ public struct TutorState: Equatable, Sendable {
     /// The call log's filters: the kind shown (`""` for all), and whether only failed calls show.
     public var logKind = ""
     public var logFailed = false
-    /// Goals: how many there are, which pane shows (`overview`, `doc`), and where j k move (`goals`, `links`).
+    /// Goals: how many there are, which pane shows (`overview`, `doc`), which page of a running goal (`lead`, `board`,
+    /// `plan`), and where j k move (`goals`, `links`).
     public var goals = 0
     public var goalPane = "overview"
+    public var goalSub = "lead"
     public var goalFocus = "goals"
-    /// The goal under the cursor: its items, its GOAL.md changes waiting, and cards moved by hand so far.
-    public var goalItems = 0
+    /// The goal under the cursor: its GOAL.md changes waiting.
     public var goalProposals = 0
     /// The selected goal's next step while its card shows (`GoalStep`'s raw value), else empty.
     public var goalNextStep = ""
-    public var goalMoves = 0
     public var goalSelected = ""
     /// heed's open goal asks (Unassigned, Needs you).
     public var goalAsks = 0
-    /// The selected goal's objections whose risk you accepted.
+    /// The selected goal's frictions (or objections) whose risk you accepted.
     public var goalAccepted = 0
     /// Item sources on all goals.
     public var goalSources = 0

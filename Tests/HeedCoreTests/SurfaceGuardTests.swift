@@ -234,16 +234,69 @@ struct SurfaceGuardTests {
         #expect(wayfinding.contains("CommandInvocation(name: \"rail.toggle\""))
     }
 
-    @Test func theGoalsHeaderIsAnObjectHeaderWithAButtonGroupAndNoBreadcrumb() throws {
+    @Test func aRunningGoalsHeaderIsAButtonGroupOverAWholeTitleAndNoBreadcrumbOrTabStrip() throws {
+        let running = try source("Sources/HeedApp/Views/GoalRunningView.swift")
+        // Lead, Board, Plan: one group of buttons on the first row, the state at the right, the title under it.
+        #expect(running.contains("ButtonGroup(") && running.contains("ButtonGroupItem("))
+        #expect(running.contains("GoalSubPage.allCases"))
+        let header = try #require(running.range(of: "private struct RunningHeader"))
+        let body = String(running[header.lowerBound...].prefix(2600))
+        let group = try #require(body.range(of: "ButtonGroup("))
+        let title = try #require(body.range(of: "Text(running.goal.title)"))
+        #expect(group.lowerBound < title.lowerBound, "the group is the first row, the title is under it")
+        // 20 pt, whole: it wraps and is never cut to one line.
+        #expect(body.contains("CalmType.pageTitle") && body.contains(".fixedSize(horizontal: false, vertical: true)"))
+        #expect(!body[title.lowerBound...].prefix(400).contains("lineLimit"), "the title is never truncated")
+        #expect(!running.contains("CalmTabs(") && !running.contains("PaneBar(") && !running.contains("CrumbLine"))
+        // The other panes of a goal have a header with no tabs either.
         let bar = try source("Sources/HeedApp/Views/GoalGuideViews.swift")
-        #expect(bar.contains("ObjectHeader("))
-        #expect(bar.contains("ButtonGroupItem("))
+        #expect(bar.contains("ObjectHeader(") && !bar.contains("ButtonGroupItem(") && !bar.contains("CalmTabs("))
         #expect(!bar.contains("PaneBar(") && !bar.contains("CrumbLine") && !bar.contains("PaneCrumb"))
         #expect(try !source("Sources/HeedApp/Views/PaneBar.swift").contains("struct PaneBar"))
-        // The title is the header's, once: the overview's own header does not repeat it.
-        let goals = try source("Sources/HeedApp/Views/GoalsView.swift")
-        let header = try #require(goals.range(of: "struct GoalHeader: View"))
-        #expect(!goals[header.lowerBound...].prefix(1200).contains("goal.title"))
+    }
+
+    @Test func theRunningGoalsRailIsBuiltOfTheSharedComponentsWithThePlumDockAtItsFoot() throws {
+        let rail = try source("Sources/HeedApp/Views/GoalRightRail.swift")
+        #expect(rail.contains("ActionsDock(") && rail.contains("struct GoalDock"))
+        #expect(rail.contains(".raisedCard(radius:"), "the plan card and the PR cards are the raised cards")
+        #expect(rail.contains("WorkingGlyphView(") && rail.contains("struct StripedBar"))
+        // Every rail control is a named command, never a handler of its own.
+        for command in ["rail.filter", "rail.agent", "rail.fold", "board.pick"] {
+            #expect(rail.contains("\"\(command)\""), "\(command)")
+        }
+        let chat = try source("Sources/HeedApp/Views/LeadChatView.swift")
+        #expect(chat.contains("lead.say") && chat.contains(".buttonStyle(.calm(.primary, small: true))"))
+        // Approve is the one deep-green primary on its card, Deny is not.
+        let approve = try #require(chat.range(of: "Button(\"Approve\")"))
+        #expect(chat[approve.lowerBound...].prefix(200).contains(".calm(.primary"))
+        let deny = try #require(chat.range(of: "Button(\"Deny\")"))
+        #expect(chat[deny.lowerBound...].prefix(200).contains(".calm(.secondary"))
+    }
+
+    @Test func noRetiredPaneOfAGoalIsLeftInTheSource() throws {
+        // Reviewers, Agents, Map, the item board and the tab strip are gone: no command, key scope or type names them.
+        let retired = [
+            "\"goal.reviewers\"", "\"goal.agents\"", "\"goal.map\"", "\"goalreviewers\"", "\"goalagents\"",
+            "\"goalmap\"", "\"goalboard\"", "GoalPaneTabs", "GoalReviewersPane", "GoalAgentsPane", "GoalMapPane",
+            "GoalBoardPane", "\"review.accept\"", "\"review.fix\"", "\"review.why\"", "\"swarm.map.move\"",
+            "\"goal.item.column\"", "\"goal.item.move",
+        ]
+        let me = "Tests/HeedCoreTests/SurfaceGuardTests.swift"
+        for file in try appSources() + coreSources() where file.path != me {
+            for word in retired where file.text.contains(word) {
+                Issue.record("\(file.path) still names \(word)")
+            }
+        }
+    }
+
+    private func coreSources() throws -> [(path: String, text: String)] {
+        let base = root.appendingPathComponent("Sources/HeedCore")
+        let walker = try #require(FileManager.default.enumerator(at: base, includingPropertiesForKeys: nil))
+        var out: [(String, String)] = []
+        for case let url as URL in walker where url.pathExtension == "swift" {
+            try out.append((String(url.path.dropFirst(root.path.count + 1)), String(contentsOf: url, encoding: .utf8)))
+        }
+        return out
     }
 
     @Test func goalsListsItsGoalsInACollapsibleRailAndDrawsItsDataInWellsAndItsObjectsInRaisedCards() throws {
@@ -251,8 +304,7 @@ struct SurfaceGuardTests {
         #expect(goals.contains("CollapsibleRail(id: \"goals\""))
         #expect(!goals.contains("PaneSection") && !goals.contains(".section()"))
         #expect(try source("Sources/HeedApp/Views/GoalPanel.swift").contains(".well()"))
-        #expect(try source("Sources/HeedApp/Views/GoalGuideViews.swift").contains(".raisedCard(accent: Theme.block)"))
-        #expect(try source("Sources/HeedApp/Views/GoalItemsView.swift").contains(".raisedCard(radius: 12)"))
+        #expect(try source("Sources/HeedApp/Views/GoalProposalViews.swift").contains(".raisedCard(radius: 12,"))
         // The wizard has no breadcrumb either: an object header, as a goal's pages have.
         let wizard = try source("Sources/HeedApp/Views/GoalWizardView.swift")
         #expect(wizard.contains("ObjectHeader("))

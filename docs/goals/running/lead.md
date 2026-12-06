@@ -30,7 +30,29 @@ page says why.
   pause or resume. Its confirm chips carry heed's numbers, from the same schedule as the board and the spend so far: the
   finish moves by this much, the spend by that, and what it would ask you. Nothing changes until you confirm, and a part
   that has started is never touched.
-- **An approval** shows an agent's permission ask while it waits. The approvals window answers it.
+- **An approval** shows an agent's permission ask while it waits, with **Approve** (the one deep-green button) and
+  **Deny**; the approvals window answers the same ask.
+
+## The page around the chat
+
+The chat sits in a bordered container on the left, its ring green while you type. Its header says what the lead is doing
+and how long the goal has run; its foot has quick chips (**Add a task**, **Change pace**, **Pause**) and the field.
+`i` (`:lead.say`) takes the keyboard into the field, `⏎` sends and `⎋` leaves it. The rail on the right is
+[Watching](watching.md#the-rail). The header above both has the Lead, Board and Plan buttons, the goal's state and an
+amber `N need you` chip that scrolls to the first card that waits.
+
+
+When the goal is not simply running, the lead's place in the chat holds a message with what fits:
+
+| State | The page says | Buttons |
+|---|---|---|
+| Stalled | Nothing moved for an hour, or nothing left can move | **Retry the part** (the part whose worker ended with no PR), Ask the lead what to do, Pause the goal |
+| Failed | The goal stopped, or its lead was lost, with the done-when unmet | **Restart the lead**, Use a terminal lead (or **Start a follow-up** when the lead is fine), Open GOAL.md |
+| Paused | Nothing new starts; parts at work finish | **Resume** |
+| Done | Every done-when line is met | **Open the summary**, Close the goal |
+
+A goal whose lead is a terminal tab (one that started before the chat did, or whose agent has no chat) shows the same
+events from the steering log, the same messages above, and a button to the lead's tab (`:lead.open`).
 
 ## Steering by typing
 

@@ -2570,13 +2570,11 @@ final class AppModel {
     @ObservationIgnored var screenThrottle = HunchScreen.Throttle()
     /// Panes Hunch is reading now.
     @ObservationIgnored var screenReadsInFlight: Set<String> = []
-    /// "Since you last looked" per swarm: the text by digest key (a model's, or heed's facts).
-    var swarmDigestText: [String: String] = [:]
-    /// When you last opened each swarm (its agents, map or plan pane), by swarm id; kept across launches.
-    var swarmLastLooked: [String: Date] = [:]
-    /// The digest of each swarm as of when you opened it this time: what "since you last looked" shows until you leave.
-    var swarmDigests: [String: SwarmDigest] = [:]
     @ObservationIgnored var activityThrottle = ActivityThrottle()
+    /// The fake world's goal phase a shot asks for (a stalled goal needs an hour to pass).
+    @ObservationIgnored var fixturePhase: GoalPhase?
+    /// The fake world's swarms whose lead is a chat.
+    var fixtureChatLeads: Set<String> = []
     /// Each live worker's worktree as last read, and when.
     @ObservationIgnored var workerFiles: [String: (at: Date, files: FileActivity?)] = [:]
     /// What each live worker used as last written to its record.
@@ -3212,9 +3210,10 @@ final class AppModel {
         }
         if goals.form != nil || goals.draft != nil || goals.sourceForm != nil, answerGoalText(stroke) { return true }
         if goals.swarmForm != nil || goals.planDraft != nil, answerSwarmText(stroke) { return true }
-        if goals.spawnTyping, answerSpawnText(stroke) { return true }
         if goals.personas.draft != nil, answerPersonaText(stroke) { return true }
         if goals.wizard.typing != nil, answerWizardText(stroke) { return true }
+        if goals.railTyping { typeGoalRailFilter(stroke); return true }
+        if view == .goals, answerLeadText(stroke) { return true }
         if recallUI.typing != nil, answerRecallText(stroke) { return true }
         if railPopout.typing, railModal == .popout {
             typeRailFilter(stroke)
@@ -3593,14 +3592,8 @@ final class AppModel {
         case "goal.focus": goals.toggleFocus()
         case "goal.edit": editGoal()
         case "goal.restore": restoreGoal(command.arguments)
-        case "goal.board": toggleGoalBoard()
-        case "goal.item.add": addGoalItem(command.arguments)
-        case "goal.item.done": goalItemDone()
-        case "goal.item.move": moveGoalItem(command.arguments.first)
-        case "goal.item.column": goals.moveColumn(Int(command.arguments.first ?? "") ?? 1)
-        case "goal.item.split": splitGoalItem(command.arguments)
-        case "goal.item.work": workOnGoalItem()
-        case "goal.item.open": openGoalItem()
+        case "goal.lead": showGoalSub(.lead)
+        case "goal.board": showGoalSub(.board)
         case "goal.plan": planGoal(asked: true)
         case "goal.proposal.accept": answerProposal(.accept, command.arguments)
         case "goal.proposal.reject": answerProposal(.reject, command.arguments)
@@ -3615,7 +3608,6 @@ final class AppModel {
         case "goal.ask.ignore": answerGoalIgnore()
         case "goal.attach.undo": undoGoalAttach()
         case "goal.attach.find": findGoalNow()
-        case "goal.reviewers": toggleGoalReviewers()
         case "goal.personas": toggleGoalPersonas()
         case "persona.session": spawnPersona(.session)
         case "persona.chat": spawnPersona(.chat)
@@ -3640,7 +3632,19 @@ final class AppModel {
         case "goal.source.accept": acceptGoalSource()
         case "goal.source.dismiss": dismissGoalSource()
         case "goal.source.sync": syncGoalSourcesNow()
-        case "goal.swarm": toggleGoalPlan()
+        case "goal.swarm": showGoalSub(.plan)
+        case "lead.say": beginLeadTyping(command.arguments)
+        case "lead.pace": beginLeadTyping(["Change the pace: "])
+        case "lead.jump": jumpToLeadAsk()
+        case "lead.restart": restartSelectedLead()
+        case "lead.terminal": useSelectedTerminalLead()
+        case "lead.open": openLeadTab()
+        case "goal.summary": toggleGoalSummary()
+        case "rail.filter": beginRailFilter()
+        case "rail.agent": toggleRailAgent(command.arguments.first ?? "")
+        case "rail.fold": toggleRailSection(command.arguments.first ?? "")
+        case "board.pick": pickBoardPart(command.arguments.first)
+        case "swarm.task.retry": retryTask(command.arguments.first)
         case "swarm.new": newSwarm(command.arguments, from: command.target)
         case "swarm.start": startSwarmOnGoal()
         case "swarm.stop": stopSwarm()
@@ -3670,20 +3674,14 @@ final class AppModel {
         case "swarm.task.open": openTaskWorker()
         case "swarm.land": landTask()
         case "swarm.order": toggleMergeOrder()
-        case "goal.agents": toggleGoalAgents()
-        case "goal.map": toggleGoalMap()
-        case "swarm.map.move": moveMap(command.arguments.first)
         case "swarm.followup": followUpSwarm()
         case "swarm.summary": rewriteSwarmSummary()
         case "swarm.stuck": setStuckSettings(command.arguments)
         case "swarm.merge": setSwarmMerge(command.arguments.first)
         case "swarm.rule.delete": deleteRepeatRule(command.arguments.first)
         case "review.recheck": recheckReviewers(command.arguments)
-        case "review.accept": acceptRisk()
-        case "review.fix": fixObjection()
-        case "review.why": askReviewerWhy()
         case "reviewer.spawn": spawnReviewer(command.arguments)
-        case "reviewer.remove": removeReviewer()
+        case "reviewer.remove": removeReviewer(command.arguments)
         case "goal.evaluations": toggleGoalEvaluations()
         case "eval.fix": fixFriction()
         case "eval.accept": acceptFriction()
@@ -6246,10 +6244,12 @@ final class AppModel {
             if ask.reason != .goalAttach, ask.reason != .goalProposals, let goal = GoalAttention.goal(of: ask) {
                 view = .goals
                 goals.point(to: goal)
-                if ask.reason == .goalBudget, goals.pane != .reviewers { goals.toggleReviewers() }
-                if ask.reason == .goalSpawn, goals.pane != .board { toggleGoalBoard() }
+
+                // What a goal asks of you lands on its Lead page, where the question is a card.
                 if ask.reason == .goalPersonaGap, goals.pane != .personas { goals.togglePersonas() }
-                if ask.reason == .swarmAsk, goals.pane != .plan { goals.togglePlan() }
+                if ask.reason == .swarmAsk { jumpToLeadAsk() } else if ask.reason != .goalPersonaGap {
+                    showGoalSub(.lead)
+                }
                 return
             }
             return openGoalProposals(ask.id)
@@ -9046,7 +9046,6 @@ final class AppModel {
                     if case .sessionUpserted = $0 { true } else { false }
                 }) {
                     select(sessionID: session.id)
-                    goalItemStarted(session)
                     personaStarted(session)
                 }
                 // A session starts with its agent pane taking your keys.
@@ -9868,11 +9867,10 @@ final class AppModel {
         state.logFailed = callLog.query.failedOnly
         state.goals = goals.snapshot.goals.count
         state.goalPane = goals.pane.rawValue
+        state.goalSub = goals.sub.rawValue
         state.goalFocus = goals.focus.rawValue
-        state.goalItems = goals.items.count
         state.goalProposals = goals.proposals.count
         state.goalNextStep = goals.selected.flatMap { goals.shownGuide(of: $0)?.next?.step.rawValue } ?? ""
-        state.goalMoves = goals.moves
         state.goalSelected = goals.selected?.id ?? ""
         state.goalAsks = goals.attach.asks.count
         state.goalSources = goals.snapshot.sources.values.reduce(0) { $0 + $1.sources.count }

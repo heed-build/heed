@@ -112,7 +112,6 @@ while they wait. Over it, the goal's way from plan to done (planned, panel, spli
 walked, done), and **one next step** for you: the oldest question the lead (or a worker through the lead) asks you,
 with its options. Under it: parts done, hours left, and what it spent so far.
 
-![The goal's page while it builds: the way from plan to done, the next step for you, the live board, and the count of parts done, hours left and spend](../images/shots/goals/page-building.png)
 
 | Key | |
 |---|---|
@@ -123,7 +122,7 @@ with its options. Under it: parts done, hours left, and what it spent so far.
 | `s` | Steer a running part: its worker's tab opens |
 | `⎋` | Fold in, then off the board |
 
-A goal without a plan of parts keeps the overview it always had.
+A goal without a plan of parts has a page that offers to plan it.
 
 ## What it costs
 

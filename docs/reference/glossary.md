@@ -23,7 +23,7 @@ Each term means one thing, everywhere in the docs. The page that explains a term
 | Term | Meaning |
 |---|---|
 | **Goal** | Work that outlives one session. Sessions, chats and PRs belong to it, and its `GOAL.md` says what it is. [Goals](../goals/index.md) |
-| **Item** | One piece of a goal's work, on a board. Evidence moves it through its stages. [Items and the board](../goals/items.md) |
+| **Item** | One piece of a goal's work. Evidence moves it through its stages. [Items](../goals/items.md) |
 | **Lane** | One task's row in a goal run's plan and summary: the worker that runs it, its waits and its stuck stretches. [The summary](../goals/running/summary.md) |
 | **Run** | A goal worked by several agents at once, with a lead that keeps the plan. [Running a goal](../goals/running/index.md) |
 | **Handoff** | The note a session's agent writes when you make its work a goal: what is done, decided, open, risky and next. The plan step starts from it. [From a session](../goals/index.md#the-handoff) |

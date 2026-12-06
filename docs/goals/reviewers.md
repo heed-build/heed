@@ -5,9 +5,9 @@ description: "Reviewers: agents that look at a goal's work in a worktree of thei
 # Reviewers
 
 Reviewers are agents that look at a goal's work and say what they would change before calling it good. Each keeps a
-score of how happy it is and why. `R` in Goals opens them; `R` again goes back to the overview.
-
-![Reviewers: eight reviewers with their scores, how many objections are open and when each looked, and the one under the cursor](../images/shots/goals/reviewers.png)
+score of how happy it is and why. Their scores are on the running goal's rail, in **How close**, each against its bar;
+they have no pane of their own, and what you do with them is a command: `:review.recheck`, `:reviewer.spawn`,
+`:reviewer.remove`.
 
 The score is a prompt, not a gate: it tells you where to look first. It moves when objections are fixed, when you
 accept a risk, and when a reviewer looks again.
@@ -43,7 +43,7 @@ quiet until there is something new to look at (a new version, a PR's new head). 
 new does not run again either: it would say the same.
 
 Each goal may start `reviewer_runs_per_day` runs a day (6 by default). Past it, the reviewers that were due wait, and
-Needs you says so (`reviewers wait`); ↩ on it opens the goal's reviewers. A re-check you press is never held back, but
+Needs you says so (`reviewers wait`); ↩ on it opens the goal's page. A re-check you press is never held back, but
 counts.
 
 ```toml
@@ -131,39 +131,23 @@ are the same objection, a rewording close enough in its words is too, and what i
 objection a re-check no longer raises is **fixed** (an accepted one too); one raised again after being fixed is **open**
 again; one whose risk you accepted stays accepted while it is raised.
 
-Reviews go into the goal's [items and board](items.md) as evidence: the plan critic fills the **plan rev** column,
+Reviews go into the goal's [items](items.md) as evidence: the plan critic fills the **plan rev** column,
 the implementation reviewer **code rev**, the performance prober **perf** and the DX evaluator **DX**, with its score,
 on the items linked to the PR it looked at (or the goal as a whole). A review at its bar is done there, one with a
-high objection open an issue. Each open **high** objection becomes an item of its own (source: reviewer) on the board;
+high objection open an issue. Each open **high** objection becomes an item of its own (source: reviewer);
 once a re-check finds it fixed, or you accept its risk, that item gets done evidence and moves on. Columns for lenses
 the goal does not require show n/a.
 
 ## What you can do
 
-![A reviewer's objections and why its score is what it is](../images/shots/goals/reviewer-detail.png)
-
-`⇥` moves from the goals to the reviewers and to the objections of the one under the cursor.
-
-| Key | |
+| Command | |
 |---|---|
-| `r` | Re-check: the reviewer under the cursor looks again now (in the overview, every reviewer the goal needs) |
-| `A` | Accept the risk of the objection under the cursor; again, open it |
-| `s` | Start a session to fix it: Start work, filled in with the objection and the goal |
-| `c` | Ask the reviewer why: a chat seeded with its review |
-| `N` | Spawn a reviewer as the panel on the right says |
+| `r` or `:review.recheck [reviewer]` | Re-check: every reviewer the goal needs looks again now, or the one named |
+| `:reviewer.spawn [kind]` | Spawn a reviewer of that kind (`security`, `docs-reader`...) |
+| `:reviewer.remove <reviewer>` | Take a reviewer off the goal; its history stays |
+| `:goal.bar <lens> <bar\|off\|auto>` | Pin a quality bar |
+| `:goal.bars.accept` | Say the goal's bars are right |
 
-Everything takes the mouse too: a click picks a reviewer or an objection, a right-click offers what the keys do, and
-the key hints run their command.
-
-## Spawning one
-
-![Spawn a reviewer](../images/shots/goals/spawn.png)
-
-The panel on the right picks the kind, shows what it looks at (the goal, its `GOAL.md` version and its PRs), when it
-re-checks (when the work changes, nightly, or only when you ask) and what it runs as (the agent and `best` or `cheap`).
-`N` spawns it; `:reviewer.spawn security` spawns one of a kind at once. A custom reviewer needs its instructions, typed
-in the panel (`⌘↩` spawns). `:reviewer.remove` takes the one under the cursor off the goal; its history stays.
-
-The overview's **How happy are they** shows the same scores:
-
-![How happy are they](../images/shots/goals/how-happy.png)
+A reviewer is spawned with its kind's usual policy: it re-checks when the work changes, runs as the agent of the session
+it looks at (`reviewer_agent` sets another), at the tier `[goals.reviewers]` says. A custom reviewer needs its
+instructions in the command: `:reviewer.spawn custom <what it should look for>`.

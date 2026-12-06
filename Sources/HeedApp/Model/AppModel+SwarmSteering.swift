@@ -300,7 +300,7 @@ extension AppModel {
     func steeringQuestion(open: Bool = true) -> (board: SwarmBoard, question: SwarmSteering.Question)? {
         if let found = askQuestion { return found }
         guard view == .goals, let board = goals.board else { return nil }
-        if goals.pane == .agents || goals.pane == .map {
+        if goals.pane == .overview, goals.sub != .plan {
             return waitingOnYou(board).first.map { (board, $0) }
         }
         if goals.focus == .steering, let row = goals.selectedSteer {
@@ -512,7 +512,7 @@ extension AppModel {
     /// agents, heed), or the one named.
     func cycleLogActor(_ word: String?) {
         guard view == .goals, goals.board != nil else { return say("no swarm here") }
-        if goals.pane != .plan { goals.togglePlan() }
+        openGoalPage(.plan)
         let order: [SwarmSteer.Actor?] = [nil] + SwarmSteer.Actor.allCases
         if let word {
             guard word == "all" || word == "everyone" || SwarmSteer.Actor(rawValue: word) != nil else {
@@ -545,7 +545,7 @@ extension AppModel {
     /// log at the newest open question (or the newest row).
     func jumpSteering() {
         guard view == .goals, let board = goals.board else { return say("no swarm here") }
-        if goals.pane != .plan { goals.togglePlan() }
+        openGoalPage(.plan)
         if goals.focus == .steering, let row = goals.selectedSteer, let id = row.id {
             if row.kind == .question {
                 guard let answer = board.questions.first(where: { $0.id == id })?.answer?.id else {

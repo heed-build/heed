@@ -497,7 +497,7 @@ extension AppModel {
 
     /// Whether the overview under the cursor is a page with a board.
     var pageShows: Bool {
-        view == .goals && goals.pane == .overview && goals.wizard.open == nil
+        view == .goals && goals.pane == .overview && goals.sub == .board && goals.wizard.open == nil
             && goals.selected.map { goalPage($0.id) != nil } == true
     }
 

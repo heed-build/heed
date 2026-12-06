@@ -127,16 +127,11 @@ extension AppModel {
             switch goals.focus {
             case .goals: return goalMenu(index)
             case .links: return goalLinkMenu(index)
-            case .reviewers: return reviewerMenu(index)
-            case .objections: return objectionMenu(index)
             case .personas: return personaMenu(index)
             case .friction: return frictionMenu(index)
             case .tasks: return planTaskMenu(index)
             case .versions: return planVersionMenu(index)
             case .steering: return steeringMenu(index)
-            case .agents:
-                let tasks = goals.agentTasks
-                return tasks.indices.contains(index) ? agentMenu(tasks[index]) : []
             }
         case .sessions:
             return []

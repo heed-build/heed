@@ -41,14 +41,6 @@ extension AppModel {
         binds(command, in: "goals") ? keyText(for: command, in: "goals") : ":\(command)"
     }
 
-    /// A tab of Goals' pane strip clicked: its pane, as its key opens it from the overview.
-    func showGoalPane(_ tab: GoalPaneTabs.Tab) {
-        guard clicksReachLists, goals.pane.rawValue != tab.pane else { return }
-        clickedOutsideTerminal()
-        showGoalOverview()
-        if tab.command != "goal.overview" { perform(CommandInvocation(name: tab.command)) }
-    }
-
     /// `goal.guide`: the goal's next-steps card hidden, or shown again.
     func toggleGoalGuide() {
         guard let goal = goals.selected else { return say("no goal here") }
@@ -114,7 +106,7 @@ extension AppModel {
         let goal = goals.rows[index]
         return ContextMenus.goal(
             id: goal.id, title: goal.title, archived: goal.status == .archived, docShown: goals.pane == .doc,
-            reviewersShown: goals.pane == .reviewers, done: goal.status == .done,
+            done: goal.status == .done,
             mirrored: goals.mirror(of: goal.id).on, meta: goal.tracker?.metaIssue
         )
     }
@@ -210,6 +202,8 @@ extension AppModel {
                 }
                 // A new goal lands on its overview, where the next-steps card says what to do first.
                 goals.show(.overview)
+                updateScope()
+                observeTutorNow()
                 say("goal \(goal.title) made" + (session.map { ", \($0.title) on it" } ?? ""))
                 planGoal(goal: goal.id)
                 mirrorNewGoal(goal, tracker: form.tracker, on: form.mirror)

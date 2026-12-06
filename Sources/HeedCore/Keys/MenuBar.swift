@@ -172,7 +172,11 @@ public enum MenuBar {
         "row.prev": "moving the cursor: the mouse clicks rows and scrolls",
         "row.first": "moving the cursor: the mouse clicks rows and scrolls",
         "row.last": "moving the cursor: the mouse clicks rows and scrolls",
-        "goal.item.column": "moving the board's cursor: the mouse clicks a card in any column",
+        "lead.jump": "the header's N need you chip runs it: a click, and the card is the way",
+        "lead.open": "the terminal lead's button on the Lead page runs it",
+        "rail.agent": "the rail's agent tiles: a click shows or hides one agent's parts",
+        "rail.fold": "the rail's section headers: a click folds or opens one",
+        "board.pick": "a click on a part in the rail or on the Board highlights it; h l j k move there",
         "toolchain.trust": "the getting-ready card's own keys and buttons, in the session's pane",
         "toolchain.start": "the getting-ready card's own keys and buttons, in the session's pane",
         "toolchain.skip": "the getting-ready card's own keys and buttons, in the session's pane",
@@ -435,7 +439,7 @@ public enum MenuBar {
             return .submenu(title, items.map { MenuItem($0.0, CommandInvocation(name: $0.1), enabled: here) })
         }
 
-        /// `scoped`, for commands with arguments (`goal.item.move left`).
+        /// `scoped`, for commands with arguments (`swarm.task.move 1`).
         func scopedInvocations(_ title: String, _ items: [(String, String)], in scopes: Set<String>) -> MenuEntry {
             let here = scopes.contains(facts.scope)
             return .submenu(title, items.map { MenuItem($0.0, CommandInvocation(parsing: $0.1), enabled: here) })
@@ -698,21 +702,18 @@ public enum MenuBar {
                 ], in: ["standup"]),
                 scoped("In Goals", [
                     ("New goal…", "goal.new"), ("Walk it through the wizard", "goal.wizard"), ("TL;DR", "goal.tldr"),
-                    ("Overview", "goal.overview"), (
-                        "Next steps: hide or show",
-                        "goal.guide"
-                    ),
+                    ("The goal's page", "goal.overview"), ("The lead", "goal.lead"), ("Board", "goal.board"),
+                    ("Plan", "goal.swarm"), ("Type to the lead", "lead.say"), ("Change the pace", "lead.pace"),
+                    ("Next steps: hide or show", "goal.guide"),
                     ("GOAL.md and versions", "goal.doc"), ("Edit GOAL.md", "goal.edit"),
                     ("Restore a version…", "goal.restore"), ("Archive or bring back", "goal.archive"),
                     ("Discard this goal (in the wizard)…", "wizard.discard"),
                     ("Open", "goal.open"), ("Goals or what is on one", "goal.focus"),
-                    ("Take off the goal", "goal.detach"), ("Board", "goal.board"),
+                    ("Take off the goal", "goal.detach"),
                     ("Sharpen the goal…", "goal.sharpen"), ("Plan its items now", "goal.plan"),
                     ("Unassigned", "goal.unassigned"), ("How work finds its goal: show or hide", "goal.unassigned.how"),
                     ("Undo heed's last attachment", "goal.attach.undo"),
-                    ("Reviewers and quality bars", "goal.reviewers"),
-                    ("Re-check", "review.recheck"), ("Accept the risk", "review.accept"),
-                    ("Start a session to fix it", "review.fix"), ("Ask the reviewer why", "review.why"),
+                    ("Re-check", "review.recheck"),
                     ("Spawn a reviewer", "reviewer.spawn"), ("Take the reviewer off", "reviewer.remove"),
                     ("Pin a quality bar…", "goal.bar"), ("These bars are right", "goal.bars.accept"), (
                         "Not done yet",
@@ -727,12 +728,14 @@ public enum MenuBar {
                     ("No to the proposed source", "goal.source.dismiss"), ("Sync its sources now", "goal.source.sync"),
                     ("Change a source's query…", "goal.source.edit"), ("A source's done rule…", "goal.source.rule"),
                     ("Take a source off…", "goal.source.remove"),
-                    ("Swarm and its plan", "goal.swarm"), ("New swarm…", "swarm.new"), (
+                    ("New swarm…", "swarm.new"), (
                         "Swarm this goal…",
                         "swarm.start"
                     ),
                     ("Pause or resume the swarm", "swarm.pause"), ("Stop the swarm", "swarm.stop"),
-                    ("The swarm's agents", "goal.agents"), ("The swarm's map", "goal.map"),
+                    ("Restart the lead", "lead.restart"), ("Use a terminal lead", "lead.terminal"),
+                    ("The finished goal's summary", "goal.summary"), ("Retry a stalled part", "swarm.task.retry"),
+                    ("Filter the rail", "rail.filter"),
                     ("Follow-up swarm…", "swarm.followup"), ("End-of-build summary again", "swarm.summary"),
                 ], in: ["goals"]),
                 scopedInvocations("In a swarm's plan", [
@@ -751,23 +754,16 @@ public enum MenuBar {
                     ("Follow-up swarm…", "swarm.followup"), ("Delete a repeat rule…", "swarm.rule.delete"),
                     ("When a worker is stuck…", "swarm.stuck"), ("Get it merged for its PRs…", "swarm.merge"),
                 ], in: ["goalplan"]),
-                scopedInvocations("A swarm's agents", [
-                    ("The worker's tab", "swarm.task.open"), ("Pause or resume its task", "swarm.task.pause"),
-                    ("Hand its task to another agent…", "swarm.task.swap"), ("Message an agent…", "swarm.send"),
-                    ("Follow-up swarm…", "swarm.followup"), ("End-of-build summary again", "swarm.summary"),
-                    ("When a worker is stuck…", "swarm.stuck"),
-                ], in: ["goalagents"]),
-                scopedInvocations("A swarm's map", [
-                    ("Left", "swarm.map.move h"), ("Right", "swarm.map.move l"), ("Down", "swarm.map.move j"),
-                    ("Up", "swarm.map.move k"), ("The card's worker", "swarm.task.open"),
-                    ("Pause or resume its task", "swarm.task.pause"), ("Edit its task…", "swarm.task.edit"),
-                    ("Follow-up swarm…", "swarm.followup"),
-                ], in: ["goalmap"]),
+                scopedInvocations("On the Lead page", [
+                    ("Add a task…", "swarm.task.add"), ("Change the pace", "lead.pace"),
+                    ("Pause or resume", "swarm.pause"), ("Type to the lead", "lead.say"),
+                    ("Answer with the first option", "swarm.answer.option 1"), ("Follow-up swarm…", "swarm.followup"),
+                ], in: ["goallead"]),
                 scopedInvocations("A swarm's question", [
                     ("Answer it…", "swarm.answer"), ("Answer with the first option", "swarm.answer.option 1"),
                     ("Ask the controller", "swarm.controller"), ("Same answer for similar questions", "swarm.similar"),
                     ("Overrule the answer…", "swarm.overrule"),
-                ], in: ["goalplan", "goalagents", "swarmask"]),
+                ], in: ["goalplan", "goallead", "swarmask"]),
                 scoped("In Personas", [
                     ("Spawn as a session…", "persona.session"), ("Spawn as a chat…", "persona.chat"),
                     ("Spawn as a reviewer", "persona.reviewer"), ("Edit its file", "persona.edit"),
@@ -778,11 +774,6 @@ public enum MenuBar {
                     ("Start a session to fix it", "eval.fix"), ("Accept the friction", "eval.accept"),
                     ("Walk again", "eval.rewalk"), ("Next lens", "eval.lens 1"), ("Lens before", "eval.lens -1"),
                 ], in: ["goalevals"]),
-                scopedInvocations("On a goal's board", [
-                    ("Add an item…", "goal.item.add"), ("Move the card left", "goal.item.move left"),
-                    ("Move the card right", "goal.item.move right"), ("Start work on it…", "goal.item.work"),
-                    ("Open what it is", "goal.item.open"), ("Done", "goal.item.done"), ("Split it…", "goal.item.split"),
-                ], in: ["goalboard"]),
                 scoped("In GOAL.md", [
                     ("Accept the first change", "goal.proposal.accept"),
                     ("Say no to the first change", "goal.proposal.reject"),

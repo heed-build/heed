@@ -47,16 +47,4 @@ extension GoalsBrowser {
     static func saveHiddenGuides(_ hidden: [String: Set<GoalStep>]) {
         UserDefaults.standard.set(hidden.mapValues { $0.map(\.rawValue).sorted() }, forKey: hiddenGuidesKey)
     }
-
-    /// The tab strip's counts for the selected goal: what waits on each pane.
-    func tabCounts(needsYou: Int) -> GoalPaneTabs.Counts {
-        GoalPaneTabs.Counts(
-            proposals: proposals.count,
-            objections: reviewers.reduce(0) { $0 + $1.objections.count { $0.state == .open } },
-            gaps: personaRows.count { $0.coverage.state == .gap },
-            questions: board?.openQuestions.count ?? 0,
-            needsYou: needsYou,
-            asks: attach.asks.count
-        )
-    }
 }

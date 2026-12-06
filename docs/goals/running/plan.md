@@ -66,7 +66,7 @@ which question, the ladder it climbs and Needs you are in [Steering](steering.md
 
 `A` approves the plan. Its tasks become the goal's items, with source `swarm` and the plan's owner, phase, estimate,
 after and done when; items already on the goal that the lead took into the plan keep their history and gain those
-fields. They show on the board and in the overview's matrix like any other item, and workers start on the ready ones
+fields. They show on the Board like any other part, and workers start on the ready ones
 ([Running](running.md)).
 
 ![An approved plan](../../images/shots/goals/swarm-approved.png)

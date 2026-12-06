@@ -28,12 +28,12 @@ A level is a setting of what the goal already has, not a check of its own:
 | **Thorough** | Standard, plus the evaluations' stranger walks: the docs always, the screens when people use it, the first run when other code depends on it. Every part waits for you. A part whose PR is open shows as under review on the board. |
 
 The level pins the goal's [bars](quality.md) (a lens it keeps at its bar, the others off), so its reviewers and
-evaluators are the ones [Reviewers](reviewers.md) shows; change them there afterwards as for any goal.
+evaluators are the ones [Reviewers](reviewers.md) describes; change them there afterwards as for any goal.
 
 | Key | |
 |---|---|
 | `1` `2` `3` | Quick, Standard, Thorough |
-| `Q` | The details: the goal's Reviewers, where the bars and lenses are (the wizard keeps its place) |
+| `Q` | The details: the goal's page, where How close shows the bars and lenses (the wizard keeps its place) |
 | `⌘↩` | On, with the level picked (heed's suggestion if you picked none) |
 
 ## Go
@@ -59,7 +59,7 @@ version, approved, and running: its lead starts and briefs, and the first parts 
 terminals per Who works. A part on GitHub's Copilot agent works on GitHub either way. `S` saves it for later: the
 wizard waits at Go, and `↩` on the goal comes back to it.
 
-![The goal's next step on its page: the lead asks how editing works in the console, with the answers 1 inline, 2 side panel and i answer](../images/shots/goals/page-next.png)
+The lead asks you what it needs as cards on the goal's Lead page, each answer a button (`1`...`9` take them by key).
 
 | Key | |
 |---|---|

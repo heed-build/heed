@@ -174,23 +174,22 @@ struct ScopedKeyTests {
     }
 
     @Test func oneKeyOneMeaning() {
-        // x is "done with it" wherever it is bound, o is always starting work (a goal's board: on the card's item), and
-        // the GitHub views read with ↩.
+        // x is "done with it" wherever it is bound, o is always starting work, and the GitHub views read with ↩.
         #expect(DefaultKeys.normal.contains { $0 == ("x", "session.close") })
         #expect(DefaultKeys.scoped["diff"]?.contains { $0 == ("x", "diff.thread.skip") } == true)
         for (scope, table) in DefaultKeys.scoped {
             for (keys, command) in table where keys == "o" {
-                #expect(["worktree.new", "goal.item.work"].contains(command), "o in \(scope) is \(command)")
+                #expect(["worktree.new"].contains(command), "o in \(scope) is \(command)")
             }
         }
         #expect(DefaultKeys.normal.contains { $0 == ("m", "session.pin") })
     }
 
     @Test func goalPaneCapitalsAreTheSameInEveryGoalsView() throws {
-        // E B R P X U S W V switch a goal's pane from every view of Goals, and no pane binds one to an action of its
+        // E L B S P X U switch a goal's pane from every view of Goals, and no pane binds one to an action of its
         // own. T is the TL;DR everywhere (GoalWizardTests).
         let built = Keymaps.build()
-        #expect(DefaultKeys.goalPanes.map(\.0) == ["E", "B", "R", "P", "X", "U", "S", "W", "V"])
+        #expect(DefaultKeys.goalPanes.map(\.0) == ["E", "L", "B", "S", "P", "X", "U"])
         for scope in DefaultKeys.goalScopes {
             let keymap = try #require(built.scoped[scope], "\(scope)")
             let table = try #require(DefaultKeys.scoped[scope], "\(scope)")
@@ -213,9 +212,9 @@ struct ScopedKeyTests {
         let built = Keymaps.build()
         let onTheGoal: Set = ["goals", "goaldoc", "goalpage"]
         let actions = Set(DefaultKeys.goalActions.map(\.1))
-        // A pane may bind an action to its own row where it means just that there (Reviewers re-checks its reviewers,
-        // Unassigned takes back its last attach).
-        let ownMeaning: Set = ["goalreviewers review.recheck", "unassigned goal.attach.undo"]
+        // A pane may bind an action to its own row where it means just that there (Unassigned takes back its last
+        // attach).
+        let ownMeaning: Set = ["unassigned goal.attach.undo", "goallead goal.new"]
         for scope in DefaultKeys.goalScopes where !onTheGoal.contains(scope) {
             let keymap = try #require(built.scoped[scope], "\(scope)")
             for command in ["goal.archive", "goal.detach"] {
@@ -249,21 +248,19 @@ struct ScopedKeyTests {
             return line
         }
         // s starts a session on the thing under the cursor, c a chat about it.
-        #expect(try command("s", "goalboard") == "goal.item.work")
-        #expect(try command("s", "goalreviewers") == "review.fix")
         #expect(try command("s", "goalevals") == "eval.fix")
         #expect(try command("s", "goalpersonas") == "persona.session")
-        #expect(try command("c", "goalreviewers") == "review.why")
         #expect(try command("c", "goalpersonas") == "persona.chat")
         // y n answer the change waiting; A accepts or approves; a adds; r does it again; c is free in the plan.
         for scope in ["goaldoc", "goalplan"] {
             #expect(try command("y", scope)?.hasSuffix("accept") == true, "y in \(scope)")
             #expect(try command("n", scope)?.hasSuffix("reject") == true, "n in \(scope)")
         }
-        #expect(try command("A", "goalreviewers") == "review.accept")
         #expect(try command("A", "goalevals") == "eval.accept")
         #expect(try command("A", "goalplan") == "swarm.approve")
-        #expect(try command("a", "goalboard") == "goal.item.add")
+        #expect(try command("a", "goallead") == "swarm.task.add")
+        #expect(try command("p", "goallead") == "swarm.pause")
+        #expect(try command("i", "goallead") == "lead.say")
         #expect(try command("a", "goalplan") == "swarm.task.add")
         #expect(try command("r", "goalpersonas") == "persona.derive")
         #expect(try command("c", "goalplan") == "swarm.controller")

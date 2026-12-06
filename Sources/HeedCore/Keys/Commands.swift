@@ -233,17 +233,16 @@ public enum Commands {
         .init("view.standup", "Insights' standup reports: your questions answered, one report per org", .views),
         .init("view.mindmap", "Insights' Mindmap: the work grouped into campaigns, one Mindmap per org", .views),
         .init("view.goals", "goals: long-running work, what belongs to each goal, and its GOAL.md", .views),
-        .init("goal.overview", "Goals: back to the goal's overview from any of its panes", .views),
-        .init("goal.doc", "Goals: the goal's GOAL.md and its versions (again: the overview)", .views),
-        .init("goal.board", "Goals: the goal as a board, its items by column (again: the overview)", .views),
+        .init("goal.overview", "Goals: back to the goal's page from GOAL.md and the other panes", .views),
+        .init("goal.doc", "Goals: the goal's GOAL.md and its versions (again: the goal's page)", .views),
+        .init("goal.lead", "Goals: the running goal's Lead page: the chat with the lead, and the rail", .views),
         .init(
-            "goal.unassigned",
-            "Goals › Unassigned: how heed put new work on goals, its asks, and goals it suggests (again: the overview)",
+            "goal.board", "Goals: the running goal's Board: who does what, and its parts by state (again: the Lead)",
             .views
         ),
         .init(
-            "goal.reviewers",
-            "Goals: the goal's reviewers, their scores and objections, and its quality bars (again: the overview)",
+            "goal.unassigned",
+            "Goals › Unassigned: how heed put new work on goals, its asks, and goals it suggests (again: the overview)",
             .views
         ),
         .init(
@@ -258,20 +257,8 @@ public enum Commands {
         ),
         .init(
             "goal.swarm",
-            "Goals: the goal's swarm: its plan by phase, the lead's questions, versions and steering (again: the "
-                + "overview)",
-            .views
-        ),
-        .init(
-            "goal.agents",
-            "Goals: the swarm's agents: what each does and for how long, stuck or not, its notes and activity, and "
-                + "what needs you; once done, its summary (again: the overview)",
-            .views
-        ),
-        .init(
-            "goal.map",
-            "Goals: the swarm as a map: phases as columns, tasks as cards by state, dependencies as edges (again: the "
-                + "overview)",
+            "Goals: the running goal's Plan: its parts by phase, the lead's questions, versions and steering (again: "
+                + "the Lead)",
             .views
         ),
         .init(
@@ -630,26 +617,6 @@ public enum Commands {
             "goal.restore", "make one of the goal's GOAL.md versions current again (as a new version)", .selection,
             arguments: "<version>"
         ),
-        .init(
-            "goal.item.add", "Goals: add an item to the goal (on the board: in the column under the cursor)",
-            .selection, arguments: "[title]"
-        ),
-        .init("goal.item.done", "Goals: the item under the cursor is done (its card to Done)", .selection),
-        .init(
-            "goal.item.move", "Goals: move the card under the cursor a column left or right, or to a column by name",
-            .selection, arguments: "<left|right|explore|planned|working|verify|done>"
-        ),
-        .init("goal.item.column", "Goals board: the cursor a column left or right", .selection, arguments: "<-1|1>"),
-        .init(
-            "goal.item.split", "Goals: split the item into smaller ones (titles separated by ;)", .selection,
-            arguments: "<titles>"
-        ),
-        .init("goal.item.work", "Goals: start work on the item, Start work filled in from it", .selection),
-        .init(
-            "goal.item.open",
-            "Goals: open what the card is (its session, chat or PR); a question: GOAL.md",
-            .selection
-        ),
         .init("goal.plan", "Goals: ask the planner for the goal's items now", .selection),
         .init("goal.proposal.accept", "GOAL.md: yes to the first change waiting (or the one clicked)", .selection),
         .init("goal.proposal.reject", "GOAL.md: no to the first change waiting (or the one clicked)", .selection),
@@ -789,6 +756,28 @@ public enum Commands {
         ),
         .init("swarm.task.edit", "edit the plan's task under the cursor: a new plan version", .selection),
         .init(
+            "lead.say", "Goals: type to the lead (⎋ leaves the field, ↩ sends); with words, they start the message",
+            .selection, arguments: "[text]"
+        ),
+        .init("lead.jump", "Goals: the Lead page, at the first question or proposal that waits for you", .selection),
+        .init(
+            "lead.pace",
+            "Goals: ask the lead to change the pace; it answers with the time and the spend",
+            .selection
+        ),
+        .init("lead.restart", "Goals: start the goal's lead again, from its saved chat", .selection),
+        .init("lead.terminal", "Goals: move the goal's lead to a terminal tab", .selection),
+        .init("lead.open", "Goals: the terminal lead's tab", .selection),
+        .init("goal.summary", "Goals: a finished goal's summary (again: back to its message)", .selection),
+        .init("rail.filter", "Goals: filter the running goal's parts and PRs by text (⎋ clears)", .selection),
+        .init(
+            "rail.agent", "Goals: show or hide one agent's parts and PRs on the rail", .selection,
+            arguments: "<agent>"
+        ),
+        .init("rail.fold", "Goals: fold or open one section of the rail", .selection, arguments: "<section>"),
+        .init("board.pick", "Goals: highlight a part on the Board and its list", .selection, arguments: "<part>"),
+        .init("swarm.task.retry", "retry a stalled part: its agent starts again", .selection, arguments: "[part]"),
+        .init(
             "swarm.task.add", "add a task after the one under the cursor, in its phase: a new plan version", .selection,
             arguments: "[title]"
         ),
@@ -846,10 +835,6 @@ public enum Commands {
             "swarm.restore", "make a plan version current again, as a new version", .selection, arguments: "[version]"
         ),
         .init(
-            "swarm.map.move", "the swarm map's cursor: h l between columns, j k between the cards of one", .selection,
-            arguments: "<h|j|k|l>"
-        ),
-        .init(
             "swarm.followup",
             "start a follow-up swarm on the goal: the last one's team and limits, its follow-ups for the lead (the form "
                 + "first)",
@@ -880,14 +865,13 @@ public enum Commands {
             "re-check: the reviewer under the cursor looks again now (elsewhere in Goals: every reviewer the goal needs)",
             .selection, arguments: "[reviewer]"
         ),
-        .init("review.accept", "accept the risk of the objection under the cursor (again: open it)", .selection),
-        .init("review.fix", "start a session to fix the objection under the cursor: Start work, filled in", .selection),
-        .init("review.why", "ask the reviewer why: a chat seeded with its review", .selection),
         .init(
             "reviewer.spawn", "spawn a reviewer on the goal, as the spawn panel says (or of the kind given)",
             .selection, arguments: "[kind]"
         ),
-        .init("reviewer.remove", "take the reviewer under the cursor off the goal (its history stays)", .selection),
+        .init(
+            "reviewer.remove", "take a reviewer off the goal (its history stays)", .selection, arguments: "<reviewer>"
+        ),
         .init("persona.session", "start a session as the persona under the cursor: Start work, filled in", .selection),
         .init(
             "persona.chat",

@@ -180,4 +180,9 @@ extension AppModel {
             memory: result.text
         )
     }
+
+    /// `lead.updates [card|prose]`: how the lead's status updates read; no word picks the other.
+    func setLeadUpdates(_ word: String?) {
+        goals.leadUpdates = word.flatMap(LeadUpdateStyle.init(rawValue:)) ?? goals.leadUpdates.other
+    }
 }

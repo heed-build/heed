@@ -20,6 +20,7 @@ struct GoalPlanPane: View {
                             // The log has the keyboard: the whole history, by who decided.
                             SteeringLog(board: board, full: true).shotRegion(.swarmSteering)
                         } else {
+                            PlanItemsPanel(board: board)
                             if board.swarm.held != nil { LimitAsk(swarm: board.swarm).shotRegion(.swarmLimit) }
                             // The task under the cursor's agent-to-agent log, first: it is about where you are.
                             if goals.focus == .tasks, let task = goals.selectedTask,

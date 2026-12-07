@@ -126,6 +126,7 @@ private struct TerminalLeadFeed: View {
             Theme.hairline2.frame(height: 1)
             ListScroll {
                 VStack(alignment: .leading, spacing: 8) {
+                    AttachAskCards(goal: running.goal.id)
                     ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
                             Circle().fill(Theme.fg3).frame(width: 3, height: 3).offset(y: -2)
@@ -180,9 +181,16 @@ private struct BoardPage: View {
                             selected: browser.pagePart, folded: browser.pageFolded, states: page.states,
                             now: page.now, live: true
                         ) { part, _ in
-                            PartFoldCard(part: part, draft: page.draft, live: page.states[part.id] ?? .planned)
+                            // A part that has started shows its worker; one that has not, what it would do.
+                            if let glance = model.workerGlance(running, part: part.id),
+                               ![.waiting, .ready, .paused].contains(glance.state)
+                            {
+                                WorkerBoardCard(glance: glance)
+                            } else {
+                                PartFoldCard(part: part, draft: page.draft, live: page.states[part.id] ?? .planned)
+                            }
                         }
-                        .zIndex(2)
+                        .zIndex(20)
                     }
                 }
                 PartsList(parts: running.rail.plan.parts)

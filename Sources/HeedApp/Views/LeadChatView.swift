@@ -37,6 +37,7 @@ struct LeadChatView: View {
             Text(LeadWords.phase(lead.phase, agents: running.header.agents))
                 .font(Theme.ui(12)).foregroundStyle(Theme.fg3).lineLimit(1)
             Spacer(minLength: 8)
+            UpdateStyleToggle(style: model.goals.leadUpdates)
             if lead.spend > 0 {
                 Text(AgentUsage.dollars(lead.spend) + (lead.cap > 0 ? " of " + AgentUsage.dollars(lead.cap) : ""))
                     .font(Theme.ui(12)).foregroundStyle(Theme.fg3)
@@ -80,6 +81,7 @@ struct LeadChatView: View {
             ForEach(Array(lead.items.enumerated()), id: \.offset) { index, item in
                 row(item, lead, pulse: index == last ? lead.pulse : nil)
             }
+            AttachAskCards(goal: goal.id)
             if let notice = running.notice { NoticeCard(notice: notice) }
             notices(lead)
         }
@@ -148,7 +150,19 @@ struct LeadChatView: View {
             }
             .padding(.leading, 6)
         case let .status(since, next, deltas):
-            StatusCard(since: since, next: next, deltas: deltas, pulse: pulse)
+            if model.goals.leadUpdates == .prose {
+                ProseUpdate(
+                    text: pulse.map { $0.prose(
+                        since: since,
+                        next: next,
+                        elapsed: running.header.elapsed.map { $0 / 3600 }
+                    ) }
+                        ?? ([deltas.joined(separator: ", ") + "."] + [since, next].filter { !$0.isEmpty })
+                        .joined(separator: " ")
+                )
+            } else {
+                StatusCard(since: since, next: next, deltas: deltas, pulse: pulse)
+            }
         case let .question(question):
             CardBox(tint: question.answer == nil ? Theme.block : Theme.line) {
                 Text(LeadWords.markdown(question.text)).font(Theme.prose(13)).foregroundStyle(Theme.fg)
@@ -265,6 +279,29 @@ private struct ChatContainer: ViewModifier {
     }
 }
 
+/// heed's which-goal asks about this goal, as the lead's own questions: a session or a chat that may belong to it, with
+/// the answers as buttons. The same ask is in Needs you and in Goals > Unassigned; answering in one answers all.
+struct AttachAskCards: View {
+    @Environment(AppModel.self) private var model
+    let goal: String
+
+    var body: some View {
+        ForEach(model.attachAsks(for: goal), id: \.id) { decision in
+            CardBox(tint: Theme.block) {
+                Text(LeadWords.markdown("Is this on the goal? **\(decision.subject.title)**"))
+                    .font(Theme.prose(13)).foregroundStyle(Theme.fg).fixedSize(horizontal: false, vertical: true)
+                Text(decision.verdict.reason).font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
+                    .fixedSize(horizontal: false, vertical: true)
+                FlowLayout(spacing: 8, lineSpacing: 8) {
+                    AnswerChip(label: "Yes, put it here") { model.answerGoal(decision, .yes) }
+                    AnswerChip(label: "No, not this goal") { model.answerGoal(decision, .no) }
+                }
+            }
+            .axID("attach-ask-\(decision.id)")
+        }
+    }
+}
+
 /// A card in the feed: a rounded box with a quiet tint on its edge, for what asks something of you.
 private struct CardBox<Content: View>: View {
     let tint: Color
@@ -314,6 +351,46 @@ struct CommandChip: View {
             }
             .tap(radius: 8) { model.perform(CommandInvocation(name: command, arguments: arguments)) }
             .help(Commands.spec(command)?.summary ?? label)
+    }
+}
+
+/// The header's choice of how updates read: card or prose, each a cell that runs `lead.updates`.
+private struct UpdateStyleToggle: View {
+    @Environment(AppModel.self) private var model
+    let style: LeadUpdateStyle
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text("updates").font(Theme.ui(11)).foregroundStyle(Theme.fg4)
+            HStack(spacing: 2) {
+                ForEach(LeadUpdateStyle.allCases, id: \.self) { option in
+                    let on = option == style
+                    Text(option.title).font(Theme.ui(11.5, weight: on ? .semibold : .regular))
+                        .foregroundStyle(on ? Theme.fg : Theme.fg3)
+                        .padding(.horizontal, 9).frame(height: 22)
+                        .heedSelected(on, radius: 6)
+                        .contentShape(Rectangle())
+                        .tap(radius: 6, hover: !on) {
+                            model.perform(CommandInvocation(name: "lead.updates", arguments: [option.rawValue]))
+                        }
+                        .axID("lead-updates-\(option.rawValue)")
+                }
+            }
+            .padding(2)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.wellFill))
+        }
+        .help("How the lead's status updates read")
+    }
+}
+
+/// An update as a paragraph: the numbers heed counts, then what the lead says.
+private struct ProseUpdate: View {
+    let text: String
+
+    var body: some View {
+        Text(text).font(Theme.prose(13)).foregroundStyle(Theme.fg)
+            .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

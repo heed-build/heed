@@ -25,10 +25,10 @@ lists them. Only the plan's own tasks order it: what a task waits for outside th
 
 Each task shows its place as `2/4 · after #412`: its position, then the PRs it waits for (a task's plan number when it
 has no PR yet). A task that waits for nothing and that nothing waits for says `any order`: it may merge before or after
-the others, so not every position is a real constraint. The **Merge order** panel in the plan pane lists every task in
+the others, so not every position is a real constraint. The **Merge order** panel on the Plan page lists every task in
 turn with its PR and its state (no PR, open, held, merged, closed):
 
-`m` in the plan pane (`:swarm.order`) shows the outline itself in merge order instead of by phase; `m` again goes back.
+`m` on the Plan page (`:swarm.order`) shows the outline itself in merge order instead of by phase; `m` again goes back.
 Tasks move up and down (`J` `K`) only by phase: the merge order follows what each task waits for.
 
 The same label is on the run's PRs in Autopilot's Now, in the PRs view, in the inspector and in the merge queue:
@@ -92,8 +92,8 @@ A stacked PR goes against its parent's branch. Once the parent merges, heed:
 
 A rebase after a parent merged, and a merge conflict on any run PR, go back to **the task's own worker**: the agent
 and model that did the task start again in the worktree it kept (`swarm/<goal>/<task>`), on a prompt that says what the
-PR needs now and that it pushes to its own branch only and never merges. Its tab opens in the lead's session, as when
-it first worked; the PR's feedback counts as sent to it. A steering row by heed says so:
+PR needs now and that it pushes to its own branch only and never merges. It starts the way it first did (a helper with
+no tab, or a tab where it had one); the PR's feedback counts as sent to it. A steering row by heed says so:
 `#415 rebases onto main (#412 merged): back to its worker, codex · o4`.
 
 When that worker cannot take it, a get it merged run does, as for any PR, and the steering row says why:
@@ -106,9 +106,9 @@ When that worker cannot take it, a get it merged run does, as for any PR, and th
 A worker still at work on the task gets it once its turn ends.
 
 A PR's other feedback for a run (review threads, failing checks) goes to a run of its own even when the repo's
-`run_in` is `session`: the session is the lead's.
+`run_in` is `session`: the session is the one the goal's work is on.
 
-If `gh` refuses the move, a steering row says why and heed tries again after ten minutes; `b` in the plan pane
+If `gh` refuses the move, a steering row says why and heed tries again after ten minutes; `b` on the Plan page
 (`:swarm.land`) on the task tries at once, or says why there is nothing to move (`#415 goes against main already`).
 
 ## Where it runs
@@ -117,7 +117,7 @@ Landing is GitHub's business, so it runs on this Mac whatever machine the worker
 a stacked one with `gh` here, against the branch its worker pushed to GitHub. Nothing about it needs the worktree.
 The rebase after a parent merges, or a conflict, goes back to the task's worker where it ran: a worker on a host starts
 again there, in the worktree it kept on the host, even if the task has moved since. When a get it merged run takes it
-instead, that run works where the lead's session does (on this Mac or its host), in a clone of the repo there.
+instead, that run works where the goal's run does (on this Mac or its host), in a clone of the repo there.
 
 ## Two open blockers
 

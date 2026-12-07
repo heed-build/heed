@@ -1770,6 +1770,30 @@ enum Shots {
         Shot(id: "goals/plan-page", crop: .goalPlanPage, cropPadding: 8, prepare: {
             $0.loadRunningGoalFixture(.running, page: .plan)
         }),
+        // The plan's items on the Plan page, one open in place: what it waits for, what it touches, its parts.
+        Shot(id: "goals/plan-items", crop: .planItems, cropPadding: 12, prepare: {
+            $0.loadRunningGoalFixture(.running, page: .plan)
+            $0.perform(CommandInvocation(name: "item.expand", arguments: ["p4"]))
+            $0.perform(CommandInvocation(name: "item.expand", arguments: ["p2"]))
+        }),
+        // A worker at a glance: from a Working-on row beside the rail, and folded out of a part's block on the Board.
+        Shot(id: "goals/lead-worker", crop: .workerPopover, cropPadding: 16, prepare: {
+            $0.loadRunningGoalFixture(.worker)
+        }),
+        Shot(id: "goals/lead-worker-page", prepare: { $0.loadRunningGoalFixture(.worker) }),
+        Shot(id: "goals/board-worker", crop: .goalBoardPage, cropPadding: 8, prepare: {
+            $0.loadRunningGoalFixture(.running, page: .board)
+            $0.goals.wizard.pagePart = "\(SwarmFixtures.anchors)/validator-speed"
+            $0.goals.wizard.pageFolded = true
+        }),
+        // The lead's updates as prose, and a which-goal ask from heed as one of its questions.
+        Shot(id: "goals/lead-prose", crop: .goalLead, cropPadding: 8, prepare: {
+            $0.loadRunningGoalFixture(.running)
+            $0.perform(CommandInvocation(name: "lead.updates", arguments: ["prose"]))
+        }),
+        Shot(id: "goals/lead-attach", crop: .goalLead, cropPadding: 8, prepare: {
+            $0.loadRunningGoalFixture(.attach)
+        }),
         // New goal from the session under the cursor: its title and prompt filled in.
         Shot(id: "goals/new", crop: .goalForm, cropPadding: 24, prepare: { model in
             model.perform(CommandInvocation(name: "goal.new", target: .session("s5")))

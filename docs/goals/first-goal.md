@@ -47,7 +47,12 @@ At the foot of the chat, one prompt says where the plan stands: the planner work
 ![Not ready yet: the reasons, and Start anyway](../images/shots/goals/wizard-prompt-not-ready.png)
 
 Under the plan, the reviewers reading it, one line each: who, the score, what it said. The plan critic always reads it;
-the planner suggests up to three more and **Invite** (`+`) takes one.
+the planner suggests up to three more and **Invite** (`+`) takes one, which reads the plan at once.
+
+Reviewers read every round: when the planner's turn ends with a plan, each reviewer reads it as it stands (the plan and
+nothing else, on the cheap model, no tools) and a line says how happy it is and why, a few seconds later; its objections
+are tagged to the items they are about, and an item's ring is the score they give it. A round does not count in the day's
+reviewer runs, and a reviewer that cannot answer says so on its line instead of leaving it empty.
 
 ## 2. Done when
 
@@ -60,8 +65,9 @@ how it is checked (a test, a CI step, a command, or nothing yet). A line nothing
 
 ![Adding a line: typed under the lines, its check proposed](../images/shots/goals/wizard-done-add.png)
 
-The quality bars under the lines are display only for now: they show what the lines set, and dragging one changes
-nothing. Change a line and the bars follow.
+The quality bars under the lines are the ones the lines set, and the marker on each is yours to move: drag it, or click
+the track, and the bar is set in half points and kept on the goal (`:goal.bar <lens> <0-10>` does the same; `+0.5` and
+`-0.5` step it). Change a line and the bars that follow from it move, but a bar you set stays where you put it.
 
 `⌘↩` writes the lines into `GOAL.md`'s **Done when**, each with its check after it.
 

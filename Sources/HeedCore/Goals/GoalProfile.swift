@@ -139,6 +139,12 @@ public struct GoalProfile: Hashable, Sendable, Codable {
 public struct GoalBarTable: Hashable, Sendable {
     public var rows: [String: [GoalLens: Double]]
 
+    /// The bar a spot `fraction` of the way along a bar's track (0-1) means: half points, never below a half (zero is
+    /// `off`, which the marker does not do) and never above ten.
+    public static func bar(atFraction fraction: Double) -> Double {
+        min(max((fraction * 10 * 2).rounded() / 2, 0.5), 10)
+    }
+
     public init(rows: [String: [GoalLens: Double]]) {
         self.rows = rows
     }

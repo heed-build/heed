@@ -545,9 +545,13 @@ extension AppModel {
         swap()
     }
 
-    /// `swarm.task.open`: the task's worker, in its tab.
-    func openTaskWorker() {
-        guard let task = goals.selectedTask else { return say("no task here") }
+    /// `swarm.task.open [part]`: the task's worker, in its tab, or its feed when it runs as a helper.
+    func openTaskWorker(_ id: String? = nil) {
+        guard let task = id.flatMap({ id in goals.board?.tasks.first { $0.id == id } }) ?? goals.selectedTask
+        else { return say("no task here") }
+        // A worker that runs as a helper has no tab: its feed is the helper's.
+        if let live = liveWorker(on: task.id),
+           let helper = partHelperWorkers.first(where: { $0.value == live.id })?.key { return openHelper(helper) }
         guard let live = liveWorker(on: task.id),
               let index = layouts[live.sessionID]?.tabs.firstIndex(where: { $0.id == live.tabID })
         else { return say("no worker on \(task.title) now") }

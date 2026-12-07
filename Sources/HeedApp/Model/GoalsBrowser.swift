@@ -84,6 +84,18 @@ final class GoalsBrowser {
     var railTyping = false
     /// The Plan card's outline stays open (hover opens it; a shot sets this).
     var outlineShown = false
+    /// The part whose worker popover is open beside the rail (`worker.open`).
+    var workerOpen: String?
+    /// How the lead's status updates read on the Lead page, kept per Mac (`lead.updates`).
+    var leadUpdates = LeadUpdateStyle.card {
+        didSet {
+            if !isFixture, leadUpdates != oldValue { UserDefaults.standard.set(
+                leadUpdates.rawValue,
+                forKey: "goalsLeadUpdates"
+            ) }
+        }
+    }
+
     var railOff: Set<String> = []
     var railFolded: Set<String> = []
     /// A done goal's summary shows in place of its done message.
@@ -244,6 +256,7 @@ final class GoalsBrowser {
         isFixture = fixture
         guard fixture else {
             hiddenGuides = Self.loadHiddenGuides()
+            leadUpdates = LeadUpdateStyle(word: UserDefaults.standard.string(forKey: "goalsLeadUpdates"))
             if let data = UserDefaults.standard.data(forKey: "goalsListView"),
                let saved = try? JSONDecoder().decode(GoalsListView.self, from: data) { listView = saved }
             return

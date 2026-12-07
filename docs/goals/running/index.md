@@ -1,111 +1,68 @@
 ---
 navigation_title: Running a goal
-description: "A goal worked by several agents at once: a lead drafts a plan, you change and approve it, and agents run its parts side by side. The lead is a chat."
+description: "A goal worked by several agents at once: the Lead page is a chat with the goal's lead, the Board shows who does what, the Plan page holds the plan, and the rail beside them says how close it is."
 ---
 
 # Running a goal
 
 :::{note}
-New goals go through the [wizard](../first-goal.md): a goal with lanes runs with several agents, and its [Go](../go.md)
-step starts it. These pages are the reference for the machinery Go runs. Goals started before the lead was a chat keep
-their terminal lead until they end.
+New goals go through the [wizard](../first-goal.md): its [Getting it done](../go.md) step starts the run. These pages
+describe the goal once it runs: what you see, what you can change and what heed does on its own.
 :::
 
-A goal run is a burst of parallel work: a lead agent breaks the goal into a plan, you read it, change it and approve
-it, and a team of agents works the plan's parts side by side, each in a worktree of its own. A run is not something
-next to Goals: it is the goal at work. It reuses the goal's `GOAL.md`, its items and board, its evidence, reviewers
-and done rule, the GitHub mirror and `heed goal`. [The lead](lead.md) talks to you in a chat on the goal's Lead page.
+A goal run is a burst of parallel work. A lead agent keeps the plan, the agents work its parts side by side, each in a
+worktree of its own, and you steer by talking to the lead, not by running anything. A run is not something next to
+Goals: it is the goal at work. It reuses the goal's `GOAL.md`, its items, evidence, reviewers and done rule, the GitHub
+mirror and `heed goal`. A goal has at most one run going; when it ends the goal carries on as a normal goal, and a
+follow-up is the next run on the same goal. Old runs stay readable.
 
-A goal [split in the wizard](../go.md) already has a plan of parts, each on an agent. A part is a run task (its owner the
-part's agent, its estimate, what it waits for and when it is done) with a repo, a size and context beside it; the
-wizard's [Go](../go.md) step hands them to the run as its first plan, approved. A run's goal opens on the same board, live, once its plan is approved
-([the Board](../split.md)).
+## The three pages
 
-The goal outlives the run. A goal has at most one run going at a time; when it ends the goal carries on as a
-normal goal, and a follow-up run is the next run on the same goal. Old runs stay readable with their plans and
-steering.
+A running goal has three pages, as buttons in its header (`L`, `B` and `S`, each again goes back to the Lead):
 
-:::{note}
-A run plans, approves, runs and lands: workers start on ready tasks and open their pull requests
-([Running](running.md)), the PRs merge in a merge order, stacked ones moved on as their parents merge
-([Landing](landing.md)), and you steer it: agents' questions go to whoever may answer them, heed's controller answers
-what is within its authority, and what is yours waits in Needs you ([Steering](steering.md)). You watch it on the Lead page and the Board, where a stuck worker is nudged and helped on its own ([Watching](watching.md)), and a done
-run writes its end-of-build summary, from which one key starts a follow-up ([The summary](summary.md)).
-:::
+| Page | What it is |
+|---|---|
+| **Lead** (`L`) | A chat with the goal's lead: what it reports, what it asks, what you tell it. [The lead](lead.md) |
+| **Board** (`B`) | Who does what: a lane per agent against a time ruler, the parts listed Working, Planned and Done. [Watching](watching.md#the-board) |
+| **Plan** (`S`) | The plan itself: its items, its parts by phase, the lead's questions, the versions and the steering log. [The plan](plan.md) |
+
+Beside every page sits the [rail](watching.md#the-rail): what is at work, the plan's progress, how close the goal is
+and its pull requests, with the dock at its foot. The header says what state the goal is in (running, needs you,
+stalled, failed, paused or done) and, in amber, how many things wait for you: a click goes to the first.
+
+## What runs it
+
+heed does the mechanical work and keeps all the state: the scheduler starts a part when what it waits for is merged or
+has an open PR to stack on ([Running](running.md)), the PRs merge in an order, stacked ones moved on as their parents
+merge ([Landing](landing.md)), a worker that looks stuck is nudged and then helped ([Watching](watching.md)), and every
+question climbs a ladder until someone who may answer it does ([Steering](steering.md)). The lead adds judgement: it
+briefs the agents, checks the longest chain, answers what is within its reach, proposes changes to the plan and writes
+the summary ([The summary](summary.md)). If the lead stops, heed starts it again from the saved chat and the goal goes
+on.
+
+A part's agent normally runs as a helper in a worktree of its own, with no tab to look at: its activity, its files and
+its PR are in the worker popover that opens from the rail ([Watching](watching.md#a-worker-at-a-glance)).
 
 ## Starting one
 
-A run starts from the wizard's [Go](../go.md) step. The ways in:
+A run starts from the wizard's Getting it done step (`n` in Goals makes the goal; `:swarm.start` opens the wizard on the
+goal under the cursor). Before it, the goal is only a plan: a goal that has none opens the wizard at Plan, from what
+the session that made it handed over.
 
-- `n` in Goals: a new goal, through the wizard.
-- `:swarm.new` (on a session: from its prompt): the same, filled from what you have.
-- `:swarm.start`, or **Run this goal** in an empty run pane: the wizard on the goal under the cursor.
+`:swarm.new` opens the form the run used to start from: a title, where it runs (this Mac or one of your
+[hosts](running.md#on-a-host)), its repos, the team, how much say you want, the limits and how its PRs get merged. It is
+kept for runs that start outside the wizard; Getting it done sets the same things with three sliders.
 
-Before Go, a run started from this form, which Go now fills in for you; it is kept here for the runs made with it:
+`:swarm.stop` ends the goal's run: nothing more starts, its workers stop (their worktrees stay), and its plan and
+steering stay readable.
 
-![The new run form](../../images/shots/goals/swarm-new.png)
+## When it is not simply running
 
-| Field | What it is |
+| State | What the Lead page says |
 |---|---|
-| Goal | A title and what done looks like (for a new goal; an existing one keeps its `GOAL.md`) |
-| Where | This Mac or one of your hosts, then the repos it works in: picked from the ones there, or any repo typed (below); the lead starts in the first ([On a host](running.md#on-a-host)) |
-| Team | The lead's agent and model, and the workers: agents, their models and how many of each |
-| How much say you want | Approve the plan, then check in per phase; ask only when the plan changes (the default); or run to the end |
-| Limits | Agents at once, hours, dollars. Reaching one pauses new work and asks you |
-| Get it merged | For the run's PRs: as each PR's repo says (the default), `off`, `auto` or `heed` ([Landing](landing.md#get-it-merged)) |
+| Stalled | Nothing moved for an hour while work remains, or nothing left can move |
+| Failed | The goal stopped, or its lead was lost, with the done-when unmet |
+| Paused | Nothing new starts; parts at work finish |
+| Done | Every done-when line is met; the summary is written |
 
-![The new run form running on @devbox](../../images/shots/goals/swarm-new-host.png)
-
-A click on a place runs the run there (`:swarm.host devbox`); the line under it says how its agents will run, or
-why they cannot (a host that does not answer, or has no zmx). A click on an agent picks the next one; beside it, its model and effort are picked from lists (the agent's
-[known models](../../agents/models.md), its default, or Custom… for any other id). A worker's model and effort go
-to every task the lead gives that agent without naming a model of its own. ⌘↩ makes the goal
-if it is new, starts the run, and starts its lead; ⎋ leaves.
-
-### Any repo
-
-The repo chips are the repos heed knows where the run runs, but the field under them takes any repo:
-
-- `owner/name`, or its GitHub URL (`https://github.com/owner/name`, `git@github.com:owner/name.git`). The format is
-  checked as you type; a repo heed has not seen (not on this Mac, a host, or in the PRs and issues it follows) is then
-  looked up on GitHub with a read-only `gh repo view`.
-- A path to a checkout on this Mac (`~/src/name`): it joins Repos.
-
-↩ adds it to the picked repos once the line under the field says it is fine (⌘↩ adds it too). A picked repo that is
-not where the run runs yet is cloned there with `gh repo clone` when you press ⌘↩, into the first repo root:
-`[worktrees] repo_roots` on this Mac (`~/Projects` by default), a host's own `repo_roots` there. The form stays open
-while it clones, and says so under the repos, or why the clone failed.
-
-![Any repo, typed into the run form](../../images/shots/goals/swarm-new-repo.png)
-
-### What is missing
-
-What stops the form shows under the field it is about, not in the status bar: a title for a new goal, a repo for the
-lead to start in, a typed repo that is misspelled, missing on GitHub or still being checked, or a place the run
-cannot run. Until it is fixed, ⌘↩ is greyed and its tooltip says why; pressing it shows what is missing under each
-field. The new goal dialog and the plan pane's editor work the same way.
-
-![The run form with what is missing under its fields](../../images/shots/goals/swarm-new-errors.png)
-
-## The lead
-
-The lead is a real session: heed starts it with Start work's machinery in the run's first repo, on the goal
-(attached with origin `swarm`, never asked about), with the chosen agent and model, and with the `heed-goal` skill.
-Its first prompt tells it to read `GOAL.md`, draft the plan with `heed goal plan propose` and ask what it cannot
-decide with `heed goal ask` ([A goal's lead](../cli.md#a-goals-lead)). While a run is going, the lead plans the goal
-instead of the cheap-model planner, which comes back when the run ends.
-
-The lead never changes the goal or the limits, and never approves its own plan. When the plan needs the goal to
-change (a new criterion, a new non-goal) it says so, and that becomes a `GOAL.md` proposal that waits for you like any
-other.
-
-## On the goal's page
-
-The goal's Lead page is the [lead's chat](lead.md) with a rail beside it: what is at work, the plan with its progress
-(parts done of all), how close the goal is and its PRs ([Watching](watching.md#the-rail)). The Board (`B`) shows who does
-what, and the Plan (`S`) the plan itself ([The plan](plan.md)); each again goes back to the Lead. The goal's row in the list says `swarm planning`, `swarm approved`,
-`swarm running` and so on while one is going.
-
-
-`:swarm.stop` ends the goal's run: nothing more starts, its workers' tabs close (their worktrees stay), and its plan
-and steering stay readable.
+[The lead](lead.md#when-it-is-not-simply-running) has each one's buttons; the dock at the rail's foot offers the same.

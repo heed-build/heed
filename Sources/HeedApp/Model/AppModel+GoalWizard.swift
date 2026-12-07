@@ -296,6 +296,7 @@ extension AppModel {
         busy(goal, nil)
         if reply.complete { say("heed thinks the plan is complete enough: ⌘↩ moves on") }
         scorePlan(goal)
+        reviewPlanRound(goal)
     }
 
     private func scorePlan(_ goal: String) {
@@ -392,6 +393,7 @@ extension AppModel {
         switch stroke {
         case .escape:
             goals.wizard.typing = nil
+            goals.wizard.itemEditing = nil
             textInputActive = false
         case KeyStroke("CR", .command), KeyStroke("CR"): submitWizardTyping()
         default: return false
@@ -404,6 +406,10 @@ extension AppModel {
         let text = typing.text.trimmingCharacters(in: .whitespacesAndNewlines)
         goals.wizard.typing = nil
         textInputActive = false
+        if typing.kind == .itemEdit, let id = goals.wizard.itemEditing {
+            submitItemEdit(id, text)
+            return updateScope()
+        }
         if submitSplitTyping(typing.kind, text) { return updateScope() }
         if submitGoTyping(typing.kind, text) { return updateScope() }
         guard let goal = goals.wizard.open else { return }
@@ -428,7 +434,7 @@ extension AppModel {
                 guard wizard.criteria.criteria.indices.contains(row) else { return }
                 wizard.criteria.replace(row, with: text)
             }
-        case .tracker, .nextStep:
+        case .tracker, .nextStep, .itemEdit:
             break
         }
         updateScope()
@@ -560,12 +566,17 @@ extension AppModel {
             if !invited.contains(kind) { invited.append(kind) }
             wizard.invited = invited
         }
-        let now = Clock.now
-        let table = config.goals.bars
-        goals.run { ops in
-            try await ops.spawn(ReviewerConfig(id: kind.rawValue, kind: kind), goal: goal, now: now, table: table)
-        }
         say("\(kind.title) reads the plan")
+        // The round that follows seats the reviewer and starts it; the fake world has no round, so it seats it here.
+        if isFixture || tutor != nil {
+            let now = Clock.now
+            let table = config.goals.bars
+            goals.run { ops in
+                try await ops.spawn(ReviewerConfig(id: kind.rawValue, kind: kind), goal: goal, now: now, table: table)
+            }
+        } else {
+            reviewPlanRound(goal, only: kind)
+        }
     }
 
     // MARK: Step 3, Done looks like

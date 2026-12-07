@@ -72,7 +72,15 @@ extension AppModel {
         }
     }
 
-    /// `goal.bar <lens> <bar|off|auto>`: pins a bar for the goal under the cursor.
+    /// Where `lens`'s bar stands on `goal`: pinned, else what its profile sets, else what an ordinary goal needs.
+    func currentBar(_ goal: String, _ lens: GoalLens) -> Double? {
+        if let pinned = goals.qualities[goal]?.pins[lens], pinned > 0 { return pinned }
+        if let bar = goals.qualities[goal]?.lenses.first(where: { $0.lens == lens })?.bar { return bar }
+        return (goalProfile(goal) ?? .unknown).bars(config.goals.bars)[lens]
+    }
+
+    /// `goal.bar <lens> <bar|off|auto|+step|-step>`: pins a bar for the goal under the cursor; a bar marker's drag sets
+    /// it, its arrows step it.
     func pinGoalBar(_ words: [String]) {
         guard let goal = goals.selected else { return say("no goal here") }
         let lenses = GoalLens.allCases.map(\.rawValue).joined(separator: ", ")
@@ -83,6 +91,12 @@ extension AppModel {
         switch words[1].lowercased() {
         case "off": pins[lens] = 0
         case "auto": pins[lens] = nil
+        case let step where step.hasPrefix("+") || step.hasPrefix("-"):
+            // A step from where the bar stands now (the bar markers' arrows): never below half a point, which is on.
+            guard let delta = Double(step), let now = currentBar(goal.id, lens) else {
+                return say("goal.bar \(lens.rawValue) +0.5 or -0.5 moves it a step")
+            }
+            pins[lens] = min(max(now + delta, 0.5), 10)
         default:
             guard let bar = Double(words[1]), (0 ... 10).contains(bar) else { return say("a bar is 0 to 10") }
             pins[lens] = bar

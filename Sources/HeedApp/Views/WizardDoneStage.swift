@@ -183,26 +183,14 @@ private struct DoneBarsView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
                 Text("Quality bars").font(Theme.mono(13, weight: .bold)).foregroundStyle(Theme.fg)
-                Text("set from the lines above").font(Theme.mono(12)).foregroundStyle(Theme.fg3)
+                Text("drag one to set it").font(Theme.mono(12)).foregroundStyle(Theme.fg3)
             }
             .padding(.top, 10)
             ForEach(bars) { bar in
                 HStack(spacing: 14) {
                     Text(bar.lens.title).font(Theme.mono(12.5)).foregroundStyle(Theme.fg2)
                         .frame(width: 96, alignment: .leading)
-                    GeometryReader { geometry in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(Theme.chip).frame(height: 4)
-                            Capsule().fill(Theme.fg3.opacity(0.5)).frame(
-                                width: geometry.size.width * bar.bar / 10,
-                                height: 4
-                            )
-                            Circle().fill(Theme.fg).frame(width: 12, height: 12)
-                                .offset(x: max(geometry.size.width * bar.bar / 10 - 6, 0))
-                        }
-                        .frame(maxHeight: .infinity)
-                    }
-                    .frame(height: 16)
+                    BarTrack(lens: bar.lens, bar: bar.bar)
                     Text(GoalBarTable.number(bar.bar)).font(Theme.mono(12.5)).foregroundStyle(Theme.fg)
                         .frame(width: 30, alignment: .trailing)
                 }
@@ -230,10 +218,14 @@ extension AppModel {
     /// The bars the done-when sets: the goal's own (profile and pins) when heed has worked them out, else what an
     /// ordinary internal goal needs; the lenses of the plan, the tests, the docs and the code first.
     func doneBars(_ wizard: GoalWizard) -> [DoneBar] {
-        let bars: [GoalLens: Double] = if let quality = goals.qualities[wizard.goal], !quality.lenses.isEmpty {
+        var bars: [GoalLens: Double] = if let quality = goals.qualities[wizard.goal], !quality.lenses.isEmpty {
             Dictionary(quality.lenses.map { ($0.lens, $0.bar) }) { first, _ in first }
         } else {
             (goalProfile(wizard.goal) ?? .unknown).bars(config.goals.bars)
+        }
+        // A bar you set stands before the lens has been worked out: the track follows the pin at once.
+        for (lens, pinned) in goals.qualities[wizard.goal]?.pins ?? [:] where pinned > 0 && bars[lens] != nil {
+            bars[lens] = pinned
         }
         return bars.map { DoneBar(lens: $0.key, bar: $0.value) }.sorted { $0.lens < $1.lens }
     }

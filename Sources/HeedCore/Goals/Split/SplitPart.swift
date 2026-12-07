@@ -174,7 +174,8 @@ public struct SplitDraft: Hashable, Sendable, Codable {
     }
 
     /// The split call's JSON: `{"lead": {"agent", "model"}, "parts": [{"id", "title", "repo", "size", "estimate",
-    /// "after", "doneWhen", "context", "group"}]}`, the swarm plan's task JSON (`SwarmPlanInput`) with a part's repo,
+    /// "after", "doneWhen", "context", "group", "item"}]}`, the swarm plan's task JSON (`SwarmPlanInput`) with a part's
+    /// repo,
     /// size and
     /// context beside it. Text around the JSON is ignored, as models add it.
     public static func parse(_ text: String, goal: String, fromPlan: Int? = nil) throws -> SplitDraft {
@@ -208,6 +209,7 @@ public struct SplitDraft: Hashable, Sendable, Codable {
             let size = (entry["size"] as? String).flatMap(PartSize.init(word:))
             let context = SwarmPlanInput.strings(entry["context"]).map(GoalDoc.oneLine).filter { !$0.isEmpty }
             let group = (entry["group"] as? String).map(GoalDoc.oneLine)
+            if let item = (entry["item"] as? String).map(GoalDoc.oneLine), !item.isEmpty { task.item = item }
             return SplitPart(task: task, repo: entry["repo"] as? String, size: size, context: context, group: group)
         }
         var lead: GoalItem.Owner?

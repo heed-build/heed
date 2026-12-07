@@ -34,6 +34,14 @@ struct GoalRightRail: View {
             GoalDock(running: running)
         }
         .frame(width: 340)
+        .overlayPreferenceValue(WorkerRowKey.self) { anchor in
+            // The worker beside the rail, outside the scroll that would clip it, its notch on the row it is about.
+            GeometryReader { proxy in
+                if let anchor, let open = goals.workerOpen, let glance = model.workerGlance(running, part: open) {
+                    WorkerPopover(glance: glance).offset(x: -352, y: proxy[anchor].minY - 8)
+                }
+            }
+        }
         .shotRegion(.goalRail)
     }
 
@@ -117,8 +125,9 @@ struct GoalRightRail: View {
                 .font(Theme.ui(10.5))
             }
             .contentShape(Rectangle())
-            .clickRuns(CommandInvocation(name: "board.pick", arguments: [part.id]))
-            .help("Show it on the Board")
+            .clickRuns(CommandInvocation(name: "worker.open", arguments: [part.id]))
+            .help("What its agent is doing")
+            .anchorPreference(key: WorkerRowKey.self, value: .bounds) { model.goals.workerOpen == part.id ? $0 : nil }
         }
     }
 
@@ -154,6 +163,12 @@ struct GoalRightRail: View {
             .clickRuns(CommandInvocation(name: "overlay.item", target: .pull(pull.ref)))
         }
     }
+}
+
+/// The bounds of the Working-on row whose worker is open.
+private struct WorkerRowKey: PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
 }
 
 // MARK: Working on
@@ -353,14 +368,7 @@ private struct HowClose: View {
                             .foregroundStyle(lens.met ? Theme.done : Theme.fg3)
                     }
                     .font(Theme.ui(11))
-                    GeometryReader { geometry in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(Theme.line.opacity(0.7))
-                            Capsule().fill(lens.met ? Theme.done : Theme.busy)
-                                .frame(width: geometry.size.width * lens.progress)
-                        }
-                    }
-                    .frame(height: 4)
+                    BarTrack(lens: lens.lens, bar: lens.bar, score: lens.score ?? 0, met: lens.met)
                 }
             }
         }
@@ -372,28 +380,12 @@ private struct HowClose: View {
 /// The plum dock at the rail's foot: Add a task, Change pace, GOAL.md and Pause or Resume; its tab carries the goal and
 /// its state.
 struct GoalDock: View {
-    @Environment(AppModel.self) private var model
     let running: AppModel.RunningGoal
 
     var body: some View {
-        let paused = running.phase == .paused
-        let finished = running.phase == .done || running.phase == .failed
         ActionsDock(
-            tab: DockTab(
-                text: "\(running.dockName) · \(running.phase.title)",
-                mark: running.phase == .running ? .working : running.phase.needsAttention ? .lit(.block) : .none
-            ),
-            actions: finished ? [
-                DockAction("GOAL.md", glyph: "doc.text", command: "goal.doc", scope: "goallead"),
-            ] : [
-                DockAction("Add a task", glyph: "plus", command: "swarm.task.add", scope: "goallead"),
-                DockAction("Change pace", glyph: "speedometer", command: "lead.pace", scope: "goallead"),
-                DockAction("GOAL.md", glyph: "doc.text", command: "goal.doc", scope: "goallead"),
-                DockAction(
-                    paused ? "Resume" : "Pause", glyph: paused ? "play.fill" : "pause.fill", command: "swarm.pause",
-                    scope: "goallead"
-                ),
-            ],
+            tab: GoalDockPlan.tab(name: running.dockName, phase: running.phase),
+            actions: GoalDockPlan.actions(phase: running.phase, notice: running.notice),
             under: { _ in EmptyView() }
         )
     }

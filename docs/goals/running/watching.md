@@ -9,8 +9,8 @@ New goals go through the [wizard](../first-goal.md), whose [Go](../go.md) step s
 reference for the run machinery Go runs.
 :::
 
-A running run has several agents at work at once, each in a tab of its own. You do not have to open those tabs to
-know how it goes: the [lead](lead.md) reports when something changed, the rail beside its chat shows what is at work,
+A running goal has several agents at work at once, each in a worktree of its own. You do not have to open their sessions
+to know how it goes: the [lead](lead.md) reports when something changed, the rail beside its chat shows what is at work,
 and the Board shows who does what. heed watches the workers for you too: one that looks stuck is nudged, then helped,
 on its own.
 
@@ -21,17 +21,35 @@ On the Lead page (`L`) the rail on the right holds, top to bottom:
 - a filter for parts and pull requests (click it, or `:rail.filter`; `⎋` clears it) and a toggle per agent, which hide
   that agent's parts and PRs;
 - **Working on**: each part at work with a bar of moving stripes that fills toward its estimate, and when it ends. A
-  part that looks stuck says so in amber. A click opens the part on the Board;
+  part that looks stuck says so in amber. A click opens the [worker popover](#a-worker-at-a-glance) beside the rail;
 - **Plan**: the parts in one segmented bar by where they stand, the phase line (`Foundation ✓ Build 1/4`), the hours
   left, the spend against the limit, and, when the goal [mirrors to GitHub](../github.md), the sync line
   (`docs-planning #2850 · 2/8 sub-issues closed · synced 2m ago`, in amber when writes wait or one failed). Hover the card
   and the whole outline opens to its left: phases, each part with its state, agent, what it waits for and its estimate,
   the parts a filter hides dimmed;
-- **How close**: the confidence ring, each quality bar against its score and the done-when lines;
+- **How close**: the confidence ring, each quality bar with how far its lens has come and the done-when lines. The marker
+  on a bar is yours to move: drag it, or click the track, and the bar is set in half points and kept on the goal (the
+  same as `:goal.bar <lens> <0-10>`; `+0.5` and `-0.5` step it from where it stands);
 - **Pull requests**: a card per PR with its state in a word and the part it is for; a click opens it.
 
 Each section folds (`:rail.fold working|plan|close|pulls`), and the dock at the foot has Add a task, Change pace,
-`GOAL.md` and Pause or Resume.
+`GOAL.md` and Pause or Resume; for a failed goal it has what gets it going again (Restart the lead, Use a terminal
+lead, or Start a follow-up, and Open GOAL.md), and its tab's dot is red.
+
+## A worker at a glance
+
+A click on a Working-on row opens a card beside the rail (`:worker.open <part>`; again, or another row, closes or moves
+it): the part and its agent, how long the worker has run against the estimate, and what heed knows of it.
+
+- **Now**: the call the agent made last, while it works (`Edit(src/Validation/Anchors.cs)`);
+- **Files**: the files its worktree changed, with the lines in and out;
+- **Recent**: the last few lines it left, newest first, a failed call in red with the digest of its error;
+- why it waits or looks stuck, in amber, when it does;
+- its PR, with its state, which opens on a click, and **Open the session**, which goes to the worker's tab, or to its feed
+  when it runs as a helper.
+
+It is what [Activity](#activity) below records, drawn: nothing is watched for it. On the Board a click on a part's block
+folds the same card out under it once the part has started; a part that has not started folds out what it would do.
 
 ## The Board
 
@@ -39,7 +57,7 @@ Each section folds (`:rail.fold working|plan|close|pulls`), and the dock at the 
 its estimate that fills as it works, a now line, and the lead's spine with its moves. Hover a block to see what it
 waits on and a line to the part it follows. Under the lanes the parts are listed as **Working**, **Planned** and
 **Done**; a click on a row or a block highlights it in both, and `h` `l` `j` `k` move between parts, `↩` folds one out
-and `s` goes to its worker's tab. `B` again goes back to the Lead.
+(its worker, once it has started) and `s` goes to its worker. `B` again goes back to the Lead.
 
 ## Activity
 

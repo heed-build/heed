@@ -24,6 +24,10 @@ page says why.
 
 - **A question** has its answers as buttons. Tapping one answers it as you, and the lead hears it as its next message.
   The same question is in Needs you; answering there fills the card in here too.
+- **A which-goal ask** is heed's own question about work it cannot place: a session or a chat that may belong to this
+  goal. It shows here as a question with **Yes, put it here** and **No, not this goal**, and counts in the header's
+  chip; it is also in Needs you and in Goals › Unassigned, and answering in one answers all. Asks about other goals are
+  not shown here.
 - **A status card** carries the numbers heed counts (parts done, bars met, the finish, spend) and what moved since the
   last one. A report that changes nothing is not shown: a report is for a change, never a timer.
 - **A proposal** is a change the lead wants to make to the plan: add a part, skip or resize one that has not started,
@@ -33,26 +37,40 @@ page says why.
 - **An approval** shows an agent's permission ask while it waits, with **Approve** (the one deep-green button) and
   **Deny**; the approvals window answers the same ask.
 
+### Updates: card or prose
+
+The header has **updates** with two cells, **card** and **prose** (`:lead.updates card|prose`, no word picks the other).
+Card is the status card above. Prose says the same in a paragraph: `Update at 4 h 30: 3 of 8 parts done, 2 of 4 bars met,
+about 14 h left, $7.00 spent.` and then what moved and what comes next, in the lead's words. The numbers are heed's in
+both. The choice is yours and is kept on this Mac, not per goal.
+
 ## The page around the chat
 
-The chat sits in a bordered container on the left, its ring green while you type. Its header says what the lead is doing
-and how long the goal has run; its foot has quick chips (**Add a task**, **Change pace**, **Pause**) and the field.
-`i` (`:lead.say`) takes the keyboard into the field, `⏎` sends and `⎋` leaves it. The rail on the right is
+The chat sits in a bordered container on the left, its ring green while you type. Its header says what the lead is doing,
+how it is spent and how long the goal has run; its foot has quick chips (**Add a task**, **Change pace**, **Pause**) and
+the field. `i` (`:lead.say`) takes the keyboard into the field, `⏎` sends and `⎋` leaves it. The rail on the right is
 [Watching](watching.md#the-rail). The header above both has the Lead, Board and Plan buttons, the goal's state and an
-amber `N need you` chip that scrolls to the first card that waits.
+amber `N need you` chip that scrolls to the first card that waits. The lead's own words are sans, like the planner's; the
+rest, the lines and the numbers, are the mono the rest of heed uses.
 
+## When it is not simply running
 
-When the goal is not simply running, the lead's place in the chat holds a message with what fits:
+When the goal is not simply running, the lead's place in the chat holds a message with what fits, and the dock under the
+rail changes with it:
 
-| State | The page says | Buttons |
+| State | The page says | Buttons (the dock has the same) |
 |---|---|---|
 | Stalled | Nothing moved for an hour, or nothing left can move | **Retry the part** (the part whose worker ended with no PR), Ask the lead what to do, Pause the goal |
 | Failed | The goal stopped, or its lead was lost, with the done-when unmet | **Restart the lead**, Use a terminal lead (or **Start a follow-up** when the lead is fine), Open GOAL.md |
 | Paused | Nothing new starts; parts at work finish | **Resume** |
 | Done | Every done-when line is met | **Open the summary**, Close the goal |
 
+A failed goal has nothing to add to or pace, so the quick chips are gone and the dock's tab carries a red dot (a stalled
+goal's or a waiting one's is amber, a running one's is the working glyph). A done goal's dock has GOAL.md.
+
 A goal whose lead is a terminal tab (one that started before the chat did, or whose agent has no chat) shows the same
-events from the steering log, the same messages above, and a button to the lead's tab (`:lead.open`).
+events from the steering log, the same messages above, heed's which-goal asks, and a button to the lead's tab
+(`:lead.open`).
 
 ## Steering by typing
 

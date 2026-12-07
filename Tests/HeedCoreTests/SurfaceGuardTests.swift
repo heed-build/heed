@@ -429,7 +429,7 @@ struct SurfaceGuardTests {
         #expect(rail.contains(".raisedCard(radius:"), "the PR cards, which a click opens, are raised cards")
         #expect(rail.contains("WorkingGlyphView(") && rail.contains("struct StripedBar"))
         // Every rail control is a named command, never a handler of its own.
-        for command in ["rail.filter", "rail.agent", "rail.fold", "board.pick"] {
+        for command in ["rail.filter", "rail.agent", "rail.fold", "worker.open"] {
             #expect(rail.contains("\"\(command)\""), "\(command)")
         }
         let chat = try source("Sources/HeedApp/Views/LeadChatView.swift")

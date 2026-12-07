@@ -40,6 +40,38 @@ public enum SwarmFixtures {
         })
     }
 
+    /// The plan the anchors goal was started from: four items, which the approved plan's tasks carry out (`item`).
+    public static func planItems() -> WizardPlan {
+        WizardPlan(
+            title: "Anchors survive page moves", summary: "Redirect moved pages and keep their anchors.",
+            items: [
+                PlanItem(
+                    id: "p1", title: "Anchor ids from heading text",
+                    summary: "Derive each anchor id from the heading text, so renaming a page does not change it. "
+                        + "Two headings with the same text get distinct ids.", size: .s,
+                    touches: ["src/anchors.ts"], tests: ["duplicate titles", "a rename"], phase: "Moves"
+                ),
+                PlanItem(
+                    id: "p2", title: "Redirects for moved assemblies",
+                    summary: "Generate the redirect table from git renames.", size: .s,
+                    touches: ["redirects.yml"], tests: ["a page moved twice"], unsure: "renames git cannot see",
+                    phase: "Moves"
+                ),
+                PlanItem(
+                    id: "p3", title: "Sample site with moved pages",
+                    summary: "Pages moved on purpose, used by the tests.", size: .s, after: ["p1", "p2"],
+                    touches: ["sample-site/"], phase: "Proof"
+                ),
+                PlanItem(
+                    id: "p4", title: "Validator speed on a 10k-page site",
+                    summary: "Keep the validator under a minute; cache by file hash.", size: .m, after: ["p1"],
+                    touches: ["src/validate.ts"], tests: ["a 10k-page fixture"], unsure: "cold cache on CI",
+                    phase: "Proof"
+                ),
+            ]
+        )
+    }
+
     /// The anchors goal's items with the fields its approved plan gave them.
     public static func planned(_ items: [GoalItem]) -> [GoalItem] {
         guard let plan = approved({ _ in Date() }).versions.last?.tasks else { return items }
@@ -331,28 +363,29 @@ public enum SwarmFixtures {
         let id = "\(goal)/swarm-1"
         func task(
             _ slug: String, _ title: String, _ phase: String, _ owner: String, model: String? = nil, _ minutes: Int,
-            after: [String] = [], done: [String]
+            after: [String] = [], done: [String], item: String
         ) -> SwarmTask {
             SwarmTask(
                 id: "\(goal)/\(slug)", title: title, phase: phase, owner: GoalItem.Owner(agent: owner, model: model),
-                estimate: minutes, after: after.map { "\(goal)/\($0)" }, doneWhen: done
+                estimate: minutes, after: after.map { "\(goal)/\($0)" }, doneWhen: done, item: item
             )
         }
         let assemblies = task(
             "assembly-redirects", "Redirects for moved assemblies", "Moves", "codex", 40,
-            done: ["a moved assembly keeps its inbound anchors"]
+            done: ["a moved assembly keeps its inbound anchors"], item: "p2"
         )
         let headings = task(
             "heading-ids", "Anchor ids from heading text", "Moves", "claude", 30,
-            done: ["two headings with the same text get distinct ids"]
+            done: ["two headings with the same text get distinct ids"], item: "p1"
         )
         let sample = task(
             "sample-site", "Sample site with moved pages", "Proof", "claude", 25,
-            after: ["assembly-redirects", "heading-ids"], done: ["the sample site builds with no broken anchor"]
+            after: ["assembly-redirects", "heading-ids"], done: ["the sample site builds with no broken anchor"],
+            item: "p3"
         )
         let speed = task(
             "validator-speed", "Validator speed on a 10k-page site", "Proof", "claude", model: "opus", 45,
-            after: ["heading-ids"], done: ["the validator checks 10k pages in under a minute"]
+            after: ["heading-ids"], done: ["the validator checks 10k pages in under a minute"], item: "p4"
         )
         var firstSample = sample
         firstSample.after = ["\(goal)/assembly-redirects"]

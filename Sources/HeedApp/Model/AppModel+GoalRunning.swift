@@ -61,7 +61,7 @@ extension AppModel {
             if case let .approval(_, _, state) = item, state == "waiting" { approvals += 1 }
         }
         let needYou = max(questions, cards) + proposals + approvals + (board.swarm.held == nil ? 0 : 1)
-            + (board.pending == nil ? 0 : 1)
+            + (board.pending == nil ? 0 : 1) + attachAsks(for: goal.id).count
         let agents = Set(board.swarm.liveWorkers.map(\.owner.agent)).count
         let started = board.swarm.runningAt ?? board.swarm.startedAt
         let header = GoalHeaderStatus(
@@ -85,6 +85,13 @@ extension AppModel {
         return limit > 0 ? "\(spent) of $\(String(format: "%g", limit)) spent" : "\(spent) spent"
     }
 
+    /// What an agent hour has cost on this goal so far; nil before there is a rate to speak of.
+    func agentRate(_ board: SwarmBoard) -> Double? {
+        let rollup = swarmRollup(board.swarm)
+        let hours = rollup.agentTime / 3600
+        return hours > 0.05 && rollup.dollars > 0 ? rollup.dollars / hours : nil
+    }
+
     /// What adding the task being typed would do to the finish and the spend: the same numbers the lead's confirm chip
     /// carries (`LeadImpact`), computed from what has finished and what has started. Nil until it has a title and a
     /// number of minutes.
@@ -96,9 +103,7 @@ extension AppModel {
         let states = swarmSchedule(board)?.states ?? [:]
         let done = Set(board.tasks.filter { states[$0.id]?.state == .done }.map(\.id))
         let started = Set(board.swarm.workers.map(\.task)).union(done)
-        let rollup = swarmRollup(board.swarm)
-        let hours = rollup.agentTime / 3600
-        let rate: Double? = hours > 0.05 && rollup.dollars > 0 ? rollup.dollars / hours : nil
+        let rate = agentRate(board)
         let after = draft.fields.after.split(whereSeparator: { ", ".contains($0) }).map(String.init)
         return LeadImpact.preview(
             .addTask(title: draft.fields.title, minutes: minutes, after: after), tasks: board.tasks, done: done,
@@ -110,7 +115,7 @@ extension AppModel {
 
     /// What a shot of the running goal's page lays out (`loadRunningGoalFixture`).
     enum RunningGoalShot: Sendable {
-        case running, proposal, typing, lost, stalled, paused, done, terminal
+        case running, proposal, typing, lost, stalled, paused, done, terminal, worker, attach
     }
 
     /// The anchors goal running, its lead a chat with a feed laid in (the lead of the real thing is a model), on the
@@ -138,6 +143,16 @@ extension AppModel {
         case .done: fixturePhase = .done
         default: break
         }
+        // The plan the goal was started from, whose items the Plan page opens in place; and what the workers did.
+        var wizard = GoalWizard(goal: SwarmFixtures.anchors, at: Clock.now.addingTimeInterval(-26 * 3600))
+        wizard.plan.add(SwarmFixtures.planItems(), goalVersion: nil)
+        for step in WizardStep.allCases {
+            wizard.complete(step)
+        }
+        wizard.swarm = swarm
+        goals.wizard.set(wizard)
+        workerActivity = RunningGoalFeed.activity(now: Clock.now)
+        if shot == .worker { goals.workerOpen = "\(SwarmFixtures.anchors)/validator-speed" }
         goals.sub = page
         view = .goals
         goals.point(to: goals.snapshot.swarms.first { $0.id == swarm }?.goal ?? "")
@@ -145,6 +160,23 @@ extension AppModel {
         goals.setSub()
         goals.refilter()
         updateScope()
+        if shot == .attach {
+            // heed is not sure a chat belongs to this goal: its ask is a question here too.
+            let subject = AttachSubject(
+                kind: .chat, id: "f-slugs", title: "Do renamed headings keep their old ids?",
+                prompt: "When a heading is renamed, should the old anchor id still resolve?", at: Clock.now
+            )
+            goals.attach.load(
+                decisions: [AttachDecision(
+                    subject: subject, trigger: .prompt,
+                    verdict: AttachVerdict(
+                        action: .ask, goal: SwarmFixtures.anchors, confidence: 0.7,
+                        reason: "its words are about anchors and moved pages", basis: .signals
+                    ),
+                    at: Clock.now
+                )], rules: AttachRules(), linked: []
+            )
+        }
     }
 
     // MARK: Commands

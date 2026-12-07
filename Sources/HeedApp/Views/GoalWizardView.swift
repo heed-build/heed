@@ -371,7 +371,7 @@ struct ChatTurnView: View {
         case .you:
             VStack(alignment: .trailing, spacing: 3) {
                 Text("you").font(Theme.mono(10.5)).foregroundStyle(Theme.fg4)
-                Text(turn.text).font(Theme.ui(14)).foregroundStyle(Theme.fg)
+                Text(turn.text).font(Theme.prose(14)).foregroundStyle(Theme.fg)
                     .padding(.horizontal, 14).padding(.vertical, 10)
                     .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.raised2))
                     .fixedSize(horizontal: false, vertical: true)
@@ -382,7 +382,7 @@ struct ChatTurnView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("planner").font(Theme.mono(10.5)).foregroundStyle(Theme.fg4)
                 VStack(alignment: .leading, spacing: 11) {
-                    Text(turn.text).font(Theme.ui(14)).foregroundStyle(Theme.fg)
+                    Text(turn.text).font(Theme.prose(14)).foregroundStyle(Theme.fg)
                         .fixedSize(horizontal: false, vertical: true)
                     if !turn.options.isEmpty {
                         FlowLayout(spacing: 8, lineSpacing: 8) {

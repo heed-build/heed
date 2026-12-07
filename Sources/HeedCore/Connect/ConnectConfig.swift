@@ -4,9 +4,14 @@ import Foundation
 /// is off nothing listens and nothing connects. Connect is experimental.
 public struct ConnectSettings: Hashable, Sendable {
     public var enabled = false
+    /// The port it listens on, on this Mac's tailnet address only.
+    public var port = 4333
 
-    public init(enabled: Bool = false) {
+    public static let ports = 1024 ... 65535
+
+    public init(enabled: Bool = false, port: Int = 4333) {
         self.enabled = enabled
+        self.port = port
     }
 }
 
@@ -36,6 +41,16 @@ extension ConnectSettings {
                 config.connect.enabled = flag
             } else {
                 problems.append(ConfigProblem(path: "connect.enabled", message: "expected true or false"))
+            }
+        }
+        if let value = root.value(at: ["connect", "port"]) {
+            if let number = value.integer, ConnectSettings.ports.contains(number) {
+                config.connect.port = number
+            } else {
+                problems.append(ConfigProblem(
+                    path: "connect.port",
+                    message: "expected a port from \(ConnectSettings.ports.lowerBound) to \(ConnectSettings.ports.upperBound)"
+                ))
             }
         }
         guard let peers = root.value(at: ["peers"])?.table else { return }

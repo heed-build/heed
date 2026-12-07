@@ -19,6 +19,16 @@ struct ConnectConfigTests {
         #expect(config.peers.isEmpty)
     }
 
+    @Test func thePortIsReadAndAnOutOfRangeOneIsReported() throws {
+        #expect(HeedConfig.default.connect.port == 4333)
+        #expect(try #require(ConfigLoader.decode("[connect]\nport = 5000").config).connect.port == 5000)
+        for bad in ["80", "70000", "\"4333\"", "0"] {
+            let (decoded, problems) = ConfigLoader.decode("[connect]\nport = \(bad)")
+            #expect(try #require(decoded).connect.port == 4333, "\(bad)")
+            #expect(problems.map(\.path) == ["connect.port"], "\(bad)")
+        }
+    }
+
     @Test func connectAndItsPeersAreReadFromConfig() throws {
         let (decoded, problems) = ConfigLoader.decode("""
         [connect]

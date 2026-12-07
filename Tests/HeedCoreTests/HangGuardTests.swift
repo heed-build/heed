@@ -105,6 +105,47 @@ struct HangGuardTests {
         #expect(result.seconds < 60)
     }
 
+    /// Thousands of slow suspects make one rerun with one filter, the slowest 400, and the rerun's verdict decides.
+    @Test func manySuspectsAreRerunAsOneFilterOfAtMost400() throws {
+        let dir = try folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let bin = dir.appendingPathComponent("bin")
+        try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
+        let fake = bin.appendingPathComponent("swift")
+        try Data(#"""
+        #!/bin/bash
+        echo "$@" >>"$FAKE_LOG"
+        while [ "$#" -gt 0 ]; do
+          if [ "$1" = "--event-stream-output-path" ]; then out=$2; fi
+          shift
+        done
+        : >"$out"
+        awk 'BEGIN { for (i = 1; i <= 1500; i++) {
+          id = "M.Suite/aTestWithAnAwfullyLongNameSoThatThePipeBetweenTheStepsHoldsMoreThanItsBuffer" i "()/F.swift:1:2"
+          printf "{\"kind\":\"event\",\"payload\":{\"instant\":{\"since1970\":1000},\"kind\":\"testStarted\",\"testID\":\"%s\"}}\n", id
+          printf "{\"kind\":\"event\",\"payload\":{\"instant\":{\"since1970\":%d},\"kind\":\"testEnded\",\"testID\":\"%s\"}}\n", 1011 + i % 5, id
+        } }' >>"$out"
+        """#.utf8).write(to: fake)
+        chmod(fake.path, 0o755)
+        let log = dir.appendingPathComponent("calls.log")
+        let result = try run(
+            [root.appendingPathComponent("scripts/test.sh").path, "--skip-build"],
+            environment: [
+                "PATH": bin.path + ":" + (ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin"),
+                "HEED_TEST_OUT": dir.path,
+                "FAKE_LOG": log.path,
+            ]
+        )
+        let calls = try String(contentsOf: log, encoding: .utf8).split(separator: "\n")
+        #expect(calls.count == 2)
+        #expect(calls.last?.contains("--no-parallel") == true)
+        #expect(calls.last?.components(separatedBy: "--filter").count == 2)
+        #expect(calls.last?.count(where: { $0 == "|" }) == 399)
+        #expect(result.out.contains("running the slowest 400 again"))
+        #expect(result.out.contains("SLOW TEST: Suite/aTestWith"))
+        #expect(result.status == 1)
+    }
+
     /// A run that finishes names nothing.
     @Test func aRunThatFinishesIsNotAHang() throws {
         let dir = try folder()

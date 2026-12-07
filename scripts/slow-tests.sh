@@ -70,12 +70,10 @@ fi
 slow=$(printf '%s\n' "$durations" | awk -F'\t' -v b="$budget" 'NF == 2 && $1 + 0 > b + 0')
 
 if [ "$candidates" = 1 ]; then
-    while IFS=$'\t' read -r _ name; do
-        [ -n "$name" ] || continue
-        printf '%s\n' "$allowed" | grep -qxF -- "$name" && continue
-        # A regex for the test's name: the parentheses and the dots are literal.
-        printf '%s\n' "$name" | sed -e 's/[][().*+?^$|\\{}]/\\&/g'
-    done <<<"$slow"
+    # A regex for each test's name, the allowed ones left out: the parentheses and the dots are literal.
+    printf '%s\n' "$slow" | awk -F'\t' -v allowed="$allowed" '
+        BEGIN { n = split(allowed, list, "\n"); for (i = 1; i <= n; i++) ok[list[i]] = 1 }
+        NF == 2 && !($2 in ok) { name = $2; gsub(/[][().*+?^$|\\{}]/, "\\\\&", name); print name }'
     exit 0
 fi
 
@@ -84,17 +82,16 @@ echo "slowest tests:"
 printf '%s\n' "$durations" | awk -F'\t' 'NF == 2 && ++n <= 5 { printf "  %6.2f s  %s\n", $1, $2 }'
 [ -n "$slow" ] || exit 0
 
-status=0
-while IFS=$'\t' read -r seconds name; do
-    [ -n "$name" ] || continue
-    if printf '%s\n' "$allowed" | grep -qxF -- "$name"; then
-        printf 'slow but allowed: %s (%.1f s)\n' "$name" "$seconds"
-    else
-        printf 'SLOW TEST: %s took %.1f s, the budget is %s s\n' "$name" "$seconds" "$budget"
-        status=1
-    fi
-done <<<"$slow"
-if [ "$status" = 1 ]; then
+verdict=$(printf '%s\n' "$slow" | awk -F'\t' -v allowed="$allowed" -v budget="$budget" '
+    BEGIN { n = split(allowed, list, "\n"); for (i = 1; i <= n; i++) ok[list[i]] = 1 }
+    NF == 2 && ($2 in ok) { printf "slow but allowed: %s (%.1f s)\n", $2, $1 }
+    NF == 2 && !($2 in ok) { printf "SLOW TEST: %s took %.1f s, the budget is %s s\n", $2, $1, budget; bad = 1 }
+    END { if (bad) print "@@fail" }')
+printf '%s\n' "$verdict" | grep -v '^@@fail$' || true
+case $verdict in
+*@@fail*)
     echo "A test over the budget starves the others on a 2-CPU runner: make it faster, or allowlist it with a reason in scripts/slow-tests.allow (AGENTS.md, 'A slow test')." >&2
-fi
-exit "$status"
+    exit 1
+    ;;
+esac
+exit 0

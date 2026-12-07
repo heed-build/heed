@@ -61,7 +61,8 @@ if [ -f "$events" ]; then
     else
       echo "test: $count tests took over the budget under load; running them again, one at a time"
     fi
-    filter=$(printf '%s\n' "$suspects" | head -400 | paste -sd '|' -)
+    # awk, not head: head closes the pipe early and pipefail turns that into a failed command.
+    filter=$(printf '%s\n' "$suspects" | awk 'NR <= 400' | paste -sd '|' -)
     again_status=0
     scripts/limited.sh "${HEED_TEST_LIMIT_SLOW:-300}" swift test --skip-build --quiet --no-parallel --event-stream-output-path "$again" \
       --filter "$filter" >"$again_log" 2>&1 || again_status=$?

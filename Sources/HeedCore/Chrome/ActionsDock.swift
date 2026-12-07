@@ -44,12 +44,12 @@ public struct DockTab: Equatable, Sendable {
     public enum Mark: Equatable, Sendable {
         /// The working glyph (the app draws the current one).
         case working
-        /// A lit dot, static: amber when it is blocked on you, violet when it asks.
+        /// A lit dot, static: amber when it is blocked on you, violet when it asks, red when it failed.
         case lit(Tone)
         case none
     }
 
-    public enum Tone: String, Equatable, Sendable { case block, ask }
+    public enum Tone: String, Equatable, Sendable { case block, ask, fail }
 
     public var text: String
     public var mark: Mark

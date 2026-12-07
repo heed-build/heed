@@ -333,11 +333,14 @@ public struct SwarmTask: Hashable, Sendable, Codable, Identifiable {
     public var doneWhen: [String]
     /// Where its worker runs, when not where the swarm does: a host's name, or `local` for this Mac (`SwarmPlace`).
     public var host: String?
+    /// The plan item (`PlanItem.id`) this part carries out, when the split said so: what editing an item re-splits.
+    public var item: String?
 
     public init(
         id: String, title: String, phase: String, owner: GoalItem.Owner? = nil, estimate: Int? = nil,
-        after: [String] = [], doneWhen: [String] = [], host: String? = nil
+        after: [String] = [], doneWhen: [String] = [], host: String? = nil, item: String? = nil
     ) {
+        self.item = item?.isEmpty == true ? nil : item
         self.host = host?.isEmpty == true ? nil : host
         self.id = id
         self.title = title

@@ -143,7 +143,7 @@ one: one key.
 
 ## The steering log
 
-`⇥` in the plan pane reaches the steering log: the whole history, newest first, with the keyboard on it.
+`⇥` on the Plan page reaches the steering log: the whole history, newest first, with the keyboard on it.
 
 | Key | |
 |---|---|
@@ -155,7 +155,7 @@ one: one key.
 
 ## Agent to agent
 
-With the cursor on a task, the plan shows its agent-to-agent log: what was said to it and by it, its questions and
+With the cursor on a part, the Plan page shows its agent-to-agent log: what was said to it and by it, its questions and
 their answers, its progress notes.
 
 From an agent's pane:

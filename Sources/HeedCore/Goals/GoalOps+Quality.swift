@@ -197,6 +197,16 @@ public extension GoalOps {
         return quality
     }
 
+    /// A reviewer's reading of the wizard's plan ended: recorded as its review, and nothing more. Unlike a review of
+    /// the
+    /// work, it makes no item on the goal and no evidence: the plan is still being written.
+    @discardableResult
+    func planReviewEnded(_ result: ReviewResult, goal id: String, now: Date, table: GoalBarTable = .defaults)
+        throws -> GoalQuality
+    {
+        try record([.review(result)], goal: id, at: now, table: table)
+    }
+
     /// The review in the goal's shared model (`ReviewEvidence`): the reviewer's evidence on the items it looked at,
     /// an item (source reviewer) for each new open HIGH objection, and done evidence on the items of objections that
     /// were fixed or whose risk you accepted.

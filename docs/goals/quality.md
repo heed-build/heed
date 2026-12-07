@@ -8,7 +8,7 @@ Not every goal needs a 10. A spike needs its code to make sense; a public API ne
 security looked at too. heed decides how good is good enough for each goal, shows what it decided and why, and marks
 the goal done once it gets there.
 
-The bars sit in **How close** on the running goal's rail, each against its score.
+The bars sit in **How close** on the running goal's rail, each against its score; drag a bar's marker to set it (`:goal.bar`, below).
 
 ## The profile
 

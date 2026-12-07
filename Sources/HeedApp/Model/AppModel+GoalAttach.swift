@@ -227,7 +227,14 @@ extension AppModel {
         }
     }
 
-    private func answerGoal(_ decision: AttachDecision, _ answer: AttachAnswer) {
+    /// The open which-goal asks that name `goal`: heed is not sure a session or chat belongs to it. The goal's Lead
+    /// page
+    /// shows them as questions, so it is asked where the goal is, not only in Unassigned and Needs you.
+    func attachAsks(for goal: String) -> [AttachDecision] {
+        goals.attach.asks.filter { $0.verdict.goal == goal }
+    }
+
+    func answerGoal(_ decision: AttachDecision, _ answer: AttachAnswer) {
         let now = Clock.now
         let title = decision.subject.title
         let proposed = goalTitle(decision.verdict.goal)

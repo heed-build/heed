@@ -127,7 +127,9 @@ private struct DockTabView: View {
         HStack(spacing: 7) {
             switch tab.mark {
             case .working: DockWorkingGlyph()
-            case let .lit(tone): Circle().fill(tone == .block ? Theme.block : Theme.ask).frame(width: 7, height: 7)
+            case let .lit(tone):
+                Circle().fill(tone == .block ? Theme.block : tone == .fail ? Theme.err : Theme.ask)
+                    .frame(width: 7, height: 7)
             case .none: EmptyView()
             }
             Text(tab.text).font(Theme.ui(11.5)).foregroundStyle(Theme.fg2).lineLimit(1)

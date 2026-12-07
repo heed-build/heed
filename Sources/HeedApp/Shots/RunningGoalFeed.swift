@@ -1,3 +1,4 @@
+import Foundation
 import HeedCore
 
 /// The lead's chat in the fake world: invented work on an invented docs toolkit (`SwarmFixtures`' anchors goal). The
@@ -28,7 +29,7 @@ enum RunningGoalFeed {
                     refusal: nil, hoursBefore: 16, hoursAfter: 17.5, spendDelta: 1.2, asksYou: []
                 )
             )))
-        case .stalled, .paused, .done, .lost, .terminal:
+        case .stalled, .paused, .done, .lost, .terminal, .attach:
             break
         default:
             items.append(.approval(
@@ -58,5 +59,34 @@ enum RunningGoalFeed {
             ]
         }
         return items
+    }
+
+    /// What the two workers at work have done, as heed records it: their tool calls and the files their worktrees
+    /// changed, by task.
+    static func activity(now: Date) -> [String: [SwarmActivityLine]] {
+        func call(_ minutes: Double, _ tool: String, _ input: String, error: Bool = false) -> SwarmActivityLine {
+            SwarmActivityLine(
+                at: now.addingTimeInterval(-minutes * 60),
+                kind: .tool(ToolCall(tool: tool, input: input, error: error, digest: error ? "1 test failed" : nil))
+            )
+        }
+        func files(_ minutes: Double, _ names: [String], _ added: Int, _ removed: Int) -> SwarmActivityLine {
+            SwarmActivityLine(
+                at: now.addingTimeInterval(-minutes * 60),
+                kind: .files(FileActivity(files: names, insertions: added, deletions: removed))
+            )
+        }
+        let speed = "\(SwarmFixtures.anchors)/validator-speed"
+        let sample = "\(SwarmFixtures.anchors)/sample-site"
+        return [
+            speed: [
+                call(38, "Read", "src/validate.ts"), call(31, "Edit", "src/validate.ts"),
+                call(19, "Bash", "dotnet test --filter Validator", error: true), call(14, "Edit", "src/cache.ts"),
+                call(6, "Bash", "dotnet test --filter Validator"),
+                call(2, "Edit", "tests/10k-pages.fixture.ts"),
+                files(1, ["src/validate.ts", "src/cache.ts", "tests/10k-pages.fixture.ts"], 118, 27),
+            ],
+            sample: [call(12, "Read", "sample-site/README.md"), call(4, "Edit", "sample-site/moved/a.md")],
+        ]
     }
 }

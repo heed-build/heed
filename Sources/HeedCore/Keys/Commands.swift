@@ -677,8 +677,9 @@ public enum Commands {
         ),
         .init("goal.attach.find", "look for the session's goal now: rules, signals, the model when unsure", .selection),
         .init(
-            "goal.bar", "pin a quality bar for the goal: a lens and 0–10, off to drop the lens, auto for the profile's",
-            .selection, arguments: "<lens> <bar|off|auto>"
+            "goal.bar",
+            "pin a quality bar for the goal: a lens and 0–10 (or +0.5, -0.5 to step it), off to drop the lens, auto for the profile's",
+            .selection, arguments: "<lens> <bar|off|auto|+step|-step>"
         ),
         .init(
             "goal.bars.accept",
@@ -764,7 +765,12 @@ public enum Commands {
             "swarm.host", "where the new run runs, in its form: a host, or local for this Mac", .selection,
             arguments: "<host|local>"
         ),
-        .init("swarm.task.open", "the goal task under the cursor's worker: its tab", .selection),
+        .init(
+            "swarm.task.open",
+            "a goal task's worker: its tab (the task under the cursor, or the one named)",
+            .selection,
+            arguments: "[part]"
+        ),
         .init(
             "swarm.land",
             "move the task under the cursor's stacked PR to where the PR it stacks on merged (again after gh refused)",
@@ -802,6 +808,21 @@ public enum Commands {
         ),
         .init("rail.fold", "Goals: fold or open one section of the rail", .selection, arguments: "<section>"),
         .init("board.pick", "Goals: highlight a part on the Board and its list", .selection, arguments: "<part>"),
+        .init(
+            "lead.updates", "Goals: the lead's status updates as cards or as prose (no word: the other one)",
+            .selection, arguments: "[card|prose]"
+        ),
+        .init("item.expand", "Goals: open or fold a plan item on the Plan page", .selection, arguments: "<item>"),
+        .init(
+            "item.edit", "Goals: change a plan item's description; the parts that have not started are split again",
+            .selection, arguments: "<item>"
+        ),
+        .init(
+            "worker.open",
+            "Goals: a part at work: what its agent does, its files, its PR",
+            .selection,
+            arguments: "<part>"
+        ),
         .init("swarm.task.retry", "retry a stalled part: its agent starts again", .selection, arguments: "[part]"),
         .init(
             "swarm.task.add", "add a task after the one under the cursor, in its phase: a new plan version", .selection,

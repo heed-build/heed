@@ -51,6 +51,40 @@ public struct WizardCalls: Sendable {
         return (completeness, answer.cost)
     }
 
+    // MARK: Plan review
+
+    /// What a reviewer is asked when a planner round ends: read the plan as it stands, say in a line how happy it is,
+    /// and object to the items that keep it from being done well. Nothing is run and no repo is read: it is the plan
+    /// the reviewer sees.
+    static func reviewSystem(for kind: ReviewerKind) -> String {
+        "You are the \(kind.title.lowercased()) reading a software plan before any work starts. \(kind.brief) You see "
+            + "only the plan below: run nothing, read no repo. Object only to what keeps the plan from being done "
+            + "well, not to everything that could be better; an item you have no objection to gets none. When an "
+            + "objection is about one item, name it (item: the id in brackets after the item's title). Reply with "
+            + "only JSON: {\"summary\": \"how happy you are and why, one sentence of at most twenty words\", "
+            + "\"objections\": [{\"severity\": \"high|med|low\", \"text\": \"one sentence\", \"item\": \"p1\"}]}."
+    }
+
+    /// `kind`'s reading of `plan`: its line and its objections, tagged to the items they are about. `known` are the
+    /// objections it raised before and have not seen fixed: it says them again, in the same words, if they hold.
+    public func reviewPlan(
+        kind: ReviewerKind, plan: WizardPlan, known: [Objection] = []
+    ) async throws -> (ReviewReport, WizardCost) {
+        var prompt = "# The plan\n" + PlanTalk.render(plan)
+        let open = known.filter { $0.state != .fixed }
+        if !open.isEmpty {
+            prompt += "\n\n# Your objections from before (say them again, in the same words, if they still hold)\n"
+                + open.map { "- [\($0.severity.rawValue)] \($0.text)" }.joined(separator: "\n")
+        }
+        let answer = try await ask(
+            Self.reviewSystem(for: kind), prompt, step: .plan, operation: "wizard plan review"
+        )
+        guard let data = LLMDialect.jsonObject(in: answer.text), let report = ReviewReport.parse(data),
+              !report.summary.isEmpty || !report.objections.isEmpty
+        else { throw LLMError.unparseable(agent: answer.cost.agent, text: answer.text) }
+        return (report, answer.cost)
+    }
+
     // MARK: Panel
 
     static let panelSystem = """
@@ -204,10 +238,11 @@ public struct WizardCalls: Sendable {
     (one of the repos listed, or null), its size (XS under 45 minutes, S under 90, M under 3 hours, L longer), an \
     estimate ("2h 30m"), the ids of the parts it must wait for (after), one to three done-when lines a machine can \
     check (at most twelve words each, taken from the goal's criteria where they fit), and its context: folders, \
-    files, PRs or decisions its agent starts from. Put reviews and walk-throughs last. Use as few parts as the plan \
+    files, PRs or decisions its agent starts from. Name the plan item each part carries out (item: the id in \
+    brackets after the item's title in the plan). Put reviews and walk-throughs last. Use as few parts as the plan \
     needs: two to four for a small plan, at most sixteen. Reply with only JSON: {"parts": [{"id": "short-id", \
     "title": "...", "repo": "...", "size": "M", "estimate": "2h", "after": ["short-id"], "doneWhen": ["..."], \
-    "context": ["..."]}]}.
+    "context": ["..."], "item": "p1"}]}.
     """
 
     /// The split for Getting it done's granularity slider: asked once, at the finest level, so every coarser notch is
@@ -220,10 +255,11 @@ public struct WizardCalls: Sendable {
     done-when lines a machine can check (at most twelve words each, taken from the goal's criteria where they fit), \
     and its context: folders, files, PRs or decisions its agent starts from. Give each part a group: the name (at \
     most four words) of the bigger part it would belong to if the whole plan were done in four to six large parts; \
-    parts of one group have the same name. Put reviews and walk-throughs last. Use as many parts as the plan really \
+    parts of one group have the same name. Name the plan item each part carries out (item: the id in brackets \
+    after the item's title in the plan). Put reviews and walk-throughs last. Use as many parts as the plan really \
     has, at most twenty-four. Reply with only JSON: {"parts": [{"id": "short-id", "title": "...", "repo": "...", \
     "size": "S", "estimate": "1h", "after": ["short-id"], "doneWhen": ["..."], "context": ["..."], \
-    "group": "..."}]}.
+    "group": "...", "item": "p1"}]}.
     """
 
     /// The plan split at the finest level (`fineSplitSystem`): the draft the granularity slider coarsens.
@@ -254,6 +290,29 @@ public struct WizardCalls: Sendable {
         } catch {
             throw LLMError.unparseable(agent: answer.cost.agent, text: answer.text)
         }
+    }
+
+    /// One plan item split again after you changed it: its parts, each carrying it out (`item`), to take the place of
+    /// the parts that have not started. `plan` shows the item as it stands now; `started` are the parts that
+    /// already have, which stay as they are.
+    public func resplit(
+        item: PlanItem, plan: WizardPlan, started: [SplitPart], goal: String
+    ) async throws -> ([SplitPart], WizardCost) {
+        let done = started.map { "- \($0.title) (started: leave it alone)" }.joined(separator: "\n")
+        let prompt = "# The plan\n" + PlanTalk.render(plan) + "\n\n# Split only this item again (id \(item.id))\n"
+            + item.lines(number: (plan.items.firstIndex { $0.id == item.id } ?? 0) + 1).joined(separator: "\n")
+            + (started.isEmpty ? "" : "\n\n# Its parts that already started\n" + done)
+            + "\n\nGive only the parts for what is still to do of this item, each with item \"\(item.id)\"."
+        let answer = try await ask(Self.splitSystem, prompt, step: .split, operation: "wizard resplit item")
+        guard let draft = try? SplitDraft.parse(answer.text, goal: goal), !draft.parts.isEmpty else {
+            throw LLMError.unparseable(agent: answer.cost.agent, text: answer.text)
+        }
+        let parts = draft.parts.map { part -> SplitPart in
+            var part = part
+            part.task.item = item.id
+            return part
+        }
+        return (parts, answer.cost)
     }
 
     /// One part split in two (`s`): the halves, the second after the first.

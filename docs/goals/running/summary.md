@@ -30,7 +30,7 @@ History's ledger; its decisions go into `GOAL.md`.
 
 ## The lead's part
 
-When the run goes done, heed types into the lead's pane (once it is idle) that the summary is due:
+When the run goes done, heed tells the lead (as its next message, once it is between turns) that the summary is due:
 
 ```sh
 heed goal summary --outcome "Anchors survive page moves: ids come from heading text." \
@@ -45,7 +45,7 @@ lead writes it. `:swarm.summary` assembles it again and asks the lead again.
 
 - **The goal's run**: `W` on a done run shows the summary first, and under it the agents as they were while it
   ran: each worker, the one under the cursor with its progress notes and activity (`j` `k` move between them, `s`
-  goes to a worker's tab), and what changed since you last looked.
+  goes to a worker), and what changed since you last looked.
 - **History's ledger**: one entry per run, titled `Swarm: <goal>`, with its PRs, agent time, spend, decisions and
   follow-ups (`L` in History).
 - **`GOAL.md`**: the lead's decisions are recorded under Decisions, as records (they apply at once and can be undone,
@@ -61,5 +61,5 @@ with its plan, steering and summary.
 ## Repeat rules
 
 "Same answer for similar questions" (`A` in Needs you) makes a repeat rule the controller answers with in every run
-on the goal. The plan pane lists the goal's rules; `:swarm.rule.delete <n>` (or a right click on one) deletes it, as a
+on the goal. The Plan page lists the goal's rules; `:swarm.rule.delete <n>` (or a right click on one) deletes it, as a
 steering row: the controller stops answering with it.

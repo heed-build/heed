@@ -21,6 +21,8 @@ final class WizardBrowser {
             case tracker
             /// The goal's page: an answer to your next step.
             case nextStep
+            /// The Plan page: a plan item's description, which splits it again.
+            case itemEdit
         }
 
         var kind: Kind
@@ -36,9 +38,14 @@ final class WizardBrowser {
     /// The replacement highlighted for the criterion under the cursor (0-based).
     var pick = 0
     var typing: Typing?
+    /// The plan item whose description is being typed over on the running goal's Plan page.
+    var itemEditing: String?
     /// The plan items opened out (by id), and whether the plan shows as it is written (`Read the full plan`).
     var expanded: Set<String> = []
     var raw = false
+    /// The plan version each reviewer has read (`goal/reviewer` to version), so a round starts only those that have
+    /// not.
+    @ObservationIgnored var planRead: [String: Int] = [:]
     /// The Invite picker: the reviewers it offers and its cursor.
     var inviting: [ReviewerKind]?
     var inviteRow = 0

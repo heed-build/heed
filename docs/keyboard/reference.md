@@ -355,7 +355,7 @@ This page is generated from the code (`mise run shots`).
 | `goal.unassigned.how` | `g?` (unassigned) | Unassigned: show or hide how heed puts work on goals (shown on its own only while nothing waits for you) |
 | `goal.attach.undo` | `u` (goalpage), `u` (goals), `u` (unassigned) | take heed's last attachment off again, and heed learns it (a never rule) |
 | `goal.attach.find` |  | look for the session's goal now: rules, signals, the model when unsure |
-| `goal.bar` `<lens> <bar|off|auto>` |  | pin a quality bar for the goal: a lens and 0–10, off to drop the lens, auto for the profile's |
+| `goal.bar` `<lens> <bar|off|auto|+step|-step>` |  | pin a quality bar for the goal: a lens and 0–10 (or +0.5, -0.5 to step it), off to drop the lens, auto for the profile's |
 | `goal.bars.accept` |  | Reviewers: these quality bars are right for the goal (recorded as yours; the first steps tick off on it) |
 | `goal.mirror` | `M` (goaldoc), `M` (goalevals), `M` (goallead), `M` (goalpage), `M` (goalpersonas), `M` (goalplan), `M` (goals), `M` (unassigned) | mirror the goal to GitHub (its tracker checked first; heed keeps it up to date); again: stop |
 | `goal.tracker` `[org/name|none]` |  | the repo the goal mirrors to on GitHub, checked read-only first (none: no tracker) |
@@ -381,7 +381,7 @@ This page is generated from the code (`mise run shots`).
 | `swarm.task.swap` `<agent[:model]>` | `t` (goalplan) | hand the goal task under the cursor to another agent; a working worker hands over its worktree |
 | `swarm.task.host` `<host|local|->` |  | where the goal task under the cursor runs: a host, local for this Mac, or - for where the run runs |
 | `swarm.host` `<host|local>` |  | where the new run runs, in its form: a host, or local for this Mac |
-| `swarm.task.open` | `s` (goalplan) | the goal task under the cursor's worker: its tab |
+| `swarm.task.open` `[part]` | `s` (goalplan) | a goal task's worker: its tab (the task under the cursor, or the one named) |
 | `swarm.land` | `b` (goalplan) | move the task under the cursor's stacked PR to where the PR it stacks on merged (again after gh refused) |
 | `swarm.order` | `m` (goalplan) | the run's plan in merge order (what each task waits for merges first), or by phase again |
 | `swarm.reject` `[why]` | `n` (goalplan) | no to the plan change waiting for you; the lead hears why |
@@ -397,6 +397,10 @@ This page is generated from the code (`mise run shots`).
 | `rail.agent` `<agent>` |  | Goals: show or hide one agent's parts and PRs on the rail |
 | `rail.fold` `<section>` |  | Goals: fold or open one section of the rail |
 | `board.pick` `<part>` |  | Goals: highlight a part on the Board and its list |
+| `lead.updates` `[card|prose]` |  | Goals: the lead's status updates as cards or as prose (no word: the other one) |
+| `item.expand` `<item>` |  | Goals: open or fold a plan item on the Plan page |
+| `item.edit` `<item>` |  | Goals: change a plan item's description; the parts that have not started are split again |
+| `worker.open` `<part>` |  | Goals: a part at work: what its agent does, its files, its PR |
 | `swarm.task.retry` `[part]` |  | retry a stalled part: its agent starts again |
 | `swarm.task.add` `[title]` | `a` (goallead), `a` (goalplan) | add a task after the one under the cursor, in its phase: a new plan version |
 | `swarm.task.move` `<1|-1>` | `J` (goalplan), `K` (goalplan) | move the plan's task down (1) or up (-1); past its phase, into the next |

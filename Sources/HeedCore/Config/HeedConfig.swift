@@ -42,6 +42,10 @@ public struct HeedConfig: Equatable, Sendable {
     public var pilot = PilotRules()
     /// `[hosts.<name>]`: machines heed drives over ssh, by name.
     public var hosts: [String: HostConfig] = [:]
+    /// `[connect]`: whether this heed talks to other heeds over your tailnet (experimental, off by default).
+    public var connect = ConnectSettings()
+    /// `[peers.<name>]`: the heeds and phones on your tailnet, and how far each may go on this Mac.
+    public var peers: [String: PeerConfig] = [:]
     /// `[updates]`: whether heed looks for a new version, and whether it asks before installing one.
     public var updates = UpdateSettings()
     /// `[nudges]`: what's new after an update, and how often heed points at the settings worth a look.
@@ -128,6 +132,8 @@ public struct HeedConfig: Equatable, Sendable {
             lhs.tools == rhs.tools,
             lhs.pilot == rhs.pilot,
             lhs.hosts == rhs.hosts,
+            lhs.connect == rhs.connect,
+            lhs.peers == rhs.peers,
             lhs.updates == rhs.updates,
             lhs.nudges == rhs.nudges,
             lhs.usage == rhs.usage,
@@ -698,6 +704,8 @@ public enum ConfigLoader {
                 config.hosts[name] = host
             }
         }
+        // [connect] and [peers.<name>]: not in the shipped template or Settings yet (Connect is experimental).
+        ConnectSettings.decode(root, into: &config, problems: &problems)
         if let repos = root.value(at: ["repos"])?.table {
             for slug in repos.keys {
                 let repo = HeedConfig.RepoConfig(

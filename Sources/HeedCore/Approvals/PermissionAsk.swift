@@ -49,6 +49,9 @@ public struct PermissionAsk: Codable, Hashable, Sendable, Identifiable {
     /// For a helper ask: the answers its agent offered (allow once, allow always, reject); what is sent back is one of
     /// their ids.
     public var options: [ACPPermissionRequest.Option]
+    /// For a helper ask: what its agent says the call is (read, edit, execute...), kept so a peer's level can be
+    /// checked against the agent's own word and not against `tool`, which flattens it.
+    public var kind: ACPToolKind?
     /// For a screen ask: why its hook ask went back to the pane, when heed knows.
     public var fellBack: PermissionFallback?
 
@@ -56,7 +59,8 @@ public struct PermissionAsk: Codable, Hashable, Sendable, Identifiable {
         id: String, session: String, pane: String? = nil, agent: String, subagent: String? = nil, tool: String,
         command: String? = nil, paths: [String] = [], patch: String? = nil, url: String? = nil, why: String? = nil,
         mode: String? = nil, cwd: String? = nil, askedAt: Date, rules: [PermissionRule] = [],
-        channel: Channel = .hook, helper: HelperOrigin? = nil, options: [ACPPermissionRequest.Option] = []
+        channel: Channel = .hook, helper: HelperOrigin? = nil, options: [ACPPermissionRequest.Option] = [],
+        kind: ACPToolKind? = nil
     ) {
         self.id = id
         self.session = session
@@ -76,6 +80,7 @@ public struct PermissionAsk: Codable, Hashable, Sendable, Identifiable {
         self.channel = channel
         self.helper = helper
         self.options = options
+        self.kind = kind
     }
 
     /// Tools that ask you something rather than for permission: never approvals.

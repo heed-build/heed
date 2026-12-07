@@ -95,7 +95,7 @@ struct GoalDockPlanTests {
     @Test func aFailedGoalsDockOffersWhatGetsItGoingAgain() {
         let lost = GoalStateNotice.of(.failed, line: "lead lost", leadLost: true)
         let labels = GoalDockPlan.actions(phase: .failed, notice: lost).map(\.label)
-        #expect(labels == ["Restart", "Terminal", "GOAL.md"])
+        #expect(labels == ["Restart", "GOAL.md"])
         let stopped = GoalStateNotice.of(.failed, line: "done-when unmet", leadLost: false)
         #expect(GoalDockPlan.actions(phase: .failed, notice: stopped).map(\.label) == [
             "Start a follow-up",

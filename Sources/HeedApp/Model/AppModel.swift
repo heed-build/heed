@@ -3643,8 +3643,6 @@ final class AppModel {
         case "lead.pace": beginLeadTyping(["Change the pace: "])
         case "lead.jump": jumpToLeadAsk()
         case "lead.restart": restartSelectedLead()
-        case "lead.terminal": useSelectedTerminalLead()
-        case "lead.open": openLeadTab()
         case "goal.summary": toggleGoalSummary()
         case "rail.filter": beginRailFilter()
         case "rail.agent": toggleRailAgent(command.arguments.first ?? "")

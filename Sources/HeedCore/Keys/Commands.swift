@@ -798,8 +798,6 @@ public enum Commands {
             .selection
         ),
         .init("lead.restart", "Goals: start the goal's lead again, from its saved chat", .selection),
-        .init("lead.terminal", "Goals: move the goal's lead to a terminal tab", .selection),
-        .init("lead.open", "Goals: the terminal lead's tab", .selection),
         .init("goal.summary", "Goals: a finished goal's summary (again: back to its message)", .selection),
         .init("rail.filter", "Goals: filter the running goal's parts and PRs by text (⎋ clears)", .selection),
         .init(

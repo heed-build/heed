@@ -145,8 +145,9 @@ public actor LeadSession {
 
     // MARK: Lifecycle
 
-    /// Connects and gives the lead its first prompt. Throws when the adapter does not start (the caller falls back to
-    /// the terminal lead).
+    /// Connects and gives the lead its first prompt. Throws when the adapter does not start (the page says why and
+    /// offers
+    /// Restart the lead).
     public func start() async throws {
         phase = .connecting
         changed()

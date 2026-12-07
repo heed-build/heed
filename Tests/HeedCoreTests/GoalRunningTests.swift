@@ -88,7 +88,7 @@ struct GoalRunningTests {
 
     @Test func aFailedGoalWithALostLeadOffersToRestartIt() throws {
         let lost = try #require(GoalStateNotice.of(.failed, line: "the lead was lost", leadLost: true))
-        #expect(lost.actions.map(\.command) == ["lead.restart", "lead.terminal", "goal.doc"])
+        #expect(lost.actions.map(\.command) == ["lead.restart", "goal.doc"])
         #expect(lost.actions[0].primary && lost.actions.filter(\.primary).count == 1)
         let stopped = try #require(GoalStateNotice.of(.failed, line: "stopped with the done-when unmet"))
         #expect(stopped.actions.first?.command == "swarm.followup")

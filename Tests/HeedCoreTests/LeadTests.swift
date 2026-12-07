@@ -195,19 +195,53 @@ struct LeadMiscTests {
         #expect(LeadPulse.deltas(from: old, to: new).count == 4)
     }
 
-    @Test func theLeadChoiceFallsBackToTheTerminalWithAReason() {
-        var settings = LeadSettings()
-        #expect(LeadChoice
-            .way(agent: "claude", settings: settings) == .terminal(why: "the chat lead is off ([goals] lead_chat)"))
-        settings.chat = true
-        if case let .chat(adapter) = LeadChoice.way(agent: "claude", settings: settings) {
-            #expect(adapter.agent == "claude")
-        } else { Issue.record("claude gets the chat") }
-        #expect(LeadChoice.way(agent: "cursor", settings: settings).isTerminal, "cursor has no ACP path")
-        if case .terminal = LeadChoice.way(agent: "claude", settings: settings, adapterFound: false) {} else {
-            Issue.record("a missing adapter falls back")
-        }
+    @Test func theLeadIsTheAskedAgentWhenItHasAnACPWayAndIsInstalled() {
+        let all: Set<String> = ["claude", "codex", "gemini"]
+        #expect(LeadChoice.pick(agent: "claude", installed: all) == .init(
+            adapter: ACPAgents.adapter(for: "claude")!, note: nil
+        ))
+        #expect(LeadChoice.pick(agent: "codex", installed: all)?.adapter.agent == "codex", "codex may lead")
+        #expect(LeadChoice.pick(agent: "codex", installed: all)?.note == nil)
         #expect(LeadChoice.verified == ["claude"])
+    }
+
+    @Test func anAgentWithNoACPWayOrNoAdapterFallsToTheFirstThatHasOneClaudeFirst() {
+        let all: Set<String> = ["gemini", "codex", "claude"]
+        let cursor = LeadChoice.pick(agent: "cursor", installed: all)
+        #expect(cursor?.adapter.agent == "claude")
+        #expect(cursor?.note == "cursor has no chat lead, so claude leads")
+        let noCodex = LeadChoice.pick(agent: "codex", installed: ["gemini", "claude"])
+        #expect(noCodex?.adapter.agent == "claude")
+        #expect(noCodex?.note == "codex-acp is not installed, so claude leads")
+        let noClaude = LeadChoice.pick(agent: "claude", installed: ["gemini", "codex"])
+        #expect(noClaude?.adapter.agent == "codex", "the order of the known agents, claude first")
+        #expect(LeadChoice.pick(agent: "claude", installed: []) == nil)
+        #expect(LeadChoice.pick(agent: "cursor", installed: []) == nil)
+    }
+
+    @Test func aGoalLedFromATerminalIsTheLegacyState() throws {
+        #expect(LeadChoice.ranInATerminal(nil))
+        #expect(LeadChoice.ranInATerminal(.terminal))
+        #expect(!LeadChoice.ranInATerminal(.acp))
+        // A swarm stored before the chat has no leadKind at all.
+        let swarm = GoalSwarm(
+            id: "g/swarm-1", goal: "g", number: 1, status: .running, settings: SwarmSettings(repos: ["a/b"]),
+            plan: 1, startedAt: Date()
+        )
+        var json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(swarm)) as? [String: Any])
+        json["leadKind"] = nil
+        let old = try JSONDecoder().decode(GoalSwarm.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(LeadChoice.ranInATerminal(old.leadKind))
+    }
+
+    @Test func thereIsNoLeadChatSettingAndAnOldKeyIsIgnoredQuietly() {
+        let (decoded, problems) = ConfigLoader.decode("[goals]\nlead_chat = false\nlead_cap = 3.0\n")
+        #expect(problems.isEmpty, "an old lead_chat key breaks nothing")
+        #expect(decoded?.goals.lead.cap == 3)
+        let reference = ConfigLoader.defaultSource
+        #expect(!reference.contains("lead_chat"))
+        #expect(!SettingsCatalog.entries.contains { $0.id.contains("lead_chat") })
+        #expect(!Commands.all.contains { $0.name == "lead.terminal" || $0.name == "lead.open" })
     }
 
     @Test func theHigherTierIsOfferedOnlyForAComplexGoal() {
@@ -696,11 +730,5 @@ struct LeadSessionTests {
         let lead = LeadSession(config)
         await #expect(throws: Boom.self) { try await lead.start() }
         if case .lost = await lead.phase {} else { Issue.record("not lost") }
-    }
-}
-
-private extension LeadChoice.Way {
-    var isTerminal: Bool {
-        if case .terminal = self { true } else { false }
     }
 }

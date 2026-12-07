@@ -1025,7 +1025,6 @@ public enum ConfigLoader {
         if let count = integer(["goals", "reviewer_runs_per_day"], range: 0 ... 100) {
             config.goals.reviewerRunsPerDay = count
         }
-        if let flag = bool(["goals", "lead_chat"]) { config.goals.lead.chat = flag }
         if let model = string(["goals", "lead_model"]), !model.isEmpty { config.goals.lead.model = model }
         if let model = string(["goals", "lead_model_complex"]),
            !model.isEmpty { config.goals.lead.complexModel = model }
@@ -1582,13 +1581,12 @@ public enum ConfigLoader {
     # Past either, heed asks in Needs you (y starts them, n drops them).
     spawn_concurrent = 2
     spawn_per_day = 6
-    # The goal's lead as a chat: a Lead page where it talks to you, asks with answers you tap, reports what changed and
-    # proposes plan changes with heed's numbers (finish time, spend) for you to confirm. Runs over ACP (claude is
-    # verified; codex is not yet verified; an agent with no ACP way keeps the terminal lead, as does a goal already
-    # running). false: every new goal's lead runs in a terminal tab. lead_model: its model (a mid tier);
+    # The goal's lead is a chat: a Lead page where it talks to you, asks with answers you tap, reports what changed and
+    # proposes plan changes with heed's numbers (finish time, spend) for you to confirm. It runs over ACP on the goal's
+    # lead agent when heed knows an ACP way to it, else on the first agent that has one (claude first). claude is
+    # verified; codex, opencode and gemini are not yet verified. lead_model: its model (a mid tier);
     # lead_model_complex: the higher tier offered for a complex goal; lead_cap: dollars one goal's lead may spend
     # before it waits for you (0: no cap). Its spend counts in the goal's budget and shows as its own line.
-    lead_chat = false
     lead_model = "sonnet"
     lead_model_complex = "opus"
     lead_cap = 2.0

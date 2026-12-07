@@ -173,7 +173,6 @@ public enum MenuBar {
         "row.first": "moving the cursor: the mouse clicks rows and scrolls",
         "row.last": "moving the cursor: the mouse clicks rows and scrolls",
         "lead.jump": "the header's N need you chip runs it: a click, and the card is the way",
-        "lead.open": "the terminal lead's button on the Lead page runs it",
         "rail.agent": "the rail's agent tiles: a click shows or hides one agent's parts",
         "rail.fold": "the rail's section headers: a click folds or opens one",
         "board.pick": "a click on a part in the rail or on the Board highlights it; h l j k move there",
@@ -736,7 +735,7 @@ public enum MenuBar {
                         "swarm.start"
                     ),
                     ("Pause or resume the run", "swarm.pause"), ("Stop the run", "swarm.stop"),
-                    ("Restart the lead", "lead.restart"), ("Use a terminal lead", "lead.terminal"),
+                    ("Restart the lead", "lead.restart"),
                     ("The finished goal's summary", "goal.summary"), ("Retry a stalled part", "swarm.task.retry"),
                     ("Filter the rail", "rail.filter"),
                     ("Follow-up swarm…", "swarm.followup"), ("End-of-build summary again", "swarm.summary"),

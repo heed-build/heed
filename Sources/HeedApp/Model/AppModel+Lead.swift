@@ -1,12 +1,11 @@
 import Foundation
 import HeedCore
 
-/// The goal's lead as an ACP chat (`LeadSession`), behind `[goals] lead_chat`. heed starts it like a helper (an
-/// `ACPClient` over the adapter, read tools and the heed-goal MCP server); everything it does goes through the ops a
-/// terminal lead used through `heed swarm`, so the plan, the steering log and the numbers stay heed's. Its tools
-/// (`heed goal mcp`) come back here over the control socket as `.lead` requests. A swarm that started with a terminal
-/// lead keeps it (`GoalSwarm.leadKind` nil), and so does one whose agent has no ACP way or whose adapter will not
-/// start.
+/// The goal's lead, an ACP chat (`LeadSession`): the only kind of lead. heed starts it like a helper (an
+/// `ACPClient` over the adapter, read tools and the heed-goal MCP server); everything it does goes through the ops
+/// `heed swarm` has, so the plan, the steering log and the numbers stay heed's. Its tools (`heed goal mcp`) come back
+/// here over the control socket as `.lead` requests. A swarm that started with a terminal lead (`GoalSwarm.leadKind`
+/// nil) is never switched under you: its page says so and offers to start the chat lead from the plan and the log.
 extension AppModel {
     /// The page's model for `swarm`.
     func leadModel(_ swarm: String) -> LeadModel {
@@ -21,38 +20,49 @@ extension AppModel {
         LeadFeedStore(url: goals.files.folder(swarm.goal).appendingPathComponent("lead-swarm-\(swarm.number).json"))
     }
 
-    /// Starts the lead of `swarm`: the chat when it is on and can start, else the terminal lead, saying why.
+    /// Starts the lead of `swarm`: the chat, tried twice; when it will not start the page says why and Restart the
+    /// lead is the way back.
     func startLead(_ swarm: GoalSwarm) {
-        guard config.goals.lead.chat, !isFixture, tutor == nil else { return startTerminalLead(swarm) }
+        guard let goal = goals.snapshot.goal(swarm.goal) else { return }
+        if isFixture || tutor != nil {
+            return say("swarm \(swarm.number) on \(goal.title) is planning: in the fake world no lead starts")
+        }
+        let model = leadModel(swarm.id)
+        model.starting = true
         Task { @MainActor in
-            if let why = await startChatLead(swarm, higher: false) {
-                leadModel(swarm.id).fallback = why
-                say("the lead of \(goals.snapshot.goal(swarm.goal)?.title ?? "the goal") runs in a terminal: \(why)")
-                startTerminalLead(swarm)
+            defer { model.starting = false }
+            var why = await startChatLead(swarm, higher: false)
+            if why != nil { why = await startChatLead(swarm, higher: false) }
+            if let why {
+                model.failure = why
+                say("the lead of \(goal.title) did not start: \(why)")
             }
         }
     }
 
-    /// Starts the chat lead. Returns why it could not (the caller starts the terminal lead), nil when it runs.
+    /// Starts the chat lead. Returns why it could not, nil when it runs.
     func startChatLead(_ swarm: GoalSwarm, higher: Bool) async -> String? {
         guard let goal = goals.snapshot.goal(swarm.goal), let ops = goals.ops else { return "Goals did not open" }
         let settings = swarm.settings
-        let adapter: ACPAdapter
-        var executable: String?
-        let known = ACPAgents.adapter(for: settings.lead.agent)
-        if let known { executable = await ToolLocator.shared.executable(known.executable).path }
-        switch LeadChoice
-            .way(agent: settings.lead.agent, settings: config.goals.lead, adapterFound: executable != nil)
-        {
-        case let .terminal(why): return why
-        case let .chat(chosen): adapter = chosen
+        var installed: Set<String> = []
+        var executables: [String: String] = [:]
+        for known in ACPAgents.known {
+            let found = await ToolLocator.shared.executable(known.executable)
+            if found.path != nil { installed.insert(known.agent) }
+            executables[known.agent] = found.path
         }
-        guard let executable, let heed = Helper.path else { return "heed's helper is not installed" }
-        guard settings.location.hostName == nil else { return "the chat lead runs on this Mac, not on a host" }
-        guard let first = settings.repos.compactMap({ slug in
-            repos.first { $0.repo.slug == slug && $0.location == settings.location }
-        }).first else { return "none of the goal's repos is on this Mac" }
-
+        guard let pick = LeadChoice.pick(agent: settings.lead.agent, installed: installed),
+              let executable = executables[pick.adapter.agent]
+        else {
+            return "no ACP adapter is installed: \(ACPAgents.adapter(for: "claude")?.install ?? "claude-agent-acp")"
+        }
+        let adapter = pick.adapter
+        leadModel(swarm.id).fallback = pick.note
+        guard let heed = Helper.path else { return "heed's helper is not installed" }
+        // The chat reads the repo and nothing else: it runs in the goal's first repo on this Mac, else beside GOAL.md.
+        let directory = settings.repos.compactMap { slug in
+            repos.first { $0.repo.slug == slug && $0.location == settings.location && $0.location.hostName == nil }
+        }.first?.path ?? goals.files.folder(goal.id).path
         let id = "lead-\(swarm.id)"
         let token = PaneTokens.keys.token(session: id, pane: nil)
         var environment = ProcessInfo.processInfo.environment
@@ -78,14 +88,14 @@ extension AppModel {
             facts: { [weak self] in await MainActor.run { self?.leadFacts(goal: goalID, swarm: swarmID) ?? .init() } }
         )
         var config = LeadSession.Config(
-            directory: first.path, model: leadHost ? name : nil, mode: leadHost ? "default" : nil,
+            directory: directory, model: leadHost ? name : nil, mode: leadHost ? "default" : nil,
             instructions: LeadPrompt.chat(goal: goal.title, doc: doc, swarm: swarm, previous: previous), heed: heed,
             serverEnvironment: RecallMCPRegistration.environment(
                 session: id, token: token, control: HeedControl.socketPath()
             ),
             transport: {
                 try ACPProcessTransport(
-                    executable: executable, arguments: adapter.arguments, directory: first.path,
+                    executable: executable, arguments: adapter.arguments, directory: directory,
                     environment: environmentCopy
                 )
             }
@@ -110,26 +120,20 @@ extension AppModel {
         return nil
     }
 
-    /// The lead's page asked for the higher tier on a complex goal, or to start again: the chat is closed and a new
-    /// session opens from the saved feed.
+    /// The lead's page asked for the higher tier on a complex goal, or to start again (also the one action of a goal
+    /// that was led from a terminal): the chat is closed and a new session opens from the saved feed, the plan and the
+    /// log.
     func restartLead(_ swarm: GoalSwarm, higher: Bool) {
         let model = leadModel(swarm.id)
         model.stop()
         leadSessions["lead-\(swarm.id)"] = nil
+        model.starting = true
         Task { @MainActor in
+            defer { model.starting = false }
             if let why = await startChatLead(swarm, higher: higher) {
                 model.failure = why
             }
         }
-    }
-
-    /// The chat lead could not be kept: the terminal lead takes the swarm.
-    func useTerminalLead(_ swarm: GoalSwarm) {
-        let model = leadModel(swarm.id)
-        model.stop()
-        leadSessions["lead-\(swarm.id)"] = nil
-        model.fallback = "you moved it to a terminal"
-        startTerminalLead(swarm)
     }
 
     /// What only the app knows, for the lead's numbers: which tasks are done. (Bars are not counted yet.)

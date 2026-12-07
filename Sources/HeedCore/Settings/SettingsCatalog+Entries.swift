@@ -457,13 +457,6 @@ extension SettingsCatalog {
             since: "0.17.0"
         ) { .bool($0.goals.tellAgents) },
         global(
-            "goals.lead_chat", .goals, "Lead", "The lead is a chat",
-            "A goal's lead talks to you on the Lead page: it asks with answers you tap, reports what changed and "
-                + "proposes plan changes with heed's numbers for you to confirm. Runs over ACP: claude is verified, codex "
-                + "is not yet verified; other agents and goals already running keep the terminal lead.",
-            since: "0.49.0"
-        ) { .bool($0.goals.lead.chat) },
-        global(
             "goals.lead_model", .goals, "Lead", "Lead model",
             "The model a chat lead runs on: a mid tier by default. Its spend counts in the goal's budget.",
             level: .advanced, since: "0.49.0", example: "lead_model = \"sonnet\""

@@ -4,11 +4,11 @@ import Observation
 
 /// What the Lead page shows of one swarm's chat lead (`LeadSession`), kept on the main actor. The session is an actor
 /// off the main actor; its changes are copied here, so only what changed redraws. The view reads these, and acts only
-/// through `send`, `tap`, `confirm`, `dismiss`, `raiseCap`, `restart` and `useTerminal`.
+/// through `send`, `tap`, `confirm`, `dismiss`, `raiseCap`, and `restart`.
 ///
 /// This is the surface the Goals views read: `items` (bubbles, event lines, question and approval cards, status cards,
-/// proposals with their confirm chips), `phase`, `spend` with `cap`, `needYou`, and `fallback` (why the lead is a
-/// terminal tab, when it is).
+/// proposals with their confirm chips), `phase`, `spend` with `cap`, `needYou`, and `fallback` (why another agent
+/// leads, when so).
 @MainActor
 @Observable
 final class LeadModel {
@@ -25,10 +25,12 @@ final class LeadModel {
     var scrollTo: String?
     /// The four facts as heed last counted them, for the newest status card.
     var pulse: LeadPulse?
-    /// Why the chat lead did not start, or stopped: the page says so and offers the terminal lead.
+    /// Why the chat lead did not start, or stopped: the page says so and offers Restart the lead.
     var failure: String?
-    /// Why this swarm's lead is a terminal tab, when it is (the chat is off, no ACP way, it failed to start).
+    /// Why another agent leads than the one the goal asked for ("codex has no chat lead, so claude leads"), when so.
     var fallback: String?
+    /// The lead is being started: the page is not the legacy one yet.
+    var starting = false
     /// What waits for you on this page: open questions and proposals.
     var needYou: Int { items.count { item in
         switch item {

@@ -5,8 +5,7 @@ description: "The goal's lead is a chat: it talks to you on the Lead page, asks 
 
 # The lead
 
-With `lead_chat = true` under `[goals]` (see [the configuration reference](../../configuration/reference.md)), the lead of
-a new goal run is a chat instead of a terminal tab. The goal's **Lead** page shows the conversation: what the lead says as
+The lead of a goal run is a chat. The goal's **Lead** page shows the conversation: what the lead says as
 bubbles, quiet event lines for what happened in the work (an agent started, a PR opened or merged, a pause), cards for what
 needs you, and a field at the bottom to steer by typing.
 
@@ -16,9 +15,14 @@ used as `heed goal` commands: it reads the plan, asks, notes, messages and brief
 writes the summary. heed keeps the plan, the log and the numbers, so a lead that stops is replaced from the saved chat and
 the goal goes on.
 
-claude is the verified lead. codex has an ACP adapter and heed answers its permission asks itself, but it is not yet
-verified. An agent with no ACP way (cursor, for one), or an adapter that will not start, keeps the terminal lead, and the
-page says why.
+The lead runs on the goal's lead agent when heed knows an ACP way to it and its adapter is installed. claude is the
+verified lead. codex, opencode and gemini have an ACP way and can lead, but are not yet verified. When the lead agent has
+no ACP way (cursor, for one) or its adapter is not installed, the first agent that has one leads instead (claude first),
+and the Lead page says so in one line, such as "cursor has no chat lead, so claude leads". If no adapter is installed, or
+the lead will not start after two tries, the page says why and **Restart the lead** is the way back. There is no terminal
+lead and no setting to turn the chat off; an old `lead_chat` key in the config file is ignored. `lead_model`,
+`lead_model_complex` and `lead_cap` under `[goals]` (see [the configuration reference](../../configuration/reference.md))
+choose its model, its higher tier and its cap.
 
 ## Cards
 
@@ -61,16 +65,17 @@ rail changes with it:
 | State | The page says | Buttons (the dock has the same) |
 |---|---|---|
 | Stalled | Nothing moved for an hour, or nothing left can move | **Retry the part** (the part whose worker ended with no PR), Ask the lead what to do, Pause the goal |
-| Failed | The goal stopped, or its lead was lost, with the done-when unmet | **Restart the lead**, Use a terminal lead (or **Start a follow-up** when the lead is fine), Open GOAL.md |
+| Failed | The goal stopped, or its lead was lost, with the done-when unmet | **Restart the lead** (or **Start a follow-up** when the lead is fine), Open GOAL.md |
 | Paused | Nothing new starts; parts at work finish | **Resume** |
 | Done | Every done-when line is met | **Open the summary**, Close the goal |
 
 A failed goal has nothing to add to or pace, so the quick chips are gone and the dock's tab carries a red dot (a stalled
 goal's or a waiting one's is amber, a running one's is the working glyph). A done goal's dock has GOAL.md.
 
-A goal whose lead is a terminal tab (one that started before the chat did, or whose agent has no chat) shows the same
-events from the steering log, the same messages above, heed's which-goal asks, and a button to the lead's tab
-(`:lead.open`).
+A goal whose lead ran in a terminal tab (one that started before the chat was the only lead) is never switched under you.
+Its Lead page shows the events from the steering log, heed's which-goal asks, and one message, "This goal's lead ran in a
+terminal", with **Start the lead chat** (`:lead.restart`) while the goal is going. That starts the chat lead from the plan
+and the log, and the goal carries on with it.
 
 ## Steering by typing
 
@@ -88,5 +93,4 @@ one goal's lead may spend: at the cap it waits, and the page offers to raise it.
 ## When the lead is lost
 
 If the adapter stops, heed starts it again from the saved chat, keeping every question and what you decided. Two restarts
-within ten minutes are allowed; a third means the lead is lost. The page says why and offers **Restart the lead** and
-**Use a terminal lead**.
+within ten minutes are allowed; a third means the lead is lost. The page says why and offers **Restart the lead**.

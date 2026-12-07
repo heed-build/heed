@@ -222,23 +222,10 @@ extension AppModel {
         }
     }
 
-    /// `lead.open`: the terminal lead's tab.
-    func openLeadTab() {
-        guard let id = goals.board?.swarm.lead else { return say("this goal's lead is a chat, not a tab") }
-        view = .sessions
-        select(sessionID: id)
-    }
-
     /// `lead.restart`: the lead of the selected goal's swarm starts again (the chat, from its saved feed).
     func restartSelectedLead() {
         guard let swarm = goals.board?.swarm else { return say("no goal is running here") }
         restartLead(swarm, higher: false)
-    }
-
-    /// `lead.terminal`: the selected goal's lead moves to a terminal.
-    func useSelectedTerminalLead() {
-        guard let swarm = goals.board?.swarm else { return say("no goal is running here") }
-        useTerminalLead(swarm)
     }
 
     /// `swarm.task.retry <task>`: a stalled part starts again (its worker ended without a PR).

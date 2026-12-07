@@ -96,7 +96,7 @@ struct LeadChatView: View {
             Text(failure).font(Theme.ui(12)).foregroundStyle(Theme.block)
         }
         if let fallback = lead.fallback {
-            Text("This lead runs in a terminal: \(fallback).").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+            Text(fallback).font(Theme.ui(12)).foregroundStyle(Theme.fg3)
         }
         switch lead.phase {
         case let .lost(why):
@@ -105,7 +105,6 @@ struct LeadChatView: View {
                     Text("The lead is lost: \(why)").font(Theme.prose(13)).foregroundStyle(Theme.fg)
                     HStack(spacing: 8) {
                         CommandChip(label: "Restart the lead", command: "lead.restart", primary: true)
-                        CommandChip(label: "Use a terminal lead", command: "lead.terminal")
                     }
                 }
             }

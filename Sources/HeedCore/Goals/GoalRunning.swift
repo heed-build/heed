@@ -112,7 +112,6 @@ public struct GoalStateNotice: Hashable, Sendable {
             var actions: [Action] = []
             if leadLost {
                 actions.append(Action(label: "Restart the lead", command: "lead.restart", primary: true))
-                actions.append(Action(label: "Use a terminal lead", command: "lead.terminal"))
             } else {
                 actions.append(Action(label: "Start a follow-up", command: "swarm.followup", primary: true))
             }

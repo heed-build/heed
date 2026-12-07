@@ -39,6 +39,17 @@
   runs some tests and `-- --skip-build` reuses the build. It does not compile the app: run `mise run check` after
   touching `Sources/HeedApp`. `mise run test` and `mise run lint` before committing. Core logic goes in `HeedCore` with tests; the app layer
   stays thin.
+- **A slow test fails the run.** One test over 10 seconds fails `mise run test` (and CI, which runs the same script), because a
+  synchronous test holds a cooperative-pool thread and on a 2-CPU runner two of them starve the whole suite (a 61 s lint scan once
+  made every `DomainStoreWriteTests` test fail). `scripts/test.sh` has `swift test` write its event stream
+  (`.build/test-events.jsonl`) and `scripts/slow-tests.sh` reads each test's start and end from it. The suite runs every test at once,
+  so a test that waited its turn looks slow: the ones over the budget in the full run run again alone, and only what is still over
+  fails, named with its seconds (`SLOW TEST: Suite/test() took 12.0 s`). The run prints its five slowest tests; the guard is tested
+  in `SlowTestGuardTests`. To fix one: find what is slow (a regex or lint scan over the whole tree, a real `sleep`, a git or process
+  call per case, a timeout waited out) and cut it: scan fewer files once and share the result, inject a clock or a short timeout,
+  make the temp repo once per suite. A test that is slow by design (a real clock it cannot inject) goes on `scripts/slow-tests.allow`
+  as `Suite/test() | why`; the reason is required, so the list stays short and each line justified. `HEED_TEST_BUDGET=<seconds>`
+  changes the budget for one run, and `jq` must be installed (hosted runners have it).
 - CI builds are incremental: `scripts/pin-mtimes.sh` (run by the setup action) stamps each tracked file from its content,
   because Swift Build rebuilds an input whose modification time changed and a fresh checkout changes all of them. Main
   saves `.build` (the newest two per job are kept, `scripts/prune-caches.sh`) and pull requests restore it.

@@ -41,6 +41,8 @@ lead, or Start a follow-up, and Open GOAL.md), and its tab's dot is red.
 A click on a Working-on row opens a card beside the rail (`:worker.open <part>`; again, or another row, closes or moves
 it): the part and its agent, how long the worker has run against the estimate, and what heed knows of it.
 
+![A worker's card beside the rail](../../images/shots/goals/lead-worker.png)
+
 - **Now**: the call the agent made last, while it works (`Edit(src/Validation/Anchors.cs)`);
 - **Files**: the files its worktree changed, with the lines in and out;
 - **Recent**: the last few lines it left, newest first, a failed call in red with the digest of its error;

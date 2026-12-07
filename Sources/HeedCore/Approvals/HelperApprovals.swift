@@ -104,7 +104,7 @@ public extension PermissionAsk {
             helper: HelperOrigin(
                 id: run.id, repo: run.ref.repo.name, number: run.ref.number, headline: run.headline, title: run.title
             ),
-            options: permission.options
+            options: permission.options, kind: permission.kind
         )
         // The call's own title says more than the tool when it is not just the command again.
         let title = permission.title.trimmingCharacters(in: CharacterSet(charactersIn: "` "))

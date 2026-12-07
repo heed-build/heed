@@ -4,6 +4,7 @@
 #
 #   scripts/slow-tests.sh events.jsonl [allowlist]               the verdict: exit 1 when a test is over the budget
 #   scripts/slow-tests.sh --candidates events.jsonl [allowlist]  the tests over it, as regexes for `swift test --filter`
+#   scripts/slow-tests.sh --hung events.jsonl                    the tests that started and never ended (a hung run)
 #
 # Swift Testing starts every test at once and each waits for a thread, so on a loaded machine a test that needs 0.3 s
 # alone shows 15 s between its events; scripts/test.sh caps the run's width to keep that small, takes the --candidates (what
@@ -16,6 +17,19 @@
 set -euo pipefail
 
 candidates=0
+if [ "${1-}" = "--hung" ]; then
+    [ "$#" -eq 2 ] && [ -f "$2" ] || { echo "usage: $0 --hung events.jsonl" >&2; exit 2; }
+    command -v jq >/dev/null || { echo "slow-tests: needs jq" >&2; exit 2; }
+    # A test is the id with a position; a suite's has none. A parameterized test starts once and ends once, its cases
+    # (testCaseStarted) are not counted. The last line of a killed run may be cut off, so unreadable lines are skipped.
+    jq -R -r 'fromjson? | select(.kind == "event") | .payload
+        | select(.kind == "testStarted" or .kind == "testEnded")
+        | select(.testID | test(":[0-9]+:[0-9]+$"))
+        | "\(.kind)\t\(.testID | sub("^[^.]*\\."; "") | sub("/[^/]*:[0-9]+:[0-9]+$"; ""))"' "$2" \
+        | awk -F'\t' '$1 == "testStarted" { open[$2]++ } $1 == "testEnded" { open[$2]-- } END { for (n in open) if (open[n] > 0) print n }' \
+        | sort
+    exit 0
+fi
 if [ "${1-}" = "--candidates" ]; then
     candidates=1
     shift

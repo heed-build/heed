@@ -50,7 +50,10 @@
   call per case, a timeout waited out) and cut it: scan fewer files once and share the result, inject a clock or a short timeout,
   make the temp repo once per suite. A test that is slow by design (a real clock it cannot inject) goes on `scripts/slow-tests.allow`
   as `Suite/test() | why`; the reason is required, so the list stays short and each line justified. `HEED_TEST_BUDGET=<seconds>`
-  changes the budget for one run, and `jq` must be installed (hosted runners have it).
+  changes the budget for one run. A run that hangs is a named failure too: each `swift test` runs under `scripts/limited.sh` (10 minutes,
+  5 for the rerun; `HEED_TEST_LIMIT`, `HEED_TEST_LIMIT_SLOW`), and at the limit the tree is killed and `HANG: Suite/test() started and
+  never finished` is printed from the event stream. Never call `waitUntilExit` after an `await` (it hears of the exit through the run
+  loop of the thread that started the process, and the test resumes on another): await a `terminationHandler` stream.  and `jq` must be installed (hosted runners have it).
 - CI builds are incremental: `scripts/pin-mtimes.sh` (run by the setup action) stamps each tracked file from its content,
   because Swift Build rebuilds an input whose modification time changed and a fresh checkout changes all of them. Main
   saves `.build` (the newest two per job are kept, `scripts/prune-caches.sh`) and pull requests restore it.

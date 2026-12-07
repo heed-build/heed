@@ -5,11 +5,10 @@
 #   scripts/slow-tests.sh events.jsonl [allowlist]               the verdict: exit 1 when a test is over the budget
 #   scripts/slow-tests.sh --candidates events.jsonl [allowlist]  the tests over it, as regexes for `swift test --filter`
 #
-# The suite runs every test at once, so on a loaded machine a test that needs 0.3 s alone shows 15 s between its events:
-# it waited for a thread, a process slot or a core. A duration from the full run is therefore only a suspicion.
-# scripts/test.sh takes the --candidates, runs just those again (nothing else competing) and gives that run's events to
-# the verdict. A test that is slow alone is slow for real, and a synchronous one holds a cooperative thread that starves
-# the rest on a 2-CPU runner.
+# Swift Testing starts every test at once and each waits for a thread, so on a loaded machine a test that needs 0.3 s
+# alone shows 15 s between its events; scripts/test.sh caps the run's width to keep that small, takes the --candidates (what
+# is still over the budget), runs just those one at a time and gives that run's events to the verdict. A test that is slow
+# alone is slow for real, and a synchronous one holds a cooperative thread that starves the rest on a 2-CPU runner.
 #
 # HEED_TEST_BUDGET is the budget in seconds (10). The allowlist (scripts/slow-tests.allow) holds one test per line,
 # `Suite/test() | why it must be slow`; the reason is required, so a line cannot be added without saying why.
@@ -33,16 +32,16 @@ command -v jq >/dev/null || { echo "slow-tests: needs jq (brew install jq; hoste
 case $budget in '' | *[!0-9.]*) echo "slow-tests: HEED_TEST_BUDGET must be seconds, not '$budget'" >&2; exit 2 ;; esac
 
 # One "<seconds>\t<Suite/test()>" line per test. A test id is Module.Suite/test()/File.swift:line:column (a suite's has no
-# position); a parameterized test spans from its first case's start to its last case's end. A test that never ended
+# position); a parameterized test spans from its first case's start (its own start is when it was queued) to its end. A test that never ended
 # (a crash or a hang) has no duration here: the run itself reports it.
 durations=$(jq -r -n '
     [inputs | select(.kind == "event") | .payload
-     | select(.kind == "testStarted" or .kind == "testEnded")
+     | select(.kind == "testStarted" or .kind == "testEnded" or .kind == "testCaseStarted")
      | select(.testID | test(":[0-9]+:[0-9]+$"))
      | {id: .testID, kind: .kind, at: .instant.since1970}]
     | group_by(.id)[]
     | {id: .[0].id,
-       start: (map(select(.kind == "testStarted").at) | min),
+       start: ((map(select(.kind == "testCaseStarted").at) | min) // (map(select(.kind == "testStarted").at) | min)),
        end: (map(select(.kind == "testEnded").at) | max)}
     | select(.start != null and .end != null)
     | "\((((.end - .start) * 1000) | round) / 1000)\t\(.id | sub("^[^.]*\\."; "") | sub("/[^/]*:[0-9]+:[0-9]+$"; ""))"

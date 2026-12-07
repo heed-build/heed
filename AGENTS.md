@@ -42,9 +42,10 @@
 - **A slow test fails the run.** One test over 10 seconds fails `mise run test` (and CI, which runs the same script), because a
   synchronous test holds a cooperative-pool thread and on a 2-CPU runner two of them starve the whole suite (a 61 s lint scan once
   made every `DomainStoreWriteTests` test fail). `scripts/test.sh` has `swift test` write its event stream
-  (`.build/test-events.jsonl`) and `scripts/slow-tests.sh` reads each test's start and end from it. The suite runs every test at once,
-  so a test that waited its turn looks slow: the ones over the budget in the full run run again alone, and only what is still over
-  fails, named with its seconds (`SLOW TEST: Suite/test() took 12.0 s`). The run prints its five slowest tests; the guard is tested
+  (`.build/test-events.jsonl`) and `scripts/slow-tests.sh` reads each test's start and end from it. Left alone, Swift Testing starts every test at
+  once and each waits for a thread, so the run is capped at two tests in flight per core (`HEED_TEST_WIDTH` changes it) to keep the
+  durations about right; what is still over the budget runs again alone, one at a time, and only a test slow alone fails, named with
+  its seconds (`SLOW TEST: Suite/test() took 12.0 s`). The run prints its five slowest tests; the guard is tested
   in `SlowTestGuardTests`. To fix one: find what is slow (a regex or lint scan over the whole tree, a real `sleep`, a git or process
   call per case, a timeout waited out) and cut it: scan fewer files once and share the result, inject a clock or a short timeout,
   make the temp repo once per suite. A test that is slow by design (a real clock it cannot inject) goes on `scripts/slow-tests.allow`

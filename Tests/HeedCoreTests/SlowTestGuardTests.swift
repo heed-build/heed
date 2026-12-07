@@ -105,6 +105,19 @@ struct SlowTestGuardTests {
         #expect(result.out.contains("SuiteA/cases(_:) took 13.0 s"))
     }
 
+    /// A parameterized test is started (queued) long before its first case runs; the wait is not the test's.
+    @Test func aParameterizedTestIsTimedFromItsFirstCaseNotFromBeingQueued() throws {
+        let name = id("SuiteA/cases(_:)")
+        let lines = [
+            event("testStarted", name, at: 1000),
+            event("testCaseStarted", name, at: 1040),
+            event("testEnded", name, at: 1043),
+        ]
+        let result = try run(lines.joined(separator: "\n"))
+        #expect(result.status == 0)
+        #expect(result.out.contains("3.00 s  SuiteA/cases(_:)"))
+    }
+
     @Test func suitesAndTestsThatNeverEndAreNotTimed() throws {
         let lines = [
             event("testStarted", "HeedCoreTests.SuiteA", at: 1000),

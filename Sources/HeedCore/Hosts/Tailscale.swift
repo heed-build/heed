@@ -23,16 +23,22 @@ public struct Tailnet: Hashable, Sendable {
     public var machines: [TailnetMachine]
     /// Tailscale's own warnings (`Health`).
     public var health: [String]
+    /// This machine's own tailnet addresses (`Self.TailscaleIPs`): what Connect listens on.
+    public var selfAddresses: [String]
+    /// The user this machine is signed in as (`Self.UserID`): a peer of Connect has to be the same one.
+    public var selfUserID: Int64?
 
     public init(
         state: State, name: String? = nil, magicDNS: Bool = true, machines: [TailnetMachine] = [],
-        health: [String] = []
+        health: [String] = [], selfAddresses: [String] = [], selfUserID: Int64? = nil
     ) {
         self.state = state
         self.name = name
         self.magicDNS = magicDNS
         self.machines = machines
         self.health = health
+        self.selfAddresses = selfAddresses
+        self.selfUserID = selfUserID
     }
 
     public var isRunning: Bool { state == .running }
@@ -122,6 +128,12 @@ public enum TailscaleStatus {
         var CurrentTailnet: CurrentTailnet?
         var Peer: [String: Peer]?
         var Health: [String]?
+        var `Self`: SelfNode?
+    }
+
+    private struct SelfNode: Decodable {
+        var TailscaleIPs: [String]?
+        var UserID: Int64?
     }
 
     private struct CurrentTailnet: Decodable {
@@ -174,7 +186,8 @@ public enum TailscaleStatus {
         let suffix = status.CurrentTailnet?.MagicDNSSuffix ?? status.MagicDNSSuffix
         return Tailnet(
             state: state, name: suffix.flatMap { $0.isEmpty ? nil : $0.trimmingCharacters(in: [".", " "]) },
-            magicDNS: status.CurrentTailnet?.MagicDNSEnabled ?? true, machines: machines, health: status.Health ?? []
+            magicDNS: status.CurrentTailnet?.MagicDNSEnabled ?? true, machines: machines, health: status.Health ?? [],
+            selfAddresses: status.Self?.TailscaleIPs ?? [], selfUserID: status.Self?.UserID
         )
     }
 
@@ -252,6 +265,49 @@ public actor TailscaleCLI {
         }
         cached = (clock.now, tailnet)
         return tailnet
+    }
+
+    /// Who `tailscale whois` says owns the tailnet address `address`; nil when it is none of the tailnet's or the CLI
+    /// is not there. Never cached: it is asked for each connection to Connect, and the answer is what lets it in.
+    public func whois(_ address: String) async -> PeerIdentity? {
+        // Only an address goes to the CLI.
+        guard !address.isEmpty, address.allSatisfy({ $0.isHexDigit || $0 == "." || $0 == ":" }) else { return nil }
+        let searchPath = await ToolLocator.shared.report().searchPath
+        guard let binary = Self.locate(configured, searchPath: searchPath) else { return nil }
+        let result = try? await ProcessRunner.run(
+            binary, ["whois", "--json", address], timeout: .seconds(3), caller: "tailscale.whois"
+        )
+        return result.flatMap { TailscaleWhois.parse(Data($0.stdout.utf8)) }
+    }
+}
+
+/// `tailscale whois --json <address>`, projected into who it is.
+public enum TailscaleWhois {
+    private struct Whois: Decodable {
+        var Node: Node?
+        var UserProfile: UserProfile?
+    }
+
+    private struct Node: Decodable {
+        var Name: String?
+        var ComputedName: String?
+        var User: Int64?
+    }
+
+    private struct UserProfile: Decodable {
+        var ID: Int64?
+    }
+
+    /// The machine and user in `json`; nil when it is not whois output or names no machine or user.
+    public static func parse(_ json: Data) -> PeerIdentity? {
+        guard let whois = try? JSONDecoder().decode(Whois.self, from: json), let node = whois.Node,
+              let user = whois.UserProfile?.ID ?? node.User
+        else { return nil }
+        let dnsName = (node.Name ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        let machine = node.ComputedName.flatMap { $0.isEmpty ? nil : $0 }
+            ?? dnsName.split(separator: ".").first.map(String.init) ?? ""
+        guard !machine.isEmpty else { return nil }
+        return PeerIdentity(machine: machine, dnsName: dnsName, userID: user)
     }
 }
 

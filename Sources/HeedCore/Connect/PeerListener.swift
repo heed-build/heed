@@ -6,6 +6,7 @@ import Synchronization
 /// given and nothing else, so with this Mac's tailnet address it is not reachable from the LAN or the internet.
 public final class PeerListener: @unchecked Sendable {
     private let listener: NWListener
+    private let requestedPort: UInt16
     private let queue = DispatchQueue(label: "heed.connect", qos: .userInitiated)
 
     /// Listens on `address` and `port` (0 picks one). Throws when the address cannot be bound.
@@ -13,6 +14,7 @@ public final class PeerListener: @unchecked Sendable {
         // Network accepts `100.64.0` (as 100.64.0.0), `0x64.64.0.7` and `100.64.0.07`: only the address written the way
         // it prints is taken, so it never binds an address other than the one it was given.
         guard let ip = IPv4Address(address), address == "\(ip)" else { throw PeerListenerError.notAnAddress(address) }
+        requestedPort = port
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = .hostPort(host: .ipv4(ip), port: NWEndpoint.Port(rawValue: port) ?? .any)
         parameters.allowLocalEndpointReuse = true
@@ -23,19 +25,31 @@ public final class PeerListener: @unchecked Sendable {
         }
     }
 
-    /// Starts listening; returns the port once it is bound.
+    /// Starts listening; returns the port once it is bound. Throws when it cannot bind (the address is not this Mac's,
+    /// or the network is not up): a listener that is waiting for the network is not listening, and says so.
     public func start() async throws -> UInt16 {
         try await withCheckedThrowingContinuation { continuation in
             let resumed = Mutex(false)
+            let requested = requestedPort
             listener.stateUpdateHandler = { [listener] state in
                 switch state {
                 case .ready:
                     if resumed.withLock({ let was = $0; $0 = true; return !was }) {
-                        continuation.resume(returning: listener.port?.rawValue ?? 0)
+                        // Asked for a port, it is that one; asked for any, only the listener knows.
+                        let port = requested != 0 ? requested : listener.port?.rawValue ?? 0
+                        if port == 0 {
+                            continuation.resume(throwing: PeerListenerError.noPort)
+                        } else {
+                            continuation.resume(returning: port)
+                        }
                     }
-                case let .failed(error):
+                case let .failed(error), let .waiting(error):
                     if resumed.withLock({ let was = $0; $0 = true; return !was }) {
                         continuation.resume(throwing: error)
+                    }
+                case .cancelled:
+                    if resumed.withLock({ let was = $0; $0 = true; return !was }) {
+                        continuation.resume(throwing: CancellationError())
                     }
                 default: break
                 }
@@ -51,10 +65,13 @@ public final class PeerListener: @unchecked Sendable {
 
 public enum PeerListenerError: Error, Equatable, CustomStringConvertible {
     case notAnAddress(String)
+    /// It is listening but cannot say on which port.
+    case noPort
 
     public var description: String {
         switch self {
         case let .notAnAddress(text): "\"\(text)\" is not an IPv4 address Connect can listen on"
+        case .noPort: "listening, but the port it got is not known"
         }
     }
 }

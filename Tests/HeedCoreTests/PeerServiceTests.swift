@@ -52,8 +52,13 @@ struct PeerServiceTests {
             output.finish()
         }
 
-        /// The next event the service sent, or nil when the connection closed first.
-        func next() async -> PeerEvent? {
+        /// The next event the service sent, or nil when the connection closed first. A service that sends nothing
+        /// is a failure by name, not a hung suite.
+        func next(sourceLocation: SourceLocation = #_sourceLocation) async throws -> PeerEvent? {
+            try await finished(Task<PeerEvent?, any Error> { await self.rawNext() }, sourceLocation: sourceLocation)
+        }
+
+        private func rawNext() async -> PeerEvent? {
             guard let line = await iterator.next() else { return nil }
             return try? PeerCoding.decode(PeerEvent.self, line: line.dropLast())
         }
@@ -163,8 +168,8 @@ struct PeerServiceTests {
         rig.host.current = PeerState(sessions: [Self.session], asks: [Self.ask("a1", needs: .approveReads)])
         let connection = FakeConnection()
         connect(rig, connection)
-        #expect(await connection.next() == .hello(id: 1, version: 1, machine: "laptop", level: .approveEdits))
-        #expect(await connection.next() == .snapshot(
+        #expect(try await connection.next() == .hello(id: 1, version: 1, machine: "laptop", level: .approveEdits))
+        #expect(try await connection.next() == .snapshot(
             seq: 1, sessions: [Self.session], asks: [Self.ask("a1", needs: .approveReads)]
         ))
         connection.peerLeaves()
@@ -176,7 +181,7 @@ struct PeerServiceTests {
         connection.feed(.hello(id: 1, version: 1, machine: "mini"))
         try await Self.done(rig.service, connection)
         #expect(connection.closed)
-        #expect(await connection.next() == nil)
+        #expect(try await connection.next() == nil)
         #expect(await rig.service.connections == 0)
     }
 
@@ -190,7 +195,7 @@ struct PeerServiceTests {
             connection.feed(.hello(id: 1, version: 1, machine: "mini"))
             try await Self.done(rig.service, connection)
             #expect(connection.closed)
-            #expect(await connection.next() == nil)
+            #expect(try await connection.next() == nil)
         }
     }
 
@@ -219,7 +224,7 @@ struct PeerServiceTests {
         let service = rig.service
         let task = Task { await service.serve(connection) }
         connection.feed(.hello(id: 5, version: 99, machine: "mini"))
-        let reply = await connection.next()
+        let reply = try await connection.next()
         guard case let .reply(id, body)? = reply else { Issue.record("no reply: \(String(describing: reply))"); return }
         #expect(id == 5 && body.status == .error && body.reason?.contains("99") == true)
         try await Self.wait(task)
@@ -256,7 +261,7 @@ struct PeerServiceTests {
         let service = rig.service
         let task = Task { await service.serve(connection) }
         connection.feedRaw("not json")
-        let reply = await connection.next()
+        let reply = try await connection.next()
         guard case let .reply(_, body)? = reply else { Issue.record("no reply"); return }
         #expect(body.status == .error)
         try await Self.wait(task)
@@ -267,10 +272,10 @@ struct PeerServiceTests {
         let rig = Rig()
         let connection = FakeConnection()
         let task = connect(rig, connection)
-        _ = await connection.next()
-        _ = await connection.next()
+        _ = try await connection.next()
+        _ = try await connection.next()
         connection.feed(.hello(id: 2, version: 1, machine: "mini"))
-        let reply = await connection.next()
+        let reply = try await connection.next()
         guard case let .reply(_, body)? = reply else { Issue.record("no reply"); return }
         #expect(body.status == .error)
         try await Self.wait(task)
@@ -282,18 +287,18 @@ struct PeerServiceTests {
         let rig = Rig()
         let connection = FakeConnection()
         connect(rig, connection)
-        _ = await connection.next()
-        _ = await connection.next()
+        _ = try await connection.next()
+        _ = try await connection.next()
         await rig.service.stateChanged()
         rig.host.current = PeerState(sessions: [Self.session], asks: [Self.ask("a1", needs: .approveReads)])
         await rig.service.stateChanged()
-        #expect(await connection.next() == .diff(seq: 2, PeerDiff(
+        #expect(try await connection.next() == .diff(seq: 2, PeerDiff(
             sessionsUpserted: [Self.session], asksUpserted: [Self.ask("a1", needs: .approveReads)]
         )))
         await rig.service.stateChanged()
         rig.host.current = PeerState()
         await rig.service.stateChanged()
-        #expect(await connection.next() == .diff(seq: 3, PeerDiff(sessionsRemoved: ["s1"], asksRemoved: ["a1"])))
+        #expect(try await connection.next() == .diff(seq: 3, PeerDiff(sessionsRemoved: ["s1"], asksRemoved: ["a1"])))
         connection.peerLeaves()
     }
 
@@ -306,22 +311,22 @@ struct PeerServiceTests {
         await rig.service.stateChanged()
         connection.close()
         try await Self.wait(task)
-        #expect(await connection.next() == nil)
+        #expect(try await connection.next() == nil)
     }
 
     @Test func resyncSendsAFreshSnapshotWithTheNextSeq() async throws {
         let rig = Rig()
         let connection = FakeConnection()
         connect(rig, connection)
-        _ = await connection.next()
-        _ = await connection.next()
+        _ = try await connection.next()
+        _ = try await connection.next()
         rig.host.current = PeerState(sessions: [Self.session])
         connection.feed(.resync(id: 2))
-        #expect(await connection.next() == .snapshot(seq: 2, sessions: [Self.session], asks: []))
+        #expect(try await connection.next() == .snapshot(seq: 2, sessions: [Self.session], asks: []))
         // The diff after it is against what the snapshot said.
         rig.host.current = PeerState()
         await rig.service.stateChanged()
-        #expect(await connection.next() == .diff(seq: 3, PeerDiff(sessionsRemoved: ["s1"])))
+        #expect(try await connection.next() == .diff(seq: 3, PeerDiff(sessionsRemoved: ["s1"])))
         connection.peerLeaves()
     }
 
@@ -332,14 +337,14 @@ struct PeerServiceTests {
         rig.host.current = PeerState(asks: [Self.ask("a1", needs: .approveEdits)])
         let connection = FakeConnection()
         connect(rig, connection)
-        _ = await connection.next()
-        _ = await connection.next()
+        _ = try await connection.next()
+        _ = try await connection.next()
         connection.feed(.approve(id: 7, ask: "a1", allow: true))
-        #expect(await connection.next() == .reply(id: 7, PeerReply(.ok)))
+        #expect(try await connection.next() == .reply(id: 7, PeerReply(.ok)))
         #expect(rig.host.answered.count == 1)
         #expect(rig.host.answered[0].ask == "a1" && rig.host.answered[0].allow && rig.host.answered[0].by == "mini")
         // The answer took the ask away: the peer hears that too.
-        #expect(await connection.next() == .diff(seq: 2, PeerDiff(asksRemoved: ["a1"])))
+        #expect(try await connection.next() == .diff(seq: 2, PeerDiff(asksRemoved: ["a1"])))
         connection.peerLeaves()
     }
 
@@ -348,10 +353,10 @@ struct PeerServiceTests {
         rig.host.current = PeerState(asks: [Self.ask("a1", needs: .approveReads)])
         let connection = FakeConnection()
         connect(rig, connection)
-        _ = await connection.next()
-        _ = await connection.next()
+        _ = try await connection.next()
+        _ = try await connection.next()
         connection.feed(.approve(id: 7, ask: "a1", allow: false))
-        _ = await connection.next()
+        _ = try await connection.next()
         #expect(rig.host.answered.map(\.allow) == [false])
         connection.peerLeaves()
     }
@@ -361,10 +366,10 @@ struct PeerServiceTests {
         rig.host.current = PeerState(asks: [Self.ask("a1", needs: .approveAll)])
         let connection = FakeConnection()
         connect(rig, connection)
-        _ = await connection.next()
-        _ = await connection.next()
+        _ = try await connection.next()
+        _ = try await connection.next()
         connection.feed(.approve(id: 7, ask: "a1", allow: true))
-        let reply = await connection.next()
+        let reply = try await connection.next()
         guard case let .reply(7, body)? = reply else { Issue.record("no reply"); return }
         #expect(body.status == .refused && body.needs == .approveAll)
         #expect(rig.host.answered.isEmpty)
@@ -377,10 +382,10 @@ struct PeerServiceTests {
         rig.host.current = PeerState(asks: [Self.ask("a1", needs: .approveAll, answerable: false)])
         let connection = FakeConnection()
         connect(rig, connection)
-        _ = await connection.next()
-        _ = await connection.next()
+        _ = try await connection.next()
+        _ = try await connection.next()
         connection.feed(.approve(id: 7, ask: "a1", allow: true))
-        let reply = await connection.next()
+        let reply = try await connection.next()
         guard case let .reply(7, body)? = reply else { Issue.record("no reply"); return }
         #expect(body.status == .refused)
         #expect(rig.host.answered.isEmpty)
@@ -393,10 +398,10 @@ struct PeerServiceTests {
         rig.host.current = PeerState(asks: [Self.ask("a1", needs: .approveReads)])
         let connection = FakeConnection()
         connect(rig, connection)
-        #expect(await connection.next() == .hello(id: 1, version: 1, machine: "laptop", level: .watch))
-        _ = await connection.next()
+        #expect(try await connection.next() == .hello(id: 1, version: 1, machine: "laptop", level: .watch))
+        _ = try await connection.next()
         connection.feed(.approve(id: 7, ask: "a1", allow: true))
-        let reply = await connection.next()
+        let reply = try await connection.next()
         guard case let .reply(7, body)? = reply else { Issue.record("no reply"); return }
         #expect(body.status == .refused)
         #expect(rig.host.answered.isEmpty)
@@ -408,15 +413,15 @@ struct PeerServiceTests {
         rig.host.current = PeerState(asks: [Self.ask("a1", needs: .approveReads)])
         let connection = FakeConnection()
         connect(rig, connection)
-        _ = await connection.next()
-        _ = await connection.next()
+        _ = try await connection.next()
+        _ = try await connection.next()
         connection.feed(.approve(id: 7, ask: "nope", allow: true))
-        let unknown = await connection.next()
+        let unknown = try await connection.next()
         guard case let .reply(7, one)? = unknown else { Issue.record("no reply"); return }
         #expect(one.status == .unknownAsk)
         rig.host.resolveElsewhere("a1")
         connection.feed(.approve(id: 8, ask: "a1", allow: true))
-        let late = await connection.next()
+        let late = try await connection.next()
         guard case let .reply(8, two)? = late else { Issue.record("no reply"); return }
         #expect(two.status == .alreadyResolved)
         #expect(rig.host.answered.isEmpty)
@@ -430,14 +435,14 @@ struct PeerServiceTests {
         rig.host.current = PeerState(asks: [Self.ask("a1", needs: .approveEdits), Self.ask("a2", needs: .approveEdits)])
         let connection = FakeConnection()
         connect(rig, connection)
-        _ = await connection.next()
-        _ = await connection.next()
+        _ = try await connection.next()
+        _ = try await connection.next()
         connection.feed(.approve(id: 1, ask: "a1", allow: true))
-        #expect(await connection.next() == .reply(id: 1, PeerReply(.ok)))
-        _ = await connection.next()
+        #expect(try await connection.next() == .reply(id: 1, PeerReply(.ok)))
+        _ = try await connection.next()
         rig.peers.current = ["mini": PeerConfig(name: "mini", level: .watch)]
         connection.feed(.approve(id: 2, ask: "a2", allow: true))
-        let reply = await connection.next()
+        let reply = try await connection.next()
         guard case let .reply(2, body)? = reply else { Issue.record("no reply"); return }
         #expect(body.status == .refused)
         #expect(rig.host.answered.map(\.ask) == ["a1"])
@@ -449,8 +454,8 @@ struct PeerServiceTests {
         rig.host.current = PeerState(asks: [Self.ask("a1", needs: .approveReads)])
         let connection = FakeConnection()
         let task = connect(rig, connection)
-        _ = await connection.next()
-        _ = await connection.next()
+        _ = try await connection.next()
+        _ = try await connection.next()
         rig.peers.current = [:]
         connection.feed(.approve(id: 1, ask: "a1", allow: true))
         try await Self.wait(task)
@@ -464,8 +469,8 @@ struct PeerServiceTests {
         let rig = Rig(connections: 1)
         let first = FakeConnection()
         let firstTask = connect(rig, first)
-        _ = await first.next()
-        _ = await first.next()
+        _ = try await first.next()
+        _ = try await first.next()
         let second = FakeConnection()
         try await Self.done(rig.service, second)
         #expect(second.closed && !first.closed)

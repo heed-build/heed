@@ -16,13 +16,16 @@ struct PeerListenerTests {
             connection = NWConnection(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: port)!, using: .tcp)
         }
 
-        func start() async {
+        /// Connects; the state it settled in (anything but `.ready` means it did not).
+        func start() async -> String {
             await withCheckedContinuation { continuation in
                 let once = Mutex(false)
                 connection.stateUpdateHandler = { state in
                     switch state {
-                    case .ready, .failed, .cancelled:
-                        if once.withLock({ let was = $0; $0 = true; return !was }) { continuation.resume() }
+                    case .ready, .waiting, .failed, .cancelled:
+                        if once.withLock({ let was = $0; $0 = true; return !was }) {
+                            continuation.resume(returning: "\(state)")
+                        }
                     default: break
                     }
                 }
@@ -65,6 +68,42 @@ struct PeerListenerTests {
     private static let mini = PeerIdentity(machine: "mini", dnsName: "mini.example-tailnet.ts.net", userID: 1001)
     private static let epoch = Date(timeIntervalSince1970: 0)
 
+    /// A port nothing is listening on right now, found by binding port 0 and letting go of it: the tests name their
+    /// port
+    /// instead of asking the listener, because what a listener reports for port 0 differs between macOS versions.
+    private static func freePort() throws -> UInt16 {
+        let descriptor = socket(AF_INET, SOCK_STREAM, 0)
+        defer { close(descriptor) }
+        var address = sockaddr_in()
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_addr.s_addr = inet_addr("127.0.0.1")
+        address.sin_port = 0
+        let size = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let bound = withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(descriptor, $0, size) }
+        }
+        var length = size
+        let named = withUnsafeMutablePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(descriptor, $0, &length) }
+        }
+        guard bound == 0, named == 0 else { throw PeerListenerError.noPort }
+        return UInt16(bigEndian: address.sin_port)
+    }
+
+    /// A client connected to `port`; nil, with the reason recorded, when it could not connect in time.
+    private func connect(
+        _ port: UInt16, sourceLocation: SourceLocation = #_sourceLocation
+    ) async throws -> LineClient? {
+        let client = LineClient(port: port)
+        let state = try await finished(Task<String, any Error> { await client.start() }, sourceLocation: sourceLocation)
+        guard state == "ready" else {
+            Issue.record("the client did not connect: \(state)", sourceLocation: sourceLocation)
+            client.close()
+            return nil
+        }
+        return client
+    }
+
     private func listen(
         who: [String: PeerIdentity], host: PeerServiceTests.FakeHost = PeerServiceTests.FakeHost()
     ) async throws -> (PeerListener, UInt16, PeerServiceTests.FakeHost) {
@@ -72,8 +111,8 @@ struct PeerListenerTests {
             host: host, identifier: PeerServiceTests.FakeTailnet(who: who),
             peers: { ["mini": PeerConfig(name: "mini", level: .approveEdits)] }
         )
-        let listener = try PeerListener(address: "127.0.0.1", port: 0, service: service)
-        let port = try await listener.start()
+        let listener = try PeerListener(address: "127.0.0.1", port: Self.freePort(), service: service)
+        let port = try await finished(Task<UInt16, any Error> { try await listener.start() })
         return (listener, port, host)
     }
 
@@ -86,8 +125,7 @@ struct PeerListenerTests {
         let (listener, port, _) = try await listen(who: ["127.0.0.1": Self.mini], host: host)
         defer { listener.stop() }
         #expect(port != 0)
-        let client = LineClient(port: port)
-        await client.start()
+        guard let client = try await connect(port) else { return }
         defer { client.close() }
         await client.send(.hello(id: 1, version: PeerProtocol.version, machine: "mini"))
         let greeting = try await finished(Task<PeerEvent?, any Error> { await client.next() })
@@ -108,8 +146,7 @@ struct PeerListenerTests {
     @Test func anAddressTheTailnetDoesNotKnowIsClosedAndToldNothing() async throws {
         let (listener, port, host) = try await listen(who: [:])
         defer { listener.stop() }
-        let client = LineClient(port: port)
-        await client.start()
+        guard let client = try await connect(port) else { return }
         defer { client.close() }
         await client.send(.hello(id: 1, version: 1, machine: "mini"))
         let heard = try await finished(Task<PeerEvent?, any Error> { await client.next() })
@@ -120,8 +157,7 @@ struct PeerListenerTests {
     @Test func aLineLongerThanTheLimitClosesTheConnection() async throws {
         let (listener, port, _) = try await listen(who: ["127.0.0.1": Self.mini])
         defer { listener.stop() }
-        let client = LineClient(port: port)
-        await client.start()
+        guard let client = try await connect(port) else { return }
         defer { client.close() }
         // Past hello, so only the limit can close it: the hello timeout is no longer running.
         await client.send(.hello(id: 1, version: PeerProtocol.version, machine: "mini"))

@@ -20,10 +20,20 @@ import Testing
         #expect(readAvailable(descriptor: Int32.max).isEmpty)
     }
 
-    @Test func closingTheHandleWhileALoopReadsEndsTheLoop() throws {
+    /// The end of a stream under a running loop ends the loop. The descriptor is never actually closed while the loop
+    /// can
+    /// still read it: a number that was just closed is handed to the next file any parallel test opens, and the loop
+    /// then
+    /// read that test's pipe, took its data (`readsWhatIsThereThenEmptyAtTheEnd` failed) or blocked on it until the
+    /// wait
+    /// ran out. `dup2` points the number at an ended pipe in one step, so it is never free; the closed-descriptor case
+    /// (EBADF) is `aHandleClosedBeforeTheReadIsTheEnd`, on a number no process can hold.
+    @Test func theStreamEndingUnderALoopEndsTheLoop() throws {
         let pipe = Pipe()
         let reader = pipe.fileHandleForReading
         let descriptor = reader.fileDescriptor
+        let ended = Pipe()
+        try ended.fileHandleForWriting.close()
         let started = DispatchSemaphore(value: 0)
         let finished = DispatchSemaphore(value: 0)
         DispatchQueue.global().async {
@@ -33,9 +43,10 @@ import Testing
         }
         started.wait()
         try pipe.fileHandleForWriting.write(contentsOf: Data("one".utf8))
-        // Close the reading end under the loop, then the writing end so a blocked read is released either way.
-        try reader.close()
+        // Under the loop the number now is the end of a stream; the writer closing releases a read already blocked.
+        #expect(dup2(ended.fileHandleForReading.fileDescriptor, descriptor) == descriptor)
         try pipe.fileHandleForWriting.close()
         #expect(finished.wait(timeout: .now() + 10) == .success)
+        try reader.close()
     }
 }

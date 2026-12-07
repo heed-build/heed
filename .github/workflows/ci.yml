@@ -15,9 +15,11 @@ concurrency:
 jobs:
   # Two jobs side by side, each on its own runner and its own .build cache: what `mise run lint test` and
   # `mise run bundle tutor-check` do locally. A release waits for both on its commit.
+  # A run takes about 10 minutes; scripts/test.sh kills a hung `swift test` itself (10 minutes, 5 for the rerun) and names the
+  # test, so this is the net under that: a stuck job must not hold a scarce macOS runner for an hour.
   test:
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 30
     permissions:
       contents: read
       actions: write # prune-caches deletes old .build caches

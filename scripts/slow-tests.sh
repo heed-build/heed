@@ -4,6 +4,7 @@
 #
 #   scripts/slow-tests.sh events.jsonl [allowlist]               the verdict: exit 1 when a test is over the budget
 #   scripts/slow-tests.sh --candidates events.jsonl [allowlist]  the tests over it, as regexes for `swift test --filter`
+#   scripts/slow-tests.sh --hung events.jsonl                    the tests that started and never ended (a hung run)
 #
 # Swift Testing starts every test at once and each waits for a thread, so on a loaded machine a test that needs 0.3 s
 # alone shows 15 s between its events; scripts/test.sh caps the run's width to keep that small, takes the --candidates (what
@@ -16,6 +17,19 @@
 set -euo pipefail
 
 candidates=0
+if [ "${1-}" = "--hung" ]; then
+    [ "$#" -eq 2 ] && [ -f "$2" ] || { echo "usage: $0 --hung events.jsonl" >&2; exit 2; }
+    command -v jq >/dev/null || { echo "slow-tests: needs jq" >&2; exit 2; }
+    # A test is the id with a position; a suite's has none. A parameterized test starts once and ends once, its cases
+    # (testCaseStarted) are not counted. The last line of a killed run may be cut off, so unreadable lines are skipped.
+    jq -R -r 'fromjson? | select(.kind == "event") | .payload
+        | select(.kind == "testStarted" or .kind == "testEnded")
+        | select(.testID | test(":[0-9]+:[0-9]+$"))
+        | "\(.kind)\t\(.testID | sub("^[^.]*\\."; "") | sub("/[^/]*:[0-9]+:[0-9]+$"; ""))"' "$2" \
+        | awk -F'\t' '$1 == "testStarted" { open[$2]++ } $1 == "testEnded" { open[$2]-- } END { for (n in open) if (open[n] > 0) print n }' \
+        | sort
+    exit 0
+fi
 if [ "${1-}" = "--candidates" ]; then
     candidates=1
     shift
@@ -56,12 +70,10 @@ fi
 slow=$(printf '%s\n' "$durations" | awk -F'\t' -v b="$budget" 'NF == 2 && $1 + 0 > b + 0')
 
 if [ "$candidates" = 1 ]; then
-    while IFS=$'\t' read -r _ name; do
-        [ -n "$name" ] || continue
-        printf '%s\n' "$allowed" | grep -qxF -- "$name" && continue
-        # A regex for the test's name: the parentheses and the dots are literal.
-        printf '%s\n' "$name" | sed -e 's/[][().*+?^$|\\{}]/\\&/g'
-    done <<<"$slow"
+    # A regex for each test's name, the allowed ones left out: the parentheses and the dots are literal.
+    printf '%s\n' "$slow" | awk -F'\t' -v allowed="$allowed" '
+        BEGIN { n = split(allowed, list, "\n"); for (i = 1; i <= n; i++) ok[list[i]] = 1 }
+        NF == 2 && !($2 in ok) { name = $2; gsub(/[][().*+?^$|\\{}]/, "\\\\&", name); print name }'
     exit 0
 fi
 
@@ -70,17 +82,16 @@ echo "slowest tests:"
 printf '%s\n' "$durations" | awk -F'\t' 'NF == 2 && ++n <= 5 { printf "  %6.2f s  %s\n", $1, $2 }'
 [ -n "$slow" ] || exit 0
 
-status=0
-while IFS=$'\t' read -r seconds name; do
-    [ -n "$name" ] || continue
-    if printf '%s\n' "$allowed" | grep -qxF -- "$name"; then
-        printf 'slow but allowed: %s (%.1f s)\n' "$name" "$seconds"
-    else
-        printf 'SLOW TEST: %s took %.1f s, the budget is %s s\n' "$name" "$seconds" "$budget"
-        status=1
-    fi
-done <<<"$slow"
-if [ "$status" = 1 ]; then
+verdict=$(printf '%s\n' "$slow" | awk -F'\t' -v allowed="$allowed" -v budget="$budget" '
+    BEGIN { n = split(allowed, list, "\n"); for (i = 1; i <= n; i++) ok[list[i]] = 1 }
+    NF == 2 && ($2 in ok) { printf "slow but allowed: %s (%.1f s)\n", $2, $1 }
+    NF == 2 && !($2 in ok) { printf "SLOW TEST: %s took %.1f s, the budget is %s s\n", $2, $1, budget; bad = 1 }
+    END { if (bad) print "@@fail" }')
+printf '%s\n' "$verdict" | grep -v '^@@fail$' || true
+case $verdict in
+*@@fail*)
     echo "A test over the budget starves the others on a 2-CPU runner: make it faster, or allowlist it with a reason in scripts/slow-tests.allow (AGENTS.md, 'A slow test')." >&2
-fi
-exit "$status"
+    exit 1
+    ;;
+esac
+exit 0

@@ -53,6 +53,13 @@ the session that made it handed over.
 [hosts](running.md#on-a-host)), its repos, the team, how much say you want, the limits and how its PRs get merged. It is
 kept for runs that start outside the wizard; Getting it done sets the same things with three sliders.
 
+### Any repo
+
+The form's repo chips are the repos heed knows where the run runs, but its field takes any repo: `owner/name` or its
+GitHub URL (checked as you type, then looked up with a read-only `gh repo view`), or a path to a checkout on this Mac
+(`~/src/name`), which joins Repos. A repo not where the run runs yet is cloned there with `gh repo clone` into the first
+repo root (`[worktrees] repo_roots`) when the run starts.
+
 `:swarm.stop` ends the goal's run: nothing more starts, its workers stop (their worktrees stay), and its plan and
 steering stay readable.
 

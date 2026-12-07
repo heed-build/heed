@@ -390,8 +390,6 @@ This page is generated from the code (`mise run shots`).
 | `lead.jump` |  | Goals: the Lead page, at the first question or proposal that waits for you |
 | `lead.pace` | `s` (goallead) | Goals: ask the lead to change the pace; it answers with the time and the spend |
 | `lead.restart` |  | Goals: start the goal's lead again, from its saved chat |
-| `lead.terminal` |  | Goals: move the goal's lead to a terminal tab |
-| `lead.open` |  | Goals: the terminal lead's tab |
 | `goal.summary` |  | Goals: a finished goal's summary (again: back to its message) |
 | `rail.filter` |  | Goals: filter the running goal's parts and PRs by text (⎋ clears) |
 | `rail.agent` `<agent>` |  | Goals: show or hide one agent's parts and PRs on the rail |

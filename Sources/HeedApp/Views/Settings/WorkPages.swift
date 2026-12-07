@@ -104,9 +104,6 @@ struct GoalsPage: View {
             }
         }
         SettingsCard(title: "Lead") {
-            SettingRow("goals.lead_chat") {
-                ConfigSwitch(path: ["goals", "lead_chat"], isOn: goals.lead.chat)
-            }
             SettingRow("goals.lead_model", defaultText: "sonnet") {
                 MenuChoice(
                     path: ["goals", "lead_model"], value: goals.lead.model,

@@ -681,14 +681,6 @@ struct SwarmControlTests {
         #expect(skill.contains("## Leading a swarm"))
         #expect(skill.contains("`heed goal plan propose --file plan.json --note TEXT`"))
         #expect(skill.contains("Never change the goal or the swarm's limits"))
-        let swarm = GoalSwarm(
-            id: "g/swarm-2", goal: "g", number: 2,
-            settings: SwarmSettings(workers: [SwarmSettings.Worker(agent: "codex", count: 2)]), startedAt: now
-        )
-        let prompt = SwarmLead.prompt(goal: "Faster builds", doc: "~/goals/g/GOAL.md", swarm: swarm)
-        #expect(prompt.hasPrefix("You lead swarm 2 on the goal Faster builds. Its GOAL.md is ~/goals/g/GOAL.md."))
-        #expect(prompt.contains("a team of codex ×2"))
-        #expect(prompt.contains("Run: heed goal ask QUESTION --option A --effect TEXT --option B --effect TEXT."))
         for rule in GoalGuidance.leadRules {
             for bad in ["\"", "`", "$", "\\"] {
                 #expect(!rule.text.contains(bad) && !(rule.command ?? "").contains(bad))

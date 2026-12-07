@@ -3,9 +3,8 @@ import Foundation
 /// What the running goal's dock says for each state: its tab (the goal's first word and its state, with the mark that
 /// fits: the working glyph while it runs, an amber dot for what needs you or has stalled, a red one for a failed goal)
 /// and its buttons. A running, stalled, paused or needs-you goal has the four it acts with; a done goal has GOAL.md; a
-/// failed one has what gets it going again (Restart the lead, Use a terminal lead, or Start a follow-up when the lead
-/// is
-/// fine) and GOAL.md, the same buttons the Lead page's message offers. Pure, so every state has a test.
+/// failed one has what gets it going again (Restart the lead, or Start a follow-up when the lead is fine) and GOAL.md,
+/// the same buttons the Lead page's message offers. Pure, so every state has a test.
 public enum GoalDockPlan {
     public static func tab(name: String, phase: GoalPhase) -> DockTab {
         let mark: DockTab.Mark = switch phase {
@@ -33,8 +32,6 @@ public enum GoalDockPlan {
                         help: "Restart the lead from its saved chat",
                         scope: scope
                     )
-                case "lead.terminal":
-                    DockAction("Terminal", glyph: "terminal", command: action.command, scope: scope)
                 case "swarm.followup":
                     DockAction("Start a follow-up", glyph: "plus", command: action.command, scope: scope)
                 default: nil

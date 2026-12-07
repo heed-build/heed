@@ -1,8 +1,7 @@
 import Foundation
 
-/// The first prompt of a swarm's chat lead: who it is, what it has, what it must not do. The terminal lead's prompt
-/// (`SwarmLead.prompt`) tells it to run `heed goal …` in a shell; the chat lead has no shell and uses the tools of the
-/// heed-goal server instead.
+/// The first prompt of a swarm's chat lead: who it is, what it has, what it must not do. It has no shell and uses the
+/// tools of the heed-goal server.
 public enum LeadPrompt {
     public static func chat(
         goal title: String,

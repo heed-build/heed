@@ -92,14 +92,22 @@ private struct LeadPage: View {
     @Environment(AppModel.self) private var model
     let running: AppModel.RunningGoal
 
+    /// A goal that was led from a terminal, with no chat started on it yet (never while one is starting).
+    private var showsLegacy: Bool {
+        let swarm = running.board.swarm
+        let lead = model.leadModel(swarm.id)
+        return LeadChoice.ranInATerminal(swarm.leadKind) && !model.fixtureChatLeads.contains(swarm.id)
+            && !lead.starting && !lead.isRunning
+    }
+
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
             if model.goals.showSummary, let summary = model.summaryShown(running.board) {
                 ListScroll { SwarmSummaryView(board: running.board, summary: summary).shotRegion(.swarmSummary) }
-            } else if running.board.swarm.leadKind == .acp || model.fixtureChatLeads.contains(running.board.swarm.id) {
-                LeadChatView(swarm: running.board.swarm, goal: running.goal, running: running)
+            } else if showsLegacy {
+                LegacyLeadFeed(running: running)
             } else {
-                TerminalLeadFeed(running: running)
+                LeadChatView(swarm: running.board.swarm, goal: running.goal, running: running)
             }
             GoalRightRail(running: running)
         }
@@ -107,9 +115,10 @@ private struct LeadPage: View {
     }
 }
 
-/// The lead of a goal that started before the chat did is a tab of a terminal: the page shows what it did (the steering
-/// log, as event lines), the notice when the goal is not simply running, and a button to the lead's tab.
-private struct TerminalLeadFeed: View {
+/// The lead of a goal that started before the chat did ran in a terminal: the page shows what it did (the steering log,
+/// as event lines), the notice when the goal is not simply running, and, while the goal is still going, one calm
+/// message with the one action that starts the chat lead from the plan and the log. Nothing switches by itself.
+private struct LegacyLeadFeed: View {
     @Environment(AppModel.self) private var model
     let running: AppModel.RunningGoal
 
@@ -118,14 +127,22 @@ private struct TerminalLeadFeed: View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
                 Text("Lead").font(Theme.ui(13, weight: .bold)).foregroundStyle(Theme.fg)
-                Text("a terminal lead").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                Text("ran in a terminal").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
                 Spacer()
-                CommandChip(label: "Open the lead's tab", command: "swarm.task.open", arguments: ["lead"])
             }
             .padding(.horizontal, 14).frame(height: 40)
             Theme.hairline2.frame(height: 1)
             ListScroll {
                 VStack(alignment: .leading, spacing: 8) {
+                    if running.board.swarm.status.active {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(LeadChoice.terminalNote).font(Theme.prose(13)).foregroundStyle(Theme.fg)
+                            if let failure = model.leadModel(running.board.swarm.id).failure {
+                                Text(failure).font(Theme.ui(12)).foregroundStyle(Theme.block)
+                            }
+                            CommandChip(label: "Start the lead chat", command: "lead.restart", primary: true)
+                        }
+                    }
                     AttachAskCards(goal: running.goal.id)
                     ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                         HStack(alignment: .firstTextBaseline, spacing: 10) {

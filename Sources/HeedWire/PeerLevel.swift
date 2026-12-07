@@ -2,7 +2,7 @@ import Foundation
 
 /// How much another heed (or a phone) may do on this Mac: a slider from watching to approving anything. It is set per
 /// peer on the Mac that owns the sessions (`[peers.<name>] level`), and only there.
-public enum PeerLevel: Int, Comparable, CaseIterable, Codable, Sendable {
+public enum PeerLevel: Int, Comparable, CaseIterable, Sendable {
     /// See sessions and their asks; change nothing.
     case watch = 0
     /// Also approve the calls the agent says only read or search.
@@ -50,38 +50,20 @@ public enum PeerNeed: Int, Comparable, Sendable {
     }
 }
 
-public extension PermissionAsk {
-    /// What a peer needs to answer this ask, from what the agent says it is, never from the command's text: an ACP
-    /// agent's own tool kind, or for a Claude Code or Codex hook the tool's name. Anything that is not clearly a
-    /// read or an edit needs the top of the slider, and so does a shell command or a fetch whatever they claim.
-    var peerNeed: PeerNeed {
-        if let kind { return PeerNeed.of(kind: kind) }
-        return PeerNeed.of(tool: tool)
+/// On the wire and in `config.toml` a level is its word, never its position, so adding a step later renumbers nothing.
+extension PeerLevel: Codable {
+    public init(from decoder: Decoder) throws {
+        let word = try decoder.singleValueContainer().decode(String.self)
+        guard let level = PeerLevel(word: word) else {
+            throw DecodingError.dataCorrupted(.init(
+                codingPath: decoder.codingPath, debugDescription: "unknown level \"\(word)\""
+            ))
+        }
+        self = level
     }
 
-    /// Whether a peer can answer this ask at all: a screen ask is a blocked session heed only knows from its state,
-    /// and is answered in its pane.
-    var peerAnswerable: Bool { channel != .screen }
-}
-
-public extension PeerNeed {
-    /// An ACP agent's tool kind. `think` touches nothing, so it reads; a command, a fetch, a mode switch and any
-    /// kind the agent leaves as `other` need everything.
-    static func of(kind: ACPToolKind) -> PeerNeed {
-        switch kind {
-        case .read, .search, .think: .read
-        case .edit, .delete, .move: .edit
-        case .execute, .fetch, .switchMode, .other: .all
-        }
-    }
-
-    /// A hook's tool name: the file tools Claude Code and Codex share. A name this table does not know, such as `Bash`,
-    /// `WebFetch`, `Task` or any `mcp__` tool, needs everything.
-    static func of(tool: String) -> PeerNeed {
-        switch tool {
-        case "Read", "Glob", "Grep", "LS", "NotebookRead": .read
-        case "Edit", "MultiEdit", "Write", "NotebookEdit", "apply_patch": .edit
-        default: .all
-        }
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(word)
     }
 }

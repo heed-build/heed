@@ -8,13 +8,15 @@ let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().path
 let hasGhostty = FileManager.default.fileExists(atPath: "\(root)/Vendor/GhosttyKit.xcframework/Info.plist")
 
 var targets: [Target] = [
-    .target(name: "HeedCore"),
+    // The wire format between heeds and phones: Foundation only, so an iPhone app can import it.
+    .target(name: "HeedWire"),
+    .target(name: "HeedCore", dependencies: ["HeedWire"]),
     .executableTarget(name: "heed", dependencies: ["HeedCore"]),
     // Fixtures: files in the shapes older builds wrote (a domain.json), for migration tests.
     // Ignores SIGPIPE in the test process before any test runs, as the app and the CLI do in main.
     .target(name: "HeedTestProcess", path: "Tests/HeedTestProcess"),
     .testTarget(
-        name: "HeedCoreTests", dependencies: ["HeedCore", "HeedTestProcess"], resources: [.copy("Fixtures")]
+        name: "HeedCoreTests", dependencies: ["HeedCore", "HeedWire", "HeedTestProcess"], resources: [.copy("Fixtures")]
     ),
 ]
 var appDependencies: [Target.Dependency] = [

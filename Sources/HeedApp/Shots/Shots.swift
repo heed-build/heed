@@ -172,37 +172,14 @@ enum Shots {
         // Feature tiles: each shot is the element its tile names, not the window around it.
         // The caret's quick settings under Make it green: the level, where it applies, the rounds.
         Shot(
-            id: "landing/t-quick", chrome: false, size: CGSize(width: 1440, height: 1400),
-            keys: typed(":pilot.green.settings") + "<CR>", crop: .inspectorPR, cropPadding: 8
-        ),
-        Shot(
-            id: "landing/t-states",
-            chrome: false,
-            size: CGSize(width: 1440, height: 640),
-            keys: "2j",
-            crop: .sidebar,
-            cropPadding: 0
-        ),
-        Shot(
             id: "landing/t-hosts",
             chrome: false,
             crop: .dialog,
             prepare: { $0.perform(CommandInvocation(name: "host.open")) }
         ),
         Shot(id: "landing/t-tabs", chrome: false, crop: .tabStrip, cropPadding: 6),
-        Shot(id: "landing/t-resume", chrome: false, crop: .dialog, prepare: { $0.showResumeForFixture() }),
-        Shot(id: "landing/t-diff", chrome: false, keys: "gd", crop: .diffBody, cropPadding: 0),
-        Shot(
-            id: "landing/t-chats",
-            chrome: false,
-            size: CGSize(width: 1440, height: 1240),
-            crop: .sidebar,
-            cropPadding: 0,
-            prepare: withChats
-        ),
         Shot(id: "landing/t-rail", chrome: false, crop: .inspector, cropPadding: 0),
         Shot(id: "landing/t-green", chrome: false, keys: "gwN/moved<CR>", crop: .pilotDetail, cropPadding: 0),
-        Shot(id: "landing/t-merged", chrome: false, keys: "gwN/anchors<CR>", crop: .pilotDetail, cropPadding: 0),
         Shot(id: "landing/t-helper", chrome: false, crop: .helperLine, prepare: { $0.loadHelperFixture() }),
         Shot(id: "landing/t-done", chrome: false, keys: "gwD", crop: .autopilotDone, cropPadding: 0),
         Shot(
@@ -212,41 +189,8 @@ enum Shots {
             cropPadding: 0,
             prepare: { $0.loadWizardFixture(.plan) }
         ),
-        Shot(
-            id: "landing/t-split",
-            chrome: false,
-            crop: .splitBoard,
-            cropPadding: 0,
-            prepare: { $0.loadWizardFixture(.gettingItDone) }
-        ),
-        Shot(
-            id: "landing/t-offer",
-            chrome: false,
-            size: CGSize(width: 1440, height: 1500),
-            crop: .railDock,
-            cropPadding: 10,
-            prepare: { $0.loadSideHelperFixture(.card, many: false) }
-        ),
-        Shot(
-            id: "landing/t-verdict",
-            chrome: false,
-            keys: "gL",
-            crop: .panelPopover,
-            cropPadding: 10,
-            prepare: { $0.loadSessionPanelFixture(.verdict) }
-        ),
         Shot(id: "landing/t-standup", chrome: false, keys: "ghU", crop: .standupDetail, cropPadding: 0),
-        Shot(id: "landing/t-insights", chrome: false, keys: "ghj", crop: .dashboardShipped, cropPadding: 0),
         Shot(id: "landing/t-costs", chrome: false, keys: "gh", crop: .dashboardTiles, cropPadding: 0),
-        Shot(id: "landing/t-history", chrome: false, keys: "ghL", crop: .ledgerList, cropPadding: 0),
-        Shot(
-            id: "landing/t-otel-panels",
-            chrome: false,
-            size: CGSize(width: 1600, height: 1000),
-            keys: "ghT",
-            crop: .telemetryPanels,
-            cropPadding: 0
-        ),
         Shot(
             id: "landing/t-otel",
             chrome: false,
@@ -254,14 +198,6 @@ enum Shots {
             keys: "ghT",
             crop: .telemetryTiles,
             cropPadding: 0
-        ),
-        Shot(id: "landing/t-keys", chrome: false, keys: "?", crop: .help, cropPadding: 0),
-        Shot(
-            id: "landing/t-tutor",
-            chrome: false,
-            crop: .tutorCard,
-            cropPadding: 10,
-            prepare: { $0.beginTutor(lesson: "tour", step: 3) }
         ),
         // What shipped with Recall and the toolchain: the notes heed adds, the getting-ready card, the Runs card.
         Shot(
@@ -271,12 +207,6 @@ enum Shots {
                 model.howWeWork.announce([NotesFixtures.justAdded], in: NotesFixtures.repo)
             }
         ),
-        Shot(
-            id: "landing/t-toolchain", chrome: false, crop: .toolchainCard, cropPadding: 6,
-            prepare: { $0.showToolchainCard("running") }
-        ),
-        Shot(id: "landing/t-runs", chrome: false, crop: .runsColumn, cropPadding: 0, prepare: withRuns()),
-        Shot(id: "landing/t-repos", chrome: false, keys: "a", worktrees: .all, crop: .addRepo, cropPadding: 0),
         Shot(id: "landing/t-worktrees", chrome: false, worktrees: .all, crop: .cleanupBar, cropPadding: 6),
     ]
 
@@ -746,7 +676,39 @@ enum Shots {
         Shot(id: "start-work/panel", subject: .panel, size: CGSize(width: 1100, height: 920), keys: "o" + prompt),
         // Round 2: the acts' own media. The Start work panel, the Split board in its window, and Autopilot's tabs.
         Shot(id: "landing/a-start", subject: .panel, size: CGSize(width: 1100, height: 920), keys: "o" + prompt),
-        Shot(id: "landing/a-split", prepare: { $0.loadWizardFixture(.gettingItDone) }),
+        // The three steps of the goal wizard and the lead's chat, each cropped to the part the landing text names.
+        Shot(
+            id: "landing/w-plan",
+            chrome: false,
+            size: CGSize(width: 1440, height: 1100),
+            crop: .goalWizard,
+            cropPadding: 0,
+            prepare: { $0.loadWizardFixture(.plan) }
+        ),
+        Shot(
+            id: "landing/w-done",
+            chrome: false,
+            size: CGSize(width: 1440, height: 1100),
+            crop: .goalWizard,
+            cropPadding: 0,
+            prepare: { $0.loadWizardFixture(.doneWhen) }
+        ),
+        Shot(
+            id: "landing/w-go",
+            chrome: false,
+            size: CGSize(width: 1440, height: 1100),
+            crop: .goalWizard,
+            cropPadding: 0,
+            prepare: { $0.loadWizardFixture(.gettingItDone) }
+        ),
+        Shot(
+            id: "landing/w-lead",
+            chrome: false,
+            size: CGSize(width: 1440, height: 860),
+            crop: .goalLead,
+            cropPadding: 0,
+            prepare: { $0.loadRunningGoalFixture(.running) }
+        ),
         Shot(id: "landing/a-can", chrome: false, keys: "gwC", crop: .autopilotCards, cropPadding: 0),
         Shot(id: "landing/a-where", chrome: false, keys: "gwW", crop: .autopilotMatrix, cropPadding: 0),
         Shot(
@@ -756,15 +718,6 @@ enum Shots {
             crop: .helperTiles,
             cropPadding: 0,
             prepare: { $0.loadHelperFixture() }
-        ),
-        Shot(id: "landing/t-wt", chrome: false, worktrees: .all, crop: .worktreeTable, cropPadding: 0),
-        Shot(id: "landing/t-zmx", chrome: false, crop: .dialog, prepare: { $0.showFirstRun(report: firstRunReport) }),
-        Shot(id: "landing/t-anywhere", subject: .panel, size: CGSize(width: 1100, height: 820), keys: "o" + prompt),
-        Shot(
-            id: "landing/t-guesses",
-            subject: .panel,
-            size: CGSize(width: 1100, height: 700),
-            keys: "o" + prompt + "<Esc>jj"
         ),
         Shot(id: "start-work/again", keys: "ghHO", crop: .dialog),
         Shot(
@@ -789,14 +742,6 @@ enum Shots {
         let asks: @MainActor (AppModel) -> Void = { $0.approvals.queue = ApprovalQueue(asks: Fixtures.approvalAsks()) }
         return [
             Shot(id: "agents/approvals", keys: "gy", prepare: asks, fixture: "approvals"),
-            Shot(
-                id: "landing/t-approvals",
-                chrome: false,
-                keys: "gyy",
-                crop: .dialog,
-                prepare: asks,
-                fixture: "approvals"
-            ),
             Shot(id: "agents/approvals-next", keys: "gyy", crop: .dialog, prepare: asks, fixture: "approvals"),
             Shot(id: "agents/approvals-pill", crop: .titleBar, cropPadding: 0, prepare: asks, fixture: "approvals"),
             // The blocked and asking sessions' rows light up in the sidebar: no banner over their panes.

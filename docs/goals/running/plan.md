@@ -13,6 +13,8 @@ is the Plan page of the goal once it runs.
 the plan's items, what the lead asks, a change waiting for you, every version of the plan and the steering log. The
 Lead is [a chat](lead.md) and the Board is [who does what](watching.md#the-board); the Plan is the plan itself.
 
+![The plan's items, each with what it touches and what is unsure](../../images/shots/goals/plan-items.png)
+
 ![The Plan page](../../images/shots/goals/plan-page.png)
 
 ## The plan's items

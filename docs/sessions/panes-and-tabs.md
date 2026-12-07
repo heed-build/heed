@@ -94,7 +94,16 @@ the card into view. With no run yet it is just **Run**, and **no tasks** (dimmed
 the bar is tight the control drops its key, then the task's name, then the age, and goes entirely before it would touch
 the branch or the path.
 
+![The Run control after a pass](../images/shots/sessions/run-control-passed.png)
+
+![While a task runs](../images/shots/sessions/run-control-running.png)
+
+![After a failure](../images/shots/sessions/run-control-failed.png)
+
 `!` (`:task.run`) opens **Run a task**: a palette over the session's worktree, opening upward from the Run control.
+
+![Run a task](../images/shots/sessions/run-control-palette.png)
+
 Under the search field it shows the agent's working folder and where it is, this Mac or a host, so you know where a run
 goes. The list has three groups: **Pinned**, **Found in this worktree · <source>** and **Built in**. Each row has a chip for
 where it comes from, and what heed finds is:

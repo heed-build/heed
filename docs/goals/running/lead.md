@@ -48,6 +48,10 @@ Card is the status card above. Prose says the same in a paragraph: `Update at 4 
 about 14 h left, $7.00 spent.` and then what moved and what comes next, in the lead's words. The numbers are heed's in
 both. The choice is yours and is kept on this Mac, not per goal.
 
+![The lead's update as a card](../../images/shots/goals/lead-attach.png)
+
+![The same update as prose](../../images/shots/goals/lead-prose.png)
+
 ## The page around the chat
 
 The chat sits in a bordered container on the left, its ring green while you type. Its header says what the lead is doing,

@@ -42,6 +42,9 @@ public enum BrowseAvailability: String, Hashable, Sendable {
     case available
     /// Does not fit this item; the reason says why.
     case unavailable
+    /// Not shown at all: no button, no menu entry, no pill. The reason is for the key's message only (a person who
+    /// presses it is told why nothing started).
+    case hidden
 }
 
 public struct BrowseVerbAdvice: Hashable, Sendable {
@@ -73,6 +76,8 @@ public struct BrowseVerbAdvice: Hashable, Sendable {
 ///
 /// The table:
 /// - closed or merged: Chat only.
+/// - your own pull request: Review is hidden (`.hidden`, `ownPull`): GitHub does not let you approve or request changes
+///   on your own, so no button, no menu entry and no pill shows it, and its key says why.
 /// - a pull request: yours with failing checks or changes requested, Fix (address the feedback); your review
 ///   requested, Review; otherwise nothing is suggested. Implement never fits a pull request, Fix on another's pull
 ///   request only when something is failing, Review not on your own.
@@ -98,10 +103,18 @@ public struct BrowseVerbs: Hashable, Sendable {
     /// Whether get it merged is the suggestion (no verb is then).
     public var recommendsMerge: Bool { merge?.availability == .recommended }
 
-    /// The buttons' order: the suggestion first, the rest as they are.
+    /// What is shown, in the buttons' order: the suggestion first, the rest as they are. A hidden verb is not here.
     public var ordered: [BrowseVerbAdvice] {
-        advice.filter { $0.availability == .recommended } + advice.filter { $0.availability != .recommended }
+        let shown = advice.filter { $0.availability != .hidden }
+        return shown.filter { $0.availability == .recommended } + shown.filter { $0.availability != .recommended }
     }
+
+    /// The key's message for Review on a pull request you opened (GitHub does not let you approve or request changes
+    /// on your own): the reason of a hidden verb.
+    public static let ownPull = "You opened this pull request: Review is for other people's work"
+
+    /// Whether the verb is hidden for this item: no button, no menu entry; its key says `reason` and starts nothing.
+    public func isHidden(_ verb: BrowseVerb) -> Bool { self[verb].availability == .hidden }
 
     /// The line over the buttons: why the suggestion, or that there is none.
     public var headline: String {
@@ -136,7 +149,7 @@ public struct BrowseVerbs: Hashable, Sendable {
         var answer = self
         let wasWrite = recommended.map { $0.verb != .chat } ?? false
         for index in answer.advice.indices where answer.advice[index].verb != .chat {
-            if answer.advice[index].availability != .unavailable {
+            if answer.advice[index].availability != .unavailable, answer.advice[index].availability != .hidden {
                 answer.advice[index].availability = .unavailable
                 answer.advice[index].reason = BrowseVerbs.editsOff
             }
@@ -162,16 +175,18 @@ public struct BrowseVerbs: Hashable, Sendable {
             ])
         }
         let ask = "Ask questions, find the cause, draft a reply. No edits."
+        let mine = viewer.map { item.author?.caseInsensitiveCompare($0) == .orderedSame } ?? false
         if item.state != .open {
             let why = item.state == .merged ? "Already merged" : "Already closed"
             return suggest(
                 fix: (.unavailable, "\(why): nothing left to push."),
                 implement: (.unavailable, "\(why): nothing left to build."),
                 chat: (.recommended, "\(why): ask about it or draft a reply"),
-                review: (.unavailable, item.kind == .pull ? "\(why): nothing left to review." : noPull())
+                review: item.kind == .pull
+                    ? (mine ? (.hidden, ownPull) : (.unavailable, "\(why): nothing left to review."))
+                    : (.unavailable, noPull())
             )
         }
-        let mine = viewer.map { item.author?.caseInsensitiveCompare($0) == .orderedSame } ?? false
         if item.kind == .pull { return pull(item, mine: mine, viewer: viewer, ask: ask) }
 
         let review: (BrowseAvailability, String) = item.hasLinkedPull
@@ -278,7 +293,7 @@ public struct BrowseVerbs: Hashable, Sendable {
         }
 
         var review: BrowseVerbAdvice = if mine {
-            .init(.review, .unavailable, "This is your own pull request.")
+            .init(.review, .hidden, ownPull)
         } else if requested {
             .init(
                 .review,
@@ -314,7 +329,7 @@ public struct BrowseVerbs: Hashable, Sendable {
         let merged = ContextMenus.BrowseRowFacts.Choice(
             title: "Get it merged", command: "pilot.merge", availability: merge.availability, reason: merge.reason
         )
-        let all = [green, merged, choice(self[.review]), choice(self[.chat])]
+        let all = [green, merged] + (isHidden(.review) ? [] : [choice(self[.review])]) + [choice(self[.chat])]
         return all.filter { $0.availability == .recommended } + all.filter { $0.availability != .recommended }
     }
 }

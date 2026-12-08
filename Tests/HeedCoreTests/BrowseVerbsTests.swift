@@ -144,7 +144,7 @@ struct BrowseVerbsTests {
         #expect(answer[.fix].reason == "Your PR has failing checks: address the feedback")
         #expect(answer[.implement].availability == .unavailable)
         #expect(answer[.implement].reason == "Pull requests are reviewed or fixed, not implemented.")
-        #expect(answer[.review].availability == .unavailable)
+        #expect(answer[.review].availability == .hidden)
     }
 
     @Test func yourPullRequestWithChangesRequestedIsFixToo() {
@@ -255,7 +255,10 @@ struct BrowseRunsModeTests {
             for viewer in ["you", "someone-else", nil] {
                 let answer = BrowseVerbs.recommend(item: item, read: read, viewer: viewer, runs: .chat)
                 for verb in [BrowseVerb.fix, .implement, .review] {
-                    #expect(answer[verb].availability == .unavailable, "\(item.kind) \(verb) \(item.state)")
+                    let own = verb == .review && item.kind == .pull && viewer == "you" && item.author == "you"
+                    #expect(
+                        answer[verb].availability == (own ? .hidden : .unavailable), "\(item.kind) \(verb) \(item.state)"
+                    )
                     #expect(answer[verb].availability != .recommended)
                 }
                 #expect(answer[.chat].availability != .unavailable)
@@ -264,7 +267,9 @@ struct BrowseRunsModeTests {
                 #expect(!answer.recommendsMerge)
                 // A verb that was on offer says how to turn it on (one that never fit keeps its own reason).
                 let full = BrowseVerbs.recommend(item: item, read: read, viewer: viewer, runs: .full)
-                for verb in [BrowseVerb.fix, .implement, .review] where full[verb].availability != .unavailable {
+                for verb in [BrowseVerb.fix, .implement, .review]
+                    where full[verb].availability != .unavailable && full[verb].availability != .hidden
+                {
                     #expect(answer[verb].reason == BrowseVerbs.editsOff)
                 }
             }

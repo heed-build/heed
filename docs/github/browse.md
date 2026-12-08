@@ -198,7 +198,7 @@ A right-click on a row opens a menu of what the keys do, with each key beside it
 reference, the agent choices, a session or a goal from it, read it, pick it, and the writes to GitHub (label, assign to
 you, comment, close). The agent choices lead with the one heed suggests, with its reason under it; those that do not fit
 are greyed with the reason (*Not a feature, so Fix fits better here.*). On an open pull request they are Get it green,
-Get it merged, Review and Chat.
+Get it merged, Review and Chat (without Review on a PR you opened, below).
 
 ![A row's right-click menu](../images/shots/github/browse-menu.png)
 
@@ -315,7 +315,7 @@ glyph and says why on hover.
 | `F` Fix | Reproduces the bug, fixes it, tests it and opens a PR. Comments on the issue. On a PR it is Get it green (below) |
 | `I` Implement | Builds what the issue asks, with tests, and opens a PR that closes it |
 | `C` Chat | Asks questions, finds the cause, drafts a reply. Edits nothing |
-| `R` Review | Reads the diff, runs the tests and drafts a review for you |
+| `R` Review | Reads the diff, runs the tests and drafts a review for you. Not shown on a PR you opened (below) |
 | `t` | Tell an agent in your own words what to do |
 | `w` | Only the items with an agent on them, and back |
 | `W` | Only the items a session was started from, and back |
@@ -333,8 +333,14 @@ glyph and says why on hover.
 | A PR whose review is requested of you | Review (not on a draft) |
 | Your PR with failing checks or changes requested | Fix, addressing the feedback |
 
-heed's suggestion (above) is in the button's tooltip and in the tab's, not in a button's look. Implement never fits a PR, and Review is off on your own PR. An agent action works on one item: with several picked,
+heed's suggestion (above) is in the button's tooltip and in the tab's, not in a button's look. Implement never fits a PR. An agent action works on one item: with several picked,
 `F` `I` `C` `R` say so.
+
+**Review is not shown on your own PR.** GitHub does not let you approve or request changes on a pull request you opened,
+so on one heed leaves Review out altogether: no button (the other three share the row), no entry in the right-click menu,
+and it is never the pill on the row (Chat or Fix, as before). `R` there says *You opened this pull request: Review is for
+other people's work* and starts nothing. The login is compared without regard to case; when heed does not know who you are
+yet, nothing is hidden.
 
 **On a pull request** the dock has **Get it green** (`zg`, and `F`), **Get it merged** (`zm`),
 Review and Chat, two by two, and no line to type in; the checks are listed in the thread above it. A helper at work on the PR shows

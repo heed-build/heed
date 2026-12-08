@@ -182,7 +182,10 @@ extension AppModel {
             return say("Agent actions work on one item at a time. Select one to use them.")
         }
         let advice = browseVerbs(item)[verb]
-        guard advice.availability != .unavailable else { return say("\(verb.title): \(advice.reason)") }
+        // Unavailable or hidden (Review on a pull request you opened): say why, start nothing.
+        guard advice.availability != .unavailable, advice.availability != .hidden else {
+            return say("\(verb.title): \(advice.reason)")
+        }
         // On a pull request Fix is Get it green: the PR tracking's own mode, not a run of its own.
         if verb == .fix, item.kind == .pull { return perform(CommandInvocation(name: "pilot.green")) }
         startBrowseRun(verb, item: item)

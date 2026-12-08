@@ -9,12 +9,13 @@ public enum BrowseDock {
         let glyphs: [BrowseVerb: String] = [
             .chat: "bubble.left", .fix: "bolt", .implement: "play", .review: "eye",
         ]
-        return [BrowseVerb.chat, .fix, .implement, .review].map { verb in
+        return [BrowseVerb.chat, .fix, .implement, .review].filter { !verbs.isHidden($0) }.map { verb in
             action(verbs[verb], label: verb.title, glyph: glyphs[verb] ?? "circle")
         }
     }
 
-    /// Get it green, Get it merged, Review and Chat on an open pull request. Get it green is the Fix advice (the PR
+    /// Get it green, Get it merged, Review and Chat on an open pull request (Review is left out on your own, and the
+    /// three that remain share the row). Get it green is the Fix advice (the PR
     /// tracking's own mode); Get it merged is the merge advice, locked when there is none.
     public static func pullActions(_ verbs: BrowseVerbs) -> [DockAction] {
         let fix = verbs[.fix]
@@ -35,10 +36,8 @@ public enum BrowseDock {
                 locked: "Only an open pull request can be merged"
             )
         }
-        return [
-            green, merge, action(verbs[.review], label: "Review", glyph: "eye"),
-            action(verbs[.chat], label: "Chat", glyph: "bubble.left"),
-        ]
+        let review = verbs.isHidden(.review) ? [] : [action(verbs[.review], label: "Review", glyph: "eye")]
+        return [green, merge] + review + [action(verbs[.chat], label: "Chat", glyph: "bubble.left")]
     }
 
     private static func action(_ advice: BrowseVerbAdvice, label: String, glyph: String) -> DockAction {

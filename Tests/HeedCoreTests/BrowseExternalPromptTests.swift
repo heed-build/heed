@@ -118,3 +118,57 @@ struct BrowseExternalPromptTests {
         #expect(ExternalWork([])?.who == nil)
     }
 }
+
+/// The helpers started from Browse's pull request actions (Get it green, review): on an external pull request they
+/// run no setup, no test commands, and are told heed's notes.
+struct ExternalHelperTests {
+    private let docs = Repo(org: "acme", name: "docs")
+
+    private func pull(author: String, association: String?, fork: Bool?) -> BrowseItem {
+        BrowseItem(
+            repo: docs, number: 9, kind: .pull, title: ExternalText("P", source: .pullTitle, author: .unknown),
+            author: author, authorAssociation: association, fromFork: fork
+        )
+    }
+
+    /// The setup a helper's worktree gets, from what Browse says of the pull request.
+    private func setup(_ item: BrowseItem, trustedAuthors: [String] = []) -> (copyIncludes: Bool, commands: [String]) {
+        let origin = BrowseOrigin.of(item, viewer: "you", trustedAuthors: trustedAuthors, memberCanWrite: false)
+        return HelperSetup.steps(trusted: !origin.isExternal, commands: ["npm ci", "make bootstrap"])
+    }
+
+    @Test func anExternalPullRequestsHelperRunsNoSetupAndCopiesNoFiles() {
+        for item in [
+            pull(author: "stranger", association: "NONE", fork: true),
+            pull(author: "kay", association: "COLLABORATOR", fork: true),
+            pull(author: "dependabot[bot]", association: nil, fork: false),
+            pull(author: "kay", association: "MEMBER", fork: false),
+        ] {
+            #expect(BrowseOrigin.of(item, viewer: "you", trustedAuthors: [], memberCanWrite: false).isExternal)
+            #expect(setup(item) == (false, []), "\(item.author ?? "")")
+        }
+        #expect(setup(pull(author: "kay", association: "COLLABORATOR", fork: false)) == (
+            true,
+            ["npm ci", "make bootstrap"]
+        ))
+    }
+
+    @Test func anExternalReviewRunsNoTestsAndAnExternalGreenIsToldTheNotes() {
+        let ref = PullRef(repo: docs, number: 9)
+        func review(external: Bool) -> String {
+            HelperPrompt.review(
+                ref: ref, title: ExternalText("T", source: .pullTitle, author: .unknown), body: .empty(.pullBody),
+                base: "main", branch: "heed/review/x", prBranch: "x", folder: "/w/x", runTests: !external,
+                external: external
+            ).display
+        }
+        #expect(review(external: true).contains("heed's notes: an external contribution"))
+        #expect(review(external: true).contains("run none of it (no tests, builds, installs or scripts from it)"))
+        #expect(!review(external: true).contains("run its tests"))
+        #expect(!review(external: false).contains("heed's notes"))
+        let green = HelperPrompt.green(feedback: "1) lint", branch: "b", prBranch: "x", folder: "/w/x", external: true)
+        #expect(green.display.contains("heed's notes: an external contribution"))
+        #expect(!HelperPrompt.green(feedback: "1) lint", branch: "b", prBranch: "x", folder: "/w/x").display
+            .contains("notes"))
+    }
+}

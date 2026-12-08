@@ -501,3 +501,130 @@ struct ToolchainFailureKindTests {
         #expect(finish.note?.contains("`dotnet restore` failed") == true)
     }
 }
+
+// MARK: Work from an external contributor
+
+struct ToolchainExternalTests {
+    private let mara = ExternalWork(logins: ["@mara"])
+
+    private func plan(external: ExternalWork? = nil, configured: Bool = false) -> ToolchainPlan {
+        ToolchainPlan.make(
+            facts: facts(configured: configured), record: ToolchainRecord(), offerTrust: true, install: true,
+            switches: nil, external: external
+        )
+    }
+
+    @Test func everySetupStepIsSkippedAndNothingIsAsked() {
+        let held = plan(external: mara)
+        #expect(held.steps.map(\.id) == [.trust, .tools, .packages])
+        for step in held.steps {
+            #expect(step.state == .skipped("from an external contributor"), "\(step.id)")
+        }
+        #expect(!held.asksTrust)
+        #expect(held.external == mara)
+        #expect(!held.isEmpty, "the card still shows what was skipped")
+        #expect(held.steps.allSatisfy { $0.state.isFinished && !$0.state.isFailed })
+    }
+
+    @Test func theReposOwnSetupCommandsAreSkippedToo() {
+        var configured = facts(configured: true)
+        configured.packages = ["pnpm install", "make bootstrap"]
+        let held = ToolchainPlan.make(
+            facts: configured, record: ToolchainRecord(), offerTrust: true, install: false, switches: nil,
+            external: mara
+        )
+        #expect(held.step(.packages)?.state == .skipped("from an external contributor"))
+        #expect(held.heldSteps.first { $0.id == .packages }?.commands == ["pnpm install", "make bootstrap"])
+    }
+
+    @Test func withoutAnExternalAuthorThePlanIsUnchanged() {
+        let normal = plan()
+        #expect(normal.external == nil && normal.heldSteps.isEmpty)
+        #expect(normal.steps.allSatisfy { $0.state == .pending })
+        #expect(normal.asksTrust)
+    }
+
+    @Test func runAnywayPutsBackExactlyWhatWouldHaveRun() {
+        let released = plan(external: mara).released()
+        let normal = plan()
+        #expect(released.steps == normal.steps)
+        #expect(released.external == nil && released.heldSteps.isEmpty && !released.asksTrust)
+        #expect(released.claude == normal.claude && released.mise == normal.mise)
+    }
+
+    @Test func aSessionThatClonesFirstKeepsItsCloneAndWorktreeSteps() {
+        var held = plan(external: mara)
+        let spec = CloneSpec(repo: Repo(org: "acme", name: "w"), parent: "~/Projects")
+        held.steps = BootstrapPlanner.steps(specs: [spec], repos: [spec.repo], branch: "b") + held.steps
+        #expect(held.bootstrapSteps.allSatisfy { $0.state == .pending })
+        let back = held.released()
+        #expect(back.bootstrapSteps == held.bootstrapSteps)
+        #expect(back.steps.filter(\.id.isSetup).allSatisfy { $0.state == .pending })
+    }
+
+    @Test func theAgentIsToldNothingWasInstalledAndNotToInstall() throws {
+        let note = try #require(plan(external: mara).note)
+        #expect(note.contains("did not run any setup in this worktree"))
+        #expect(note.contains("external contributor"))
+        #expect(note.contains("do not install or run anything to make up for it"))
+        #expect(note.contains("`mise install`") && note.contains("`pnpm install`"))
+        #expect(plan().note == nil)
+    }
+
+    @Test func finishingStillStartsTheAgentWithThatNote() {
+        let finish = ToolchainFinish.decide(plan: plan(external: mara), cutShort: false)
+        #expect(finish.startsAgent && finish.keepsCard && finish.note?.contains("external contributor") == true)
+    }
+}
+
+struct StartWorkExternalTests {
+    private let repo = Repo(org: "acme", name: "docs")
+
+    @Test func theFormCarriesTheExternalWorkIntoItsPlan() {
+        var form = StartWorkForm(repos: [], settings: WorkSettings(), prompt: "p")
+        #expect(form.plan.external == nil)
+        form.external = ExternalWork(logins: ["@mara"])
+        #expect(form.plan.external == ExternalWork(logins: ["@mara"]))
+    }
+
+    private func command(external: ExternalWork?) async throws -> String {
+        let main = NSTemporaryDirectory() + "heed-ext-\(UUID().uuidString)"
+        try FileManager.default.createDirectory(atPath: main, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(atPath: main) }
+        // git lists the worktrees at the end of a start: a real repository with one commit.
+        for arguments in [
+            ["init", "-q", main], [
+                "-C",
+                main,
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@t",
+                "commit",
+                "-q",
+                "--allow-empty",
+                "-m",
+                "x",
+            ],
+        ] {
+            _ = try await ProcessRunner.output("git", arguments, caller: "test")
+        }
+        let record = RepoRecord(repo: repo, path: main)
+        let agent = AgentProfile.builtIn[0]
+        var plan = StartWorkPlan(prompt: "go", repos: [record], name: "fix-it", agent: agent)
+        plan.external = external
+        var settings = WorkSettings()
+        settings.setup = SetupRules(repos: [repo.slug: ["make deps"]])
+        let worktree = Worktree(repo: repo, path: main + "-wt", branch: "fix-it", head: "abc1234", isMain: false)
+        let changes = try await StartWork.changes(for: plan, worktrees: [worktree], settings: settings, now: Date())
+        for case let .layoutChanged(_, layout) in changes {
+            return layout.tabs.flatMap(\.tree.panes).compactMap { $0.command?.posix }.joined(separator: "\n")
+        }
+        return ""
+    }
+
+    @Test func theNewWorktreeRunsTheReposSetupCommandsOnlyForTrustedWork() async throws {
+        #expect(try await command(external: nil).contains("make deps"))
+        #expect(try await !command(external: ExternalWork(logins: ["@mara"])).contains("make deps"))
+    }
+}

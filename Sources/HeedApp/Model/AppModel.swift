@@ -3997,7 +3997,7 @@ final class AppModel {
         case "welcome": showFirstRun()
         case "repo.toolchain": openToolchain(command.arguments.first)
         case "toolchain.trust", "toolchain.start", "toolchain.skip", "toolchain.retry", "toolchain.output",
-             "toolchain.dismiss", "toolchain.folder", "toolchain.cancel":
+             "toolchain.dismiss", "toolchain.folder", "toolchain.cancel", "toolchain.runanyway":
             performToolchain(command)
         case "setup.review": reviewSetup()
         case "repo.setup": openRepoSetup(command.arguments.first)
@@ -5930,14 +5930,16 @@ final class AppModel {
         }
     }
 
-    private var itemsPrompt: Prompt {
+    /// The prompt for the picked items (Browse): each with its repo and `Closes` line, and heed's notes for the ones
+    /// from an external contributor (`externals`, by id).
+    private func itemsPrompt(external externals: [String: BrowseOrigin.External]) -> Prompt {
         let ids = actionIDs(view)
         switch view {
         case .browse:
             let items = browse.rows.filter { ids.contains($0.id) }
             return BrowseWorkPrompts.together(
                 items, related: BrowseGrouping.suggest(items, reads: browse.reads) != nil,
-                instructions: startInstructions(items.map(\.repo))
+                instructions: startInstructions(items.map(\.repo)), external: Set(externals.keys)
             )
         default: return ""
         }
@@ -5957,17 +5959,29 @@ final class AppModel {
     }
 
     private func startFromItems() {
-        let prompt = itemsPrompt
-        guard !prompt.isEmpty else { return }
+        guard view == .browse else { return }
+        let ids = actionIDs(.browse)
+        let items = browse.rows.filter { ids.contains($0.id) }
+        guard !items.isEmpty else { return }
         // Browse: one session for all the picks, in every repo they are in (the first, with most picks, is primary).
-        let chosen = view == .browse ? browseSessionRepos(actionIDs(.browse)) : []
+        let chosen = browseSessionRepos(ids)
+        let prompt = itemsPrompt(external: [:])
+        guard !prompt.isEmpty else { return }
         clearPicks()
         issueReader = nil
-        openStartWork(prompt: prompt.text, repos: chosen)
+        // Work from an external contributor gets no setup in its session, and its prompt says why (BrowseOrigin).
+        withBrowseOrigins(items) { [self] externals in
+            let prompt = BrowseWorkPrompts.together(
+                items, related: BrowseGrouping.suggest(items, reads: browse.reads) != nil,
+                instructions: startInstructions(items.map(\.repo)), external: Set(externals.keys)
+            )
+            openStartWork(prompt: prompt.text, repos: chosen, external: ExternalWork(Array(externals.values)))
+        }
     }
 
     private func addItemsToSession() {
-        let prompt = itemsPrompt
+        let picked = browse.rows.filter { actionIDs(view).contains($0.id) }
+        let prompt = itemsPrompt(external: view == .browse ? browseExternals(picked) : [:])
         guard !prompt.isEmpty, let session = currentSession, let layout = layouts[session.id],
               let (_, paneID) = agentPane(in: layout)
         else {
@@ -7488,7 +7502,7 @@ final class AppModel {
             )
             guard let target = await startHelper(
                 kind, ref: ref, items: queued, sessionID: sessionID, trusted: trusted, prompt: {
-                    HelperPrompt.green(feedback: prompt, branch: $0, prBranch: $1, folder: $2)
+                    HelperPrompt.green(feedback: prompt, branch: $0, prBranch: $1, folder: $2, external: !trusted)
                 }
             ), var pipeline = feedback[ref.description] else { return }
             if let sessionID, var session = sessions.first(where: { $0.id == sessionID }) {
@@ -8832,7 +8846,7 @@ final class AppModel {
 
     func openStartWork(
         prompt: String, fromCursor: Bool = true, chat: Bool = false, promotion: Promotion? = nil,
-        context given: StartContext? = nil, repos chosen: [String] = []
+        context given: StartContext? = nil, repos chosen: [String] = [], external: ExternalWork? = nil
     ) {
         startWorkSession?.clearFailure()
         let context = given ?? (fromCursor ? startContext : nil)
@@ -8851,6 +8865,7 @@ final class AppModel {
         }
         form.knownSlugs = knownRepoSlugs
         form.cloneRoot = cloneRoot(.local)
+        form.external = external
         // Several repos for one session (Browse): the first is primary, the form keeps them all.
         if !chosen.isEmpty { form.choose(repos: chosen) }
         startWork = form

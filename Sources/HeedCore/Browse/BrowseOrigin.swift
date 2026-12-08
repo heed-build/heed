@@ -109,7 +109,7 @@ public enum BrowseOrigin: Equatable, Sendable {
 
     /// What the item says about its author: GitHub's association when it was fetched, else what the title was
     /// stamped with when it was (items cached before the association was kept).
-    static func trust(_ item: BrowseItem) -> ExternalText.Trust {
+    public static func trust(_ item: BrowseItem) -> ExternalText.Trust {
         if item.authorAssociation != nil || item.authorIsBot {
             return .from(association: item.authorAssociation, isBot: item.authorIsBot)
         }

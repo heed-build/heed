@@ -44,8 +44,8 @@ struct ToolchainRun: Equatable {
     }
 
     var failed: Bool { cutShort || plan.steps.contains { $0.state.isFailed } }
-    /// The card has a button to press: an answer to give, or a failed step.
-    var needsYou: Bool { phase != .finished || failed }
+    /// The card has a button to press: an answer to give, a failed step, or setup held back for external work.
+    var needsYou: Bool { phase != .finished || failed || plan.external != nil }
 }
 
 /// What a repo's Toolchain page shows: the page itself and its tasks by source.
@@ -82,9 +82,10 @@ extension AppModel {
         let facts = await ToolchainReader.facts(
             root: record.path, repo: record.repo, agent: agent.name, rules: settings.setup
         )
+        // Work from an external contributor (Browse): the setup is planned, then held back (`ToolchainPlan.heldBack`).
         var toolchain = ToolchainPlan.make(
             facts: facts, record: toolchainStore[record.path], offerTrust: settings.offerTrust,
-            install: settings.installPerWorktree, switches: nil
+            install: settings.installPerWorktree, switches: nil, external: plan.external
         )
         guard !toolchain.isEmpty else { return nil }
         if toolchain.asksTrust {
@@ -115,7 +116,72 @@ extension AppModel {
         toolchainRuns[pane.id] = run
         toolchainStart[pane.id] = start
         updateScope()
+        if plan.external != nil { return holdToolchain(pane.id) }
         if !plan.asksTrust { runToolchain(pane.id, trust: true) }
+    }
+
+    /// Work from an external contributor: none of the setup runs. The agent starts at once, told nothing was
+    /// installed and not to install; the card stays over it saying what was skipped and why, with Run anyway….
+    func holdToolchain(_ paneID: String) {
+        guard var run = toolchainRuns[paneID] else { return }
+        run.phase = .finished
+        startToolchainAgent(&run)
+        run.agentStarted = true
+        toolchainRuns[paneID] = run
+        updateScope()
+    }
+
+    /// Run anyway…: asks, naming what will run and whose code it is; the answer no (or ⎋) leaves it skipped.
+    private func askToRunHeld(_ run: ToolchainRun) {
+        guard let work = run.plan.external else { return flash = "nothing was held back here" }
+        guard run.phase == .finished else { return flash = "still getting ready" }
+        let paneID = run.paneID
+        let commands = run.plan.heldSteps.flatMap(\.commands)
+        ask(Confirmation(
+            title: "Run the setup anyway?",
+            lines: ["This runs the repository's install and setup commands on code written by \(work.who). Continue?"]
+                + commands.map { "  \($0)" },
+            accept: "Run anyway", cancel: "Keep skipped", destructive: false,
+            action: { [weak self] in self?.runHeldToolchain(paneID) }
+        ))
+    }
+
+    /// What Run anyway runs once it was confirmed: the held steps, and the files `.worktreeinclude` names. The agent
+    /// is running already and was told nothing was installed; it is not told again.
+    private func runHeldToolchain(_ paneID: String) {
+        guard var run = toolchainRuns[paneID], run.plan.external != nil else { return }
+        let released = run.plan.released()
+        run.plan = released
+        run.phase = .running
+        run.lastProgress = Date()
+        toolchainRuns[paneID] = run
+        updateScope()
+        let (main, worktree) = (run.main, run.worktree)
+        let model = self
+        Task {
+            _ = await WorktreeInclude.copy(from: main, to: worktree)
+            let outcome = await ToolchainRunner
+                .run(released, main: main, worktree: worktree, trust: true) { id, state in
+                    await model.toolchainStepChanged(paneID, id, state)
+                }
+            guard var after = model.toolchainRuns[paneID] else { return }
+            for step in outcome.plan.steps {
+                after.plan.set(step.id, step.state)
+            }
+            after.phase = .finished
+            model.toolchainRuns[paneID] = after
+            model.recordToolchain(outcome, repo: after.repo, main: after.main, asked: .trusted)
+            model.updateScope()
+            if after.failed {
+                model.postToolchainFailures(after)
+            } else {
+                model.post(
+                    "\(after.repo.name): the setup ran because you asked; the agent was told nothing was installed, "
+                        + "so say so",
+                    severity: .info, source: "toolchain"
+                )
+            }
+        }
     }
 
     /// Runs the steps, then lets the agent start whatever happened.
@@ -325,6 +391,7 @@ extension AppModel {
         case "toolchain.start":
             if run.phase == .asking { runToolchain(run.paneID, trust: true) } else { startToolchainNow(run.paneID) }
         case "toolchain.retry": retryToolchain(run)
+        case "toolchain.runanyway": askToRunHeld(run)
         case "toolchain.output":
             var open = run.outputOpen
             if open.isEmpty { open = Set(run.plan.steps.map(\.id)) } else { open = [] }
@@ -523,6 +590,10 @@ extension AppModel {
             plan.preview.miseRuns = []
             plan.steps = [plan.steps[0]]
             phase = .asking
+        case "external":
+            plan = plan.heldBack(by: ExternalWork(logins: ["@new-contributor"]))
+            phase = .finished
+            started = true
         case "failed":
             plan.set(.trust, .done(nil))
             plan.set(.tools, .done("6 of 6"))

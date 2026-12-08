@@ -274,7 +274,8 @@ extension AppModel {
                 ) { branch, prBranch, folder in
                     HelperPrompt.review(
                         ref: ref, title: pull.title, body: pull.body, base: pull.base, branch: branch,
-                        prBranch: prBranch, folder: folder, instructions: instructions, runTests: trusted
+                        prBranch: prBranch, folder: folder, instructions: instructions, runTests: trusted,
+                        external: !trusted
                     )
                 }
             } catch {

@@ -77,15 +77,20 @@ public enum HelperPrompt {
     """
 
     /// Get it green: the PR's queued feedback (its numbered items, each review comment's thread kept by number).
-    public static func green(feedback: Prompt, branch: String, prBranch: String, folder: String) -> Prompt {
-        preamble(branch: branch, prBranch: prBranch, folder: folder) + "\n\n" + feedback + "\n\n" + signOffGreen
+    /// `external`: the PR is from someone heed does not trust (`BrowseOrigin`): heed's notes come after the feedback.
+    public static func green(
+        feedback: Prompt, branch: String, prBranch: String, folder: String, external: Bool = false
+    ) -> Prompt {
+        let notes: Prompt = external ? "\n\n" + BrowseOrigin.notes() : ""
+        return preamble(branch: branch, prBranch: prBranch, folder: folder) + "\n\n" + feedback + notes + "\n\n"
+            + signOffGreen
     }
 
     /// A review of someone else's PR: read it against its issue, run its tests, draft comments. `runTests` is false
     /// for a PR from someone outside the repo: the helper has no sandbox, so it reads the code and runs none of it.
     public static func review(
         ref: PullRef, title: ExternalText, body: ExternalText, base: String, branch: String, prBranch: String,
-        folder: String, instructions: String = "", runTests: Bool = true
+        folder: String, instructions: String = "", runTests: Bool = true, external: Bool = false
     ) -> Prompt {
         var text = preamble(branch: branch, prBranch: prBranch, folder: folder)
             + "\n\nReview pull request #\(ref.number) in \(name: ref.repo.slug), \"\(title)\", for the user. Read its "
@@ -98,6 +103,7 @@ public enum HelperPrompt {
                 + "installs or scripts from it)."
         }
         if !body.isEmpty { text += "\n\nIts description:\n\(body)" }
+        if external { text += "\n\n" + BrowseOrigin.notes() }
         if !instructions.isEmpty { text += "\n\n\(owner: instructions)" }
         return text + "\n\n" + signOffReview
     }

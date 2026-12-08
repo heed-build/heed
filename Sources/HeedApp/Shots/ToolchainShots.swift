@@ -13,6 +13,11 @@ extension Shots {
             id: "toolchain/failed",
             prepare: { $0.showToolchainCard("failed") }
         ),
+        // A session started from an external contributor's work: none of the setup ran, and Run anyway… asks.
+        Shot(
+            id: "worktrees/toolchain-external-skipped",
+            prepare: { $0.showToolchainCard("external") }
+        ),
         // A session that began on a repo that is not cloned yet: the clone is its first step.
         Shot(id: "worktrees/clone-step-running", prepare: { $0.showToolchainCard("clone-running") }),
         Shot(id: "worktrees/clone-step-failed", prepare: { $0.showToolchainCard("clone-failed") }),

@@ -71,7 +71,10 @@ struct ToolchainCardView: View {
             run.slow ? "This is taking a while. The agent starts by itself soon; Start now skips what is left."
                 : "The agent starts when this is done. Later worktrees are quicker."
         case .finished:
-            run.failed ? "A failed step never stops the session. The agent is told what did not run."
+            run.plan.external != nil
+                ? "This work is from an external contributor, so heed ran none of the repo's setup. The agent was told "
+                + "nothing was installed."
+                : run.failed ? "A failed step never stops the session. The agent is told what did not run."
                 : "Ready."
         }
     }
@@ -181,7 +184,9 @@ struct ToolchainCardView: View {
                 Text("Retry").tap { model.performToolchain(CommandInvocation(name: "toolchain.retry")) }
             }
             .font(Theme.ui(12.5)).foregroundStyle(Theme.busy)
-        case let .skipped(why): Text(why).font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+        case let .skipped(why):
+            Text(why == ToolchainPlan.externalWhy ? "Skipped: \(why)" : why).font(Theme.ui(12.5))
+                .foregroundStyle(Theme.fg3)
         default: EmptyView()
         }
     }
@@ -459,6 +464,50 @@ struct ToolchainStripView: View {
     let run: ToolchainRun
 
     var body: some View {
+        if run.plan.external != nil { external } else { problemsBody }
+    }
+
+    /// Setup held back for work from an external contributor: each step as skipped and why, Run anyway… (which asks),
+    /// and Close. The agent is running, told nothing was installed.
+    private var external: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                Image(systemName: "person.badge.shield.exclamationmark").font(.system(size: 12))
+                    .foregroundStyle(Theme.ask)
+                Text("This work is from an external contributor: heed ran none of the repo's setup.")
+                    .font(Theme.ui(13, weight: .medium)).lineLimit(2)
+            }
+            VStack(alignment: .leading, spacing: 5) {
+                ForEach(run.plan.steps.filter(\.id.isSetup)) { step in
+                    HStack(spacing: 10) {
+                        Image(systemName: "minus").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.fg3)
+                            .frame(width: 16)
+                        Text(step.title).font(Theme.ui(12.5))
+                        Spacer(minLength: 8)
+                        Text("Skipped: \(ToolchainPlan.externalWhy)").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+                    }
+                }
+            }
+            HStack(spacing: 10) {
+                Button { model.performToolchain(CommandInvocation(name: "toolchain.runanyway")) } label: {
+                    Text("Run anyway…")
+                }
+                .buttonStyle(DialogButtonStyle())
+                Button { model.performToolchain(CommandInvocation(name: "toolchain.dismiss")) } label: {
+                    Text("Close")
+                }
+                .buttonStyle(DialogButtonStyle(primary: true))
+                Text("The agent is running and was told nothing was installed.").font(Theme.ui(12))
+                    .foregroundStyle(Theme.fg3)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.bg2)
+        .overlay(alignment: .bottom) { Theme.hairline.frame(height: 1) }
+    }
+
+    @ViewBuilder private var problemsBody: some View {
         let problems = run.plan.steps.filter { step in
             if case .pending = step.state { return false }
             if case .done = step.state { return false }

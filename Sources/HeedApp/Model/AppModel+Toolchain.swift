@@ -33,6 +33,16 @@ struct ToolchainRun: Equatable {
     /// The run was cut short (Start now, or the cap): what had not finished was skipped and the agent told.
     var cutShort = false
 
+    /// The session's worktrees are not made yet: the card holds clone and worktree steps that have not all passed. The
+    /// agent cannot start, and Start now has nothing to start it in.
+    var bootstrapping: Bool { !plan.bootstrapSteps.isEmpty && !plan.bootstrapComplete }
+    /// The clone that failed, for Change folder.
+    var failedClone: ToolchainStepID? {
+        plan.bootstrapSteps.first { step in
+            if case .clone = step.id { step.state.isFailed } else { false }
+        }?.id
+    }
+
     var failed: Bool { cutShort || plan.steps.contains { $0.state.isFailed } }
     /// The card has a button to press: an answer to give, or a failed step.
     var needsYou: Bool { phase != .finished || failed }
@@ -109,7 +119,7 @@ extension AppModel {
     }
 
     /// Runs the steps, then lets the agent start whatever happened.
-    private func runToolchain(_ paneID: String, trust: Bool) {
+    func runToolchain(_ paneID: String, trust: Bool) {
         guard var run = toolchainRuns[paneID] else { return }
         run.phase = .running
         toolchainRuns[paneID] = run
@@ -158,6 +168,9 @@ extension AppModel {
     /// agent, told which steps did not run. The card stays over the agent until it is closed.
     func startToolchainNow(_ paneID: String, trust _: Bool = false) {
         guard var run = toolchainRuns[paneID], run.phase != .finished else { return }
+        guard !run.bootstrapping else {
+            return flash = "the agent starts once \(run.repo.name) is cloned and its worktree is made"
+        }
         toolchainTasks[paneID]?.cancel()
         toolchainTasks[paneID] = nil
         run.plan.abandon()
@@ -247,7 +260,7 @@ extension AppModel {
         TerminalSurfaces.shared.autostartPanes.insert(run.paneID)
     }
 
-    private func enterToolchainInsert(_ run: ToolchainRun) {
+    func enterToolchainInsert(_ run: ToolchainRun) {
         guard currentSession?.id == run.sessionID, view == .sessions else { return }
         if let agent = currentTab?.tree.panes.first(where: { $0.id == run.paneID }) { focusPane(agent.id) }
         enterInsert()
@@ -298,6 +311,12 @@ extension AppModel {
     func performToolchain(_ command: CommandInvocation) {
         guard let run = toolchainCard else { return flash = "no getting-ready card here" }
         switch command.name {
+        case "toolchain.folder": chooseCloneFolder(run)
+        case "toolchain.cancel":
+            guard run.bootstrapping || run.plan.bootstrapSteps.contains(where: { $0.state.isFailed }) else {
+                return flash = "nothing to cancel: the session is made"
+            }
+            cancelBootstrapSession(run)
         case "toolchain.trust":
             guard run.phase == .asking else { return flash = "nothing to trust: the card is not asking" }
             runToolchain(run.paneID, trust: true)
@@ -337,9 +356,13 @@ extension AppModel {
     /// Runs the failed steps again; the agent already started, so what it was told stays, and the card says what
     /// became of the retry.
     private func retryToolchain(_ run: ToolchainRun) {
+        if run.bootstrapping, retryBootstrap(run) { return }
         guard run.phase == .finished, run.failed else { return flash = "no failed step to run again" }
         var retry = run.plan
-        retry.steps = run.plan.steps.filter { $0.state.isFailed }.map { ToolchainStep($0.id, commands: $0.commands) }
+        retry.steps = run.plan.steps.filter { $0.id.isSetup && $0.state.isFailed }.map { ToolchainStep(
+            $0.id,
+            commands: $0.commands
+        ) }
         retry.claude = run.plan.claude
         retry.mise = run.plan.mise
         var next = run
@@ -483,6 +506,7 @@ extension AppModel {
         guard let session = currentSession, let layout = layouts[session.id],
               let pane = layout.tabs.flatMap(\.tree.panes).first(where: { $0.role == .agent })
         else { return }
+        if kind.hasPrefix("clone") { return showCloneCard(kind, session: session, pane: pane) }
         var plan = ToolchainPlan(steps: [
             ToolchainStep(.trust, commands: ["mise trust"]),
             ToolchainStep(.tools, commands: ["mise install"]),
@@ -520,6 +544,32 @@ extension AppModel {
             ),
             branch: session.branch, agent: session.agent, main: "/Users/you/Projects/docs-toolkit",
             worktree: pane.directory, plan: plan, phase: phase, agentStarted: started
+        )
+    }
+
+    /// A session that began before its repo was cloned: the card at `clone-running` (43%, git's lines behind Show
+    /// output) or `clone-failed` (repository not found, with Retry, Change folder and Cancel session).
+    private func showCloneCard(_ kind: String, session: Session, pane: PaneSpec) {
+        let repo = Repo(org: "elastic", name: kind == "clone-failed" ? "kibanna" : "kibana")
+        let spec = CloneSpec(repo: repo, parent: "~/Projects")
+        var plan = ToolchainPlan(steps: BootstrapPlanner.steps(specs: [spec], repos: [repo], branch: session.branch))
+        if kind == "clone-failed" {
+            plan.set(.clone(repo.slug), .failed(CloneFailure.failure(
+                command: spec.command, status: 1,
+                output: "GraphQL: Could not resolve to a Repository with the name '\(repo.slug)'. (repository)"
+            )))
+        } else {
+            plan.set(.clone(repo.slug), .running)
+            plan.setProgress(.clone(repo.slug), 0.43, log: [
+                "Cloning into '/Users/you/Projects/kibana'...",
+                "remote: Enumerating objects: 4821300, done.",
+                "remote: Counting objects: 100% (1872/1872), done.",
+                "Receiving objects:  50% (2410650/4821300), 612.40 MiB | 18.20 MiB/s",
+            ].joined(separator: "\n"))
+        }
+        toolchainRuns[pane.id] = ToolchainRun(
+            sessionID: session.id, paneID: pane.id, repo: repo, branch: session.branch, agent: session.agent,
+            main: spec.destination, worktree: pane.directory, plan: plan, phase: .running
         )
     }
 

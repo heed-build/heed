@@ -20,7 +20,22 @@ struct ToolchainCardView: View {
                 if run.phase == .asking { ask } else { steps }
                 Text(caption).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2).multilineTextAlignment(.center)
                     .frame(maxWidth: 400).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
-                if run.phase == .running {
+                if run.bootstrapping {
+                    // No worktree yet, so nothing to start the agent in: what can be done is change the folder or stop.
+                    HStack(spacing: 8) {
+                        if run.failedClone != nil {
+                            Button { model.performToolchain(CommandInvocation(name: "toolchain.folder")) } label: {
+                                Text("Change folder…")
+                            }
+                            .buttonStyle(DialogButtonStyle())
+                        }
+                        Button { model.performToolchain(CommandInvocation(name: "toolchain.cancel")) } label: {
+                            Text("Cancel session")
+                        }
+                        .buttonStyle(DialogButtonStyle())
+                    }
+                    .padding(.top, 12)
+                } else if run.phase == .running {
                     Button { model.performToolchain(CommandInvocation(name: "toolchain.start")) } label: {
                         Text("Start now")
                     }
@@ -48,6 +63,10 @@ struct ToolchainCardView: View {
     private var caption: String {
         switch run.phase {
         case .asking: "Without it the agent starts with your own tools instead of the repo's."
+        case .running where run.bootstrapping:
+            run.plan.bootstrapSteps.contains { $0.state.isFailed }
+                ? "The session waits for this. Retry it, clone somewhere else, or cancel the session."
+                : "The agent starts once the repo is cloned and its worktree is made. The rest of heed is yours meanwhile."
         case .running:
             run.slow ? "This is taking a while. The agent starts by itself soon; Start now skips what is left."
                 : "The agent starts when this is done. Later worktrees are quicker."
@@ -113,12 +132,19 @@ struct ToolchainCardView: View {
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 12) {
                 glyph(step.state)
-                Text(step.title).font(Theme.ui(13.5))
+                Text(step.title).font(Theme.ui(13.5)).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
-                trailing(step)
+                if !step.state.isFailed || step.id.isSetup { trailing(step).lineLimit(1).fixedSize() }
             }
             if case let .failed(failure) = step.state, !open, let line = failure.firstLine {
                 Text(line).font(Theme.mono(11)).foregroundStyle(Theme.fg3).lineLimit(2).padding(.leading, 28)
+            }
+            if !step.id.isSetup, !step.log.isEmpty, !step.state.isFailed {
+                showOutput(step).padding(.leading, 28)
+            }
+            // A clone's reason is a sentence: its links go under it, not beside it.
+            if step.state.isFailed, !step.id.isSetup {
+                trailing(step).lineLimit(1).fixedSize().padding(.leading, 28)
             }
             if open { output(step) }
         }
@@ -143,6 +169,9 @@ struct ToolchainCardView: View {
 
     @ViewBuilder private func trailing(_ step: ToolchainStep) -> some View {
         switch step.state {
+        case .running where step.progress != nil:
+            Text("\(Int(((step.progress ?? 0) * 100).rounded()))%").font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
+                .monospacedDigit()
         case let .done(detail?): Text(detail).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
         case .failed:
             HStack(spacing: 6) {
@@ -157,10 +186,23 @@ struct ToolchainCardView: View {
         }
     }
 
+    private func showOutput(_ step: ToolchainStep) -> some View {
+        Text(run.outputOpen.contains(step.id) ? "Hide output" : "Show output")
+            .font(Theme.ui(12.5)).foregroundStyle(Theme.busy)
+            .tap { model.toggleToolchainOutput(run.paneID, step.id) }
+    }
+
     /// The command, how it ended and the end of its output: only when asked for.
     private func output(_ step: ToolchainStep) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(step.commands.joined(separator: " && ")).font(Theme.mono(11.5)).foregroundStyle(Theme.fg2)
+            if !step.log.isEmpty, !step.state.isFailed {
+                ScrollView {
+                    Text(step.log).font(Theme.mono(11)).foregroundStyle(Theme.fg2).textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxHeight: 120)
+            }
             if case let .failed(failure) = step.state {
                 Text(failure.status.map { "exit \($0)" } ?? failure.reason).font(Theme.mono(11.5))
                     .foregroundStyle(Theme.block)

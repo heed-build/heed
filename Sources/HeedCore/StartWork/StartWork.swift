@@ -277,6 +277,9 @@ public struct StartWorkPlan: Hashable, Sendable {
     public var attachments: [PromptAttachment] = []
     /// Its reasoning effort (its `effortFlag`); nil: the agent's configured one, else its own default.
     public var effort: String?
+    /// Repos of `repos` that are not on this Mac yet: each is a record at the path the clone will make, cloned as the
+    /// session's first step (`BootstrapJob`) instead of before it starts.
+    public var clones: [CloneSpec] = []
 
     public init(
         prompt: String, repos: [RepoRecord], name: String, base: String? = nil, agent: AgentProfile?,
@@ -542,13 +545,7 @@ public enum StartWork {
         guard Set(plan.repos.map(\.location)).count == 1 else { throw StartWorkError.mixedHosts }
         let created = try await withThrowingTaskGroup(of: (Int, Worktree).self) { group in
             for (index, record) in plan.repos.enumerated() {
-                group.addTask {
-                    let path = worktreePath(for: record, name: plan.name, settings: settings, hosts: hosts)
-                    let worktree = try await Git.addWorktree(
-                        record, path: path, branch: plan.name, base: plan.base(for: record)
-                    )
-                    return (index, worktree)
-                }
+                group.addTask { try await (index, createWorktree(plan, record, settings: settings, hosts: hosts)) }
             }
             var result: [(Int, Worktree)] = []
             for try await item in group {
@@ -556,6 +553,24 @@ public enum StartWork {
             }
             return result.sorted { $0.0 < $1.0 }.map(\.1)
         }
+        return try await changes(for: plan, worktrees: created, settings: settings, now: now)
+    }
+
+    /// The plan's worktree in one repo, on the plan's branch from its base.
+    public static func createWorktree(
+        _ plan: StartWorkPlan, _ record: RepoRecord, settings: WorkSettings, hosts: [String: HostConfig]
+    ) async throws -> Worktree {
+        let path = worktreePath(for: record, name: plan.name, settings: settings, hosts: hosts)
+        return try await Git.addWorktree(record, path: path, branch: plan.name, base: plan.base(for: record))
+    }
+
+    /// The new session once its worktrees exist: files `.worktreeinclude` names copied in, the session and its layout,
+    /// and what git lists. `agentPane` keeps the id of a pane the session already has (a session made before its
+    /// worktrees, whose card stands where the agent will be).
+    public static func changes(
+        for plan: StartWorkPlan, worktrees created: [Worktree], settings: WorkSettings, now: Date,
+        agentPane: String? = nil
+    ) async throws -> [DomainChange] {
         // Files `.worktreeinclude` names come along from each main checkout before anything runs there.
         await withTaskGroup(of: Void.self) { group in
             for (record, worktree) in zip(plan.repos, created) {
@@ -568,20 +583,11 @@ public enum StartWork {
                 try? AgentIntegration.installCursorHooks(worktree: worktree.path, heed: heed)
             }
         }
-        var session = Session(
-            id: plan.sessionID, title: plan.title, prompt: plan.prompt, repos: plan.repos.map(\.repo),
-            branch: plan.name,
-            agent: plan.agent?.name ?? "shell",
-            agentSessionID: plan.promotion?.resuming(with: plan.agent)
-                ?? plan.agent.flatMap { AgentIntegration.preassignedSessionID(agent: $0, sessionID: plan.sessionID) },
-            state: ObservedState(.idle, source: .guessed),
-            activity: plan.command == nil ? "shell" : "starting", lastActivity: now
-        )
-        session.host = plan.location.hostName
-        session.kind = plan.kind
+        var session = newSession(plan, now: now)
         session.worktreePaths = created.map(\.path)
         let built = layout(
-            for: plan, session: session, worktrees: created, tasks: settings.tasks, setup: settings.setup
+            for: plan, session: session, worktrees: created, tasks: settings.tasks, setup: settings.setup,
+            agentPane: agentPane
         )
         let panes = built.tabs.flatMap(\.tree.panes).count
         session.record("started · \(plan.agent?.name ?? "shell") · \(panes) pane\(panes == 1 ? "" : "s")", at: now)
@@ -600,6 +606,40 @@ public enum StartWork {
         changes.append(.sessionUpserted(session))
         changes.append(.layoutChanged(session: session.id, built))
         return changes
+    }
+
+    static func newSession(_ plan: StartWorkPlan, now: Date) -> Session {
+        var session = Session(
+            id: plan.sessionID, title: plan.title, prompt: plan.prompt, repos: plan.repos.map(\.repo),
+            branch: plan.name,
+            agent: plan.agent?.name ?? "shell",
+            agentSessionID: plan.promotion?.resuming(with: plan.agent)
+                ?? plan.agent.flatMap { AgentIntegration.preassignedSessionID(agent: $0, sessionID: plan.sessionID) },
+            state: ObservedState(.idle, source: .guessed),
+            activity: plan.command == nil ? "shell" : "starting", lastActivity: now
+        )
+        session.host = plan.location.hostName
+        session.kind = plan.kind
+        return session
+    }
+
+    /// The session of a plan with repos to clone, made before any of it exists: no worktrees yet, and one pane, in
+    /// `directory` (a folder that is there), for the card to stand in. The session's other panes come with the
+    /// worktrees (`changes(for:worktrees:settings:now:agentPane:)`, given this pane's id).
+    public static func pendingChanges(
+        _ plan: StartWorkPlan, directory: String, now: Date
+    ) -> (changes: [DomainChange], agentPane: String) {
+        var session = newSession(plan, now: now)
+        session.activity = "getting ready"
+        let names = plan.clones.map(\.repo.slug).joined(separator: ", ")
+        session.record("started · \(plan.agent?.name ?? "shell") · cloning \(names) first", at: now)
+        let pane = PaneSpec(
+            role: plan.command == nil ? .shell : .agent, title: plan.agent?.name ?? "zsh", directory: directory
+        )
+        let tab = PaneTab(title: plan.command == nil ? "shell" : "agent", tree: .leaf(pane))
+        return (
+            [.sessionUpserted(session), .layoutChanged(session: session.id, SessionLayout(tabs: [tab]))], pane.id
+        )
     }
 
     /// Makes the chat's scratch folder (a picked one must be there already) and returns the session and its layout:
@@ -681,7 +721,7 @@ public enum StartWork {
     /// A session in several repos starts in the first one's worktree: its agent is told where the others are (one line
     /// each, after the prompt), and the agents that take extra directories (`--add-dir`) are given them, so the
     /// others are not outside its reach.
-    static func told(of worktrees: [Worktree], in plan: StartWorkPlan) -> StartWorkPlan {
+    public static func told(of worktrees: [Worktree], in plan: StartWorkPlan) -> StartWorkPlan {
         guard worktrees.count > 1, plan.chat == nil else { return plan }
         var plan = plan
         let others = worktrees.dropFirst()
@@ -699,15 +739,15 @@ public enum StartWork {
     /// before the agent in the first, on its own in the others.
     public static func layout(
         for plan: StartWorkPlan, session: Session, worktrees: [Worktree], tasks: [String: [TaskSpec]] = [:],
-        setup: SetupRules = SetupRules()
+        setup: SetupRules = SetupRules(), agentPane agentID: String? = nil
     ) -> SessionLayout {
         let primary = worktrees.first?.path ?? NSHomeDirectory()
         let plan = told(of: worktrees, in: plan)
         // Every pane runs where its worktree is.
         let location = worktrees.first?.location ?? .local
         let agentPane = PaneSpec(
-            role: plan.command == nil ? .shell : .agent, title: plan.agent?.name ?? "zsh",
-            directory: primary,
+            id: agentID ?? UUID().uuidString, role: plan.command == nil ? .shell : .agent,
+            title: plan.agent?.name ?? "zsh", directory: primary,
             command: WorktreeSetup.paneCommand(
                 setup: worktrees.first.flatMap { setup.commands(for: $0.repo) } ?? [], then: plan.command
             ),

@@ -214,7 +214,9 @@ struct FormValidationTests {
         #expect(form.repoSearch == nil)
         #expect(form.typedRepos == ["acme/widgets"])
         #expect(form.selectedRepos.contains("acme/widgets"))
-        #expect(form.plan.repos.isEmpty)
+        // Not cloned in the dialog: the plan carries the repo at the path its clone will make, and the clone.
+        #expect(form.plan.repos.map(\.repo.slug) == ["acme/widgets"])
+        #expect(form.plan.clones.map(\.repo.slug) == ["acme/widgets"])
         // Cloned: the record joins the form and the plan.
         form.adopt(RepoRecord(repo: Repo(org: "acme", name: "widgets"), path: "/code/widgets"))
         #expect(form.typedRepos.isEmpty)
@@ -273,7 +275,6 @@ struct FormValidationTests {
             ("Sources/HeedApp/Model/AppModel+Swarm.swift", "func setSwarmRepoEntry(", nil),
             ("Sources/HeedApp/Model/AppModel+Goals.swift", "func submitGoalForm()", "goals.form = nil"),
             ("Sources/HeedApp/Model/AppModel.swift", "private func lookUpStartWorkEntry()", nil),
-            ("Sources/HeedApp/Model/AppModel.swift", "private func cloneStartWorkRepos(", nil),
             ("Sources/HeedApp/Model/AppModel+Swarm.swift", "func lookUpRepoEntry(", nil),
             ("Sources/HeedApp/Model/AppModel+Swarm.swift", "func cloneRepo(", nil),
         ]
@@ -339,7 +340,7 @@ struct FormValidationTests {
         let startWork = try Self.source("Sources/HeedApp/Views/StartWorkView.swift")
         #expect(startWork.contains("repoSearch(search, note: form.searchNote, form: form)"))
         #expect(startWork.contains("FieldNoteView(note: note)"))
-        #expect(startWork.contains("FieldNoteView(note: form.cloneNote)"))
+        #expect(!startWork.contains("cloneNote"))
         #expect(startWork.contains("ForEach(form.typedRepos"))
         for (file, view, fields) in views {
             let text = try Self.source(file)

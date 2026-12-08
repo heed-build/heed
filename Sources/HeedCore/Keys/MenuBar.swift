@@ -186,6 +186,8 @@ public enum MenuBar {
         "toolchain.retry": "the getting-ready card's own keys and buttons, in the session's pane",
         "toolchain.output": "the getting-ready card's own keys and buttons, in the session's pane",
         "toolchain.dismiss": "the getting-ready card's own keys and buttons, in the session's pane",
+        "toolchain.folder": "the getting-ready card's own keys and buttons, in the session's pane",
+        "toolchain.cancel": "the getting-ready card's own keys and buttons, in the session's pane",
         "goal.promote.go": "the Make it a goal popover's own keys (gP), and its buttons",
         "agent.resume.dismiss": "the banner's own Dismiss and its key (gq); the banner is the menu's reason to exist",
         "goal.promote.skip": "the Make it a goal popover's own keys (gP) while it waits for a handoff, and its button",

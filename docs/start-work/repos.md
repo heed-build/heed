@@ -69,13 +69,17 @@ When nothing heed knows matches, the search reads what you typed as any repo, as
 - A path to a checkout on this Mac (`~/src/name`), which joins Repos.
 
 The line under the search says what it found. `↩` adds the repo once that line says it is fine. A repo that is not on
-this Mac yet gets a chip marked **clones** (a click drops it). On `⌘↩` heed clones it with `gh repo clone` into the
-first of `[worktrees] repo_roots` (`~/Projects` by default), then starts the work in it. The dialog stays open while
-it clones, and says so under the repo field, or why the clone failed.
+this Mac yet gets a chip marked **clones when you start** (a click drops it), and **Start is never held back for it**:
+nothing is cloned while the dialog is open. On `⌘↩` the session opens at once, and its
+[getting-ready card](../worktrees/toolchain.md#a-repo-that-is-not-cloned-yet) begins with **Clone** and **Worktree**
+steps: heed clones it with `gh repo clone` into the first of `[worktrees] repo_roots` (`~/Projects` by default), makes
+the session's worktree, and starts the agent when they are done. A session in several repos clones each uncloned one
+(two at a time), and each worktree starts as soon as its own repo is there. The session's `[worktrees] after_add`
+follow-up (Repo setup, or Start work) is not run for a repo cloned this way: the session's own steps are its setup.
 
 ![A repo heed has not seen, typed into the search](../images/shots/start-work/any-repo.png)
 
-![It is picked, and cloned when the work starts](../images/shots/start-work/any-repo-picked.png)
+![It is picked, and clones when you start: Start is ready](../images/shots/start-work/uncloned-repo.png)
 
 To clone or add repos without starting work, with your GitHub repos and your orgs' to pick from, use
 [Add or clone](../worktrees/repos.md#add-or-clone) on the Worktrees tab (`a`) or with the rail's **+**.

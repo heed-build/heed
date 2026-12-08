@@ -51,6 +51,36 @@ the config was left untrusted. A repo you continue without is not asked again un
 A session on a [host](../hosts/index.md), a chat, and a worktree made again for a reopened session keep the older way: the
 repo's setup commands run in the pane before the agent. The card is for sessions on this Mac.
 
+## A repo that is not cloned yet
+
+Start work on a repo that is not on this Mac does not wait for a clone in the dialog. The session opens at once, in a
+folder that exists (the clone's own folder, once it is made, else the nearest one above it), and the same card begins
+with the steps in front of the ones above:
+
+| Step | What it does |
+|---|---|
+| **Clone** `org/name` into `~/Projects` | `gh repo clone`, so gh's own protocol and sign-in apply. The percentage is git's own progress; its lines are behind **Show output**. A checkout of that repo already at the destination is simply adopted ("already here"); anything else there is refused, never written into. |
+| **Worktree** `branch` | Made as soon as its own clone is there. |
+| Trust, Install tools, Packages | As above, read from the checkout once it is cloned, so they appear after the clone. |
+
+The agent is not started until the worktree exists, and the pane's folder moves there. Several uncloned repos in one
+session each get their own Clone step, two running at a time; a repo's worktree waits for its own clone and for no other.
+When a clone is done the repo joins Repos and Browse's checkouts, exactly as an [Add or clone](repos.md#add-or-clone)
+does; the `[worktrees] after_add` follow-up is not run for it, because the session's own steps are the setup.
+
+![A clone under way: 43%, the worktree and the agent waiting](../images/shots/worktrees/clone-step-running.png)
+
+A clone that fails (not found, no access, a login gh refuses, no network, a full disk, a folder in the way) turns amber
+with the reason in plain words, **Retry**, **Change folder…** (`e`: clone into another folder) and **Cancel session**
+(`C`: the session goes, and so does the clone folder heed made for it). The rest of the session carries on meanwhile, and the
+failure also lands in the message log.
+
+![A failed clone: amber, with Retry, Change folder and Cancel session](../images/shots/worktrees/clone-step-failed.png)
+
+Closing or deleting the session while it clones, or quitting heed, stops git (and what git started) and removes the
+partial folder. Heed only ever removes a folder it made for the clone: one that was there before the clone started is
+left (an empty one is emptied of what the clone put in it), and so is a repo that finished cloning.
+
 ## The repo's page
 
 `T` on the Worktrees tab (the wrench in the repo's header, `:repo.toolchain`) opens the repo's Toolchain page, and again

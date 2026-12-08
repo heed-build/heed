@@ -13,6 +13,13 @@ extension Shots {
             id: "toolchain/failed",
             prepare: { $0.showToolchainCard("failed") }
         ),
+        // A session that began on a repo that is not cloned yet: the clone is its first step.
+        Shot(id: "worktrees/clone-step-running", prepare: { $0.showToolchainCard("clone-running") }),
+        Shot(id: "worktrees/clone-step-failed", prepare: { $0.showToolchainCard("clone-failed") }),
+        Shot(
+            id: "start-work/uncloned-repo", keys: "o" + prompt + "<Esc>jj/globex/report-engine<CR>",
+            crop: .dialog
+        ),
         Shot(
             id: "toolchain/trust-first-run",
             prepare: { $0.showToolchainCard("asking") }

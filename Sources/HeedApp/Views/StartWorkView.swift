@@ -193,13 +193,21 @@ struct StartWorkView: View {
                     .axID("start-work-repo-\(index + 1)")
                     .tap { model.clickStartWork { $0.pickRepo(at: index) } }
                 }
-                // Typed repos that are not on this Mac yet: cloned when the work starts; a click drops one.
+                // Typed repos that are not on this Mac yet: the session clones each as its first step, after Start; a
+                // click
+                // drops one.
                 ForEach(form.typedRepos, id: \.self) { slug in
-                    choice("+ " + slug, detail: "clones", selected: false, secondary: true, focused: false)
-                        .tap { model.clickStartWork { $0.dropTyped(slug) } }
-                        .help(
-                            "Not on this Mac yet: cloned into \(form.cloneRoot) when the work starts. Click to drop it."
-                        )
+                    choice(
+                        "+ " + slug,
+                        detail: "clones when you start",
+                        selected: false,
+                        secondary: true,
+                        focused: false
+                    )
+                    .tap { model.clickStartWork { $0.dropTyped(slug) } }
+                    .help(
+                        "Not on this Mac yet: the session clones it into \(form.cloneRoot) as its first step. Click to drop it."
+                    )
                 }
                 if form.repoSearch == nil, !form.guesses.isEmpty {
                     choice(
@@ -218,7 +226,6 @@ struct StartWorkView: View {
                 }
             }
             if let search = form.repoSearch { repoSearch(search, note: form.searchNote, form: form) }
-            FieldNoteView(note: form.cloneNote)
             if form.chat != nil {
                 Text("A chat: the agent works in a folder, with no repo, worktree or branch.")
                     .foregroundStyle(Theme.fg3)
@@ -537,7 +544,12 @@ struct StartWorkView: View {
 
     /// Where the first pane runs: here, or on a host in zmx (or plain ssh, which a dropped link ends).
     private func runsWhere(_ form: StartWorkForm) -> String {
-        guard let host = form.plan.location.hostName else { return "Will run in pane 1" }
+        guard let host = form.plan.location.hostName else {
+            // A repo that is not on this Mac is cloned first, in the session, not before it.
+            let clones = form.typedRepos
+            guard !clones.isEmpty else { return "Will run in pane 1" }
+            return "Will run in pane 1, once \(clones.joined(separator: ", ")) is cloned into \(form.cloneRoot)"
+        }
         if case let .connected(info) = model.hostStatus(host), info.zmxPath != nil {
             return "Will run on @\(host) in zmx"
         }

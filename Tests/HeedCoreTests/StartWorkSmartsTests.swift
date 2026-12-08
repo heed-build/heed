@@ -51,7 +51,9 @@ struct StartWorkSeveralReposTests {
         var start = form("p")
         start.choose(repos: ["acme/mobile", "acme/newcomer"])
         #expect(start.typedRepos == ["acme/newcomer"])
-        #expect(start.plan.repos.map(\.repo.name) == ["mobile"])
+        // The plan keeps it, at the path its clone will make, with the clone to run as the session's first step.
+        #expect(start.plan.repos.map(\.repo.name) == ["mobile", "newcomer"])
+        #expect(start.plan.clones.map(\.repo.slug) == ["acme/newcomer"])
     }
 
     @Test func choosingNothingChangesNothing() {

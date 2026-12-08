@@ -97,10 +97,9 @@ public struct StartWorkForm: Sendable {
     public var entryLookups: [String: RepoEntry.Lookup] = [:]
     /// Repos heed has seen anywhere (hosts, PRs, issues): known to exist, nothing to ask. The app fills it in.
     public var knownSlugs: [String] = []
-    /// Where a typed repo that is not on this Mac is cloned when the work starts (the first repo root).
+    /// Where a typed repo that is not on this Mac is cloned (the first repo root): by the session's first step, after
+    /// Start, never while this dialog is open.
     public var cloneRoot = "~/Projects"
-    /// Cloning the typed repos, or why that failed: shown under the repo field.
-    public var cloneNote: FieldNote?
     /// A chat instead of work in repos (the chat chip in the repo field, or `chat.new`); nil for work in worktrees.
     public private(set) var chat: ChatChoice?
     /// Hosts a chat can run on, besides this Mac.
@@ -355,11 +354,18 @@ public struct StartWorkForm: Sendable {
             plan.signOff = signOffArguments(nil)
             return plan
         }
-        let records = selectedRecords
+        // A typed repo that is not on this Mac is a record at the path its clone will make, with the clone to run.
+        let clones = typedRepos.map { CloneSpec(repo: RepoEntry.repo($0), parent: cloneRoot) }
+        let records = selectedRepos.compactMap { id in
+            repos.first { $0.id == id } ?? clones.first { $0.repo.slug == id }.map {
+                RepoRecord(repo: $0.repo, path: $0.destination)
+            }
+        }
         var plan = StartWorkPlan(
             prompt: prompt, repos: records, name: name, agent: agent, sessionID: sessionID,
             integration: records.first?.location.hostName.map { hostIntegrations[$0] } ?? integration
         )
+        plan.clones = clones
         plan.autostart = autostart && agent != nil
         plan.planFirst = planFirst
         plan.shellSplit = shellSplit
@@ -398,7 +404,7 @@ public struct StartWorkForm: Sendable {
     public var canStart: Bool {
         if modelProblem != nil { return false }
         if let chat { return chat.kind == .scratch ? !name.isEmpty : !folderPath(chat).isEmpty }
-        return !selectedRepos.isEmpty && !name.isEmpty && cloneNote?.tone != .checking
+        return !selectedRepos.isEmpty && !name.isEmpty
     }
 
     private func folderPath(_ chat: ChatChoice) -> String {
@@ -410,7 +416,6 @@ public struct StartWorkForm: Sendable {
     private var cannotStart: String {
         if let modelProblem { return "\(modelProblem), or pick a model" }
         if let chat { return chat.kind == .scratch ? "name the chat's folder first" : "type the folder's path first" }
-        if cloneNote?.tone == .checking { return "wait for the clone" }
         return selectedRepos.isEmpty ? "pick a repo first" : "name the worktree first"
     }
 
@@ -565,7 +570,6 @@ public struct StartWorkForm: Sendable {
         }
         repoSearch = nil
         reposTouched = true
-        cloneNote = nil
         selectedRepos = [slug]
         suggestName()
     }
@@ -573,7 +577,6 @@ public struct StartWorkForm: Sendable {
     /// A click on a typed repo's chip: dropped.
     public mutating func dropTyped(_ slug: String) {
         selectedRepos.removeAll { $0 == slug }
-        cloneNote = nil
     }
 
     private mutating func add(searched record: RepoRecord) {

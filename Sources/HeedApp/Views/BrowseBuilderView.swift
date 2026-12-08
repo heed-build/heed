@@ -71,7 +71,7 @@ private func tokenText(_ token: BrowseToken) -> (String, String) {
     case let .archived(value): ("Archived", value ? "only" : "hidden")
     case let .text(text): ("Text", text)
     case let .raw(text): ("", text)
-    case .heedClass, .heedSize, .heedReady: token.heedChip ?? ("", "")
+    case .heedClass, .heedSize, .heedReady, .heedExternal: token.heedChip ?? ("", "")
     }
 }
 
@@ -158,7 +158,8 @@ private struct FieldsCard: View {
         let sheet = model.browse.layout == .third
         return HStack(spacing: 14) {
             Image(systemName: field.symbol).font(.system(size: 14)).frame(width: 22)
-                .foregroundStyle(field == .heedClass || field == .heedSize || field == .heedReady ? Theme.busy : Theme
+                .foregroundStyle(field == .heedClass || field == .heedSize || field == .heedReady || field ==
+                    .heedExternal ? Theme.busy : Theme
                     .fg2)
             if sheet {
                 VStack(alignment: .leading, spacing: 1) {

@@ -623,6 +623,7 @@ This page is generated from the code (`mise run shots`).
 | `toolchain.skip` | `n` (sessionstoolchain) | getting-ready card: skip what is left and start the agent now, told what did not run |
 | `toolchain.start` | `<CR>` (sessionstoolchain) | getting-ready card: start the agent now (when it asks: trust and go on) |
 | `toolchain.retry` | `r` (sessionstoolchain) | getting-ready card: run the step that failed again |
+| `toolchain.runanyway` | `a` (sessionstoolchain) | getting-ready card: run the setup that was skipped because the work is from an external contributor, after asking |
 | `toolchain.output` | `s` (sessionstoolchain) | getting-ready card: show or hide each step's command and output |
 | `toolchain.dismiss` | `<Esc>` (sessionstoolchain) | getting-ready card: close it, the agent is running already |
 | `toolchain.folder` | `e` (sessionstoolchain) | getting-ready card: clone into another folder instead |

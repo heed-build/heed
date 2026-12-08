@@ -414,7 +414,7 @@ extension AppModel {
             let context = BrowsePolicy.Context(
                 verb: run.effectiveVerb, worktree: run.worktree, repo: run.repo,
                 defaultBranch: runs.defaultBranches[id] ?? "main", trusted: run.mode == .full, canPush: run.canPush,
-                branch: run.branch, pushGuard: GitPushGuard(start: runs.startCommits[id])
+                branch: run.branch, pushGuard: GitPushGuard(start: runs.startCommits[id]), itemKind: run.kind
             )
             // Symlinks are looked up off the main actor.
             Task { [weak self] in

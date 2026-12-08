@@ -10,7 +10,7 @@ extension BrowseModel {
     func builderContext(wordsOff: String?, now: Date = Clock.now) -> BrowseBuilder.Context {
         BrowseBuilder.Context(
             items: items, viewer: viewer, maxAgeDays: settings.maxAgeDays, now: now,
-            wordsOff: wordsOff, reads: reads, checkouts: checkouts
+            wordsOff: wordsOff, reads: reads, checkouts: checkouts, trustedAuthors: trustedAuthors
         )
     }
 

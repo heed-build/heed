@@ -107,7 +107,7 @@ public enum BrowseFetch {
         query($q: String!, $after: String) { search(query: $q, type: ISSUE, first: \(size), after: $after) {
           issueCount pageInfo { hasNextPage endCursor } nodes {
             ... on Issue { \(fields) closedByPullRequestsReferences(first: 1) { totalCount } }
-            ... on PullRequest { \(fields) isDraft reviewDecision
+            ... on PullRequest { \(fields) isDraft isCrossRepository reviewDecision
               \(light ? "" : heavy) }
         } } }
         """
@@ -348,7 +348,8 @@ public enum BrowseFetch {
                 .compactMap {
                     (($0 as? [String: Any])?["requestedReviewer"] as? [String: Any])?["login"] as? String
                 } : nil,
-            lastActor: lastActor(node)
+            lastActor: lastActor(node), authorAssociation: node["authorAssociation"] as? String,
+            fromFork: pull ? node["isCrossRepository"] as? Bool : nil
         )
     }
 

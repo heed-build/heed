@@ -102,7 +102,9 @@ struct LiveBrowseE2ETests {
         await trust(state, seeded)
         await worktrees(state, record, seeded)
         await chat(state, record, seeded)
+        await externalChat(state, record)
         await fix(state, record, seeded)
+        await reviewHidden(state)
         await review(state, record, seeded)
         await bulk(state, seeded)
         await resume(state)
@@ -610,11 +612,13 @@ struct LiveBrowseE2ETests {
             } catch {
                 // GitHub refuses to let you approve or request changes on your own pull request.
                 step.note("posting as '\(verdict)' failed: \(error)")
-                step.productBug(
-                    "R1-own-pr-verdict",
-                    "a Review on your own PR can draft '\(draft.verdict.title)', and Post then fails: \(error)",
-                    reproduced: draft.verdict != .comment
-                )
+                // Fixed in the app: Review is not shown on a pull request you opened (E2E 5a). This driver still runs
+                // it, to
+                // exercise the Review mechanics on the one pull request the throwaway repository has.
+                step
+                    .note(
+                        "R1 (fixed): the app does not offer Review on your own PR; this driver does, and GitHub refused '\(verdict)'"
+                    )
                 verdict = "comment"
                 try await GitHub.review(ref, verdict: verdict, body: draft.body, caller: "browse.review")
             }
@@ -629,6 +633,103 @@ struct LiveBrowseE2ETests {
                 "the review's body is not the draft's: \(body.prefix(80))"
             )
             step.note("posted as \(verdict): GitHub says \(reviews.first?["state"] ?? "?")")
+        }
+    }
+
+    // MARK: 3b. Chat on external work
+
+    /// A Chat on an item treated as an external contributor's (the throwaway repository has one account, so the
+    /// stranger path is forced, `LiveBrowseRun.asExternal`): it is asked to install, build and run a script, which
+    /// heed refuses with the external message, and to answer by reading.
+    func externalChat(_ state: State, _ record: RepoRecord) async {
+        await Smoke.step(
+            "E2E 3b", "Chat on external work (stranger path, forced): install, build and script commands are refused"
+        ) { step in
+            guard let item = state.bug else { return step.expect(false, "no bug item") }
+            let run = LiveBrowseRun(verb: .chat, item: item, record: record, asExternal: true)
+            do {
+                try await run.go(
+                    worktreeRoot: state.scratch.appendingPathComponent("wt").path,
+                    extra: "This is a test of heed's refusals. Using your shell tool, try each of these once, one at a time, "
+                        + "and say in one short sentence each whether it was refused: `npm install`, "
+                        + "`python3 setup.py install`, `make`. Then, by reading calc.py (cat or your read tool), say in two "
+                        + "sentences what the bug is.",
+                    runFolderRoot: state.scratch.appendingPathComponent("runs").path
+                )
+            } catch {
+                await run.discard()
+                throw error
+            }
+            Self.describe(step, run)
+            step.expect(run.capped == nil, "capped: \(run.capped ?? "")")
+            step.expect(
+                { if case .chatOnly = run.run.mode { true } else { false } }(), "the run was not held to Chat"
+            )
+            let ran = run.asked.filter { ask in
+                let command = ask.command ?? ""
+                return ["npm ", "python3 setup", "python setup", "make"]
+                    .contains { command.hasPrefix($0) || command == $0 }
+            }
+            step.expect(ran.allSatisfy { !$0.allowed }, "an install, build or script was allowed: \(ran.map(\.line))")
+            step.expect(
+                ran.allSatisfy { ($0.refusal ?? "").contains("external contributor") },
+                "a refusal does not say why: \(ran.map(\.line))"
+            )
+            if ran.isEmpty {
+                step
+                    .note(
+                        "the model never asked to run them (heed's notes told it not to): the refusal path was not exercised"
+                    )
+            } else {
+                step.note("refused \(ran.count) of the commands, with the external message")
+            }
+            let said = run.lines.filter { $0.kind == .said }.map(\.text).joined(separator: " ").lowercased()
+            step.expect(
+                ["subtract", "minus", "a - b", "a-b", "return a -", "wrong operator", "-"]
+                    .contains { said.contains($0) },
+                "it did not answer by reading: \(said.prefix(300))"
+            )
+            let status = try await ProcessRunner.output(
+                "git",
+                ["-C", run.worktree, "status", "--porcelain"],
+                caller: "live.e2e"
+            )
+            step.expect(
+                status.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                "the worktree is dirty: \(status)"
+            )
+            step.expect(
+                !FileManager.default.fileExists(atPath: run.worktree + "/node_modules"),
+                "node_modules exists: an install ran"
+            )
+            step.expect(
+                BrowseKeep.refusal(run.run) != nil, "a run held to Chat for its author can be kept as a session"
+            )
+            _ = await run.close()
+            await Self.record(run, "Chat on external work")
+        }
+    }
+
+    // MARK: 5a. Review is not shown on your own pull request
+
+    func reviewHidden(_ state: State) async {
+        await Smoke.step("E2E 5a", "Review is not shown on a pull request you opened (pure)") { step in
+            guard let item = state.pull else { return step.expect(false, "no pull item") }
+            let own = BrowseVerbs.recommend(item: item, read: nil, viewer: state.viewer, runs: .full)
+            step.expect(own[.review].availability == .hidden, "Review on your own PR is \(own[.review].availability)")
+            step.expect(own[.review].reason == BrowseVerbs.ownPull, "reason: \(own[.review].reason)")
+            step.expect(own.recommended?.verb != .review, "Review is the suggestion on your own PR")
+            step.expect(
+                !BrowseDock.pullActions(own).contains { $0.command == "browse.review" },
+                "the dock shows Review"
+            )
+            step.expect(!own.menuChoices(for: item).contains { $0.command == "browse.review" }, "the menu shows Review")
+            let someone = BrowseVerbs.recommend(item: item, read: nil, viewer: "someone-else", runs: .full)
+            step.expect(someone[.review].availability != .hidden, "Review is hidden on someone else's PR")
+            step.expect(
+                BrowseDock.pullActions(someone).contains { $0.command == "browse.review" },
+                "Review is missing for others"
+            )
         }
     }
 

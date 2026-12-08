@@ -11,6 +11,51 @@ extension AppModel {
     /// Who you are, as the verbs and the rows read it (the fake world's viewer is `you`).
     var browseViewer: String? { github.viewer ?? (isFixture ? "you" : nil) }
 
+    /// Whose work an item is (`BrowseOrigin`): what a row and the reader say. `trusted_authors` is the repo's, and a
+    /// member's permission is what `gh` has already said (`WriteAccessBook`), never asked for here.
+    func browseOrigin(_ item: BrowseItem, use: BrowseOrigin.Use = .listing) -> BrowseOrigin {
+        BrowseOrigin.of(
+            item, viewer: browseViewer, trustedAuthors: config.pilot.resolve(item.repo).trustedAuthors,
+            memberCanWrite: item.author.flatMap { WriteAccessBook.shared.canWrite(item.repo, $0) }, use: use
+        )
+    }
+
+    /// The items among `items` that are from an external contributor, by id: what a session or a prompt started from
+    /// them holds back from (`BrowseOrigin`, as an acting use reads it: a member counts once `gh` has said they can
+    /// write).
+    func browseExternals(_ items: [BrowseItem]) -> [String: BrowseOrigin.External] {
+        var found: [String: BrowseOrigin.External] = [:]
+        for item in items {
+            if let info = browseOrigin(item, use: .acting).external { found[item.id] = info }
+        }
+        return found
+    }
+
+    /// Asks `gh` what it has not said yet about the authors' permission on their repos (kept for ten minutes, so this
+    /// is a few calls at most), then hands `body` which of `items` are external. Nothing is asked in the fake world.
+    func withBrowseOrigins(
+        _ items: [BrowseItem], _ body: @escaping @MainActor ([String: BrowseOrigin.External]) -> Void
+    ) {
+        let viewer = browseViewer
+        let ask = items.filter { item in
+            guard let login = item.author, !item.authorIsBot,
+                  login.caseInsensitiveCompare(viewer ?? "") != .orderedSame,
+                  WriteAccessBook.shared.canWrite(item.repo, login) == nil
+            else { return false }
+            return item.kind == .issue || BrowseOrigin.trust(item) == .member
+        }
+        guard !ask.isEmpty, !isFixture, tutor == nil else { return body(browseExternals(items)) }
+        Task {
+            for item in ask {
+                guard let login = item.author else { continue }
+                _ = await WriteAccessBook.shared.resolve(item.repo, login) { repo, login in
+                    try await GitHub.canWrite(repo, login: login, caller: "browse.start")
+                }
+            }
+            body(browseExternals(items))
+        }
+    }
+
     func browseReadState(_ item: BrowseItem) -> BrowseReadState {
         BrowseReadState.of(
             read: browse.reads[item.id], item: item, run: browse.readRuns[item.id],
@@ -182,7 +227,10 @@ extension AppModel {
             return say("Agent actions work on one item at a time. Select one to use them.")
         }
         let advice = browseVerbs(item)[verb]
-        guard advice.availability != .unavailable else { return say("\(verb.title): \(advice.reason)") }
+        // Unavailable or hidden (Review on a pull request you opened): say why, start nothing.
+        guard advice.availability != .unavailable, advice.availability != .hidden else {
+            return say("\(verb.title): \(advice.reason)")
+        }
         // On a pull request Fix is Get it green: the PR tracking's own mode, not a run of its own.
         if verb == .fix, item.kind == .pull { return perform(CommandInvocation(name: "pilot.green")) }
         startBrowseRun(verb, item: item)
@@ -191,6 +239,11 @@ extension AppModel {
     /// `t` and the line under the buttons: Start work on the item, the prompt ready for what you want done.
     func browseTell() {
         guard let item = browseSelected else { return }
-        openStartWork(prompt: BrowseWorkPrompts.told("", item: item).text)
+        withBrowseOrigins([item]) { [self] externals in
+            openStartWork(
+                prompt: BrowseWorkPrompts.told("", item: item, external: externals[item.id] != nil).text,
+                external: ExternalWork(Array(externals.values))
+            )
+        }
     }
 }

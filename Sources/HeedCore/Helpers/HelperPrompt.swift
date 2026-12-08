@@ -53,11 +53,12 @@ public struct HelperCloseOut: Hashable, Sendable {
 /// The prompts a helper starts with, and how its last message is read back.
 public enum HelperPrompt {
     /// What every helper is told about where it is and what it may not do.
-    static func preamble(branch: String, prBranch: String) -> Prompt {
+    static func preamble(branch: String, prBranch: String, folder: String) -> Prompt {
         "You are a helper heed started on the user's behalf, in a git worktree of your own on the branch "
             + "\(name: branch), which starts from \(name: prBranch) (the pull request's branch). Work only in this worktree. Do not push, "
             + "and do not post anything to GitHub: heed shows the user what you did and pushes and replies once they "
-            + "approve. Commit your changes on this branch with clear messages. Keep a short plan as you go."
+            + "approve. Commit your changes on this branch with clear messages. Keep a short plan as you go.\n\n"
+            + BrowseRunPrompt.folder(folder)
     }
 
     /// How to end: the lines heed reads back.
@@ -76,17 +77,22 @@ public enum HelperPrompt {
     """
 
     /// Get it green: the PR's queued feedback (its numbered items, each review comment's thread kept by number).
-    public static func green(feedback: Prompt, branch: String, prBranch: String) -> Prompt {
-        preamble(branch: branch, prBranch: prBranch) + "\n\n" + feedback + "\n\n" + signOffGreen
+    /// `external`: the PR is from someone heed does not trust (`BrowseOrigin`): heed's notes come after the feedback.
+    public static func green(
+        feedback: Prompt, branch: String, prBranch: String, folder: String, external: Bool = false
+    ) -> Prompt {
+        let notes: Prompt = external ? "\n\n" + BrowseOrigin.notes() : ""
+        return preamble(branch: branch, prBranch: prBranch, folder: folder) + "\n\n" + feedback + notes + "\n\n"
+            + signOffGreen
     }
 
     /// A review of someone else's PR: read it against its issue, run its tests, draft comments. `runTests` is false
     /// for a PR from someone outside the repo: the helper has no sandbox, so it reads the code and runs none of it.
     public static func review(
         ref: PullRef, title: ExternalText, body: ExternalText, base: String, branch: String, prBranch: String,
-        instructions: String = "", runTests: Bool = true
+        folder: String, instructions: String = "", runTests: Bool = true, external: Bool = false
     ) -> Prompt {
-        var text = preamble(branch: branch, prBranch: prBranch)
+        var text = preamble(branch: branch, prBranch: prBranch, folder: folder)
             + "\n\nReview pull request #\(ref.number) in \(name: ref.repo.slug), \"\(title)\", for the user. Read its "
             + "change (git diff origin/\(name: base)...HEAD) against what it says it does and the issue it links, "
             + (runTests ? "run its tests, " : "")
@@ -97,6 +103,7 @@ public enum HelperPrompt {
                 + "installs or scripts from it)."
         }
         if !body.isEmpty { text += "\n\nIts description:\n\(body)" }
+        if external { text += "\n\n" + BrowseOrigin.notes() }
         if !instructions.isEmpty { text += "\n\n\(owner: instructions)" }
         return text + "\n\n" + signOffReview
     }

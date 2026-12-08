@@ -136,6 +136,14 @@ public struct ToolchainStep: Hashable, Sendable, Identifiable {
         case let .worktree(slug): return worktreeTitle(slug)
         default: break
         }
+        // Held back for work from an external contributor: what it is, and the row says why it did not run.
+        if case let .skipped(why) = state, why == ToolchainPlan.externalWhy {
+            switch id {
+            case .trust: return "Trust the config"
+            case .tools: return "Install tools"
+            default: return "Install packages"
+            }
+        }
         if case let .failed(failure) = state {
             let what = id == .packages ? "Packages" : id == .tools ? "Tools" : "The config"
             switch failure.kind {
@@ -291,14 +299,54 @@ public struct ToolchainPlan: Equatable, Sendable {
     public var mise = false
     /// What the mise config declared when this plan was made: kept with the answer to trust.
     public var fingerprint = ""
+    /// The work the session was started from is an external contributor's (`BrowseOrigin`): every setup step is
+    /// skipped (`heldBack(by:)`), and Run anyway puts them back (`released()`).
+    public var external: ExternalWork?
+    /// What the held-back steps would have run, as pending steps: the plan Run anyway runs.
+    public var heldSteps: [ToolchainStep] = []
+
+    /// The reason each held-back step gives (the card says `Skipped: from an external contributor`).
+    public static let externalWhy = "from an external contributor"
 
     public var isEmpty: Bool { steps.isEmpty }
+
+    /// This plan for work from an external contributor: trust, tools, packages and the repo's own setup commands are
+    /// all `skipped`, nothing is asked, and what they would have run is kept for Run anyway. Pure; the clone and
+    /// worktree steps of a session on a repo that is not cloned yet are untouched.
+    public func heldBack(by work: ExternalWork) -> ToolchainPlan {
+        var held = self
+        held.external = work
+        held.heldSteps = steps.filter(\.id.isSetup).map { ToolchainStep($0.id, commands: $0.commands) }
+        held.asksTrust = false
+        for index in held.steps.indices where held.steps[index].id.isSetup {
+            held.steps[index].state = .skipped(Self.externalWhy)
+        }
+        return held
+    }
+
+    /// The plan Run anyway runs: the steps as they would have run, pending, with nothing held back and no question.
+    public func released() -> ToolchainPlan {
+        var plan = self
+        plan.external = nil
+        plan.asksTrust = false
+        plan.steps = steps.filter { !$0.id.isSetup } + heldSteps
+        plan.heldSteps = []
+        return plan
+    }
 
     public init(steps: [ToolchainStep] = []) { self.steps = steps }
 
     /// `offerTrust` is `[worktrees] offer_trust`; `install` is `install_per_worktree`; `record` what is kept for the
     /// repo; `switches` what Add repo answered (nil: nothing answered, so the card asks).
     public static func make(
+        facts: ToolchainFacts, record: ToolchainRecord, offerTrust: Bool, install: Bool, switches: ToolchainSwitches?,
+        external: ExternalWork? = nil
+    ) -> ToolchainPlan {
+        let plan = make(facts: facts, record: record, offerTrust: offerTrust, install: install, switches: switches)
+        return external.map(plan.heldBack(by:)) ?? plan
+    }
+
+    private static func make(
         facts: ToolchainFacts, record: ToolchainRecord, offerTrust: Bool, install: Bool, switches: ToolchainSwitches?
     ) -> ToolchainPlan {
         var plan = ToolchainPlan()
@@ -387,6 +435,11 @@ public struct ToolchainPlan: Equatable, Sendable {
     /// The steps that did not run to the end, and why, as one note for the agent. Nil when everything passed. It
     /// names commands heed ran and never carries their output.
     public var note: String? {
+        if external != nil {
+            let skipped = heldSteps.flatMap(\.commands).filter { !$0.hasPrefix("trust the folder") }
+            let list = skipped.isEmpty ? "" : " Skipped: " + skipped.map { "`\($0)`" }.joined(separator: ", ") + "."
+            return BrowseOrigin.noSetupNote.text + list
+        }
         var lines: [String] = []
         for step in steps {
             switch step.state {

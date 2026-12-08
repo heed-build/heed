@@ -39,6 +39,9 @@ public enum BrowseToken: Hashable, Sendable, Codable {
     case heedSize([BrowseSize])
     /// Agent-ready at least this much (0 to 100).
     case heedReady(Int)
+    /// Whose work it is (`BrowseOrigin`, decided on this Mac): `true` keeps only items from external contributors,
+    /// `false` only those from authors heed trusts.
+    case heedExternal(Bool)
     /// Words searched for in titles and bodies.
     case text(String)
     /// A qualifier heed does not model (`sort:`, `no:assignee`…), kept as written so nothing is lost.
@@ -52,14 +55,23 @@ public extension BrowseToken {
         case let .heedClass(classes): ("heed: class", classes.map(\.rawValue).joined(separator: ", "))
         case let .heedSize(sizes): ("heed: size", sizes.map(\.rawValue).joined(separator: ", "))
         case let .heedReady(least): ("heed: agent-ready", "≥ \(least)%")
+        case let .heedExternal(only): ("heed: from", only ? "external" : "trusted")
         default: nil
+        }
+    }
+
+    /// Whether it needs heed's read of an item to say anything (the origin filter does not: it reads who wrote it).
+    var needsRead: Bool {
+        switch self {
+        case .heedClass, .heedSize, .heedReady: true
+        default: false
         }
     }
 
     /// Whether it narrows by heed's read, which GitHub knows nothing of.
     var isLocal: Bool {
         switch self {
-        case .heedClass, .heedSize, .heedReady: true
+        case .heedClass, .heedSize, .heedReady, .heedExternal: true
         default: false
         }
     }
@@ -193,7 +205,7 @@ public struct BrowseQuery: Hashable, Sendable, Codable {
         case let .archived(value): return ["archived:\(value)"]
         case let .text(text): return [text]
         case let .raw(text): return [text]
-        case .heedClass, .heedSize, .heedReady: return []
+        case .heedClass, .heedSize, .heedReady, .heedExternal: return []
         }
     }
 

@@ -66,7 +66,7 @@ struct BrowseDockTests {
     // MARK: The pull request's dock
 
     @Test func aPullRequestDockIsGetItGreenGetItMergedReviewChat() {
-        let item = pull()
+        let item = pull(author: "mara")
         let actions = BrowseDock.pullActions(verbs(item))
         #expect(actions.map(\.label) == ["Get it green", "Get it merged", "Review", "Chat"])
         #expect(actions.map(\.command) == ["pilot.green", "pilot.merge", "browse.review", "browse.chat"])

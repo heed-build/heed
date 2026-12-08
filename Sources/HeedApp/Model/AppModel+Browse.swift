@@ -35,7 +35,7 @@ extension AppModel {
             all[0]
         }
         view = .browse
-        browse.configure(config.browse, viewer: github.viewer)
+        browse.configure(config.browse, viewer: github.viewer, trustedAuthors: config.pilot.defaults.trustedAuthors)
         refreshBrowseCheckouts()
         browse.runForYou(next)
         browseOpenedQuery(query: true)
@@ -113,7 +113,7 @@ extension AppModel {
 
     /// Into Browse: the cached list draws at once, GitHub is asked for a fresh one.
     func enteredBrowse() {
-        browse.configure(config.browse, viewer: github.viewer)
+        browse.configure(config.browse, viewer: github.viewer, trustedAuthors: config.pilot.defaults.trustedAuthors)
         refreshBrowseCheckouts()
         goals.onSnapshot = { [weak self] in self?.refreshBrowseOrigins() }
         refreshBrowseOrigins()
@@ -186,7 +186,7 @@ extension AppModel {
 
     private func browseCameBack(_ trigger: BrowseRefreshPolicy.Trigger) {
         guard view == .browse else { return }
-        browse.configure(config.browse, viewer: github.viewer)
+        browse.configure(config.browse, viewer: github.viewer, trustedAuthors: config.pilot.defaults.trustedAuthors)
         browseAutoRefresh(trigger)
     }
 
@@ -214,7 +214,7 @@ extension AppModel {
     }
 
     func performBrowse(_ command: CommandInvocation) {
-        browse.configure(config.browse, viewer: github.viewer)
+        browse.configure(config.browse, viewer: github.viewer, trustedAuthors: config.pilot.defaults.trustedAuthors)
         refreshBrowseCheckouts()
         switch command.name {
         case "view.browse": view = .browse
@@ -474,7 +474,7 @@ extension AppModel {
 
     func openBrowseBuilder() {
         if view != .browse { view = .browse }
-        browse.configure(config.browse, viewer: github.viewer)
+        browse.configure(config.browse, viewer: github.viewer, trustedAuthors: config.pilot.defaults.trustedAuthors)
         browse.openBuilder(wordsOff: browseWordsOff)
     }
 

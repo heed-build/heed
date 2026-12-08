@@ -140,7 +140,7 @@ public enum DefaultKeys {
             [
                 ("y", "toolchain.trust"), ("<CR>", "toolchain.start"), ("n", "toolchain.skip"),
                 ("r", "toolchain.retry"), ("s", "toolchain.output"), ("<Esc>", "toolchain.dismiss"),
-                ("e", "toolchain.folder"), ("C", "toolchain.cancel"),
+                ("e", "toolchain.folder"), ("C", "toolchain.cancel"), ("a", "toolchain.runanyway"),
             ],
             over: sessions
         ),

@@ -105,6 +105,10 @@ public struct StartWorkForm: Sendable {
     /// Hosts a chat can run on, besides this Mac.
     public let hosts: [String]
 
+    /// The work being started comes from an external contributor (Browse): the plan carries it, and the new session
+    /// runs none of the repo's setup (`StartWorkPlan.external`).
+    public var external: ExternalWork?
+
     /// A chat's folder and where it runs. The Folder field (in place of Worktree) holds the scratch folder's name in
     /// `name`, or the picked folder's path in `path`.
     public struct ChatChoice: Equatable, Sendable {
@@ -366,6 +370,7 @@ public struct StartWorkForm: Sendable {
             integration: records.first?.location.hostName.map { hostIntegrations[$0] } ?? integration
         )
         plan.clones = clones
+        plan.external = external
         plan.autostart = autostart && agent != nil
         plan.planFirst = planFirst
         plan.shellSplit = shellSplit

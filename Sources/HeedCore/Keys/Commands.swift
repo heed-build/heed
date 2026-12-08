@@ -1408,6 +1408,11 @@ public enum Commands {
         ),
         .init("toolchain.start", "getting-ready card: start the agent now (when it asks: trust and go on)", .selection),
         .init("toolchain.retry", "getting-ready card: run the step that failed again", .selection),
+        .init(
+            "toolchain.runanyway",
+            "getting-ready card: run the setup that was skipped because the work is from an external contributor, after asking",
+            .selection
+        ),
         .init("toolchain.output", "getting-ready card: show or hide each step's command and output", .selection),
         .init("toolchain.dismiss", "getting-ready card: close it, the agent is running already", .selection),
         .init("toolchain.folder", "getting-ready card: clone into another folder instead", .selection),

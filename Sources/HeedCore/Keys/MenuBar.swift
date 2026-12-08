@@ -184,6 +184,7 @@ public enum MenuBar {
         "toolchain.start": "the getting-ready card's own keys and buttons, in the session's pane",
         "toolchain.skip": "the getting-ready card's own keys and buttons, in the session's pane",
         "toolchain.retry": "the getting-ready card's own keys and buttons, in the session's pane",
+        "toolchain.runanyway": "the getting-ready card's own keys and buttons, in the session's pane",
         "toolchain.output": "the getting-ready card's own keys and buttons, in the session's pane",
         "toolchain.dismiss": "the getting-ready card's own keys and buttons, in the session's pane",
         "toolchain.folder": "the getting-ready card's own keys and buttons, in the session's pane",

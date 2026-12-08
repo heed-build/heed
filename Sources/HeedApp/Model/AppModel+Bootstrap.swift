@@ -143,11 +143,15 @@ extension AppModel {
                     card.plan.asksTrust = toolchain.asksTrust
                     card.plan.preview = toolchain.preview
                     card.plan.fingerprint = toolchain.fingerprint
+                    card.plan.external = toolchain.external
+                    card.plan.heldSteps = toolchain.heldSteps
                     card.phase = toolchain.asksTrust ? .asking : .running
                     card.lastProgress = Date()
                     toolchainRuns[paneID] = card
                     updateScope()
-                    if !toolchain.asksTrust { runToolchain(paneID, trust: true) }
+                    if toolchain.external != nil {
+                        holdToolchain(paneID)
+                    } else if !toolchain.asksTrust { runToolchain(paneID, trust: true) }
                 } else {
                     toolchainRuns[paneID] = nil
                     toolchainStart[paneID] = nil

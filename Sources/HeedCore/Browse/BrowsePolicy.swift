@@ -61,8 +61,11 @@ public enum BrowsePolicy {
         public var worktree: String
         public var repo: Repo
         public var defaultBranch: String
-        /// The item's author counts as someone whose code heed runs (`PullTrust`).
+        /// The item's author counts as someone whose code heed runs (`PullTrust`). False is an external contributor
+        /// (`BrowseOrigin`): nothing in the run executes the repository's code.
         public var trusted: Bool
+        /// What kind of item the run is on, for the words of a refusal.
+        public var itemKind: BrowseItem.Kind
         /// The run may push: false on a pull request from a fork, whose branch is not this repo's.
         public var canPush: Bool
         /// The branch the run works on: the one `git push origin <branch>` may name.
@@ -75,8 +78,10 @@ public enum BrowsePolicy {
         public init(
             verb: BrowseVerb, worktree: String, repo: Repo, defaultBranch: String = "main", trusted: Bool = true,
             canPush: Bool = true, branch: String? = nil, pushGuard: (any BrowsePushGuard)? = nil,
+            itemKind: BrowseItem.Kind = .pull,
             resolve: @escaping @Sendable (String) -> String = { PathResolver.realpath($0) }
         ) {
+            self.itemKind = itemKind
             self.verb = verb
             self.worktree = worktree
             self.repo = repo
@@ -152,7 +157,10 @@ public enum BrowsePolicy {
     public static func decide(_ call: ACPToolCall, _ context: Context) -> Verdict {
         let power = context.power
         if power == .none {
-            return .no("the author is not someone heed trusts: only Chat runs on their work, and it reads")
+            return .no(
+                "the author is an external contributor, not someone heed trusts: only Chat runs on their work, and it "
+                    + "reads"
+            )
         }
         let kind = call.kind ?? .other
         switch kind {

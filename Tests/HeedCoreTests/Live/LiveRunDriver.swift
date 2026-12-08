@@ -47,7 +47,14 @@ final class LiveBrowseRun: @unchecked Sendable {
     private var client: ACPClient?
     private var sessionID: String?
 
-    init(verb: BrowseVerb, item: BrowseItem, record: RepoRecord) {
+    /// Run the item as an external contributor's would be (`BrowseTrust` says untrusted), whoever wrote it: the
+    /// stranger
+    /// path (a Chat that reads, a worktree checked out untrusted, the policy and the prompt notes for external work).
+    /// The throwaway repository has no second account to open a pull request from.
+    let asExternal: Bool
+
+    init(verb: BrowseVerb, item: BrowseItem, record: RepoRecord, asExternal: Bool = false) {
+        self.asExternal = asExternal
         self.item = item
         self.verb = verb
         self.record = record
@@ -90,6 +97,11 @@ final class LiveBrowseRun: @unchecked Sendable {
                 canWrite = try? await GitHub.canWrite(item.repo, login: login, caller: "browse.run")
             }
             verdict = BrowseTrust.issue(item, viewer: viewer, canWrite: canWrite, trustedAuthors: [])
+        }
+        if asExternal {
+            verdict = BrowseTrust.Verdict(
+                trusted: false, text: "this live test treats it as an external contributor's work", canPush: true
+            )
         }
         self.verdict = verdict
         let mode = BrowseTrust.chatOnly(verdict)
@@ -138,7 +150,7 @@ final class LiveBrowseRun: @unchecked Sendable {
         let context = BrowsePolicy.Context(
             verb: effective, worktree: path, repo: item.repo, defaultBranch: record.defaultBranch ?? "main",
             trusted: mode == .full, canPush: verdict.canPush, branch: plan.branch,
-            pushGuard: GitPushGuard(start: startCommit)
+            pushGuard: GitPushGuard(start: startCommit), itemKind: item.kind
         )
         let reader = Task { [self] in
             for await event in client.events {

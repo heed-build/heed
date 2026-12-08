@@ -7,7 +7,15 @@ public enum BrowseWorkPrompts {
     /// `thread`: the item's thread as heed read it (`BrowseThread`), fenced as other people's text; it follows the
     /// prompt, and the agent is never sent to `gh` for comments (a comment on a trusted author's item can be a
     /// stranger's). Without one the prompt says the agent has no comments.
-    public static func prompt(_ verb: BrowseVerb, item: BrowseItem, thread: Prompt? = nil) -> Prompt {
+    /// `external`: the item is from an external contributor (`BrowseOrigin`): the prompt ends with heed's notes.
+    public static func prompt(
+        _ verb: BrowseVerb, item: BrowseItem, thread: Prompt? = nil, external: Bool = false
+    ) -> Prompt {
+        let built = unmarked(verb, item: item, thread: thread)
+        return external ? built + "\n\n" + BrowseOrigin.notes() : built
+    }
+
+    private static func unmarked(_ verb: BrowseVerb, item: BrowseItem, thread: Prompt?) -> Prompt {
         let pull = item.kind == .pull
         let what = pull ? "pull request" : "issue"
         let place: Prompt = "\(name: item.repo.slug)#\(item.number)"
@@ -60,7 +68,14 @@ public enum BrowseWorkPrompts {
     }
 
     /// The free-text line: the item, then what you said.
-    public static func told(_ words: String, item: BrowseItem, thread: Prompt? = nil) -> Prompt {
+    public static func told(
+        _ words: String, item: BrowseItem, thread: Prompt? = nil, external: Bool = false
+    ) -> Prompt {
+        let built = unmarkedTold(words, item: item, thread: thread)
+        return external ? built + "\n\n" + BrowseOrigin.notes() : built
+    }
+
+    private static func unmarkedTold(_ words: String, item: BrowseItem, thread: Prompt?) -> Prompt {
         let head = headline(item)
         if let thread {
             let said = words.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -77,8 +92,21 @@ public enum BrowseWorkPrompts {
     /// `related`: heed found the items hang together (`BrowseGrouping`). When it did not, the prompt says so and asks
     /// for a pull request per issue. Items in several repos say so: the session has a worktree in each, and the
     /// pull requests go one per repo, since one pull request cannot span repos.
+    /// `external`: the ids of the items from an external contributor (`BrowseItem.id`); heed's notes end the prompt,
+    /// naming them when others are in it.
     public static func together(
-        _ items: [BrowseItem], related: Bool = true, instructions: String = "", threads: [String: Prompt] = [:]
+        _ items: [BrowseItem], related: Bool = true, instructions: String = "", threads: [String: Prompt] = [:],
+        external: Set<String> = []
+    ) -> Prompt {
+        let built = unmarkedTogether(items, related: related, instructions: instructions, threads: threads)
+        let flagged = items.filter { external.contains($0.id) }
+        guard !flagged.isEmpty else { return built }
+        let places = flagged.count == items.count ? [] : flagged.map(\.place)
+        return built + "\n\n" + BrowseOrigin.notes(about: places)
+    }
+
+    private static func unmarkedTogether(
+        _ items: [BrowseItem], related: Bool, instructions: String, threads: [String: Prompt]
     ) -> Prompt {
         guard !items.isEmpty else { return "" }
         let extra: [Prompt] = instructions.isEmpty ? [] : ["", .owner(instructions)]

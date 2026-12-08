@@ -280,6 +280,9 @@ public struct StartWorkPlan: Hashable, Sendable {
     /// Repos of `repos` that are not on this Mac yet: each is a record at the path the clone will make, cloned as the
     /// session's first step (`BootstrapJob`) instead of before it starts.
     public var clones: [CloneSpec] = []
+    /// The work comes from an external contributor (Browse, `BrowseOrigin`): the new worktree gets no setup, no
+    /// copied `.worktreeinclude` files and no installs, whatever the repo's settings say.
+    public var external: ExternalWork?
 
     public init(
         prompt: String, repos: [RepoRecord], name: String, base: String? = nil, agent: AgentProfile?,
@@ -571,10 +574,18 @@ public enum StartWork {
         for plan: StartWorkPlan, worktrees created: [Worktree], settings: WorkSettings, now: Date,
         agentPane: String? = nil
     ) async throws -> [DomainChange] {
+        // Work from an external contributor gets none of the repo's setup: no commands in the pane, no copied files.
+        var settings = settings
+        if plan.external != nil { settings.setup = SetupRules() }
+
         // Files `.worktreeinclude` names come along from each main checkout before anything runs there.
-        await withTaskGroup(of: Void.self) { group in
-            for (record, worktree) in zip(plan.repos, created) {
-                group.addTask { await WorktreeInclude.copy(from: record.path, to: worktree.path, on: record.location) }
+        if plan.external == nil {
+            await withTaskGroup(of: Void.self) { group in
+                for (record, worktree) in zip(plan.repos, created) {
+                    group.addTask {
+                        await WorktreeInclude.copy(from: record.path, to: worktree.path, on: record.location)
+                    }
+                }
             }
         }
         // Whatever agent starts here: cursor started by hand in the pane later reports too.

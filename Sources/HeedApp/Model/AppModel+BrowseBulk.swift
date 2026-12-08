@@ -80,24 +80,31 @@ extension AppModel {
     }
 
     private func startEach(_ items: [BrowseItem]) {
-        let groups = BrowseBulk.byRepo(items)
-        let prompts = groups.map { group in
-            BrowseWorkPrompts.together(
-                group.items, related: BrowseGrouping.suggest(group.items, reads: browse.reads) != nil,
-                instructions: startInstructions([group.repo])
-            ).text
+        withBrowseOrigins(items) { [self] externals in
+            let groups = BrowseBulk.byRepo(items)
+            let prompts = groups.map { group in
+                BrowseWorkPrompts.together(
+                    group.items, related: BrowseGrouping.suggest(group.items, reads: browse.reads) != nil,
+                    instructions: startInstructions([group.repo]), external: Set(externals.keys)
+                ).text
+            }
+            // Each session holds back its own setup: only the repos with external work in them.
+            let work = groups.map { group in
+                ExternalWork(group.items.compactMap { externals[$0.id] })
+            }
+            guard let first = groups.first else { return }
+            clearPicks()
+            browse.eachQueue = Array(zip(groups, zip(prompts, work)).dropFirst().map { group, rest in
+                BrowseEachSession(repo: group.repo.slug, prompt: rest.0, external: rest.1)
+            })
+            say("\(groups.count) sessions, one per repo: this is the first, the rest open as each closes")
+            openStartWork(
+                prompt: prompts[0],
+                context: StartContext(repos: [first.repo.slug], label: first.repo.name),
+                repos: [repos.first { $0.repo.slug == first.repo.slug && $0.location.isLocal }?.id ?? first.repo.slug],
+                external: work[0]
+            )
         }
-        guard let first = groups.first else { return }
-        clearPicks()
-        browse.eachQueue = Array(zip(groups, prompts).dropFirst().map { group, prompt in
-            BrowseEachSession(repo: group.repo.slug, prompt: prompt)
-        })
-        say("\(groups.count) sessions, one per repo: this is the first, the rest open as each closes")
-        openStartWork(
-            prompt: prompts[0],
-            context: StartContext(repos: [first.repo.slug], label: first.repo.name),
-            repos: [repos.first { $0.repo.slug == first.repo.slug && $0.location.isLocal }?.id ?? first.repo.slug]
-        )
     }
 
     /// A Start work form closed: the next of a "session per repo" opens.
@@ -108,7 +115,8 @@ extension AppModel {
         say(rest == 0 ? "the last of the sessions" : "next session: \(rest) more after it")
         openStartWork(
             prompt: next.prompt, fromCursor: false,
-            repos: [repos.first { $0.repo.slug == next.repo && $0.location.isLocal }?.id ?? next.repo]
+            repos: [repos.first { $0.repo.slug == next.repo && $0.location.isLocal }?.id ?? next.repo],
+            external: next.external
         )
     }
 

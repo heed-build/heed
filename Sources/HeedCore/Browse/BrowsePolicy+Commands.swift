@@ -289,8 +289,9 @@ extension BrowsePolicy {
                 return script(words, context, cwd: cwd)
             }
         }
-        if let why = neverRun[name] { return .no("\(why) is never allowed in a Browse run") }
         let args = Array(words.dropFirst())
+        if let why = externalRefusal(name: name, args: args, context) { return .no(why) }
+        if let why = neverRun[name] { return .no("\(why) is never allowed in a Browse run") }
         switch name {
         case "git": return git(words, context, cwd: cwd)
         case "gh": return gh(words, context, cwd: cwd)
@@ -337,6 +338,7 @@ extension BrowsePolicy {
     /// A script of the repo: `./gradlew`, `scripts/test.sh`. Only a run that writes runs the repo's own scripts.
     private static func script(_ words: [String], _ context: Context, cwd: String) -> Verdict {
         guard let path = words.first else { return .yes }
+        if !context.trusted { return .no(externalRefusal(context.itemKind)) }
         let check = checkPath(path, in: context, cwd: cwd, forWriting: false)
         guard check.allowed else { return check }
         let name = base(path)
@@ -358,6 +360,7 @@ extension BrowsePolicy {
         cwd: String,
         depth: Int
     ) -> Verdict {
+        if !context.trusted { return .no(externalRefusal(context.itemKind)) }
         guard context.power >= .run else {
             return .no("\(context.verb.title) runs no scripts, only read-only commands")
         }

@@ -1017,6 +1017,12 @@ enum Shots {
             highlight: [.browseWork],
             prepare: { $0.applyConfig(source: "[browse]\nruns = \"full\"\n") }
         ),
+        // Work from an external contributor (a first-time contributor's pull request from a fork): the marker on its
+        // row, and the banner that stays at the top of its reader.
+        Shot(id: "github/browse-external", keys: "gb", prepare: { model in
+            model.browse.items.insert(Fixtures.Browse.externalPull, at: 0)
+            model.browse.refilter()
+        }),
         // A Fix running in its temporary worktree: the feed, the steer line, Close and Keep as a session (design 6).
         Shot(id: "github/browse-run", keys: "gb", highlight: [.browseRun], prepare: { model in
             model.browse.runs.runs = [browseRun(2830, .fix)]

@@ -9035,6 +9035,7 @@ final class AppModel {
         let host = plan.location.hostName
         let settings = settings
         let hosts = config.hosts
+        let typed = plan.prompt
         Task {
             do {
                 if let host {
@@ -9048,7 +9049,20 @@ final class AppModel {
                 let toolchain = await prepareToolchain(for: plan)
                 var runSettings = self.settings
                 if toolchain != nil, let record = plan.repos.first { runSettings.setup.repos[record.repo.slug] = [] }
-                let changes = try await StartWork.execute(plan, settings: runSettings, hosts: hosts)
+                var changes = try await StartWork.execute(plan, settings: runSettings, hosts: hosts)
+                // The PRs and issues the prompt names belong to the new session.
+                if let index = changes.firstIndex(where: { if case .sessionUpserted = $0 { true } else { false } }),
+                   case var .sessionUpserted(session) = changes[index]
+                {
+                    let taken = Set(PromptLink.links(in: typed).compactMap { link -> PullRef? in
+                        guard case let .pull(pull) = link.ref else { return nil }
+                        return PullOwnership.isTaken(
+                            pull, besides: session, in: sessions, pull: github.pull(pull), worktrees: worktrees
+                        ) ? pull : nil
+                    })
+                    PromptLink.adopt(typed, into: &session, taken: taken)
+                    changes[index] = .sessionUpserted(session)
+                }
                 // How we work here goes into each worktree before its agent starts, so Claude reads it from turn one.
                 await deliverHowWeWork(forNew: changes, plan: plan)
                 if plan.promotion != nil { rememberHeedTyped(plan.prompt, forNew: changes) }

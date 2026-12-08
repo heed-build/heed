@@ -22,8 +22,8 @@ checks that are not resolved yet.
 
 ## By pasting a link
 
-A PR or issue URL in the Start work prompt shows as a chip with its title. heed names the branch from that title. See
-[Start work](index.md).
+A PR or issue URL in the Start work prompt shows as a chip with its title. heed names the branch from that title, and
+the new session tracks the PRs and lists the issues. See [Start work](index.md).
 
 ## Onto a running session
 

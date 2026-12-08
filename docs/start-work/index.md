@@ -57,6 +57,10 @@ prompt field, after `⎋`, `h` `l` pick a chip, `x` drops it and `P` (or a click
 named from that title: "look at …/issues/88" becomes `fix/redirects-moved-pages` when the issue is "Fix redirects for
 moved pages".
 
+The new session also takes them on: it tracks the PRs the prompt links, and lists the issues, with a line on its
+timeline ("named in the prompt"). A PR that another session already tracks, or is working on, stays with that session.
+A chat takes none of them.
+
 ![A pasted CI log kept as an attachment, and the linked issue with its title](../images/shots/start-work/attachment.png)
 
 The bottom of the dialog shows the exact command the agent pane will run, and **Cancel** and **Start** buttons that do

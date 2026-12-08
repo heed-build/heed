@@ -119,7 +119,14 @@ struct PeerServiceTests {
 
     private static let mini = PeerIdentity(machine: "mini", dnsName: "mini.example-tailnet.ts.net", userID: me)
 
+    final class Notes: @unchecked Sendable {
+        private let list = Mutex<[PeerNote]>([])
+        var all: [PeerNote] { list.withLock { $0 } }
+        func add(_ note: PeerNote) { list.withLock { $0.append(note) } }
+    }
+
     private struct Rig {
+        let notes = Notes()
         let host: FakeHost
         let peers: Peers
         let clock: ManualClock
@@ -133,12 +140,13 @@ struct PeerServiceTests {
             let host = FakeHost()
             let config = Peers(peers)
             let clock = ManualClock()
+            let notes = notes
             self.host = host
             self.peers = config
             self.clock = clock
             service = PeerService(
                 host: host, identifier: tailnet, peers: { config.current }, maxConnections: connections,
-                sleep: { try await clock.sleep(for: $0) }
+                sleep: { try await clock.sleep(for: $0) }, record: { notes.add($0) }
             )
         }
     }
@@ -461,6 +469,108 @@ struct PeerServiceTests {
         try await Self.wait(task)
         #expect(connection.closed)
         #expect(rig.host.answered.isEmpty)
+    }
+
+    // MARK: What is recorded
+
+    @Test func aTurnedAwayConnectionIsRecordedWithItsAddress() async throws {
+        let rig = Rig()
+        let unknown = FakeConnection(address: "203.0.113.9")
+        try await Self.done(rig.service, unknown)
+        #expect(rig.notes.all == [.rejected(address: "203.0.113.9")])
+    }
+
+    @Test func aPeerJoiningAnsweringAndLeavingLeavesItsTrail() async throws {
+        let rig = Rig()
+        rig.host.current = PeerState(asks: [
+            Self.ask("a1", needs: .approveReads), Self.ask("a2", needs: .approveAll), Self.ask(
+                "a3",
+                needs: .approveReads
+            ),
+        ])
+        let connection = FakeConnection()
+        let task = connect(rig, connection)
+        _ = try await connection.next()
+        _ = try await connection.next()
+        connection.feed(.approve(id: 2, ask: "a1", allow: true))
+        _ = try await connection.next()
+        _ = try await connection.next()
+        connection.feed(.approve(id: 3, ask: "a2", allow: true))
+        _ = try await connection.next()
+        connection.feed(.approve(id: 4, ask: "gone", allow: false))
+        _ = try await connection.next()
+        rig.host.resolveElsewhere("a3")
+        connection.feed(.approve(id: 5, ask: "a3", allow: false))
+        _ = try await connection.next()
+        connection.peerLeaves()
+        try await Self.wait(task)
+        let what = "Run a command · ls"
+        #expect(rig.notes.all == [
+            .joined(peer: "mini", level: .approveEdits),
+            .answered(peer: "mini", level: .approveEdits, ask: "a1", what: what, allow: true, status: .ok),
+            .answered(peer: "mini", level: .approveEdits, ask: "a2", what: what, allow: true, status: .refused),
+            .answered(peer: "mini", level: .approveEdits, ask: "gone", what: nil, allow: false, status: .unknownAsk),
+            .answered(
+                peer: "mini",
+                level: .approveEdits,
+                ask: "a3",
+                what: what,
+                allow: false,
+                status: .alreadyResolved
+            ),
+            .left(peer: "mini"),
+        ])
+    }
+
+    @Test func aPeerThatNeverGreetedLeavesNoTrailOfLeaving() async throws {
+        let rig = Rig()
+        let connection = FakeConnection()
+        let service = rig.service
+        let task = Task { await service.serve(connection) }
+        connection.close()
+        try await Self.wait(task)
+        #expect(rig.notes.all.isEmpty)
+    }
+
+    @Test func eachNoteBecomesACallLogRowThatSaysWhatHappened() {
+        let at = Date(timeIntervalSince1970: 0)
+        let rejected = PeerNote.rejected(address: "203.0.113.9").logged(at: at)
+        #expect(rejected.caller == "connect" && rejected.failed)
+        #expect(rejected.command == "refused a connection from 203.0.113.9")
+        #expect(PeerNote.joined(peer: "mini", level: .approveEdits).logged(at: at)
+            .command == "mini connected (approve-edits)")
+        #expect(PeerNote.left(peer: "mini").logged(at: at).command == "mini left")
+        func answered(_ allow: Bool, _ status: PeerReply.Status, what: String? = "Run a command · ls") -> LoggedCall {
+            PeerNote.answered(peer: "mini", level: .approveEdits, ask: "a1", what: what, allow: allow, status: status)
+                .logged(at: at)
+        }
+        #expect(answered(true, .ok).command == "mini allowed: Run a command · ls" && !answered(true, .ok).failed)
+        #expect(answered(false, .ok).command == "mini denied: Run a command · ls")
+        #expect(answered(true, .refused)
+            .command == "mini tried to allow: Run a command · ls, refused: not within its level")
+        #expect(answered(true, .refused).failed)
+        #expect(answered(false, .alreadyResolved).command.contains("answered first by someone else"))
+        #expect(answered(true, .unknownAsk, what: nil).command == "mini tried to allow an ask that is not there")
+        #expect(answered(true, .ok).detail == ["peer": "mini", "level": "approve-edits", "ask": "a1", "result": "ok"])
+    }
+
+    // MARK: Stopping
+
+    @Test func closingAllConnectionsEndsEveryOneOfThemEvenOneStillSayingHello() async throws {
+        let rig = Rig()
+        let greeted = FakeConnection()
+        let greetedTask = connect(rig, greeted)
+        _ = try await greeted.next()
+        _ = try await greeted.next()
+        let silent = FakeConnection()
+        let service = rig.service
+        let silentTask = Task { await service.serve(silent) }
+        try await waitUntil { rig.clock.sleeping > 0 }
+        await rig.service.closeAll()
+        try await Self.wait(greetedTask)
+        try await Self.wait(silentTask)
+        #expect(greeted.closed && silent.closed)
+        #expect(await rig.service.connections == 0)
     }
 
     // MARK: Limits

@@ -447,7 +447,7 @@ struct HelperIsolationTests {
         func prompt(_ runTests: Bool) -> String {
             HelperPrompt.review(
                 ref: ref, title: ExternalText("T", source: .pullTitle, author: .unknown), body: .empty(.pullBody),
-                base: "main", branch: "heed/review/x", prBranch: "x", runTests: runTests
+                base: "main", branch: "heed/review/x", prBranch: "x", folder: "/w/x", runTests: runTests
             ).display
         }
         #expect(prompt(true).contains("run its tests"))

@@ -174,7 +174,12 @@ struct HelperPromptTests {
     }
 
     @Test func promptsSayWhereItIsAndThatItNeverPushes() {
-        let green = HelperPrompt.green(feedback: "1) lint failed", branch: "heed/get-it-green/f", prBranch: "f")
+        let green = HelperPrompt.green(
+            feedback: "1) lint failed",
+            branch: "heed/get-it-green/f",
+            prBranch: "f",
+            folder: "/w/f"
+        )
         #expect(green.display.contains("heed/get-it-green/f") && green.display.contains("Do not push"))
         #expect(green.display.contains("1) lint failed") && green
             .display.hasSuffix("heed-reply <item number>: <your reply to that review comment, one or two sentences>"))
@@ -183,7 +188,7 @@ struct HelperPromptTests {
         let review = HelperPrompt.review(
             ref: ref, title: ExternalText("Arrowheads", source: .pullTitle, author: by),
             body: ExternalText("Fixes #400", source: .pullBody, author: by), base: "main", branch: "heed/review/a",
-            prBranch: "a"
+            prBranch: "a", folder: "/w/a"
         ).rendered(nonce: "n1")
         #expect(review.contains("git diff origin/main...HEAD") && review.contains("Fixes #400"))
         #expect(review.contains("heed-verdict:") && review.contains("Change no files"))

@@ -271,10 +271,10 @@ extension AppModel {
                     items: [],
                     sessionID: nil,
                     trusted: trusted
-                ) { branch, prBranch in
+                ) { branch, prBranch, folder in
                     HelperPrompt.review(
                         ref: ref, title: pull.title, body: pull.body, base: pull.base, branch: branch,
-                        prBranch: prBranch, instructions: instructions, runTests: trusted
+                        prBranch: prBranch, folder: folder, instructions: instructions, runTests: trusted
                     )
                 }
             } catch {
@@ -288,7 +288,11 @@ extension AppModel {
     /// logged, and kept on the helper).
     func startHelper(
         _ kind: HelperKind, ref: PullRef, title: String? = nil, headBranch: String? = nil, items: [FeedbackItem],
-        sessionID: String?, trusted: Bool = true, prompt: @escaping (_ branch: String, _ prBranch: String) -> Prompt
+        sessionID: String?, trusted: Bool = true, prompt: @escaping (
+            _ branch: String,
+            _ prBranch: String,
+            _ folder: String
+        ) -> Prompt
     ) async -> String? {
         let availability = await helperAvailability()
         guard case let .ready(adapter, executable) = availability else {
@@ -394,7 +398,7 @@ extension AppModel {
         }
         if let sessionID { notifySession(sessionID, helperID: id, HelperPrompt.workingNote(helper)) }
         logPilot(ref, .watch, "\(kind.title(ref.number)): a \(adapter.title) helper in \(branch)")
-        runTurn(id, prompt(branch, prBranch))
+        runTurn(id, prompt(branch, prBranch, worktree))
         watchTimeout(id, after: pilotSettings(for: ref).runTimeout)
         return "a \(adapter.agent) helper"
     }

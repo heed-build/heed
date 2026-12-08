@@ -257,7 +257,8 @@ struct BrowseRunsModeTests {
                 for verb in [BrowseVerb.fix, .implement, .review] {
                     let own = verb == .review && item.kind == .pull && viewer == "you" && item.author == "you"
                     #expect(
-                        answer[verb].availability == (own ? .hidden : .unavailable), "\(item.kind) \(verb) \(item.state)"
+                        answer[verb].availability == (own ? .hidden : .unavailable),
+                        "\(item.kind) \(verb) \(item.state)"
                     )
                     #expect(answer[verb].availability != .recommended)
                 }

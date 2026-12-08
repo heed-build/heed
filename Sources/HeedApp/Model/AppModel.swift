@@ -7488,7 +7488,7 @@ final class AppModel {
             )
             guard let target = await startHelper(
                 kind, ref: ref, items: queued, sessionID: sessionID, trusted: trusted, prompt: {
-                    HelperPrompt.green(feedback: prompt, branch: $0, prBranch: $1)
+                    HelperPrompt.green(feedback: prompt, branch: $0, prBranch: $1, folder: $2)
                 }
             ), var pipeline = feedback[ref.description] else { return }
             if let sessionID, var session = sessions.first(where: { $0.id == sessionID }) {

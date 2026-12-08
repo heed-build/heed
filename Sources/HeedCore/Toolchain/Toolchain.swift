@@ -3,8 +3,35 @@ import Foundation
 /// What gets a repo's worktrees ready for an agent, in the order it happens: trust the repo's config once in the main
 /// checkout, install its tools once in the main checkout (mise keeps tools in one shared directory, so every worktree
 /// has them), then install packages in each worktree (dependencies are per worktree).
-public enum ToolchainStepID: String, Hashable, Sendable, Codable, CaseIterable {
+///
+/// A session that starts on a repo that is not cloned yet puts two steps in front, one pair per repo (`BootstrapPlanner`):
+/// clone it, then make the session's worktree. They are named by the repo's slug, so a session in two uncloned repos
+/// has two of each.
+public enum ToolchainStepID: Hashable, Sendable, Codable {
     case trust, tools, packages
+    /// Clone `org/name` where the session's repos live.
+    case clone(String)
+    /// Make the session's worktree in `org/name`, once it is there.
+    case worktree(String)
+
+    /// A stable name for logs and tests: `trust`, `clone:acme/widgets`.
+    public var rawValue: String {
+        switch self {
+        case .trust: "trust"
+        case .tools: "tools"
+        case .packages: "packages"
+        case let .clone(slug): "clone:\(slug)"
+        case let .worktree(slug): "worktree:\(slug)"
+        }
+    }
+
+    /// The steps of a session's own setup: what the toolchain runner and its Retry deal with.
+    public var isSetup: Bool {
+        switch self {
+        case .trust, .tools, .packages: true
+        case .clone, .worktree: false
+        }
+    }
 }
 
 /// Why a step did not pass: the command, how it ended, and the end of its output (shown behind Show output only).
@@ -85,15 +112,29 @@ public struct ToolchainStep: Hashable, Sendable, Identifiable {
     /// What runs, in order, for the card's Show output (`mise install`, `pnpm install`).
     public var commands: [String]
     public var state: ToolchainState = .pending
+    /// What the step works on, for its title: the folder a clone goes into (`~/Projects`), the branch a worktree is on.
+    public var target = ""
+    /// How far a running step is (0...1), when it can say: a clone reports git's own progress.
+    public var progress: Double?
+    /// What the step has printed so far, kept short, for Show output while it runs and after it passed.
+    public var log = ""
 
-    public init(_ id: ToolchainStepID, commands: [String] = [], state: ToolchainState = .pending) {
+    public init(
+        _ id: ToolchainStepID, commands: [String] = [], state: ToolchainState = .pending, target: String = ""
+    ) {
         self.id = id
         self.commands = commands
         self.state = state
+        self.target = target
     }
 
     /// The card's line for the step as it stands: a failure says what went wrong in plain words.
     public var title: String {
+        switch id {
+        case let .clone(slug): return cloneTitle(slug)
+        case let .worktree(slug): return worktreeTitle(slug)
+        default: break
+        }
         if case let .failed(failure) = state {
             let what = id == .packages ? "Packages" : id == .tools ? "Tools" : "The config"
             switch failure.kind {
@@ -121,6 +162,31 @@ public struct ToolchainStep: Hashable, Sendable, Identifiable {
         case (.packages, .done): "Packages installed"
         case (.packages, .skipped): "Packages not installed"
         case (.packages, .failed): "Packages did not install"
+        default: "Step"
+        }
+    }
+
+    /// `Clone elastic/kibana into ~/Projects`: the same line in every state but its verb, and a failure says why.
+    private func cloneTitle(_ slug: String) -> String {
+        let into = target.isEmpty ? "" : " into \(target)"
+        switch state {
+        case .pending: return "Clone \(slug)\(into)"
+        case .running: return "Cloning \(slug)\(into)"
+        case .done: return "Cloned \(slug)\(into)"
+        case .skipped: return "Clone of \(slug) left out"
+        case let .failed(failure): return "Clone failed: \(failure.reason)"
+        }
+    }
+
+    /// `Create worktree fix-links` (the target names the repo too in a session that has more than one).
+    private func worktreeTitle(_ slug: String) -> String {
+        let name = target.isEmpty ? "worktree" : "worktree \(target)"
+        switch state {
+        case .pending: return "Create \(name)"
+        case .running: return "Creating \(name)"
+        case .done: return target.isEmpty ? "Worktree created" : "Worktree \(target) created"
+        case .skipped: return "Worktree not created"
+        case .failed: return "Worktree was not created"
         }
     }
 }

@@ -1410,6 +1410,12 @@ public enum Commands {
         .init("toolchain.retry", "getting-ready card: run the step that failed again", .selection),
         .init("toolchain.output", "getting-ready card: show or hide each step's command and output", .selection),
         .init("toolchain.dismiss", "getting-ready card: close it, the agent is running already", .selection),
+        .init("toolchain.folder", "getting-ready card: clone into another folder instead", .selection),
+        .init(
+            "toolchain.cancel",
+            "getting-ready card: cancel the session, removing the clone folder heed made for it",
+            .selection
+        ),
         .init("setup.approve", "approve the detected setup for the repo's new worktrees", .selection),
         .init("setup.never", "no setup for the repo's new worktrees, and no more proposals", .selection),
         .init("setup.edit", "edit the repo's setup commands (Settings, Orgs & repos)", .selection),

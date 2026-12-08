@@ -134,11 +134,13 @@ public enum DefaultKeys {
             over: sessions
         ),
         // The getting-ready card while it asks or shows a failed step: y trusts and goes on, n goes on without, r runs
-        // the failed step again, s shows what ran, ⎋ closes it.
+        // the failed step again, s shows what ran, ⎋ closes it. A session that clones first: e clones elsewhere, into
+        // another folder, C cancels the session and removes the clone heed started.
         "sessionstoolchain": laid(
             [
                 ("y", "toolchain.trust"), ("<CR>", "toolchain.start"), ("n", "toolchain.skip"),
                 ("r", "toolchain.retry"), ("s", "toolchain.output"), ("<Esc>", "toolchain.dismiss"),
+                ("e", "toolchain.folder"), ("C", "toolchain.cancel"),
             ],
             over: sessions
         ),

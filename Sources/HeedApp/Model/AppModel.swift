@@ -3989,7 +3989,7 @@ final class AppModel {
         case "welcome": showFirstRun()
         case "repo.toolchain": openToolchain(command.arguments.first)
         case "toolchain.trust", "toolchain.start", "toolchain.skip", "toolchain.retry", "toolchain.output",
-             "toolchain.dismiss":
+             "toolchain.dismiss", "toolchain.folder", "toolchain.cancel":
             performToolchain(command)
         case "setup.review": reviewSetup()
         case "repo.setup": openRepoSetup(command.arguments.first)
@@ -4543,6 +4543,11 @@ final class AppModel {
     @ObservationIgnored var toolchainStart: [String: StartWorkPlan] = [:]
     /// The steps of each card, running: Start now and the cap stop them.
     @ObservationIgnored var toolchainTasks: [String: Task<Void, Never>] = [:]
+    /// The clone and worktree steps of sessions that began before their repos were cloned, by the pane that waits
+    /// (`AppModel+Bootstrap`), and the newest change each has told, so a late one is not taken for a new.
+    @ObservationIgnored var bootstrapJobs: [String: BootstrapJob] = [:]
+    @ObservationIgnored var bootstrapSequence: [String: Int] = [:]
+    @ObservationIgnored var bootstrapFinishing: Set<String> = []
     /// Watches for the network to return after an offline failure (`NWPathMonitor`).
     @ObservationIgnored var toolchainMonitor: NWPathMonitor?
     /// What heed kept of each repo's toolchain, by main checkout path; loaded on first use.
@@ -4585,7 +4590,7 @@ final class AppModel {
     }
 
     /// After a start: a repo whose setup heed could propose says so, once per launch.
-    private func proposeSetup(for records: [RepoRecord]) {
+    func proposeSetup(for records: [RepoRecord]) {
         Task {
             await detectSetup(records)
             guard let record = records.first(where: { setupProposal(for: $0) != nil && !setupHinted.contains($0.id) }),
@@ -4902,6 +4907,8 @@ final class AppModel {
     /// On the way out: Browse's agents are closed, so no ACP process outlives the app. Their worktrees stay for the
     /// next launch's sweep, which keeps any that hold work.
     func closeBrowseAgents() async {
+        // And no clone is left running, nor half of one on disk.
+        await cancelAllBootstraps()
         let runs = browse.runs
         let clients = runs.clients
         for (id, client) in clients {
@@ -5024,7 +5031,7 @@ final class AppModel {
     }
 
     /// The promoted chat to History as promoted, naming the session it became; its files copied first when asked.
-    private func finishPromotion(_ promotion: Promotion, into plan: StartWorkPlan) {
+    func finishPromotion(_ promotion: Promotion, into plan: StartWorkPlan) {
         let worktree = worktrees.first { $0.branch == plan.name && plan.repos.first?.repo == $0.repo }?.path
         if promotion.copyFiles, promotion.canCopy, let worktree, plan.location.isLocal {
             let from = promotion.folder.path
@@ -5043,6 +5050,8 @@ final class AppModel {
         session.record("ended after \(minutes / 60)h \(minutes % 60)m")
         // The panes are read before the close drops the layout.
         let panes = layouts[id]?.tabs.flatMap(\.tree.panes) ?? []
+        // A clone still going stops with the session, and what it made goes (`AppModel+Bootstrap`).
+        stopBootstrap(of: id)
         closeTaskRuns(of: id)
         setSubagents(nil, of: id)
         commit(.sessionClosed(HistoryEntry(
@@ -5054,6 +5063,9 @@ final class AppModel {
         cursor = min(cursor, max(list.ordered.count - 1, 0))
         flash = "closed; \(session.isChat ? "folder" : "worktree") kept · in history (gh)"
     }
+
+    /// The list's cursor stays on a row after one went.
+    func clampCursor() { cursor = min(cursor, max(list.ordered.count - 1, 0)) }
 
     private func jump(to target: HintTarget) {
         let thenInsert = hintThenInsert
@@ -8958,8 +8970,7 @@ final class AppModel {
 
     /// Starts the dialog's plan: the typed repos cloned first, if any.
     func proceed(_ plan: StartWorkPlan) {
-        let typed = startWork?.typedRepos ?? []
-        guard typed.isEmpty || isFixture || tutor != nil else { return cloneStartWorkRepos(typed) }
+        // A repo that is not on this Mac is no reason to wait: the session starts at once and clones it as its first step.
         begin(plan)
     }
 
@@ -8975,28 +8986,6 @@ final class AppModel {
         }
     }
 
-    /// The typed repos that are not on this Mac, cloned into the first repo root (shown under the repo field), then
-    /// the work starts in them.
-    private func cloneStartWorkRepos(_ slugs: [String]) {
-        startWork?.cloneNote = FieldNote(
-            RepoEntry.field, "cloning \(slugs.joined(separator: ", ")) into \(cloneRoot(.local))…", tone: .checking
-        )
-        Task { [weak self] in
-            for slug in slugs {
-                guard let self, startWork != nil else { return }
-                switch await cloneRepo(slug, at: .local, caller: "work.start") {
-                case let .failure(note):
-                    startWork?.cloneNote = note
-                    return
-                case let .success(record): startWork?.adopt(record)
-                }
-            }
-            guard let self, let form = startWork else { return }
-            startWork?.cloneNote = nil
-            begin(form.plan)
-        }
-    }
-
     private func begin(_ plan: StartWorkPlan) {
         guard !startingWork else { return }
         if tutor != nil {
@@ -9004,6 +8993,8 @@ final class AppModel {
             return
         }
         guard !isFixture else {
+            // The fake world clones nothing, but shows the session beginning with its clone step.
+            if !plan.clones.isEmpty, plan.chat == nil { return startWithClones(plan) }
             flash = "fixture: no IO"
             startWork = nil
             return
@@ -9044,6 +9035,8 @@ final class AppModel {
                 }
                 // A persona's session or chat goes on its goal first, so it launches told about the goal.
                 let plan = await withRecallBrief(withAttachments(preparePersonaLaunch(plan)))
+                // Repos to clone: the session starts now and clones them as its first step (`AppModel+Bootstrap`).
+                if !plan.clones.isEmpty, plan.chat == nil, plan.location.isLocal { return startWithClones(plan) }
                 // The getting-ready card, for a local agent session in a repo with something to do: it takes over the
                 // repo's setup commands (the card runs them as its last step), and holds the agent pane back.
                 let toolchain = await prepareToolchain(for: plan)
@@ -9051,18 +9044,7 @@ final class AppModel {
                 if toolchain != nil, let record = plan.repos.first { runSettings.setup.repos[record.repo.slug] = [] }
                 var changes = try await StartWork.execute(plan, settings: runSettings, hosts: hosts)
                 // The PRs and issues the prompt names belong to the new session.
-                if let index = changes.firstIndex(where: { if case .sessionUpserted = $0 { true } else { false } }),
-                   case var .sessionUpserted(session) = changes[index]
-                {
-                    let taken = Set(PromptLink.links(in: typed).compactMap { link -> PullRef? in
-                        guard case let .pull(pull) = link.ref else { return nil }
-                        return PullOwnership.isTaken(
-                            pull, besides: session, in: sessions, pull: github.pull(pull), worktrees: worktrees
-                        ) ? pull : nil
-                    })
-                    PromptLink.adopt(typed, into: &session, taken: taken)
-                    changes[index] = .sessionUpserted(session)
-                }
+                adoptPromptLinks(typed, in: &changes)
                 // How we work here goes into each worktree before its agent starts, so Claude reads it from turn one.
                 await deliverHowWeWork(forNew: changes, plan: plan)
                 if plan.promotion != nil { rememberHeedTyped(plan.prompt, forNew: changes) }

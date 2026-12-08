@@ -33,6 +33,16 @@ struct ToolchainRun: Equatable {
     /// The run was cut short (Start now, or the cap): what had not finished was skipped and the agent told.
     var cutShort = false
 
+    /// The session's worktrees are not made yet: the card holds clone and worktree steps that have not all passed. The
+    /// agent cannot start, and Start now has nothing to start it in.
+    var bootstrapping: Bool { !plan.bootstrapSteps.isEmpty && !plan.bootstrapComplete }
+    /// The clone that failed, for Change folder.
+    var failedClone: ToolchainStepID? {
+        plan.bootstrapSteps.first { step in
+            if case .clone = step.id { step.state.isFailed } else { false }
+        }?.id
+    }
+
     var failed: Bool { cutShort || plan.steps.contains { $0.state.isFailed } }
     /// The card has a button to press: an answer to give, or a failed step.
     var needsYou: Bool { phase != .finished || failed }
@@ -109,7 +119,7 @@ extension AppModel {
     }
 
     /// Runs the steps, then lets the agent start whatever happened.
-    private func runToolchain(_ paneID: String, trust: Bool) {
+    func runToolchain(_ paneID: String, trust: Bool) {
         guard var run = toolchainRuns[paneID] else { return }
         run.phase = .running
         toolchainRuns[paneID] = run
@@ -158,6 +168,9 @@ extension AppModel {
     /// agent, told which steps did not run. The card stays over the agent until it is closed.
     func startToolchainNow(_ paneID: String, trust _: Bool = false) {
         guard var run = toolchainRuns[paneID], run.phase != .finished else { return }
+        guard !run.bootstrapping else {
+            return flash = "the agent starts once \(run.repo.name) is cloned and its worktree is made"
+        }
         toolchainTasks[paneID]?.cancel()
         toolchainTasks[paneID] = nil
         run.plan.abandon()
@@ -247,7 +260,7 @@ extension AppModel {
         TerminalSurfaces.shared.autostartPanes.insert(run.paneID)
     }
 
-    private func enterToolchainInsert(_ run: ToolchainRun) {
+    func enterToolchainInsert(_ run: ToolchainRun) {
         guard currentSession?.id == run.sessionID, view == .sessions else { return }
         if let agent = currentTab?.tree.panes.first(where: { $0.id == run.paneID }) { focusPane(agent.id) }
         enterInsert()
@@ -298,6 +311,12 @@ extension AppModel {
     func performToolchain(_ command: CommandInvocation) {
         guard let run = toolchainCard else { return flash = "no getting-ready card here" }
         switch command.name {
+        case "toolchain.folder": chooseCloneFolder(run)
+        case "toolchain.cancel":
+            guard run.bootstrapping || run.plan.bootstrapSteps.contains(where: { $0.state.isFailed }) else {
+                return flash = "nothing to cancel: the session is made"
+            }
+            cancelBootstrapSession(run)
         case "toolchain.trust":
             guard run.phase == .asking else { return flash = "nothing to trust: the card is not asking" }
             runToolchain(run.paneID, trust: true)
@@ -337,9 +356,10 @@ extension AppModel {
     /// Runs the failed steps again; the agent already started, so what it was told stays, and the card says what
     /// became of the retry.
     private func retryToolchain(_ run: ToolchainRun) {
+        if run.bootstrapping, retryBootstrap(run) { return }
         guard run.phase == .finished, run.failed else { return flash = "no failed step to run again" }
         var retry = run.plan
-        retry.steps = run.plan.steps.filter { $0.state.isFailed }.map { ToolchainStep($0.id, commands: $0.commands) }
+        retry.steps = run.plan.steps.filter { $0.id.isSetup && $0.state.isFailed }.map { ToolchainStep($0.id, commands: $0.commands) }
         retry.claude = run.plan.claude
         retry.mise = run.plan.mise
         var next = run

@@ -545,7 +545,7 @@ public enum StartWork {
         guard Set(plan.repos.map(\.location)).count == 1 else { throw StartWorkError.mixedHosts }
         let created = try await withThrowingTaskGroup(of: (Int, Worktree).self) { group in
             for (index, record) in plan.repos.enumerated() {
-                group.addTask { (index, try await createWorktree(plan, record, settings: settings, hosts: hosts)) }
+                group.addTask { try await (index, createWorktree(plan, record, settings: settings, hosts: hosts)) }
             }
             var result: [(Int, Worktree)] = []
             for try await item in group {

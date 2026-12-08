@@ -4,7 +4,8 @@ import Foundation
 /// checkout, install its tools once in the main checkout (mise keeps tools in one shared directory, so every worktree
 /// has them), then install packages in each worktree (dependencies are per worktree).
 ///
-/// A session that starts on a repo that is not cloned yet puts two steps in front, one pair per repo (`BootstrapPlanner`):
+/// A session that starts on a repo that is not cloned yet puts two steps in front, one pair per repo
+/// (`BootstrapPlanner`):
 /// clone it, then make the session's worktree. They are named by the repo's slug, so a session in two uncloned repos
 /// has two of each.
 public enum ToolchainStepID: Hashable, Sendable, Codable {
@@ -179,7 +180,7 @@ public struct ToolchainStep: Hashable, Sendable, Identifiable {
     }
 
     /// `Create worktree fix-links` (the target names the repo too in a session that has more than one).
-    private func worktreeTitle(_ slug: String) -> String {
+    private func worktreeTitle(_: String) -> String {
         let name = target.isEmpty ? "worktree" : "worktree \(target)"
         switch state {
         case .pending: return "Create \(name)"

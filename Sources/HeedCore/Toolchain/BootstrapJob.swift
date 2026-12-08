@@ -99,7 +99,9 @@ public actor BootstrapJob {
         self.cap = cap
         self.onChange = onChange
         specs = Dictionary(start.clones.map { ($0.repo.slug, $0) }, uniquingKeysWith: { first, _ in first })
-        for record in start.repos { records[record.repo.slug] = record }
+        for record in start.repos {
+            records[record.repo.slug] = record
+        }
     }
 
     public var isComplete: Bool { plan.bootstrapComplete }
@@ -147,7 +149,10 @@ public actor BootstrapJob {
     }
 
     private func clone(_ slug: String, _ id: ToolchainStepID) async {
-        guard let spec = specs[slug] else { return finish(id, .failed(ToolchainFailure(command: "", reason: "no clone planned"))) }
+        guard let spec = specs[slug] else { return finish(
+            id,
+            .failed(ToolchainFailure(command: "", reason: "no clone planned"))
+        ) }
         let relay = Relay(self, id)
         let outcome = await commands.clone(spec) { fraction, log in relay.send(fraction, log) }
         guard !cancelled, outcome != .cancelled else { return finish(id, .skipped("cancelled")) }
@@ -155,7 +160,8 @@ public actor BootstrapJob {
         case .cloned, .adopted:
             guard let record = await commands.record(spec) else {
                 return finish(id, .failed(ToolchainFailure(
-                    command: spec.command, reason: "cloned, but found no checkout at \(Paths.abbreviate(spec.destination))"
+                    command: spec.command,
+                    reason: "cloned, but found no checkout at \(Paths.abbreviate(spec.destination))"
                 )))
             }
             records[slug] = record
@@ -166,7 +172,10 @@ public actor BootstrapJob {
     }
 
     private func makeWorktree(_ slug: String, _ id: ToolchainStepID) async {
-        guard let record = records[slug] else { return finish(id, .failed(ToolchainFailure(command: "", reason: "repo missing"))) }
+        guard let record = records[slug] else { return finish(
+            id,
+            .failed(ToolchainFailure(command: "", reason: "repo missing"))
+        ) }
         do {
             let worktree = try await commands.worktree(start, record)
             if cancelled {
@@ -179,7 +188,8 @@ public actor BootstrapJob {
             let output = (error as? ProcessError)?.result?.stderr ?? "\(error)"
             finish(id, .failed(ToolchainFailure(
                 command: "git worktree add -b \(start.name)", status: (error as? ProcessError)?.result?.status,
-                reason: CloneFailure.classify(output: output).text, output: CloneFailure.scrub(ToolchainRunner.tail(output))
+                reason: CloneFailure.classify(output: output).text,
+                output: CloneFailure.scrub(ToolchainRunner.tail(output))
             )))
         }
     }
@@ -231,8 +241,12 @@ public actor BootstrapJob {
         guard !cancelled else { return }
         cancelled = true
         let tasks = Array(running.values)
-        for task in tasks { task.cancel() }
-        for task in tasks { await task.value }
+        for task in tasks {
+            task.cancel()
+        }
+        for task in tasks {
+            await task.value
+        }
         running = [:]
         for (slug, worktree) in created {
             if let record = records[slug] { await commands.removeWorktree(record, worktree) }

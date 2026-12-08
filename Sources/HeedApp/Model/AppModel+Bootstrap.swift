@@ -103,11 +103,10 @@ extension AppModel {
                 let toolchain = fake ? nil : await prepareToolchain(for: start)
                 var runSettings = settings
                 if toolchain != nil, let record = start.repos.first { runSettings.setup.repos[record.repo.slug] = [] }
-                var changes: [DomainChange]
-                if fake {
-                    changes = fakeFinalChanges(start, worktrees: worktrees, agentPane: paneID, hosts: hosts)
+                var changes: [DomainChange] = if fake {
+                    fakeFinalChanges(start, worktrees: worktrees, agentPane: paneID, hosts: hosts)
                 } else {
-                    changes = try await StartWork.changes(
+                    try await StartWork.changes(
                         for: start, worktrees: worktrees, settings: runSettings, now: Date(), agentPane: paneID
                     )
                 }
@@ -192,7 +191,9 @@ extension AppModel {
     /// Retry on a failed clone or worktree: the step goes again, the others carry on.
     func retryBootstrap(_ run: ToolchainRun) -> Bool {
         guard let (job, failed) = bootstrapCard(run), !failed.isEmpty else { return false }
-        Task { for id in failed { await job.retry(id) } }
+        Task { for id in failed {
+            await job.retry(id)
+        } }
         return true
     }
 
@@ -232,7 +233,9 @@ extension AppModel {
             let panes = layouts[run.sessionID]?.tabs.flatMap(\.tree.panes) ?? []
             if !isFixture { removeSessionFiles(run.sessionID) }
             commit(.sessionRemoved(run.sessionID))
-            for pane in panes { TerminalSurfaces.shared.close(paneID: pane.id) }
+            for pane in panes {
+                TerminalSurfaces.shared.close(paneID: pane.id)
+            }
             clampCursor()
             updateScope()
             flash = "cancelled \(run.branch): nothing is left of it"
@@ -244,7 +247,8 @@ extension AppModel {
     /// The session closes (or is deleted) while its repos are still being cloned: the job stops and removes what it
     /// made, and the card goes.
     func stopBootstrap(of sessionID: String) {
-        guard let (paneID, _) = toolchainRuns.first(where: { $0.value.sessionID == sessionID && bootstrapJobs[$0.key] != nil })
+        guard let (paneID, _) = toolchainRuns
+            .first(where: { $0.value.sessionID == sessionID && bootstrapJobs[$0.key] != nil })
             .map({ ($0.key, $0.value) }), let job = bootstrapJobs[paneID] else { return }
         bootstrapJobs[paneID] = nil
         bootstrapSequence[paneID] = nil
@@ -258,6 +262,8 @@ extension AppModel {
     func cancelAllBootstraps() async {
         let jobs = Array(bootstrapJobs.values)
         bootstrapJobs = [:]
-        for job in jobs { await job.cancel() }
+        for job in jobs {
+            await job.cancel()
+        }
     }
 }

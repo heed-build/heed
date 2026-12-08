@@ -51,14 +51,14 @@ public enum CloneRunner {
 
         let run = await StreamedProcess.run(command(spec), report: report)
         let cancelled = Task.isCancelled || run.cancelled
-        let outcome: Outcome
-        if cancelled {
-            outcome = .cancelled
+        let outcome: Outcome = if cancelled {
+            .cancelled
         } else if run.startError == nil, run.status == 0 {
-            outcome = .cloned
+            .cloned
         } else {
-            outcome = .failed(CloneFailure.failure(
-                command: spec.command, status: run.status, output: run.output + (run.startError.map { "\n" + $0 } ?? ""),
+            .failed(CloneFailure.failure(
+                command: spec.command, status: run.status,
+                output: run.output + (run.startError.map { "\n" + $0 } ?? ""),
                 ghMissing: run.notFound
             ))
         }
@@ -74,7 +74,8 @@ public enum CloneRunner {
         guard FileManager.default.fileExists(atPath: destination, isDirectory: &isDirectory) else { return .missing }
         guard isDirectory.boolValue else { return DestinationFacts(exists: true, isDirectory: false) }
         let contents = (try? FileManager.default.contentsOfDirectory(atPath: destination)) ?? []
-        let isCheckout = FileManager.default.fileExists(atPath: (destination as NSString).appendingPathComponent(".git"))
+        let isCheckout = FileManager.default
+            .fileExists(atPath: (destination as NSString).appendingPathComponent(".git"))
         var origin: Repo?
         if isCheckout {
             let found = await Git.repo(at: destination)

@@ -145,7 +145,8 @@ struct CloneProgressTests {
 
     @Test func aLoginNeverReachesTheLog() {
         var reader = CloneProgressReader()
-        _ = reader.feed("fatal: unable to access 'https://user:ghp_abcdefghijklmnopqrstuvwxyz0123456789@github.com/a/b'\n")
+        _ = reader
+            .feed("fatal: unable to access 'https://user:ghp_abcdefghijklmnopqrstuvwxyz0123456789@github.com/a/b'\n")
         #expect(!reader.log.contains("ghp_"))
         #expect(!reader.log.contains("user:"))
     }
@@ -224,7 +225,10 @@ struct BootstrapPlanTests {
         #expect(plan.steps[0].title == "Cloned acme/widgets into ~/Projects")
         plan.set(.worktree("acme/widgets"), .done(nil))
         #expect(plan.steps[1].title == "Worktree fix-links created")
-        plan.set(.clone("acme/widgets"), .failed(CloneFailure.failure(command: "gh", status: 1, output: "Could not resolve to a Repository")))
+        plan.set(
+            .clone("acme/widgets"),
+            .failed(CloneFailure.failure(command: "gh", status: 1, output: "Could not resolve to a Repository"))
+        )
         #expect(plan.steps[0].title == "Clone failed: repository not found")
     }
 
@@ -245,8 +249,11 @@ struct BootstrapPlanTests {
     }
 
     @Test func theClonesRunTwoAtATimeAndAWorktreeWaitsForItsOwnCloneOnly() {
-        let c = [CloneSpec(repo: widgets, parent: "/c"), CloneSpec(repo: gadgets, parent: "/c"),
-                 CloneSpec(repo: Repo(org: "acme", name: "third"), parent: "/c")]
+        let c = [
+            CloneSpec(repo: widgets, parent: "/c"),
+            CloneSpec(repo: gadgets, parent: "/c"),
+            CloneSpec(repo: Repo(org: "acme", name: "third"), parent: "/c"),
+        ]
         var plan = steps(c, repos: c.map(\.repo) + [Repo(org: "acme", name: "own")])
         #expect(plan.ready() == [.clone("acme/widgets"), .clone("acme/gadgets"), .worktree("acme/own")])
         plan.set(.clone("acme/widgets"), .running)
@@ -288,7 +295,10 @@ struct BootstrapPlanTests {
 
     @Test func movingAFailedCloneNamesTheNewFolderAndRunsItAgain() {
         var plan = steps([CloneSpec(repo: widgets, parent: "/c")], repos: [widgets])
-        plan.set(.clone("acme/widgets"), .failed(ToolchainFailure(command: "x", reason: "the folder already exists and is not empty")))
+        plan.set(
+            .clone("acme/widgets"),
+            .failed(ToolchainFailure(command: "x", reason: "the folder already exists and is not empty"))
+        )
         plan.move(.clone("acme/widgets"), to: CloneSpec(repo: widgets, parent: "/elsewhere"))
         #expect(plan.state(.clone("acme/widgets")) == .pending)
         #expect(plan.step(.clone("acme/widgets"))?.target == "/elsewhere")
@@ -328,7 +338,11 @@ struct BootstrapPlanTests {
 struct UnclonedRepoFormTests {
     private func typed() -> StartWorkForm {
         var form = StartWorkForm(
-            repos: [RepoRecord(repo: Repo(org: "o", name: "docs-toolkit"), path: "/code/docs-toolkit", defaultBranch: "main")],
+            repos: [RepoRecord(
+                repo: Repo(org: "o", name: "docs-toolkit"),
+                path: "/code/docs-toolkit",
+                defaultBranch: "main"
+            )],
             settings: .default, prompt: "fix the docs build"
         )
         form.cloneRoot = "/code"
@@ -340,7 +354,8 @@ struct UnclonedRepoFormTests {
         var form = typed()
         #expect(form.typedRepos == ["acme/widgets"])
         #expect(form.canStart)
-        guard case let .start(plan) = form.handle(KeyStroke("CR", .command)) else { Issue.record("⌘↩ did not start"); return }
+        guard case let .start(plan) = form.handle(KeyStroke("CR", .command))
+        else { Issue.record("⌘↩ did not start"); return }
         #expect(form.error == nil)
         #expect(plan.clones == [CloneSpec(repo: widgets, parent: "/code")])
         #expect(plan.repos.map(\.path) == ["/code/widgets"])
@@ -396,7 +411,8 @@ private final class Recorder: @unchecked Sendable {
 }
 
 private func fakeJob(
-    repos: [Repo], recorder: Recorder, outcomes: [String: CloneRunner.Outcome] = [:], delay: Duration = .milliseconds(20),
+    repos: [Repo], recorder: Recorder, outcomes: [String: CloneRunner.Outcome] = [:],
+    delay: Duration = .milliseconds(20),
     changes: (@Sendable (BootstrapJob.Snapshot) -> Void)? = nil
 ) -> BootstrapJob {
     let specs = repos.map { CloneSpec(repo: $0, parent: "/code") }
@@ -457,8 +473,8 @@ struct BootstrapJobTests {
         let lastClone = log.lastIndex { $0.hasPrefix("clone") }
         #expect(firstWorktree != nil && lastClone != nil)
         // Both started their clone before any worktree (cap 2), and each worktree came after its own.
-        #expect(log.filter { $0.hasPrefix("clone") }.count == 2)
-        #expect(log.filter { $0.hasPrefix("worktree") }.count == 2)
+        #expect(log.count(where: { $0.hasPrefix("clone") }) == 2)
+        #expect(log.count(where: { $0.hasPrefix("worktree") }) == 2)
     }
 
     @Test func aFailedCloneStopsOnlyItsRepoAndRetryFinishesIt() async {
@@ -489,7 +505,9 @@ struct BootstrapJobTests {
         let recorder = Recorder()
         let arrived = ArrivedBox()
         let job = fakeJob(repos: [widgets], recorder: recorder, outcomes: ["acme/widgets": .adopted]) { snapshot in
-            for record in snapshot.arrived { arrived.add(record.path) }
+            for record in snapshot.arrived {
+                arrived.add(record.path)
+            }
         }
         await job.run()
         #expect(arrived.all == ["/code/widgets"])
@@ -508,7 +526,7 @@ struct BootstrapJobTests {
         #expect(await !job.isComplete)
         // A step that has not started never does after a cancel.
         await job.retry(.clone("acme/widgets"))
-        #expect(recorder.all.filter { $0.hasPrefix("clone") }.count == 2)
+        #expect(recorder.all.count(where: { $0.hasPrefix("clone") }) == 2)
     }
 }
 
@@ -547,7 +565,9 @@ struct CloneRunnerTests {
         let spec = CloneSpec(repo: widgets, parent: root.path)
         let outcome = await CloneRunner.run(
             spec,
-            command: script(#"mkdir -p "$1"; printf 'Cloning into x...\nReceiving objects:  43%% (4/9)\r' >&2; sleep 0.3; printf 'Receiving objects: 100%% (9/9), done.\n' >&2"#)
+            command: script(
+                #"mkdir -p "$1"; printf 'Cloning into x...\nReceiving objects:  43%% (4/9)\r' >&2; sleep 0.3; printf 'Receiving objects: 100%% (9/9), done.\n' >&2"#
+            )
         ) { seen.add($0, $1) }
         #expect(outcome == .cloned)
         #expect(FileManager.default.fileExists(atPath: spec.destination))
@@ -562,7 +582,10 @@ struct CloneRunnerTests {
         defer { try? FileManager.default.removeItem(at: root) }
         let spec = CloneSpec(repo: widgets, parent: root.path)
         let outcome = await CloneRunner.run(
-            spec, command: script(#"mkdir -p "$1"; echo "GraphQL: Could not resolve to a Repository with the name 'acme/widgets'." >&2; exit 1"#)
+            spec,
+            command: script(
+                #"mkdir -p "$1"; echo "GraphQL: Could not resolve to a Repository with the name 'acme/widgets'." >&2; exit 1"#
+            )
         )
         guard case let .failed(failure) = outcome else { Issue.record("expected a failure: \(outcome)"); return }
         #expect(failure.reason == "repository not found")
@@ -577,7 +600,10 @@ struct CloneRunnerTests {
         let root = try temp()
         defer { try? FileManager.default.removeItem(at: root) }
         let spec = CloneSpec(repo: widgets, parent: root.path)
-        let outcome = await CloneRunner.run(spec, command: { _ in .init(executable: "heed-no-such-tool", arguments: []) })
+        let outcome = await CloneRunner.run(
+            spec,
+            command: { _ in .init(executable: "heed-no-such-tool", arguments: []) }
+        )
         guard case let .failed(failure) = outcome else { Issue.record("expected a failure"); return }
         #expect(failure.reason == "gh is not installed")
     }
@@ -623,7 +649,9 @@ struct CloneRunnerTests {
         for _ in 0 ..< 100 where !FileManager.default.fileExists(atPath: pidFile) {
             try await Task.sleep(for: .milliseconds(50))
         }
-        let child = try #require(Int32(String(contentsOfFile: pidFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))
+        let child =
+            try #require(Int32(String(contentsOfFile: pidFile, encoding: .utf8)
+                        .trimmingCharacters(in: .whitespacesAndNewlines)))
         #expect(kill(child, 0) == 0)
         task.cancel()
         #expect(await task.value == .cancelled)

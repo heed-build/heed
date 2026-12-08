@@ -8970,7 +8970,8 @@ final class AppModel {
 
     /// Starts the dialog's plan: the typed repos cloned first, if any.
     func proceed(_ plan: StartWorkPlan) {
-        // A repo that is not on this Mac is no reason to wait: the session starts at once and clones it as its first step.
+        // A repo that is not on this Mac is no reason to wait: the session starts at once and clones it as its first
+        // step.
         begin(plan)
     }
 

@@ -53,7 +53,8 @@ public struct DestinationFacts: Equatable, Sendable {
 }
 
 /// What a clone step does about what is already at its destination: the same decision Add repo makes (a checkout of
-/// that very repo is simply there), and a refusal for anything else, so heed never writes into a folder it does not own.
+/// that very repo is simply there), and a refusal for anything else, so heed never writes into a folder it does not
+/// own.
 public enum CloneDecision: Equatable, Sendable {
     /// Nothing there: clone. `createdByHeed` is whether the destination folder is heed's to remove if the clone stops.
     case clone(createdByHeed: Bool)
@@ -131,7 +132,7 @@ public enum CloneProgress {
         default: return nil
         }
         let rest = text[text.index(after: colon)...].trimmingCharacters(in: .whitespaces)
-        guard let percent = rest.firstIndex(of: "%"), let value = Int(rest[..<percent]), (0...100).contains(value)
+        guard let percent = rest.firstIndex(of: "%"), let value = Int(rest[..<percent]), (0 ... 100).contains(value)
         else { return nil }
         return Update(phase: phase, percent: value)
     }
@@ -242,7 +243,14 @@ public enum CloneFailure {
         if has(["already exists and is not an empty directory"]) {
             return .exists("the folder already exists and is not empty")
         }
-        if has(["could not resolve to a repository", "repository not found", "' not found", "not found (404", "http 404", "404 not found"]) {
+        if has([
+            "could not resolve to a repository",
+            "repository not found",
+            "' not found",
+            "not found (404",
+            "http 404",
+            "404 not found",
+        ]) {
             return .notFound
         }
         if has([
@@ -329,7 +337,9 @@ public enum ProcessTree {
             process.waitUntilExit()
             table = parse(String(decoding: data, as: UTF8.self))
         }
-        for pid in descendants(of: root, in: table) { kill(pid, signal) }
+        for pid in descendants(of: root, in: table) {
+            kill(pid, signal)
+        }
         kill(root, signal)
     }
 }
@@ -365,25 +375,25 @@ public enum BootstrapPlanner {
     }
 }
 
-extension ToolchainPlan {
+public extension ToolchainPlan {
     /// The steps that get the session its worktrees: clones and worktrees, not the toolchain's own.
-    public var bootstrapSteps: [ToolchainStep] { steps.filter { !$0.id.isSetup } }
+    var bootstrapSteps: [ToolchainStep] { steps.filter { !$0.id.isSetup } }
 
     /// Every clone and worktree is done: the toolchain's own steps may follow, then the agent.
-    public var bootstrapComplete: Bool { bootstrapSteps.allSatisfy { if case .done = $0.state { true } else { false } } }
+    var bootstrapComplete: Bool { bootstrapSteps.allSatisfy { if case .done = $0.state { true } else { false } } }
 
     /// Some clone or worktree step is running.
-    public var bootstrapRunning: Bool { bootstrapSteps.contains { $0.state == .running } }
+    var bootstrapRunning: Bool { bootstrapSteps.contains { $0.state == .running } }
 
     /// Something stopped the session from getting its worktrees and nothing is moving: the card asks you.
-    public var bootstrapStuck: Bool {
+    var bootstrapStuck: Bool {
         !bootstrapRunning && bootstrapSteps.contains { $0.state.isFailed } && ready().isEmpty
     }
 
-    public func state(_ id: ToolchainStepID) -> ToolchainState? { step(id)?.state }
+    func state(_ id: ToolchainStepID) -> ToolchainState? { step(id)?.state }
 
     /// The card's plan with the clone and worktree steps taken from the job's (the toolchain's own stay as they are).
-    public func replacingBootstrap(with job: ToolchainPlan) -> ToolchainPlan {
+    func replacingBootstrap(with job: ToolchainPlan) -> ToolchainPlan {
         var copy = self
         copy.steps = job.bootstrapSteps + steps.filter { $0.id.isSetup }
         return copy
@@ -391,7 +401,7 @@ extension ToolchainPlan {
 
     /// The steps that may start now. Clones run in parallel, `cap` at a time; a worktree starts once its own clone is
     /// done (or there was none), however the other repos are doing.
-    public func ready(cap: Int = 2) -> [ToolchainStepID] {
+    func ready(cap: Int = 2) -> [ToolchainStepID] {
         var result: [ToolchainStepID] = []
         let running = steps.count(where: { if case .clone = $0.id { $0.state == .running } else { false } })
         var room = max(0, cap - running)
@@ -414,7 +424,7 @@ extension ToolchainPlan {
     }
 
     /// A failed step goes again: pending, with nothing of its last try.
-    public mutating func retry(_ id: ToolchainStepID) {
+    mutating func retry(_ id: ToolchainStepID) {
         guard let index = steps.firstIndex(where: { $0.id == id }), steps[index].state.isFailed else { return }
         steps[index].state = .pending
         steps[index].progress = nil
@@ -422,7 +432,7 @@ extension ToolchainPlan {
     }
 
     /// A clone to another folder: the step says where, and goes again.
-    public mutating func move(_ id: ToolchainStepID, to spec: CloneSpec) {
+    mutating func move(_ id: ToolchainStepID, to spec: CloneSpec) {
         guard case .clone = id, let index = steps.firstIndex(where: { $0.id == id }) else { return }
         steps[index].target = spec.folder
         steps[index].commands = [spec.command]
@@ -432,14 +442,14 @@ extension ToolchainPlan {
     }
 
     /// The session is cancelled: whatever has not finished did not run.
-    public mutating func cancelBootstrap(_ why: String = "cancelled") {
+    mutating func cancelBootstrap(_ why: String = "cancelled") {
         for index in steps.indices where !steps[index].id.isSetup && !steps[index].state.isFinished {
             steps[index].state = .skipped(why)
             steps[index].progress = nil
         }
     }
 
-    public mutating func setProgress(_ id: ToolchainStepID, _ fraction: Double?, log: String? = nil) {
+    mutating func setProgress(_ id: ToolchainStepID, _ fraction: Double?, log: String? = nil) {
         guard let index = steps.firstIndex(where: { $0.id == id }) else { return }
         steps[index].progress = fraction
         if let log { steps[index].log = log }

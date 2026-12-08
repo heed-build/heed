@@ -193,14 +193,21 @@ struct StartWorkView: View {
                     .axID("start-work-repo-\(index + 1)")
                     .tap { model.clickStartWork { $0.pickRepo(at: index) } }
                 }
-                // Typed repos that are not on this Mac yet: the session clones each as its first step, after Start; a click
+                // Typed repos that are not on this Mac yet: the session clones each as its first step, after Start; a
+                // click
                 // drops one.
                 ForEach(form.typedRepos, id: \.self) { slug in
-                    choice("+ " + slug, detail: "clones when you start", selected: false, secondary: true, focused: false)
-                        .tap { model.clickStartWork { $0.dropTyped(slug) } }
-                        .help(
-                            "Not on this Mac yet: the session clones it into \(form.cloneRoot) as its first step. Click to drop it."
-                        )
+                    choice(
+                        "+ " + slug,
+                        detail: "clones when you start",
+                        selected: false,
+                        secondary: true,
+                        focused: false
+                    )
+                    .tap { model.clickStartWork { $0.dropTyped(slug) } }
+                    .help(
+                        "Not on this Mac yet: the session clones it into \(form.cloneRoot) as its first step. Click to drop it."
+                    )
                 }
                 if form.repoSearch == nil, !form.guesses.isEmpty {
                     choice(

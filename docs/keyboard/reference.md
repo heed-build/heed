@@ -625,6 +625,8 @@ This page is generated from the code (`mise run shots`).
 | `toolchain.retry` | `r` (sessionstoolchain) | getting-ready card: run the step that failed again |
 | `toolchain.output` | `s` (sessionstoolchain) | getting-ready card: show or hide each step's command and output |
 | `toolchain.dismiss` | `<Esc>` (sessionstoolchain) | getting-ready card: close it, the agent is running already |
+| `toolchain.folder` | `e` (sessionstoolchain) | getting-ready card: clone into another folder instead |
+| `toolchain.cancel` | `C` (sessionstoolchain) | getting-ready card: cancel the session, removing the clone folder heed made for it |
 | `setup.approve` |  | approve the detected setup for the repo's new worktrees |
 | `setup.never` |  | no setup for the repo's new worktrees, and no more proposals |
 | `setup.edit` |  | edit the repo's setup commands (Settings, Orgs & repos) |

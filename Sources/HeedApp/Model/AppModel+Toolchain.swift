@@ -359,7 +359,10 @@ extension AppModel {
         if run.bootstrapping, retryBootstrap(run) { return }
         guard run.phase == .finished, run.failed else { return flash = "no failed step to run again" }
         var retry = run.plan
-        retry.steps = run.plan.steps.filter { $0.id.isSetup && $0.state.isFailed }.map { ToolchainStep($0.id, commands: $0.commands) }
+        retry.steps = run.plan.steps.filter { $0.id.isSetup && $0.state.isFailed }.map { ToolchainStep(
+            $0.id,
+            commands: $0.commands
+        ) }
         retry.claude = run.plan.claude
         retry.mise = run.plan.mise
         var next = run
@@ -503,6 +506,7 @@ extension AppModel {
         guard let session = currentSession, let layout = layouts[session.id],
               let pane = layout.tabs.flatMap(\.tree.panes).first(where: { $0.role == .agent })
         else { return }
+        if kind.hasPrefix("clone") { return showCloneCard(kind, session: session, pane: pane) }
         var plan = ToolchainPlan(steps: [
             ToolchainStep(.trust, commands: ["mise trust"]),
             ToolchainStep(.tools, commands: ["mise install"]),
@@ -540,6 +544,32 @@ extension AppModel {
             ),
             branch: session.branch, agent: session.agent, main: "/Users/you/Projects/docs-toolkit",
             worktree: pane.directory, plan: plan, phase: phase, agentStarted: started
+        )
+    }
+
+    /// A session that began before its repo was cloned: the card at `clone-running` (43%, git's lines behind Show
+    /// output) or `clone-failed` (repository not found, with Retry, Change folder and Cancel session).
+    private func showCloneCard(_ kind: String, session: Session, pane: PaneSpec) {
+        let repo = Repo(org: "elastic", name: kind == "clone-failed" ? "kibanna" : "kibana")
+        let spec = CloneSpec(repo: repo, parent: "~/Projects")
+        var plan = ToolchainPlan(steps: BootstrapPlanner.steps(specs: [spec], repos: [repo], branch: session.branch))
+        if kind == "clone-failed" {
+            plan.set(.clone(repo.slug), .failed(CloneFailure.failure(
+                command: spec.command, status: 1,
+                output: "GraphQL: Could not resolve to a Repository with the name '\(repo.slug)'. (repository)"
+            )))
+        } else {
+            plan.set(.clone(repo.slug), .running)
+            plan.setProgress(.clone(repo.slug), 0.43, log: [
+                "Cloning into '/Users/you/Projects/kibana'...",
+                "remote: Enumerating objects: 4821300, done.",
+                "remote: Counting objects: 100% (1872/1872), done.",
+                "Receiving objects:  50% (2410650/4821300), 612.40 MiB | 18.20 MiB/s",
+            ].joined(separator: "\n"))
+        }
+        toolchainRuns[pane.id] = ToolchainRun(
+            sessionID: session.id, paneID: pane.id, repo: repo, branch: session.branch, agent: session.agent,
+            main: spec.destination, worktree: pane.directory, plan: plan, phase: .running
         )
     }
 

@@ -4,7 +4,7 @@ import Foundation
 /// heed's own read of items, on this Mac, and are never sent to GitHub; `githubQuery` is the raw search.
 public enum BrowseField: String, CaseIterable, Hashable, Sendable {
     case label, type, state, assignee, author, repo, age, activity, linkedPull, project, milestone
-    case heedClass, heedSize, heedReady, githubQuery
+    case heedClass, heedSize, heedReady, heedExternal, githubQuery
 
     public var title: String {
         switch self {
@@ -22,6 +22,7 @@ public enum BrowseField: String, CaseIterable, Hashable, Sendable {
         case .heedClass: "heed: class"
         case .heedSize: "heed: size"
         case .heedReady: "heed: agent-ready"
+        case .heedExternal: "heed: from"
         case .githubQuery: "GitHub query"
         }
     }
@@ -42,6 +43,7 @@ public enum BrowseField: String, CaseIterable, Hashable, Sendable {
         case .heedClass: "bug, feature, docs…"
         case .heedSize: "S, M, L"
         case .heedReady: "at least 70%"
+        case .heedExternal: "external contributors, or trusted authors"
         case .githubQuery: "paste raw search syntax"
         }
     }
@@ -61,6 +63,7 @@ public enum BrowseField: String, CaseIterable, Hashable, Sendable {
         case .heedClass: "sparkle"
         case .heedSize: "sparkle"
         case .heedReady: "bolt"
+        case .heedExternal: "person.badge.shield.exclamationmark"
         case .githubQuery: "magnifyingglass"
         }
     }
@@ -83,7 +86,7 @@ public enum BrowseField: String, CaseIterable, Hashable, Sendable {
         case (.label, .label), (.type, .type), (.state, .state), (.assignee, .assignee), (.author, .author),
              (.repo, .repo), (.age, .created), (.activity, .activity), (.linkedPull, .linkedPull),
              (.project, .project), (.milestone, .milestone), (.heedClass, .heedClass), (.heedSize, .heedSize),
-             (.heedReady, .heedReady): true
+             (.heedReady, .heedReady), (.heedExternal, .heedExternal): true
         case let (.assignee, .raw(text)): text == "no:assignee"
         default: false
         }
@@ -151,11 +154,15 @@ public struct BrowseBuilder: Sendable {
         public var reads: BrowseReads
         /// What an org's own repos scope is read from.
         public var checkouts: BrowseCheckouts?
+        /// `trusted_authors`, for the `heed: from` filter.
+        public var trustedAuthors: [String]
 
         public init(
             items: [BrowseItem], viewer: String? = nil, maxAgeDays: Int = 90, now: Date,
-            wordsOff: String? = nil, reads: BrowseReads = [:], checkouts: BrowseCheckouts? = nil
+            wordsOff: String? = nil, reads: BrowseReads = [:], checkouts: BrowseCheckouts? = nil,
+            trustedAuthors: [String] = []
         ) {
+            self.trustedAuthors = trustedAuthors
             self.checkouts = checkouts
             self.reads = reads
             self.items = items
@@ -336,7 +343,7 @@ public struct BrowseBuilder: Sendable {
             maxAgeDays: context.maxAgeDays,
             now: context.now,
             reads: context.reads,
-            checkouts: context.checkouts
+            checkouts: context.checkouts, trustedAuthors: context.trustedAuthors
         )
     }
 
@@ -349,11 +356,11 @@ public struct BrowseBuilder: Sendable {
             query: wide,
             viewer: context.viewer,
             maxAgeDays: context.maxAgeDays,
-            reads: context.reads, checkouts: context.checkouts
+            reads: context.reads, checkouts: context.checkouts, trustedAuthors: context.trustedAuthors
         )
         let kept = BrowseFilter(
             query: narrow, viewer: context.viewer, maxAgeDays: context.maxAgeDays, reads: context.reads,
-            checkouts: context.checkouts
+            checkouts: context.checkouts, trustedAuthors: context.trustedAuthors
         )
         let window = context.maxAgeDays > 0 ? context.maxAgeDays : 90
         return BrowseHistogram.of(
@@ -380,7 +387,7 @@ public struct BrowseBuilder: Sendable {
     func options(for field: BrowseField) -> [BrowsePicker.Option] {
         let scoped = BrowseFilter(
             query: without(field), viewer: context.viewer, maxAgeDays: context.maxAgeDays, reads: context.reads,
-            checkouts: context.checkouts
+            checkouts: context.checkouts, trustedAuthors: context.trustedAuthors
         )
         .apply(to: context.items, now: context.now)
         let facets = BrowseFacets(of: scoped, reads: context.reads)
@@ -437,6 +444,12 @@ public struct BrowseBuilder: Sendable {
                 query.tokens += tokens(for: field, [value], mode: .any)
                 return BrowsePicker.Option(value, label: label, count: count(query))
             }
+        case .heedExternal:
+            return [("external", "external contributors"), ("trusted", "trusted authors")].map { value, label in
+                var query = without(field)
+                query.tokens += tokens(for: field, [value], mode: .any)
+                return BrowsePicker.Option(value, label: label, count: count(query))
+            }
         case .githubQuery: return []
         }
     }
@@ -468,6 +481,7 @@ public struct BrowseBuilder: Sendable {
         case .heedClass: return [.heedClass(values.compactMap { BrowseClass(rawValue: $0) })]
         case .heedSize: return [.heedSize(values.compactMap { BrowseSize(rawValue: $0) })]
         case .heedReady: return Int(values[0]).map { [.heedReady($0)] } ?? []
+        case .heedExternal: return [.heedExternal(values[0] == "external")]
         case .githubQuery: return []
         }
     }
@@ -490,6 +504,7 @@ public struct BrowseBuilder: Sendable {
             case let .heedClass(classes): values += classes.map(\.rawValue)
             case let .heedSize(sizes): values += sizes.map(\.rawValue)
             case let .heedReady(least): values.append("\(least)")
+            case let .heedExternal(only): values.append(only ? "external" : "trusted")
             case let .created(span), let .activity(span):
                 switch span {
                 case let .newerThan(days): values.append("n\(days)")

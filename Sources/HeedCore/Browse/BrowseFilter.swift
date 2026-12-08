@@ -15,11 +15,14 @@ public struct BrowseFilter: Hashable, Sendable {
     public var reads: BrowseReads
     /// What an org's own repos scope is read from.
     public var checkouts: BrowseCheckouts?
+    /// `trusted_authors`, for the `external` filter (`BrowseOrigin`).
+    public var trustedAuthors: [String]
 
     public init(
         query: BrowseQuery, viewer: String? = nil, maxAgeDays: Int = 90, reads: BrowseReads = [:],
-        checkouts: BrowseCheckouts? = nil
+        checkouts: BrowseCheckouts? = nil, trustedAuthors: [String] = []
     ) {
+        self.trustedAuthors = trustedAuthors
         self.checkouts = checkouts
         self.query = query
         self.viewer = viewer
@@ -75,6 +78,9 @@ public struct BrowseFilter: Hashable, Sendable {
         case let .heedClass(classes): return reads[item.id].map { classes.contains($0.kind) } ?? false
         case let .heedSize(sizes): return reads[item.id].map { sizes.contains($0.size) } ?? false
         case let .heedReady(least): return reads[item.id].map { $0.agentReady >= least } ?? false
+        case let .heedExternal(only):
+            return BrowseOrigin.of(item, viewer: viewer, trustedAuthors: trustedAuthors, use: .listing)
+                .isExternal == only
         }
     }
 
@@ -157,10 +163,12 @@ public extension BrowseFilter {
         maxAgeDays: Int,
         now: Date,
         reads: BrowseReads = [:],
-        checkouts: BrowseCheckouts? = nil
+        checkouts: BrowseCheckouts? = nil,
+        trustedAuthors: [String] = []
     ) -> Int {
         let filter = BrowseFilter(
-            query: query, viewer: viewer, maxAgeDays: maxAgeDays, reads: reads, checkouts: checkouts
+            query: query, viewer: viewer, maxAgeDays: maxAgeDays, reads: reads, checkouts: checkouts,
+            trustedAuthors: trustedAuthors
         )
         return items.count(where: { filter.matches($0, now: now) })
     }

@@ -697,7 +697,7 @@ struct BrowseHeader: View {
         case let .archived(value): ("Archived", value ? "only" : "hidden")
         case let .text(text): ("Text", text)
         case let .raw(text): ("", text)
-        case .heedClass, .heedSize, .heedReady: token.heedChip
+        case .heedClass, .heedSize, .heedReady, .heedExternal: token.heedChip
         }
     }
 

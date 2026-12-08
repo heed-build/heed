@@ -172,6 +172,7 @@ public enum BrowseWords {
         case .heedClass: "class"
         case .heedSize: "size"
         case .heedReady: "agent-ready"
+        case .heedExternal: "from"
         case .text: "text"
         case .raw: "raw"
         }

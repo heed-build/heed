@@ -148,4 +148,67 @@ struct BrowseLocalFilterTests {
         guard case let .apply(query) = action else { Issue.record("expected apply"); return }
         #expect(query.localTokens == [.heedSize([.s])])
     }
+
+    // MARK: Whose work it is (heed: from)
+
+    /// 1 and 2 are yours or a collaborator's, 3 a contributor's, 4 a pull request from a fork, 5 a first-timer's.
+    private var origins: [BrowseItem] {
+        func make(_ number: Int, _ kind: BrowseItem.Kind, _ author: String, _ association: String, fork: Bool? = nil)
+            -> BrowseItem
+        {
+            BrowseItem(
+                repo: docs, number: number, kind: kind,
+                title: ExternalText("Item \(number)", source: .issueTitle, author: .unknown), author: author,
+                updatedAt: now.addingTimeInterval(-Double(number) * 3600), authorAssociation: association,
+                fromFork: fork
+            )
+        }
+        return [
+            make(1, .issue, "you", "NONE"), make(2, .pull, "kay", "COLLABORATOR", fork: false),
+            make(3, .issue, "lee", "CONTRIBUTOR"), make(4, .pull, "kay", "COLLABORATOR", fork: true),
+            make(5, .issue, "new", "FIRST_TIME_CONTRIBUTOR"),
+        ]
+    }
+
+    private func originIDs(_ only: Bool, trusted: [String] = []) -> [Int] {
+        BrowseFilter(
+            query: BrowseQuery(tokens: [.heedExternal(only)], showOlder: true), viewer: "you", trustedAuthors: trusted
+        ).apply(to: origins, now: now).map(\.number)
+    }
+
+    @Test func theExternalFilterKeepsOnlyExternalOrOnlyTrustedItems() {
+        #expect(originIDs(true) == [3, 4, 5])
+        #expect(originIDs(false) == [1, 2])
+        #expect(originIDs(true, trusted: ["lee"]) == [4, 5], "trusted_authors makes a person trusted")
+    }
+
+    @Test func theExternalFilterIsLocalNeedsNoReadAndIsNeverSentToGitHub() {
+        let query = BrowseQuery(scope: .org("acme"), tokens: [.state(.open), .heedExternal(true)])
+        #expect(query.localTokens == [.heedExternal(true)] && query.githubTokens == [.state(.open)])
+        #expect(!query.rendered(maxAgeDays: 90, now: now).contains("external"))
+        #expect(!BrowseToken.heedExternal(true).needsRead && BrowseToken.heedReady(70).needsRead)
+        #expect(BrowseToken.heedExternal(true).heedChip?.1 == "external")
+        #expect(BrowseToken.heedExternal(false).heedChip?.1 == "trusted")
+    }
+
+    @Test func aSavedQueryWithTheExternalFilterSurvivesTheStore() throws {
+        let saved = SavedQuery(
+            id: "q1", name: "From outside", glyph: .list, tint: .blue,
+            query: BrowseQuery(scope: .org("acme"), tokens: [.state(.open), .heedExternal(true)])
+        )
+        let back = try JSONDecoder.heed.decode(SavedQuery.self, from: JSONEncoder.heed.encode(saved))
+        #expect(back == saved && back.query.localTokens == [.heedExternal(true)])
+    }
+
+    @Test func theBuilderOffersItWithCountsAndAppliesThePick() {
+        let context = BrowseBuilder.Context(items: origins, viewer: "you", now: now)
+        var builder = BrowseBuilder(base: BrowseQuery(tokens: [.state(.open)], showOlder: true), context: context)
+        #expect(BrowseField.offered.contains(.heedExternal) && BrowseField.heedExternal.disabledReason == nil)
+        builder.open(.heedExternal)
+        #expect(builder.picker?.options.map(\.value) == ["external", "trusted"])
+        #expect(builder.picker?.options.map { $0.count ?? -1 } == [3, 2])
+        _ = builder.handle(KeyStroke("Space"))
+        #expect(builder.preview.tokens == [.state(.open), .heedExternal(true)])
+        #expect(!builder.raw.contains("external"))
+    }
 }

@@ -112,6 +112,8 @@ final class BrowseModel {
     private(set) var checkouts = BrowseCheckouts(records: [])
     private(set) var settings = BrowseSettings()
     private(set) var viewer: String?
+    /// `trusted_authors` (the pilot defaults), which the `external` filter and the rows read.
+    private(set) var trustedAuthors: [String] = []
     let fixture: Bool
     /// What an answer changes in the list that waits for you (new, gone and reordered rows), while an item is held.
     private(set) var pending: BrowseDiff?
@@ -213,7 +215,8 @@ final class BrowseModel {
     /// "new since you looked" to what changed after you looked.
     func forYouRows(_ kind: BrowseForYou.Kind, now: Date = Clock.now) -> [BrowseItem] {
         let filter = BrowseFilter(
-            query: BrowseQuery(), viewer: viewer, maxAgeDays: settings.maxAgeDays, reads: reads, checkouts: checkouts
+            query: BrowseQuery(), viewer: viewer, maxAgeDays: settings.maxAgeDays, reads: reads, checkouts: checkouts,
+            trustedAuthors: trustedAuthors
         )
         return pool(kind).filter { filter.matches($0, now: now) }
     }
@@ -381,10 +384,12 @@ final class BrowseModel {
         refilter()
     }
 
-    func configure(_ settings: BrowseSettings, viewer: String?) {
+    func configure(_ settings: BrowseSettings, viewer: String?, trustedAuthors: [String] = []) {
         let moved = settings.maxAgeDays != self.settings.maxAgeDays || viewer != self.viewer
+            || trustedAuthors != self.trustedAuthors
         self.settings = settings
         self.viewer = viewer
+        self.trustedAuthors = trustedAuthors
         if moved { refilter() }
     }
 
@@ -416,7 +421,8 @@ final class BrowseModel {
         _ query: BrowseQuery, now: Date, from pool: [BrowseItem]? = nil, searching: Bool = true
     ) -> [BrowseItem] {
         let kept = BrowseFilter(
-            query: query, viewer: viewer, maxAgeDays: settings.maxAgeDays, reads: reads, checkouts: checkouts
+            query: query, viewer: viewer, maxAgeDays: settings.maxAgeDays, reads: reads, checkouts: checkouts,
+            trustedAuthors: trustedAuthors
         )
         .apply(to: pool ?? visible(query), sort: sort, now: now)
         guard searching else { return kept }
@@ -485,7 +491,7 @@ final class BrowseModel {
         guard BrowseFetch.refusal(for: asked, checkouts: checkouts) == nil else { return nil }
         return scopeTotals[scope.id] ?? BrowseFilter.count(
             asked, in: items, viewer: viewer, maxAgeDays: settings.maxAgeDays, now: now, reads: reads,
-            checkouts: checkouts
+            checkouts: checkouts, trustedAuthors: trustedAuthors
         )
     }
 
@@ -497,11 +503,11 @@ final class BrowseModel {
         let asked = effective(saved)
         guard BrowseFetch.refusal(for: asked, checkouts: checkouts) == nil else { return nil }
         // heed's own filters count what heed has read: before it has read anything, that is not "0" but not known yet.
-        if !saved.query.localTokens.isEmpty, reads.isEmpty, !fixture { return nil }
+        if saved.query.tokens.contains(where: \.needsRead), reads.isEmpty, !fixture { return nil }
         // A query with heed's own filters has more than GitHub's total: the cache's count, narrowed by the reads.
         return (saved.query.localTokens.isEmpty || fixture ? queryTotals[saved.id] : nil) ?? BrowseFilter.count(
             asked, in: visible(asked), viewer: viewer, maxAgeDays: settings.maxAgeDays, now: now, reads: reads,
-            checkouts: checkouts
+            checkouts: checkouts, trustedAuthors: trustedAuthors
         )
     }
 

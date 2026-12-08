@@ -168,7 +168,9 @@ extension AppModel {
 
     /// What you answered to an outward ask, kept until the agent's call shows it ran; a no is recorded at once as
     /// held.
-    func auditAnswer(_ group: ApprovalGroup, _ answer: PermissionAnswer, by: AuditAction.Approval.By = .you) {
+    func auditAnswer(
+        _ group: ApprovalGroup, _ answer: PermissionAnswer, by: AuditAction.Approval.By = .you, peer: String? = nil
+    ) {
         guard answer.decision != .pass else { return }
         for ask in group.asks {
             guard let command = ask.command, AuditClassifier.isOutward(command) else {
@@ -177,7 +179,7 @@ extension AppModel {
             }
             if answer.always { recordAlwaysGrant(ask) }
             let detail = answer.decision == .allow ? (answer.always ? "allowed always" : "allowed once") : "denied"
-            let approval = AuditAction.Approval(by: by, at: Clock.now, detail: detail)
+            let approval = AuditAction.Approval(by: by, at: Clock.now, detail: detail, peer: peer)
             guard answer.decision == .deny,
                   let session = sessions.first(where: { $0.id == ask.session }),
                   var action = AuditClassifier.action(

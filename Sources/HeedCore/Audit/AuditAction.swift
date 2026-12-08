@@ -42,17 +42,22 @@ public struct AuditAction: Codable, Hashable, Sendable, Identifiable {
             case rule
             /// The agent's own permission mode or its pane: heed did not see an ask.
             case agent
+            /// Another heed or a phone over Connect; `peer` says which, and at what level.
+            case peer
         }
 
         public var by: By
         public var at: Date?
         /// `allowed once`, `allowed always`, `denied`, or the rule that matched.
         public var detail: String
+        /// For `.peer`: the peer's name and the level it answered at (`mini (approve-edits)`).
+        public var peer: String?
 
-        public init(by: By, at: Date? = nil, detail: String) {
+        public init(by: By, at: Date? = nil, detail: String, peer: String? = nil) {
             self.by = by
             self.at = at
             self.detail = detail
+            self.peer = peer
         }
 
         /// `Denied by you in approvals`, `Allowed once by you from a notification`, `Allowed by an Always rule: …`.
@@ -63,6 +68,7 @@ public struct AuditAction: Codable, Hashable, Sendable, Identifiable {
             case .notification: "\(done) by you from a notification"
             case .rule: "Allowed by an Always rule: \(detail)"
             case .agent: "Allowed without asking heed: \(detail)"
+            case .peer: "\(done) by \(peer ?? "a peer") over Connect"
             }
         }
     }

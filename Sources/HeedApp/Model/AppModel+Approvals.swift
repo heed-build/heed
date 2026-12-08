@@ -153,10 +153,10 @@ extension AppModel {
     @discardableResult
     func answer(
         _ group: ApprovalGroup, _ answer: PermissionAnswer, openUnanswerable: Bool = true,
-        by: AuditAction.Approval.By = .you
+        by: AuditAction.Approval.By = .you, peer: String? = nil
     ) -> Bool {
         approvals.queue.record(answer.decision, for: group.asks, at: Clock.now)
-        auditAnswer(group, answer, by: by)
+        auditAnswer(group, answer, by: by, peer: peer)
         var answered = true
         for ask in group.asks {
             switch ask.channel {

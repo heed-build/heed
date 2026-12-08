@@ -44,14 +44,27 @@ final class LocalServer: @unchecked Sendable {
 
     deinit { stop() }
 
+    /// How many times the listening descriptor was closed: once, however many times `stop` is called.
+    var closures: Int { lock.withLock { closed } }
+    private var closed = 0
+
+    /// Closes the listening socket once. A second `close` of the same number (a test's `defer { stop() }` and then this
+    /// object's `deinit`) closes whatever another test opened under that number in between: the "Bad file descriptor"
+    /// a `git` spawn failed with, a probe's server that stopped answering, an agent's stdin that took a write.
     func stop() {
-        lock.withLock { stopped = true }
+        let first = lock.withLock { () -> Bool in
+            defer { stopped = true }
+            return !stopped
+        }
+        guard first else { return }
         shutdown(fd, SHUT_RDWR)
         close(fd)
+        lock.withLock { closed += 1 }
     }
 
     private func serve() {
-        while true {
+        // Not once stopped: the descriptor number may be someone else's by then.
+        while !lock.withLock({ stopped }) {
             let client = accept(fd, nil, nil)
             if client < 0 || lock.withLock({ stopped }) { return }
             var buffer = [UInt8](repeating: 0, count: 8192)
@@ -187,6 +200,14 @@ struct PortProbeTests {
         let silent = try LocalServer { _, _ in Data("not http at all\r\n".utf8) }
         defer { silent.stop() }
         #expect(await PortProbe.patient.probe(host: "127.0.0.1", port: silent.port) == nil)
+    }
+
+    @Test("Stopping a server twice closes its socket once")
+    func stopIsIdempotent() throws {
+        let server = try LocalServer { _, _ in Data() }
+        server.stop()
+        server.stop()
+        #expect(server.closures == 1)
     }
 
     @Test("The production timeout is one second")

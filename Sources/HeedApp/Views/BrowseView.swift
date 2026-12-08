@@ -980,6 +980,7 @@ struct BrowseRow: View {
                         }.foregroundStyle(Theme.fg2)
                     }
                     if item.kind == .pull, item.isDraft { BrowseTag(text: "draft", tint: Theme.fg3) }
+                    BrowseExternalMark(item: item)
                     let origin = model.browse.origins[item]
                     if !origin.sessions.isEmpty {
                         BrowseTag(
@@ -1141,6 +1142,7 @@ struct BrowseReader: View {
         let key = ThreadConversation.key(repo: item.repo, number: item.number)
         return Scrolling {
             VStack(alignment: .leading, spacing: 18) {
+                BrowseExternalBanner(item: item)
                 ThreadHeader(
                     repo: item.repo, kind: item.kind == .pull ? .pr : .issue, number: item.number,
                     title: conversation?.title ?? item.title.display,

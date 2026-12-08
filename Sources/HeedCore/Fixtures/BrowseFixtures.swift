@@ -178,6 +178,19 @@ public extension Fixtures {
         /// Looked at a day ago: what changed since is new, unless the last word was yours.
         public static var seen: BrowseSeen { BrowseSeen(baseline: Clock.now.addingTimeInterval(-86400)) }
 
+        /// A pull request from a fork by someone with no history here: what Browse marks as external. Not in `items`
+        /// (every list and shot counts those); the `github/browse-external` shot adds it.
+        public static let externalPull = BrowseItem(
+            repo: acmeDocs, number: 2874, kind: .pull,
+            title: ExternalText(
+                "Fix anchor handling when pages move",
+                source: .pullTitle,
+                author: .init(login: "new-contributor", trust: .stranger)
+            ),
+            author: "new-contributor", comments: 0, createdAt: ago(days: 0.2), updatedAt: ago(days: 0.1),
+            hasLinkedPull: true, checks: .pending, authorAssociation: "FIRST_TIME_CONTRIBUTOR", fromFork: true
+        )
+
         /// The cache: the ten the list shows, and the closed one a read points at.
         public static let cached: [BrowseItem] = items + [closedAnchors]
 

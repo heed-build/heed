@@ -837,4 +837,6 @@ final class BrowseModel {
 struct BrowseEachSession: Equatable {
     var repo: String
     var prompt: String
+    /// The session's work is an external contributor's: it gets no setup (`StartWorkPlan.external`).
+    var external: ExternalWork?
 }

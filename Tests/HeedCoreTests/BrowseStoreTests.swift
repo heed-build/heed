@@ -126,7 +126,8 @@ struct BrowseFetchTests {
        "authorAssociation": "NONE", "repository": {"nameWithOwner": "acme/editor-rules"},
        "author": {"login": "dependabot[bot]", "__typename": "Bot"}, "labels": {"nodes": []},
        "assignees": {"nodes": []}, "milestone": null, "comments": {"totalCount": 1}, "projectItems": {"nodes": []},
-       "isDraft": false, "reviewDecision": "APPROVED", "closingIssuesReferences": {"totalCount": 0},
+       "isDraft": false, "isCrossRepository": true, "reviewDecision": "APPROVED",
+       "closingIssuesReferences": {"totalCount": 0},
        "commits": {"nodes": [{"commit": {"statusCheckRollup": {"state": "FAILURE"}}}]}},
       {}
     ]}}}
@@ -146,6 +147,14 @@ struct BrowseFetchTests {
         let pull = page.items[1]
         #expect(pull.kind == .pull && pull.state == .merged && pull.checks == .failing && pull.review == .approved)
         #expect(pull.authorIsBot && pull.title.author.trust == .bot && !pull.hasLinkedPull)
+        // What `BrowseOrigin` reads: the association as GitHub said it, and a pull request's fork.
+        #expect(issue.authorAssociation == "MEMBER" && issue.fromFork == nil)
+        #expect(pull.authorAssociation == "NONE" && pull.fromFork == true)
+    }
+
+    @Test func theSearchAsksWhetherAPullRequestIsFromAFork() {
+        #expect(BrowseFetch.searchQuery().contains("isCrossRepository"))
+        #expect(BrowseFetch.searchQuery(light: true).contains("isCrossRepository"))
     }
 
     @Test func aRealEmptySearchIsAnEmptyPage() throws {

@@ -35,14 +35,22 @@ public struct BrowseItem: Identifiable, Hashable, Sendable, Codable {
     /// Who commented or reviewed last (nil: nobody has, or not known as in items cached before this): what keeps your
     /// own comment from making the thread new to you again.
     public var lastActor: String?
+    /// GitHub's `authorAssociation` (`OWNER`, `MEMBER`, `COLLABORATOR`, `CONTRIBUTOR`…): what `BrowseOrigin` reads.
+    /// Nil on items cached before it was kept.
+    public var authorAssociation: String?
+    /// A pull request from a fork (nil: not known, as in items cached before this, and for an issue).
+    public var fromFork: Bool?
 
     public init(
         repo: Repo, number: Int, kind: Kind = .issue, title: ExternalText, url: String? = nil, state: State = .open,
         author: String? = nil, authorIsBot: Bool = false, labels: [String] = [], assignees: [String] = [],
         milestone: String? = nil, projects: [String] = [], comments: Int = 0, createdAt: Date = .distantPast,
         updatedAt: Date = .distantPast, hasLinkedPull: Bool = false, isDraft: Bool = false, checks: Checks? = nil,
-        review: ReviewDecision? = nil, requestedReviewers: [String]? = nil, lastActor: String? = nil
+        review: ReviewDecision? = nil, requestedReviewers: [String]? = nil, lastActor: String? = nil,
+        authorAssociation: String? = nil, fromFork: Bool? = nil
     ) {
+        self.authorAssociation = authorAssociation
+        self.fromFork = fromFork
         id = Self.threadID(repo, number)
         self.kind = kind
         self.repo = repo

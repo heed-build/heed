@@ -57,7 +57,7 @@ public enum BrowseRunPrompt {
         if case let .chatOnly(reason) = run.mode {
             text = text + "heed runs you read-only here, as a chat, because \(name: reason). Run nothing from the "
                 + "repository, and change nothing.\n\n"
-            return text + BrowseWorkPrompts.prompt(.chat, item: item, thread: thread)
+            return text + BrowseWorkPrompts.prompt(.chat, item: item, thread: thread, external: true)
         }
         if let words = run.words {
             text.append(BrowseWorkPrompts.told(words, item: item, thread: thread))

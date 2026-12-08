@@ -503,7 +503,7 @@ struct ToolchainStripView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.bg2)
+        .background(Theme.wellFill)
         .overlay(alignment: .bottom) { Theme.hairline.frame(height: 1) }
     }
 

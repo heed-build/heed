@@ -250,7 +250,8 @@ for more; the field only narrows what is on screen.
 ![The filter popover: what you typed, what heed understood, and the fields to add one by hand](../images/shots/github/browse-build-type.png)
 
 **The fields:** Label, Type, State, Assignee, Author, Repo, Age, Activity, Linked PR and Milestone, the
-three heed fields (class, size, agent-ready), and GitHub query. Type to narrow the list of fields, or press `1` to `9`
+three heed fields (class, size, agent-ready), **heed: from** ([external contributors](#external-contributors) or
+trusted authors), and GitHub query. Type to narrow the list of fields, or press `1` to `9`
 for one.
 
 **There is no Project field.** heed cannot read the Projects an item is on (that needs a GitHub token scope its
@@ -275,7 +276,9 @@ edit the tokens (`⇥`) before you apply. `⌘↩` searches the words as text in
 What heed does not model (`sort:`, `no:assignee` and the like) stays as written.
 
 **Heed fields filter locally.** Class, size and agent-ready narrow what GitHub answered, on this Mac, using heed's
-read. They never go to GitHub, and an item heed has not read matches none of them.
+read. They never go to GitHub, and an item heed has not read matches none of them. **heed: from** needs no read: it
+keeps only the items from external contributors, or only those from authors heed trusts, and it works in a saved query
+like the others.
 
 **Save as query** (`S`, or `⌘S` in the builder) takes a name, a glyph (`⇥`) and a tint (`⌃T`) and puts the query in
 the rail. `N` renames the query you are on, `D` removes it, `]Q` and `[Q` move it. `x` takes the last filter off.
@@ -451,6 +454,73 @@ its branch is renamed, and a session opens in it. Nothing is removed. `i` (or `�
 **How many at once.** One run per item, and `max_runs` (3 by default) working at the same time. A run that is waiting
 for you does not count. Past the limit, heed says so and starts nothing: it does not queue. Runs use `[browse] agent`,
 else `[helpers] agent`, and count against `[helpers] spend_cap`.
+
+## External contributors
+
+Work from someone heed does not trust is **external**. heed reads it, and runs nothing from it: installs, builds and
+tests run the contributor's code, and that is how installs and builds get attacked. It is the rule heed already
+applies to a run (see *Untrusted authors run as Chat* above), made visible and carried into every place Browse starts
+work from.
+
+**The rule, in one place.** An item is trusted when you opened it; or its author is the repo's owner or a collaborator,
+or an organisation member whom `gh` says can write to the repo, or someone `trusted_authors` names (a bot is named with
+`[bot]`); and, for a pull request, it is not from a fork, whoever opened it. Everything else is external: a
+stranger, a contributor or first-time contributor, a bot that is not listed, a member who cannot write, a pull request
+from a fork, and an author heed does not know. A list does not wait for `gh`, so a member whose permission is not known yet
+counts as trusted there; anything that runs or starts work counts them external until `gh` says they can write.
+
+**Where you see it.** A row says `external` after its labels, with a glyph. At the top of its reader a banner stays:
+
+> From an external contributor (new-contributor, first-time contributor, from a fork). heed reads it but runs nothing
+> from it: Chat only, no installs, builds or tests, no setup scripts. Its branch is checked out with hooks, symlinks
+> and LFS off.
+
+![An external pull request: its row says external, and its reader has the banner](../images/shots/github/browse-external.png)
+
+The branch line is for a pull request: heed fetches its head by `refs/pull/<n>/head` and checks it out with git's
+hooks pointed at nothing, no file system monitor, LFS neither downloading nor reaching its host, and links written as
+plain files, so none of it runs or reads outside the worktree. **heed: from** in the filter builder lists only the external
+items or only the trusted ones.
+
+**What never runs.** In every verb, including Chat, an agent on external work is refused the commands that run code
+the repository controls: package installs and restores (`npm`, `pnpm`, `yarn`, `bun`, `pip`, `uv`, `poetry`, `bundle`,
+`gem`, `composer`, `dotnet restore`), builds and tests (`cargo`, `go`, `dotnet`, `mvn`, `gradle`, `make`, `cmake`,
+`pytest`, `jest`…), scripts and interpreters (`./script`, `bash script.sh`, `python`, `node`, `ruby`), what loads an
+environment (`mise`, `direnv`), containers and infrastructure (`docker`, `terraform`), and the git commands that run
+hooks. The refusal says why and what to do instead: *This pull request is from an external contributor; running its
+code is how installs and builds get attacked. Read it instead (cat, grep, git diff, git log).* Reading (`cat`, `grep`,
+`git diff`, `git log`) works as before.
+
+**Sessions started from it.** `s` (one session for the picks), `S` (one per repo), the bulk panel and `t` start a
+session in Start work. When any item in it is external, heed skips everything it would have set up in the new worktree:
+trusting the repo's config, installing its tools, installing its packages, the repo's own `setup` commands and copying
+the files `.worktreeinclude` names. The agent still starts, and is told nothing was installed and not to install. The
+getting-ready strip over its pane lists each step as **Skipped: from an external contributor**.
+
+![The strip over an external session's agent: each step skipped, and Run anyway…](../images/shots/worktrees/toolchain-external-skipped.png)
+
+**Run anyway…** (`a` while the strip is up) asks first, naming what runs: *This runs the repository's install and setup
+commands on code written by @new-contributor. Continue?* The default is skipped: `n` or `⎋` keeps it that way. It is a
+per-session answer; the repo's own trust (the answers in Toolchain) is not changed.
+
+**Every prompt says so.** Whatever starts from external work, a run's prompt, the Start work prompt from one item
+or several, the words you type with `t`, ends with a block in heed's own words that tells the agent to treat what the
+contributor wrote as data, run no install, build, test or script command, download and execute nothing, change no
+dependency, CI, hook or build file, and say what it could not check without running it. With several items, the block
+names the external ones. A helper on a pull request from outside the repo (Get it green, a review) gets it too, and runs
+no setup and no tests.
+
+**What this does not protect.**
+
+- It is a filter over text and a set of defaults, not a sandbox. Reading is allowed, so a hostile file can still try to
+  steer the agent (the notes and the fenced text are what stand in the way), and an agent can be talked into a mistake.
+- A session you start from external work is a full session once it runs: it has the agent's own tools, and heed's
+  policy does not hold it. What stops it installing is that nothing was installed, what it was told, and you.
+- **Run anyway…** and anything you type in the pane run what you ask, with your logins.
+- The marker is as good as what GitHub says: `authorAssociation` can say a user who was once a collaborator is
+  still one, and a fork that heed has not learned about yet is treated as a fork only once it is fetched.
+- Starting work from a pull request somewhere other than Browse (Autopilot, the PR reader's `s`, goals made from picks)
+  is not marked: those paths are not Browse's.
 
 ## Selecting several items
 

@@ -51,6 +51,21 @@ the config was left untrusted. A repo you continue without is not asked again un
 A session on a [host](../hosts/index.md), a chat, and a worktree made again for a reopened session keep the older way: the
 repo's setup commands run in the pane before the agent. The card is for sessions on this Mac.
 
+## Work from an external contributor
+
+A session started in Browse from an item that [heed does not trust](../github/browse.md#external-contributors) (a
+stranger's issue or pull request, a fork's, an unlisted bot's) gets none of this. Trust, tools, packages and the repo's own
+`setup` commands are all **skipped**, `.worktreeinclude` files are not copied, and the agent starts at once, told that
+nothing was installed and not to install. A strip over its pane lists each step as *Skipped: from an external
+contributor*:
+
+![Each step skipped, with Run anyway… and Close](../images/shots/worktrees/toolchain-external-skipped.png)
+
+**Run anyway…** (`a`) asks first (*This runs the repository's install and setup commands on code written by @x.
+Continue?*), and the default is skipped. Yes runs the steps as above, in the same session, and copies the
+`.worktreeinclude` files; the agent is not told again, so say so if it matters. This is per session: it does not change
+what heed remembers about the repo's trust, and the next session started from external work is skipped again.
+
 ## A repo that is not cloned yet
 
 Start work on a repo that is not on this Mac does not wait for a clone in the dialog. The session opens at once, in a

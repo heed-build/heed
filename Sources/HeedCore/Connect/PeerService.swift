@@ -30,15 +30,18 @@ public actor PeerService {
     private let identifier: any PeerIdentifying
     private let peers: @Sendable () -> [String: PeerConfig]
     private let sleep: @Sendable (Duration) async throws -> Void
+    private let record: @Sendable (PeerNote) -> Void
     private let helloTimeout: Duration
     private let maxConnections: Int
     private var subscribers: [UUID: Subscriber] = [:]
+    private var live: [UUID: any PeerConnection] = [:]
     private var open = 0
 
     public init(
         host: any PeerHost, identifier: any PeerIdentifying, peers: @escaping @Sendable () -> [String: PeerConfig],
         helloTimeout: Duration = .seconds(5), maxConnections: Int = 16,
-        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+        record: @escaping @Sendable (PeerNote) -> Void = { _ in }
     ) {
         self.host = host
         self.identifier = identifier
@@ -46,6 +49,7 @@ public actor PeerService {
         self.helloTimeout = helloTimeout
         self.maxConnections = maxConnections
         self.sleep = sleep
+        self.record = record
     }
 
     /// How many connections are being served.
@@ -55,13 +59,20 @@ public actor PeerService {
     public func serve(_ connection: any PeerConnection) async {
         guard open < maxConnections else { return connection.close() }
         open += 1
-        defer { open -= 1 }
+        let id = UUID()
+        live[id] = connection
+        defer {
+            open -= 1
+            live[id] = nil
+        }
         // Before a byte is read: is this one of your machines, and one you listed?
         guard let identity = await identifier.identify(address: connection.remoteAddress) else {
+            record(.rejected(address: connection.remoteAddress))
             return connection.close()
         }
         let selfUser = await identifier.selfUser()
         guard let admitted = PeerAccess.admit(identity, selfUser: selfUser, peers: peers()) else {
+            record(.rejected(address: connection.remoteAddress))
             return connection.close()
         }
         let name = admitted.name
@@ -72,12 +83,12 @@ public actor PeerService {
             connection.close()
         }
         defer { watchdog.cancel() }
-        let id = UUID()
+        var greeted = false
         defer {
             subscribers[id] = nil
             connection.close()
+            if greeted { record(.left(peer: name)) }
         }
-        var greeted = false
         for await line in connection.lines {
             guard let request = try? PeerCoding.decode(PeerRequest.self, line: line) else {
                 _ = await send(
@@ -110,13 +121,12 @@ public actor PeerService {
                 ), await send(.snapshot(seq: 1, sessions: state.sessions, asks: state.asks), to: connection)
                 else { return }
                 subscribers[id] = Subscriber(connection: connection, peer: name, seq: 1, sent: state)
+                record(.joined(peer: name, level: level))
             case let .approve(requestID, ask, allow):
                 guard greeted, let level = level(of: name) else { return }
                 let state = await host.state()
-                let reply: PeerReply = if let refusal = PeerGate.refusal(
-                    level: level,
-                    ask: state.asks.first { $0.id == ask }
-                ) {
+                let asked = state.asks.first { $0.id == ask }
+                let reply: PeerReply = if let refusal = PeerGate.refusal(level: level, ask: asked) {
                     refusal
                 } else {
                     switch await host.answer(ask: ask, allow: allow, by: name) {
@@ -125,6 +135,10 @@ public actor PeerService {
                         PeerReply(.alreadyResolved, reason: "somebody answered first")
                     }
                 }
+                record(.answered(
+                    peer: name, level: level, ask: ask, what: asked.map { "\($0.title) · \($0.subject)" },
+                    allow: allow, status: reply.status
+                ))
                 guard await send(.reply(id: requestID, reply), to: connection) else { return }
                 await stateChanged()
             case .resync:
@@ -139,6 +153,13 @@ public actor PeerService {
                 )
                 else { return }
             }
+        }
+    }
+
+    /// Connect is stopping: every connection is closed, those still saying hello included.
+    public func closeAll() {
+        for connection in live.values {
+            connection.close()
         }
     }
 

@@ -337,6 +337,12 @@ final class AppModel {
     private var hookServer: HookServer?
     /// The control socket (`HeedControl`): editors and scripts start, type into and follow sessions through it.
     var controlServer: ControlServer?
+    /// Connect (experimental, off by default): the listener and service while it runs, what it is doing, and what
+    /// its service reads of `[peers.*]` from any thread.
+    var connectRuntime: ConnectRuntime?
+    var connectStatus: ConnectStatus = .off
+    @ObservationIgnored var connectRetry: Task<Void, Never>?
+    @ObservationIgnored let peerConfig = PeerConfigBox()
     /// Who started each session over the control socket (`ControlSend`): a pane's session, or something outside heed.
     @ObservationIgnored var controlStarters: [String: ControlCaller] = [:]
     /// Where the per-run hook files live. Screenshots show a made-up home, never the real one. Its `telemetry` is set
@@ -1680,6 +1686,7 @@ final class AppModel {
         configureLLM()
         applyTelemetrySettings()
         integration.recallMCP = config.recall.mcp && !isFixture && Helper.path != nil
+        reconcileConnect()
     }
 
     /// `[tools] zmx` (a path, or a name on the search path), else zmx on the search path.
@@ -2297,7 +2304,7 @@ final class AppModel {
     }
 
     /// Asks Tailscale for the tailnet; on a change, the routes and Tailscale SSH's known hosts follow.
-    private func refreshTailnet(fresh: Bool = false) async {
+    func refreshTailnet(fresh: Bool = false) async {
         guard !isFixture else { return }
         let found = await TailscaleCLI.shared.status(fresh: fresh)
         guard found != tailnet else { return }
@@ -2307,6 +2314,7 @@ final class AppModel {
             await Task.detached { HostRoutes.writeKnownHosts(tailnet) }.value
         }
         applyRoutes()
+        reconcileConnect()
     }
 
     /// Checks every host, and for each that answers: its repos and their worktrees, with status. Hosts that do not

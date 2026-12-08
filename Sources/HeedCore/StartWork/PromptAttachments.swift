@@ -138,3 +138,31 @@ public struct PromptLink: Hashable, Sendable {
         return found
     }
 }
+
+public extension PromptLink {
+    /// What a new session takes from the PRs and issues its prompt links: the PRs it tracks and the issues it lists,
+    /// each with a line on the timeline. A PR in `taken` (another session tracks it, or is on its branch) stays with
+    /// that session, as `PullOwnership` has it; a chat takes none of either. Returns the PRs it left alone.
+    @discardableResult
+    static func adopt(
+        _ text: String, into session: inout Session, taken: Set<PullRef> = [], at date: Date = Clock.now
+    ) -> [PullRef] {
+        guard !session.isChat else { return [] }
+        var left: [PullRef] = []
+        for link in links(in: text) {
+            switch link.ref {
+            case let .pull(pull):
+                if taken.contains(pull) { left.append(pull) } else { session.track(
+                    pull,
+                    because: "named in the prompt",
+                    at: date
+                ) }
+            case let .issue(issue):
+                guard !session.issues.contains(issue), !session.hiddenIssues.contains(issue) else { continue }
+                session.issues.append(issue)
+                session.record("linked issue \(issue.repo.name)#\(issue.number) (named in the prompt)", at: date)
+            }
+        }
+        return left
+    }
+}

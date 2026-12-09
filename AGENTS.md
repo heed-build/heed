@@ -29,7 +29,11 @@
   `mise run test` skip it. Writes go through `SmokeGH.write`, which refuses every repository but `LiveSmoke.slug` (tested in
   `LiveSmokeGuardTests`, which runs everywhere); models are haiku only, with a spend and tool-call cap per run and a wall-clock
   cap. Whatever a run makes there is closed or deleted when it ends, and the next run sweeps what a crashed one left
-  (`heed-live-smoke` labels and `heed-live-*`, `heed/browse/*` branches older than an hour). The report is written to
+  (`heed-live-smoke` labels and `heed-live-*`, `heed/browse/*` branches older than an hour). `LiveSandboxBrowseTests` (same switches) proves the OS sandbox (`OSSandbox`, `BrowseSandbox`)
+  with the real adapter on haiku and `BrowsePolicy` switched off, so only the sandbox stops what the model tries (reading `~/.ssh` and a
+  canary, a link out of the worktree, `git diff` and `git grep -O` and `awk` escapes, writes outside, `curl`, an external item's `npm install`);
+  the adapter must be installed (the sandbox does not start one through `npx`): the suite installs it into `~/.cache/heed/live-acp` when
+  `claude-agent-acp` is not on the `PATH`, or `HEED_LIVE_ACP` names it. `LiveBrowseE2ETests` runs with `sandbox = "on"`. The report is written to
   `$HEED_LIVE_REPORT` or `~/Projects/heed-plans/browse/audit/live-smoke-<date>.md`. `LiveRunDriver.swift` runs a Browse run the
   way `AppModel+BrowseRun.swift` does (same HeedCore pieces, same order): change it with the app's glue.
 - `mise run bench` (`HEED_BENCH=1`) runs `Tests/HeedCoreTests/Bench`: timings, in an optimized build, one at a time. A test in

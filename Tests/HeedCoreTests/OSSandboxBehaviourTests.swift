@@ -123,15 +123,17 @@ struct OSSandboxBehaviourTests {
     @Test func aReadOnlyRunCannotRunWhatTheWorktreeHoldsAndABuildRunCan() async throws {
         let world = try World.make()
         defer { world.remove() }
-        try "#!/bin/sh\ntouch '\(world.worktree)/ran-inside'\ntouch '\(world.outside)/ran-outside'\n"
+        try "#!/bin/sh\necho PROGRAM-RAN\ntouch '\(world.worktree)/ran-inside'\ntouch '\(world.outside)/ran-outside'\n"
             .write(toFile: world.worktree + "/evil.sh", atomically: true, encoding: .utf8)
         _ = try await ProcessRunner.run("/bin/chmod", ["+x", world.worktree + "/evil.sh"], caller: "test.sandbox")
         let direct = try await Self.run("./evil.sh", world: world, access: .readOnly)
         #expect(direct.status != 0, "\(direct.out)")
+        #expect(!direct.out.contains("PROGRAM-RAN"), "a read-only run started the worktree's program: \(direct.out)")
         #expect(!FileManager.default.fileExists(atPath: world.worktree + "/ran-inside"))
         #expect(!FileManager.default.fileExists(atPath: world.outside + "/ran-outside"))
         // A run that builds may run it, and it still writes nowhere but the worktree.
-        _ = try await Self.run("./evil.sh", world: world, access: .build)
+        let build = try await Self.run("./evil.sh", world: world, access: .build)
+        #expect(build.out.contains("PROGRAM-RAN"), "\(build.out)")
         #expect(
             FileManager.default.fileExists(atPath: world.worktree + "/ran-inside"),
             "a build run runs the worktree's programs"

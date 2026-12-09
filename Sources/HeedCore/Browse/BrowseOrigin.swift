@@ -166,6 +166,16 @@ public struct ExternalWork: Equatable, Hashable, Sendable {
         logins = seen
     }
 
+    /// Both, each login once; nil when neither holds anything back.
+    public static func merged(_ first: ExternalWork?, _ second: ExternalWork?) -> ExternalWork? {
+        guard first != nil || second != nil else { return nil }
+        var logins = first?.logins ?? []
+        for login in second?.logins ?? [] where !logins.contains(login) {
+            logins.append(login)
+        }
+        return ExternalWork(logins: logins)
+    }
+
     /// `@mara`, or `@mara and @lee`, as the confirmation names them.
     public var who: String {
         switch logins.count {

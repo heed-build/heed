@@ -88,7 +88,10 @@ extension AppModel {
             taskPicker?.loading = false
             return
         }
-        let result = await TaskDiscovery.discover(at: path, on: location, pinned: pinned)
+        // A session that started from external work does not have `mise tasks ls` or `make -pRrq` run in its worktree:
+        // they evaluate the repo's own files (`TaskDiscovery`, `ExternalGate.recreateWorktree`).
+        let external = sessions.contains { $0.origin != nil && $0.worktreePaths.contains(path) }
+        let result = await TaskDiscovery.discover(at: path, on: location, pinned: pinned, external: external)
         taskCache[path] = result
         if let state = taskPicker, let session = sessions.first(where: { $0.id == state.sessionID }),
            taskWorktree(of: session)?.path == path

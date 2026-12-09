@@ -110,6 +110,10 @@ public struct Session: Identifiable, Hashable, Sendable, Codable {
     /// When you last touched it: typed in it, opened it or answered it (not the agent's own activity); nil before
     /// heed recorded it, which reads as when it started.
     public var lastTouched: Date?
+    /// Where it started, when that was somewhere heed does not trust (`ExternalGate`): work from, or linked to, an
+    /// external contributor. Reopening it, making its worktree again and resuming it hold back the same setup its
+    /// first start held back. Nil for every other session, and for those recorded before heed kept it.
+    public var origin: SessionOrigin?
 
     /// When you last touched it, or when it started.
     public var touched: Date { lastTouched ?? createdAt }
@@ -204,7 +208,7 @@ public struct Session: Identifiable, Hashable, Sendable, Codable {
     private enum CodingKeys: String, CodingKey {
         case id, title, prompt, repos, branch, agent, agentSessionID, state, activity, trackedPRs, pinned, parked,
              lastActivity, createdAt, timeline, branches, worktreePaths, untrackedPRs, host, issues, hiddenIssues,
-             notes, usage, chat, lastMessage, kind, lastTouched, titleBy, titleSeen, namings, shortID
+             notes, usage, chat, lastMessage, kind, lastTouched, titleBy, titleSeen, namings, shortID, origin
     }
 
     /// Sessions cached before branches were followed still load.
@@ -242,6 +246,8 @@ public struct Session: Identifiable, Hashable, Sendable, Codable {
         titleSeen = try container.decodeIfPresent(Bool.self, forKey: .titleSeen) ?? true
         namings = try container.decodeIfPresent(Int.self, forKey: .namings) ?? 0
         shortID = try container.decodeIfPresent(String.self, forKey: .shortID)
+        // A session from before heed kept it has none: it behaves as it did.
+        origin = try container.decodeIfPresent(SessionOrigin.self, forKey: .origin)
         workspace = try container.decodeIfPresent(ChatFolder.self, forKey: .chat).map(Workspace.chat) ?? .worktrees
     }
 
@@ -278,6 +284,7 @@ public struct Session: Identifiable, Hashable, Sendable, Codable {
         if !titleSeen { try container.encode(titleSeen, forKey: .titleSeen) }
         if namings > 0 { try container.encode(namings, forKey: .namings) }
         try container.encodeIfPresent(shortID, forKey: .shortID)
+        try container.encodeIfPresent(origin, forKey: .origin)
         try container.encodeIfPresent(chat, forKey: .chat)
     }
 

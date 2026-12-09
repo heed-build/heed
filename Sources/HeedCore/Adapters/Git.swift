@@ -493,11 +493,17 @@ public enum Git {
     /// local branch when it is still there, else from its archive ref (`refs/heed/archive/<branch>`, the branch made
     /// again there), else from the remote's branch. The archive's uncommitted changes come back as changes when they
     /// were saved on top of what is checked out.
-    public static func restoreWorktree(_ record: RepoRecord, path: String, branch: String) async throws -> Restored {
+    /// `foreign`: the session started from an external contributor's work, so its branch may hold their commits: git
+    /// runs with no hooks, no file system monitor, no LFS and links written as plain files (`foreignTreeConfig`), as
+    /// when a pull request's head is checked out.
+    public static func restoreWorktree(
+        _ record: RepoRecord, path: String, branch: String, foreign: Bool = false
+    ) async throws -> Restored {
         let location = record.location
+        let config = foreign ? foreignTreeConfig + ["-c", "core.symlinks=false"] : []
         func git(_ directory: String, _ arguments: [String]) async throws -> String {
             try await ProcessRunner.output(
-                on: location, "git", ["-C", directory] + arguments, caller: "git.restoreWorktree"
+                on: location, "git", config + ["-C", directory] + arguments, caller: "git.restoreWorktree"
             ).trimmingCharacters(in: .whitespacesAndNewlines)
         }
         func exists(_ ref: String) async -> String? {

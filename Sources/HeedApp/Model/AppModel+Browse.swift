@@ -96,7 +96,22 @@ extension AppModel {
     /// Which items have sessions or goals started from them: rebuilt when sessions or goals change.
     func refreshBrowseOrigins() {
         let refs = sessions.map { BrowseOrigins.SessionRefs(id: $0.id, issues: issues(of: $0), pulls: $0.trackedPRs) }
-        browse.origins = BrowseOrigins.build(sessions: refs, goalItems: goals.snapshot.items)
+        let next = BrowseOrigins.build(sessions: refs, goalItems: goals.snapshot.items)
+        // Only a difference is assigned: a session's status changing says nothing of which items it links to, and an
+        // assignment of an equal value would redraw everything that reads the origins.
+        if next != browse.origins { browse.origins = next }
+    }
+
+    /// `sessions` changes often (every status, every tick of a running one): the origins are rebuilt once for a burst
+    /// of changes, a moment after it.
+    func scheduleBrowseOrigins() {
+        guard browseOriginsTask == nil else { return }
+        browseOriginsTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(300))
+            guard let self else { return }
+            browseOriginsTask = nil
+            refreshBrowseOrigins()
+        }
     }
 
     /// Whether heed has a checkout of the repo on this Mac (the fake world's Mac has its own).
@@ -108,6 +123,7 @@ extension AppModel {
 
     /// Browse works inside what is checked out: the orgs of `repos`, as they are now.
     func refreshBrowseCheckouts() {
+        browse.inFront = { [weak self] in self?.view.tab == .browse }
         browse.setCheckouts(BrowseCheckouts(records: browseRecords))
     }
 
@@ -123,7 +139,6 @@ extension AppModel {
             guard let self else { return }
             let last = max(browse.rows.count - 1, 0)
             if (itemCursor[.browse] ?? 0) > last { itemCursor[.browse] = last }
-        browse.inFront = { [weak self] in self?.view.tab == .browse }
             queueAheadBrowseReads()
         }
         browse.holdState = { [weak self] in

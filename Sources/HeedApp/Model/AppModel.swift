@@ -165,7 +165,7 @@ final class AppModel {
             trackedRefs = Set(sessions.flatMap(\.trackedPRs))
             if sessionsBefore == nil { sessionsBefore = oldValue }
             listRebuild.request()
-            refreshBrowseOrigins()
+            scheduleBrowseOrigins()
         }
     }
 
@@ -5250,6 +5250,8 @@ final class AppModel {
     @ObservationIgnored var repoListCache: RepoListCache?
     /// The palette is asking gh for its lists: opening it again meanwhile asks nothing more.
     @ObservationIgnored var paletteListsLoading = false
+    /// A rebuild of Browse's origins is waiting its turn (`scheduleBrowseOrigins`).
+    @ObservationIgnored var browseOriginsTask: Task<Void, Never>?
     /// Shots only: the lists the fake world's Add or clone dialog opens on, instead of the usual fixture's.
     @ObservationIgnored var shotRepoLists: RepoListCache?
     /// Shots only: a narrower Add or clone dialog.

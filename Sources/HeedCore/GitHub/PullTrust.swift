@@ -106,6 +106,15 @@ public struct PullAuthorship: Hashable, Sendable {
         self.canWrite = canWrite
     }
 
+    /// The pull request as a Browse item with only its author known: what `ExternalGate` and `BrowseOrigin` read.
+    public func browseItem(_ ref: PullRef) -> BrowseItem {
+        BrowseItem(
+            repo: ref.repo, number: ref.number, kind: .pull,
+            title: ExternalText("", source: .pullTitle, author: by),
+            author: author, authorIsBot: isBot, authorAssociation: association, fromFork: crossRepository
+        )
+    }
+
     /// What a fetched PR says about its author, as `gh pr view` would.
     public init(_ detail: PullDetail) {
         let trust = detail.authorTrust
@@ -218,13 +227,23 @@ public final class PullTrustBook: Sendable {
     }
 }
 
+/// The permission check could not say: GitHub shows a collaborator's permission only to someone with push access to
+/// the repo, so for a read-only viewer every lookup is a 403 ("Must have push access to view collaborator
+/// permission"). That is "unknown", not "cannot write".
+public struct WriteAccessUnknown: Error, CustomStringConvertible, Equatable {
+    public let description: String
+}
+
 /// What `gh` said about whether someone can write to a repo, kept for `lifetime`: the permission check behind an
-/// organisation member's trust (`PullTrust`). A failed check is not kept, and counts as no write access.
+/// organisation member's trust (`PullTrust`). A check that failed is not kept and counts as no write access; one
+/// GitHub refused for want of push access (`WriteAccessUnknown`) is kept as unknown for the same time, so a viewer who
+/// cannot ask is not turned away by one 403 per member on every refresh. Unknown counts as no write access too: nothing
+/// that trusts a member on this answer trusts more than it did.
 public final class WriteAccessBook: Sendable {
     public static let shared = WriteAccessBook()
     public static let lifetime: TimeInterval = 10 * 60
 
-    private struct Entry { let canWrite: Bool; let at: Date }
+    private struct Entry { let canWrite: Bool?; let at: Date }
 
     private let known = Mutex<[String: Entry]>([:])
     private let ttl: TimeInterval
@@ -240,8 +259,16 @@ public final class WriteAccessBook: Sendable {
         _ login: String
     ) -> String { "\(repo.slug.lowercased())|\(login.lowercased())" }
 
-    /// The answer heed has, while it is fresh.
-    public func canWrite(_ repo: Repo, _ login: String) -> Bool? {
+    /// The answer heed has, while it is fresh: nil when it has none, or when what it kept is "could not check".
+    public func canWrite(_ repo: Repo, _ login: String) -> Bool? { entry(repo, login)?.canWrite }
+
+    /// Whether the check was refused for want of push access, within its lifetime.
+    public func isUnknown(
+        _ repo: Repo,
+        _ login: String
+    ) -> Bool { entry(repo, login).map { $0.canWrite == nil } ?? false }
+
+    private func entry(_ repo: Repo, _ login: String) -> Entry? {
         let now = clock()
         return known.withLock { known in
             guard let entry = known[Self.key(repo, login)] else { return nil }
@@ -249,7 +276,7 @@ public final class WriteAccessBook: Sendable {
                 known[Self.key(repo, login)] = nil
                 return nil
             }
-            return entry.canWrite
+            return entry
         }
     }
 
@@ -259,11 +286,12 @@ public final class WriteAccessBook: Sendable {
     public func resolve(
         _ repo: Repo, _ login: String, fetch: @Sendable (Repo, String) async throws -> Bool
     ) async -> Bool {
-        if let known = canWrite(repo, login) { return known }
-        guard let answer = try? await fetch(repo, login) else { return false }
+        if let known = entry(repo, login) { return known.canWrite ?? false }
+        let answer: Bool?
+        do { answer = try await fetch(repo, login) } catch is WriteAccessUnknown { answer = nil } catch { return false }
         let now = clock()
         known.withLock { $0[Self.key(repo, login)] = Entry(canWrite: answer, at: now) }
-        return answer
+        return answer ?? false
     }
 
     /// Of `logins`, the ones that can write (lowercased), each asked once.
@@ -326,6 +354,9 @@ public extension GitHub {
             timeout: .seconds(20), caller: caller
         )
         guard result.succeeded, let canWrite = RepoPermission.canWrite(result.stdout) else {
+            if !result.succeeded, (result.stderr + result.stdout).contains("Must have push access") {
+                throw WriteAccessUnknown(description: explain(result))
+            }
             throw Failure(description: explain(result))
         }
         return canWrite

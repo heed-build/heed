@@ -301,8 +301,39 @@ public enum Git {
 
     /// The git words that fetch a PR's head from GitHub's own ref for it (`refs/pull/<n>/head`), which holds the PR's
     /// code whether it is on a branch of the repo or of a fork.
-    public static func pullFetchArguments(clone: String, number: Int) -> [String] {
-        ["-C", clone, "fetch", "--quiet", "origin", "+refs/pull/\(number)/head"]
+    public static func pullFetchArguments(clone: String, number: Int, remote: String = "origin") -> [String] {
+        ["-C", clone, "fetch", "--quiet", remote, "+refs/pull/\(number)/head"]
+    }
+
+    /// The remotes of a clone with the repo each one's address names: `name url` per `remote.<name>.url`.
+    public static func remotes(at path: String, on location: Location = .local) async -> [(name: String, repo: Repo)] {
+        guard let lines = try? await ProcessRunner.output(
+            on: location, "git", ["-C", path, "config", "--get-regexp", #"^remote\..*\.url$"#], timeout: .seconds(5),
+            caller: "git.remotes"
+        ) else { return [] }
+        return lines.split(whereSeparator: \.isNewline).compactMap { line in
+            let parts = line.split(separator: " ", maxSplits: 1).map(String.init)
+            guard parts.count == 2, parts[0].hasPrefix("remote."), parts[0].hasSuffix(".url"),
+                  let repo = parseRemote(parts[1]) else { return nil }
+            return (String(parts[0].dropFirst("remote.".count).dropLast(".url".count)), repo)
+        }
+    }
+
+    /// The remote to fetch a pull request of `pull` from: `origin` when it is that repo (or when nothing says which
+    /// repo the pull request is in), else the remote whose address is that repo (a fork's `upstream`). Throws, in plain
+    /// words, when `origin` is another repo and no remote is the pull request's.
+    public static func pullRemote(for pull: Repo?, in record: RepoRecord) async throws -> String {
+        guard let pull, !sameRepo(pull, record.repo) else { return "origin" }
+        let remotes = await remotes(at: record.path, on: record.location)
+        if let found = remotes.first(where: { sameRepo($0.repo, pull) }) { return found.name }
+        throw GitHub.Failure(
+            description: "origin is \(record.repo.slug), the pull request is in \(pull.slug): add that remote "
+                + "(git remote add upstream https://github.com/\(pull.slug).git)"
+        )
+    }
+
+    private static func sameRepo(_ a: Repo, _ b: Repo) -> Bool {
+        a.org.caseInsensitiveCompare(b.org) == .orderedSame && a.name.caseInsensitiveCompare(b.name) == .orderedSame
     }
 
     /// What git is told, for every command that fetches or checks out a pull request's head, which is someone else's
@@ -321,12 +352,15 @@ public enum Git {
     /// `../../.ssh/id_rsa` as a link has nothing to follow.
     public static func addPullWorktree(
         _ record: RepoRecord, path: String, number: Int, runBranch: String, untrusted: Bool = false,
-        pinnedHead: String? = nil
+        pinnedHead: String? = nil, pullRepo: Repo? = nil
     ) async throws -> String {
         let location = record.location
         let safe = foreignTreeConfig + (untrusted ? ["-c", "core.symlinks=false"] : [])
+        // `origin` is the repo that owns the pull request unless the checkout is a fork of it: then its own remote is.
+        let remote = try await pullRemote(for: pullRepo, in: record)
         _ = try await ProcessRunner.output(
-            on: location, "git", foreignTreeConfig + pullFetchArguments(clone: record.path, number: number),
+            on: location, "git",
+            foreignTreeConfig + pullFetchArguments(clone: record.path, number: number, remote: remote),
             timeout: .seconds(60), caller: "git.addPullWorktree"
         )
         let head = try await ProcessRunner.output(

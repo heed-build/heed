@@ -25,4 +25,11 @@ public enum MainSwitcher {
     /// that
     /// is not counted has nothing to say.
     public static func dot(_ id: String, needsYou: [String: Int]) -> Bool { (needsYou[id] ?? 0) > 0 }
+
+    /// The count a title tab wears beside its name: what is new there (Browse's saved queries with something new). Nil
+    /// when there is nothing, so no tab shows a zero.
+    public static func badge(_ id: String, new: [String: Int]) -> Int? {
+        guard let count = new[id], count > 0 else { return nil }
+        return count
+    }
 }

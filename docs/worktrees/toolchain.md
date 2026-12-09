@@ -78,6 +78,14 @@ heed keeps where a session started with it (the row in the rail says `external`,
 read `mise tasks` or `make` (reading them runs the repo's own files). A session with no such record behaves as it always
 did.
 
+A session that comes back as **reopened** (`R` in History) from external work gets the same strip over its resumed
+agent, with the steps skipped and **Run anyway…** to choose; a session of your own work gets none, as before.
+
+**Tasks are off for it.** Run a task (`!`), the Run control in the footer, `g!` and the pinned task tabs would each run
+a command the repository defines, so for a session that started from external work they are off, with the reason: the
+footer's control reads *Run · held back* (hover for why), `!` says it in the status line, and a pinned task does not open
+as a tab in the new session. Open the folder in your own terminal if you have read the scripts.
+
 **Skipped** here means everything heed's bootstrap would run in the worktree: trusting the config, installing tools,
 installing packages, the repo's own `setup` commands, copying `.worktreeinclude` files, and the two task lists that
 evaluate the repo (`mise tasks ls`, `make -pRrq`). Reading `package.json` scripts, a Justfile or a Taskfile only reads

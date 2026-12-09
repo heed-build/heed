@@ -278,3 +278,45 @@ struct RunWorktreeHookTests {
         #expect(FileManager.default.fileExists(atPath: marker), "a trusted branch is checked out as before")
     }
 }
+
+/// A goal reviewer's worktree on one of the goal's own branches: with external work on the goal, no hook runs.
+struct ReviewWorktreeHookTests {
+    private func world(marker: String) async throws -> (RepoRecord, String) {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("heed-rev-\(UUID().uuidString)").path
+        let remote = base + "/remote.git", clone = base + "/clone"
+        func git(_ args: [String]) async throws {
+            _ = try await ProcessRunner.output("git", args, caller: "test")
+        }
+        try FileManager.default.createDirectory(atPath: base, withIntermediateDirectories: true)
+        try await git(["init", "-q", "--bare", "-b", "main", remote])
+        try await git(["clone", "-q", remote, clone])
+        for args in [
+            ["config", "user.email", "t@t"], ["config", "user.name", "t"], ["commit", "-q", "--allow-empty", "-m", "a"],
+            ["push", "-q", "origin", "main"], ["branch", "goal"], ["push", "-q", "origin", "goal"],
+        ] {
+            try await git(["-C", clone] + args)
+        }
+        let hook = clone + "/.git/hooks/post-checkout"
+        try "#!/bin/sh\ntouch \"\(marker)\"\n".write(toFile: hook, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: hook)
+        return (RepoRecord(repo: Repo(org: "o", name: "r"), path: clone), base)
+    }
+
+    @Test func aGoalWithExternalWorkReviewsOnABranchWithNoHookAndOtherwiseAsBefore() async throws {
+        let marker = NSTemporaryDirectory() + "heed-review-hook-\(UUID().uuidString)"
+        defer { try? FileManager.default.removeItem(atPath: marker) }
+        let (record, base) = try await world(marker: marker)
+        defer { try? FileManager.default.removeItem(atPath: base) }
+
+        let foreign = try await ReviewRun.worktree(
+            record, path: base + "/wt-foreign", branch: "goal", pull: nil, runBranch: "heed/review/g-a", foreign: true
+        )
+        #expect(FileManager.default.fileExists(atPath: foreign + "/.git"), "the tree is made and checked out")
+        #expect(!FileManager.default.fileExists(atPath: marker), "no hook where the goal has external work")
+
+        _ = try await ReviewRun.worktree(
+            record, path: base + "/wt-own", branch: "goal", pull: nil, runBranch: "heed/review/g-b", foreign: false
+        )
+        #expect(FileManager.default.fileExists(atPath: marker), "a goal of your own work is checked out as before")
+    }
+}

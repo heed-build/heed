@@ -270,7 +270,12 @@ struct SurfaceGuardTests {
             "the hover grew an edge"
         )
         let sel = try #require(surfaces.range(of: "struct SelFill: View"))
-        #expect(!String(surfaces[sel.lowerBound...]).contains("strokeBorder"), "the selected fill grew an edge")
+        // The one ring it may draw is Frosted light's accent ring, `Theme.selRing`, which is clear in dark and in the
+        // old light.
+        let selBody = String(surfaces[sel.lowerBound...]).replacingOccurrences(
+            of: "strokeBorder(Theme.selRing", with: ""
+        )
+        #expect(!selBody.contains("strokeBorder"), "the selected fill grew an edge")
         for path in ["Sources/HeedApp/Theme/Calm.swift"] {
             let lit = try source(path)
             let row = try #require(lit.range(of: "private struct LitRow"))

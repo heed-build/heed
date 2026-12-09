@@ -92,6 +92,8 @@ public enum MenuBar {
         "notes.sheet.repos": "the buttons and switches of How we work, and their keys in it",
         "notes.sheet.repo": "the buttons and switches of How we work, and their keys in it",
         "notes.sheet.remove": "the buttons and switches of How we work, and their keys in it",
+        "browse.reader.down": "scrolling Browse's reader: the mouse scrolls it",
+        "browse.reader.up": "scrolling Browse's reader: the mouse scrolls it",
         "browse.read": "the card's read button in Browse's reader, and its key in Browse",
         "browse.fix": "the Fix button in Browse's reader, and its key in Browse",
         "browse.implement": "the Implement button in Browse's reader, and its key in Browse",
@@ -624,9 +626,10 @@ public enum MenuBar {
                     ("Label all…", "browse.bulk.label"), ("Assign all to me", "browse.bulk.assign"),
                     ("Comment on all…", "browse.bulk.comment"), ("Close all as…", "browse.bulk.close"),
                 ], in: ["browsebulk"]),
-                scoped("In the issue reader", [
-                    ("Start a session from it", "items.start"), ("Add it to this session", "items.add"),
-                ], in: ["issue"]),
+                scoped("In the issue reader or Browse", [
+                    ("Start a session from it", "items.start"),
+                ], in: ["issue", "browse", "browsebulk"]),
+                scoped("In the issue reader", [("Add it to this session", "items.add")], in: ["issue"]),
                 scoped("In Repos", [
                     ("Start work in this repo", "worktree.new"), ("Open or import", "select.open"),
                     ("Open a shell in it", "select.shell"), ("Show it in Finder", "select.reveal"),

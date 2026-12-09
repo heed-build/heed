@@ -69,3 +69,7 @@ An uppercase label (or the command `hint.insert`) jumps like a lowercase one, th
 | A worktree on the Worktrees tab | Opens the worktree's session, or imports it |
 | A goal | Opens the goal |
 | A session in the sidebar, or a row in History | Moves the cursor, as a lowercase label does |
+
+An uppercase label is typed in HINT, which `f` (or `F`) enters. In Browse `F` is Fix, so there `f` enters HINT, and
+`:hint.insert` is the way to jump and act in one go: it enters HINT, and the label you pick (lowercase or not) jumps and
+then does what the table says.

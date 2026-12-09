@@ -141,7 +141,7 @@ public enum ContextMenus {
     }
 
     /// Where a PR menu opens: on a session's card in the inspector, or on a PRs or Watch row.
-    public enum Place: Sendable { case inspector, prs, watch }
+    public enum Place: Sendable { case inspector, prs, watch, browse }
 
     public struct PullFacts: Sendable {
         public var ref: PullRef

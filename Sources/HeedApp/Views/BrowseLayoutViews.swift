@@ -88,7 +88,7 @@ struct BrowseCompactHeader: View {
             .padding(.horizontal, 10).padding(.vertical, 8)
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
             .contentShape(Rectangle())
-            .tap { model.browse.jumpSheet = true }
+            .tap { model.openBrowseJumpSheet() }
             HStack(spacing: 6) {
                 Image(systemName: "line.3.horizontal.decrease").font(.system(size: 11))
                 Text("\(filters)").font(Theme.ui(14.5, weight: .semibold))
@@ -121,7 +121,9 @@ struct BrowseCompactRow: View {
     var body: some View {
         let isPicked = picked.contains(item.id)
         HStack(alignment: .top, spacing: 10) {
-            if !picked.isEmpty { PickBox(on: isPicked).padding(.top, 1) }
+            if !picked.isEmpty { PickBox(on: isPicked).padding(.top, 1) } else {
+                RowNumber(index: index, cursor: cursor).frame(width: 22).padding(.top, 2)
+            }
             VStack(alignment: .leading, spacing: 7) {
                 HStack(spacing: 8) {
                     TypeTag(item: item)
@@ -143,7 +145,7 @@ struct BrowseCompactRow: View {
             Text(shortAge(item.updatedAt)).font(Theme.mono(11.5)).foregroundStyle(Theme.fg3)
                 .frame(width: 30, alignment: .trailing).padding(.top, 2)
         }
-        .padding(.leading, picked.isEmpty ? 14 : 12).padding(.trailing, 14).padding(.vertical, 9)
+        .padding(.leading, 12).padding(.trailing, 14).padding(.vertical, 9)
         .overlay(alignment: .topLeading) { BrowseFreshPip(id: item.id) }
         .heedPicked(isPicked, radius: 6)
         .heedSelected(index == cursor && !isPicked, radius: 6)
@@ -176,28 +178,22 @@ struct BrowseJumpSheet: View {
                     model.perform(CommandInvocation(name: "browse.scope"))
                 }
                 section("Queries")
-                ForEach(browse.queries) { saved in
-                    row(active: browse.activeQuery == saved.id, count: browse.count(of: saved)) {
+                ForEach(Array(browse.queries.enumerated()), id: \.element.id) { index, saved in
+                    row(active: browse.jumpCursor == index, count: browse.count(of: saved), index: index) {
                         Image(systemName: saved.glyph.symbol).font(.system(size: 14)).foregroundStyle(saved.tint.color)
                             .frame(width: 24)
                         Text(saved.name).font(Theme.ui(15.5))
-                    } go: {
-                        model.browse.run(saved)
-                        model.browseOpenedQuery(query: true)
                     }
                 }
                 section("Scopes")
-                ForEach(browse.railScopes.rows) { entry in
+                ForEach(Array(browse.railScopes.rows.enumerated()), id: \.element.id) { offset, entry in
                     let scope = entry.scope
-                    row(active: browse.scope == scope, count: browse.count(of: scope)) {
+                    let index = browse.queries.count + offset
+                    row(active: browse.jumpCursor == index, count: browse.count(of: scope), index: index) {
                         chevron(entry)
                         scopeMark(scope)
                         Text(entry.title).font(Theme.ui(entry.indent ? 14.5 : 15.5))
                             .foregroundStyle(entry.indent ? Theme.fg2 : Theme.fg)
-                    } go: {
-                        // The sheet closes on a pick; an org still opens or closes as in the rail.
-                        if case let .org(org) = scope { model.browse.clickOrg(org) } else { model.browse.go(to: scope) }
-                        model.browseOpenedQuery()
                     }
                 }
             }
@@ -226,8 +222,9 @@ struct BrowseJumpSheet: View {
             .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 6)
     }
 
+    /// A row of the sheet: `active` is where the keys are (a click moves them there too).
     private func row(
-        active: Bool, count: Int?, @ViewBuilder label: () -> some View, go: @escaping () -> Void
+        active: Bool, count: Int?, index: Int, @ViewBuilder label: () -> some View
     ) -> some View {
         HStack(spacing: 12) {
             label()
@@ -237,10 +234,7 @@ struct BrowseJumpSheet: View {
         .padding(.horizontal, 16).padding(.vertical, 9)
         .heedSelected(active, radius: 6)
         .contentShape(Rectangle())
-        .tap(radius: 0) {
-            model.browse.jumpSheet = false
-            go()
-        }
+        .tap(radius: 0) { model.chooseBrowseJump(index) }
     }
 
     @ViewBuilder private func scopeMark(_ scope: BrowseScope) -> some View {

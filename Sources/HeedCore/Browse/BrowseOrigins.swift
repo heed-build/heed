@@ -52,6 +52,9 @@ public struct BrowseOrigins: Equatable, Sendable {
     }
 
     public subscript(_ item: BrowseItem) -> Entry { byPlace[item.place] ?? Entry() }
+
+    /// The session `gS` goes to from this item: the first one started from it or tracking it.
+    public func session(for item: BrowseItem) -> String? { self[item].sessions.first }
 }
 
 /// The quick filter at the right of Browse's count: only the items with an agent run on them, with a session started

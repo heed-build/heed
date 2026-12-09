@@ -323,7 +323,8 @@ struct BrowseFetchPolicyTests {
         try gh.answer(page([1], total: 1))
         let sleeps = Sleeps()
         let text = await message(gh, sleeps: sleeps)
-        #expect(text == shown)
+        // The signed-out message also says what to do when the token is only in the shell's startup files.
+        #expect(text == (shown == "gh is not signed in (gh auth login)" ? GitHub.signedOut : shown))
         #expect(gh.callCount == 1)
         #expect(await sleeps.waits.isEmpty)
     }

@@ -28,6 +28,12 @@ final class BrowseModel {
     private(set) var store: BrowseStore?
     /// Set when `browse.sqlite` could not be opened: the list's notice, kept for as long as Browse works without it.
     private(set) var cacheProblem: String?
+    /// The teams you are in (`org/team`), read once, the first time a review is asked of a team.
+    private(set) var viewerTeams: Set<String> = []
+    private var teamsAsked = false
+    /// The notices of the answer to the query on screen: another query's are not shown.
+    var notices: [BrowseNotice] { noticed?.query == query ? noticed?.list ?? [] : [] }
+    private var noticed: (query: BrowseQuery, list: [BrowseNotice])?
     /// The agent runs on items (Fix, Implement, Chat, Review).
     let runs = BrowseRunsModel()
     var items: [BrowseItem] = []
@@ -693,6 +699,17 @@ final class BrowseModel {
         return state
     }
 
+    /// A review asked of a team is yours only when you are in it: the teams are read the first time one shows up.
+    private func loadTeams(whenAskedOf items: [BrowseItem]) {
+        guard !teamsAsked, !fixture,
+              items.contains(where: { $0.requestedReviewers?.contains { $0.contains("/") } == true }) else { return }
+        teamsAsked = true
+        Task { [weak self] in
+            let teams = await GitHub.viewerTeams(caller: "browse.teams")
+            self?.viewerTeams = teams
+        }
+    }
+
     private func land(_ result: BrowseFetch.Result, for asked: BrowseQuery, _ landing: Landing) {
         guard asked == query else { return }
         meta = Meta(
@@ -700,6 +717,8 @@ final class BrowseModel {
             hidden: result.hidden, fetchedAt: result.fetchedAt
         )
         answered[asked] = result.fetchedAt
+        noticed = (asked, result.notices)
+        loadTeams(whenAskedOf: result.items)
         failures = 0
         failedAt = nil
         if let scope = asked.scope, asked.tokens == [.state(.open)] { scopeTotals[scope.id] = result.total }

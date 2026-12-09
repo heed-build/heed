@@ -118,12 +118,17 @@ public enum BrowseForYou {
     }
 
     /// Why an item is in your list, as short chips, from what the item says and who you are.
-    public static func reasons(for item: BrowseItem, kind: Kind, viewer: String?) -> [String] {
+    /// `viewerTeams` are the teams you are in, as `org/team`: a review asked of one of them is asked of you.
+    public static func reasons(
+        for item: BrowseItem, kind: Kind, viewer: String?, viewerTeams: Set<String> = []
+    ) -> [String] {
         let me = viewer?.lowercased()
         let mine = me != nil && item.author?.lowercased() == me
         var reasons: [String] = []
         if let me, item.requestedReviewers?.contains(where: { $0.lowercased() == me }) == true {
             reasons.append("review requested")
+        } else if item.requestedReviewers?.contains(where: { viewerTeams.contains($0.lowercased()) }) == true {
+            reasons.append("review requested of your team")
         }
         if mine, item.kind == .pull { reasons.append("your PR") }
         if mine, item.review == .changesRequested { reasons.append("changes requested") }

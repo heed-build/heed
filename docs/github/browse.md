@@ -717,6 +717,18 @@ the [configuration reference](../configuration/reference.md).
   says so and keeps the list on screen: narrow the search to a repo, a label or a shorter age. A secondary rate limit is
   waited out once, up to 30 seconds. Browse does not retry what a retry cannot fix: a sign-in or SAML problem, or a
   query GitHub refuses.
+- **GitHub says nothing about an org your token may not read.** A search over an org whose SAML enforcement your token
+  has not been authorised for answers "no results" with no error, so Browse asks gh one cheap question (`gh repo list
+  ORG --limit 1`) whenever a scope that names an org or repo comes back empty, and says `elastic needs SAML
+  authorization for this token. Authorize it:` with the address gh gave, in a line over the list, instead of showing an
+  empty list. The answer is kept five minutes per org. Items GitHub did return but withheld are counted and named by
+  why: hidden by SAML, or by an IP allow list (reach GitHub from an address the org allows). The org view's builder
+  shows gh's own first line when it cannot list an org's repos, and the same SAML line when that is why.
+- **A review asked of your team counts as asked of you.** Browse keeps a team request as `org/team` beside the people,
+  reads the teams you are in once (`gh api user/teams`, which needs `read:org`), and the For you chip says "review
+  requested of your team".
+- **GitHub's rate limit is told once.** When a query answers with fewer than 100 points of the GraphQL allowance left, a
+  line says `GitHub rate limit nearly used: resets at 14:05` until it refills.
 - **An org view is a filter GitHub applies,** language and archived. It has no topic or team filter, because GitHub's
   issue search has none, and it keeps no list of repos.
 - **Projects are not a filter or a scope.** heed cannot read an item's Projects, so it offers no Project field, no

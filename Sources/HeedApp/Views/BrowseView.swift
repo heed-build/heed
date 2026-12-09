@@ -925,6 +925,15 @@ struct BrowseRefreshBanner: View {
                     Spacer(minLength: 0)
                 }
             }
+            ForEach(model.browse.notices, id: \.text) { notice in
+                line {
+                    Image(systemName: "lock.trianglebadge.exclamationmark").font(.system(size: 10.5))
+                        .foregroundStyle(Theme.block)
+                    Text(notice.text).font(Theme.ui(12)).foregroundStyle(Theme.fg2).lineLimit(1)
+                        .help(notice.text).textSelection(.enabled)
+                    Spacer(minLength: 0)
+                }
+            }
             banner
         }
     }
@@ -1009,7 +1018,9 @@ struct BrowseRow: View {
                 FlowLayout(spacing: 5) {
                     // In For you: why it is here, then the labels.
                     if let kind = model.browse.forYou {
-                        ForEach(BrowseForYou.reasons(for: item, kind: kind, viewer: model.browse.viewer), id: \.self) {
+                        ForEach(BrowseForYou.reasons(
+                            for: item, kind: kind, viewer: model.browse.viewer, viewerTeams: model.browse.viewerTeams
+                        ), id: \.self) {
                             BrowseTag(text: $0, tint: Theme.busy)
                         }
                     }

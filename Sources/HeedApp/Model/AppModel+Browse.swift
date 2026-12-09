@@ -362,8 +362,21 @@ extension AppModel {
             )
             return
         }
-        let cache = repoListCache ?? RepoListCache.load()
-        repoListCache = cache
+        // The list cache is a file: read off the main actor, and folded into the palette when it is there.
+        if let cache = repoListCache { fillBrowsePalette(from: cache) } else {
+            fillBrowsePalette(from: RepoListCache(), ask: false)
+            Task { [weak self] in
+                let loaded = await Task.detached { RepoListCache.load() }.value
+                guard let self else { return }
+                if repoListCache == nil { repoListCache = loaded }
+                guard browse.palette != nil, let cache = repoListCache else { return }
+                fillBrowsePalette(from: cache)
+            }
+        }
+    }
+
+    /// The palette from what is known now (the checked-out orgs, the cache of gh's lists); gh is asked for the rest.
+    private func fillBrowsePalette(from cache: RepoListCache, ask: Bool = true) {
         let listed = AddRepoForm.orgs(records: repos, listed: cache.orgs, viewer: github.viewer)
         let checkouts = browse.checkouts
         // Every checked-out org is listed, with or without a GitHub list; the others only as typed text matches.
@@ -385,36 +398,74 @@ extension AppModel {
                 ), at: 0
             )
         }
-        browse.palette = BrowsePalette(
-            orgs: orgs, listings: cache.lists.values.flatMap(\.listings), records: repos,
-            threshold: config.browse.manyRepos, queries: paletteQueries
-        )
-        for org in orgs {
+        if var palette = browse.palette {
+            // Opened already (the cache arrived late): its typing and cursor stay, its lists are filled.
+            for org in orgs {
+                palette.addOrg(org)
+            }
+            palette.addListings(cache.lists.values.flatMap(\.listings))
+            browse.palette = palette
+        } else {
+            browse.palette = BrowsePalette(
+                orgs: orgs, listings: cache.lists.values.flatMap(\.listings), records: repos,
+                threshold: config.browse.manyRepos, queries: paletteQueries
+            )
+        }
+        guard ask else { return }
+        // Only the counts nothing knows yet are asked of GitHub, a few at a time.
+        for org in orgs where org.repoCount == nil {
             browse.learnRepoCount(of: org.name)
         }
         refreshPaletteLists(owners: orgs.map(\.name))
     }
 
-    /// Asks gh for the lists the palette lacks, each off the main actor, and for the orgs you belong to.
+    /// Asks gh for the lists the palette lacks, each off the main actor and a few at a time, and for the orgs you
+    /// belong to. What gh could not give is said in the palette, not left looking like an org with no repos.
     private func refreshPaletteLists(owners: [String]) {
+        guard !paletteListsLoading else { return }
+        paletteListsLoading = true
         Task { [weak self] in
+            defer { self?.paletteListsLoading = false }
             let known = owners
-            let orgs = await GitHub.orgs(caller: "browse.scope")
+            var orgs: [String] = []
+            switch await GitHub.orgsChecked(caller: "browse.scope") {
+            case let .success(found):
+                orgs = found
+                self?.browse.palette?.recovered(owner: nil)
+            case let .failure(failure):
+                self?.browse.palette?.failed(owner: nil, reason: failure.description)
+            }
             guard let self else { return }
             for org in orgs where !known.contains(org) {
-                browse.palette?.orgs.append(.init(name: org, checkedOut: browse.checkouts.contains(org: org)))
+                browse.palette?.addOrg(.init(
+                    name: org, checkedOut: browse.checkouts.contains(org: org),
+                    hostReason: browse.checkouts.excludedReason(owner: org)
+                ))
                 browse.learnRepoCount(of: org)
             }
-            for owner in known + orgs.filter({ !known.contains($0) })
-                where repoListCache?.isStale(owner, now: Date()) ?? true
-            {
-                guard case let .success(listings) = await GitHub.listRepos(owner: owner, caller: "browse.scope") else {
-                    continue
+            let stale = (known + orgs.filter { !known.contains($0) }).filter {
+                repoListCache?.isStale($0, now: Date()) ?? true
+            }
+            let gate = browse.loadGate
+            await withTaskGroup(of: (String, Result<[RepoListing], GitHub.Failure>)?.self) { group in
+                for owner in stale {
+                    group.addTask {
+                        await gate.run(key: "list:" + owner.lowercased()) {
+                            (owner, await GitHub.listRepos(owner: owner, caller: "browse.scope"))
+                        }
+                    }
                 }
-                repoListCache?.lists[owner] = .init(at: Date(), listings: listings)
-                browse.palette?.listings.append(contentsOf: listings.filter { new in
-                    !(browse.palette?.listings.contains { $0.repo == new.repo } ?? false)
-                })
+                for await answer in group {
+                    guard let (owner, result) = answer else { continue }
+                    switch result {
+                    case let .success(listings):
+                        repoListCache?.lists[owner] = .init(at: Date(), listings: listings)
+                        browse.palette?.addListings(listings)
+                        browse.palette?.recovered(owner: owner)
+                    case let .failure(failure):
+                        browse.palette?.failed(owner: owner, reason: failure.description)
+                    }
+                }
             }
             let cache = repoListCache
             Task.detached { cache?.save() }

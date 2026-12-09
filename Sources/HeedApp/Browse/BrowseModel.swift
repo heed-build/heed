@@ -828,11 +828,17 @@ final class BrowseModel {
         Task { try? await store?.forget(ids: Array(ids)) }
     }
 
-    /// How many repos an org has, asked once for the guidance on big ones.
+    /// The palette's calls to gh (an org's repos, its repo count) run through this: three at a time, one per key.
+    @ObservationIgnored let loadGate = BrowseLoadGate(limit: 3)
+
+    /// How many repos an org has, asked once for the guidance on big ones: not again while it is being asked, and
+    /// a few orgs at a time.
     func learnRepoCount(of owner: String) {
         guard !fixture, repoCounts[owner.lowercased()] == nil else { return }
+        let gate = loadGate
         Task { [weak self] in
-            guard let count = await BrowseFetch.repoCount(owner: owner) else { return }
+            let asked = await gate.run(key: "count:" + owner.lowercased()) { await BrowseFetch.repoCount(owner: owner) }
+            guard let count = asked ?? nil else { return }
             self?.repoCounts[owner.lowercased()] = count
             self?.palette?.setRepoCount(count, of: owner)
         }

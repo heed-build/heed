@@ -5246,6 +5246,8 @@ final class AppModel {
     @ObservationIgnored var addRepoFieldTask: Task<Void, Never>?
     /// What `gh repo list` last answered, loaded from the caches folder on first use.
     @ObservationIgnored var repoListCache: RepoListCache?
+    /// The palette is asking gh for its lists: opening it again meanwhile asks nothing more.
+    @ObservationIgnored var paletteListsLoading = false
     /// Shots only: the lists the fake world's Add or clone dialog opens on, instead of the usual fixture's.
     @ObservationIgnored var shotRepoLists: RepoListCache?
     /// Shots only: a narrower Add or clone dialog.

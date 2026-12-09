@@ -1276,6 +1276,10 @@ struct BrowsePaletteView: View {
                 }
             }
             orgRows(rows, checkedOut: false)
+            ForEach(palette.problemLines, id: \.self) { line in
+                Label(line, systemImage: "exclamationmark.triangle").font(Theme.ui(12.5)).foregroundStyle(Theme.block)
+                    .padding(.horizontal, 18).padding(.top, 8)
+            }
             ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                 if case let .search(text) = row {
                     searchRow(text, selected: index == palette.cursor).id(index)

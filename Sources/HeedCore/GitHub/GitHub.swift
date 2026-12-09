@@ -600,6 +600,17 @@ public enum GitHub {
             .filter { !$0.isEmpty }
     }
 
+    /// The teams the signed-in account is in, as lowercased `org/team` (`gh api user/teams --paginate`, which needs
+    /// `read:org`); empty when gh cannot say.
+    public static func viewerTeams(caller: String) async -> Set<String> {
+        guard let result = try? await gh(
+            ["api", "user/teams", "--paginate", "--jq", #".[] | "\(.organization.login)/\(.slug)""#],
+            operation: "user teams", timeout: .seconds(40), caller: caller
+        ), result.succeeded else { return [] }
+        return Set(result.stdout.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+            .filter { $0.contains("/") })
+    }
+
     static func lookup(_ result: ProcessResult?) -> RepoEntry.Lookup {
         guard let result else { return .failed("gh did not answer") }
         if result.succeeded, let found = RepoEntry.parseView(result.stdout) { return .found(found) }

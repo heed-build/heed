@@ -959,7 +959,9 @@ struct BrowseRow: View {
                 FlowLayout(spacing: 5) {
                     // In For you: why it is here, then the labels.
                     if let kind = model.browse.forYou {
-                        ForEach(BrowseForYou.reasons(for: item, kind: kind, viewer: model.browse.viewer), id: \.self) {
+                        ForEach(BrowseForYou.reasons(
+                            for: item, kind: kind, viewer: model.browse.viewer, viewerTeams: model.browse.viewerTeams
+                        ), id: \.self) {
                             BrowseTag(text: $0, tint: Theme.busy)
                         }
                     }

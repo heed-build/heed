@@ -98,7 +98,7 @@ public enum BrowseFetch {
     /// requested reviewers, closing references): the last rung of the ladder, see `BrowseFetchPolicy`.
     static func searchQuery(size: Int = 100, light: Bool = false) -> String {
         let heavy = """
-        reviewRequests(first: 10) { nodes { requestedReviewer { ... on User { login } } } }
+        reviewRequests(first: 10) { nodes { requestedReviewer { ... on User { login } ... on Team { combinedSlug } } } }
           closingIssuesReferences(first: 1) { totalCount }
           reviews(last: 1) { nodes { author { login } submittedAt } }
           commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
@@ -345,12 +345,15 @@ public enum BrowseFetch {
             // A light page did not ask: no answer is not "nobody was asked".
             requestedReviewers: pull && node["reviewRequests"] != nil
                 ? ((node["reviewRequests"] as? [String: Any])?["nodes"] as? [Any] ?? [])
-                .compactMap {
-                    (($0 as? [String: Any])?["requestedReviewer"] as? [String: Any])?["login"] as? String
-                } : nil,
+                .compactMap { requested(($0 as? [String: Any])?["requestedReviewer"] as? [String: Any]) } : nil,
             lastActor: lastActor(node), authorAssociation: node["authorAssociation"] as? String,
             fromFork: pull ? node["isCrossRepository"] as? Bool : nil
         )
+    }
+
+    /// Who a review was asked of: a person's login, or a team as `org/team` (its combined slug).
+    static func requested(_ reviewer: [String: Any]?) -> String? {
+        (reviewer?["login"] as? String) ?? (reviewer?["combinedSlug"] as? String)
     }
 
     /// Who acted last on a thread: the later of its last comment and (for a pull request) its last review. Nil when

@@ -19,10 +19,16 @@ extension AppModel {
     func gateSubjects(of item: GoalItem) -> [ExternalGate.Subject] {
         let linked = item.links.filter { $0.kind == .pr || $0.kind == .issue }
             .map { ExternalGate.Subject.link($0.kind, $0.target) }
-        // An item typed in by hand may name a pull request or issue only in its words (a URL in its title or reason).
-        let named = PromptLink.links(in: item.title + " " + (item.reason ?? "")).map(ExternalGate.Subject.link)
+        // An item typed in by hand may name a pull request or issue only in its words: a URL in its title or reason, or
+        // `org/repo#12`, `repo#12`, `PR 12`, `#12` (a mention that names no one repo counts as unknown: it holds back).
+        let words = item.title + " " + (item.reason ?? "")
+        let named = PromptLink.links(in: words).map(ExternalGate.Subject.link)
+        let siblings = goals.snapshot.items(of: item.goal)
+        let mentions = ItemMentions.find(
+            in: words, repos: ItemMentions.repos(of: siblings, tracker: goals.snapshot.goal(item.goal)?.tracker?.repo)
+        ).map(\.subject)
         var seen = Set(linked.map(\.id))
-        return linked + named.filter { seen.insert($0.id).inserted }
+        return linked + (named + mentions).filter { seen.insert($0.id).inserted }
     }
 
     /// Whether a goal item is about work from an external contributor, as far as heed has read it (nothing is asked

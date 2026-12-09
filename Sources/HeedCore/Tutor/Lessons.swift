@@ -171,6 +171,36 @@ public extension Tutor {
                 doneLine: "It stops after three rounds without progress. Nobody gets nagged forever."
             ) { _, now, _ in now.overlay == nil },
         ]),
+        TutorLesson(id: "browse", title: "Browse", minutes: 3, world: .mondayMorning, steps: [
+            TutorStep(
+                "Open Browse",
+                say: "{view.browse} opens Browse: the issues and PRs of what is checked out on this Mac, searched on "
+                    + "GitHub. The list is in the middle; the thread of the row under the cursor reads beside it.",
+                keys: ["{view.browse}"], target: "browseList",
+                doneLine: "Browse draws what it kept first and asks GitHub in the background, so it is never empty for long."
+            ) { _, now, _ in now.view == "browse" && now.rows > 0 },
+            TutorStep(
+                "Walk the list",
+                say: "{row.next} and {row.prev} walk it. The number beside a row is how far it is from the cursor: "
+                    + "5j goes to the row marked 5.",
+                keys: ["{row.next}", "{row.prev}"], target: "browseList",
+                doneLine: "↩ loads the thread now, and {browse.reader.down} {browse.reader.up} scroll it."
+            ) { start, now, _ in now.view == "browse" && now.cursor - start.cursor >= 2 },
+            TutorStep(
+                "Change the scope",
+                say: "The rail on the left keeps your scopes and saved queries. {browse.scope.next} moves to the next "
+                    + "scope; {browse.scope} jumps to any org or repo by typing it.",
+                keys: ["{browse.scope.next}"], target: "browseRail",
+                doneLine: "A query you keep with {browse.query.save} joins the rail, with its count."
+            ) { start, now, _ in now.view == "browse" && now.browseScope != start.browseScope },
+            TutorStep(
+                "Pick several",
+                say: "Space picks the row under the cursor. With two picked, the reader becomes a panel of keys for all "
+                    + "of them: {browse.bulk.session} starts one session from the picks.",
+                keys: ["␣"], target: "browseList",
+                doneLine: "Labels, assigning, comments and closing ask once, on the whole batch, before anything is written."
+            ) { _, now, _ in now.view == "browse" && now.picked >= 2 },
+        ]),
         // Kept as "watch": progress saved under the name the lesson had when the view was Watch.
         TutorLesson(id: "watch", title: "Autopilot", minutes: 4, world: .mondayMorning, steps: [
             TutorStep(

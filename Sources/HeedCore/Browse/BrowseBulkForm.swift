@@ -115,7 +115,7 @@ public struct BrowseBulkForm: Equatable, Sendable {
             stage = .confirm(BrowseBulk.plan(.close(reason), items: items))
             return .changed
         case let .confirm(plan):
-            if stroke == .escape || stroke == KeyStroke("n") { return .close }
+            if stroke == .escape || stroke == KeyStroke("n") || stroke == KeyStroke("q") { return .close }
             guard stroke == KeyStroke("CR") || stroke == KeyStroke("y") else { return .none }
             if plan.writes.isEmpty {
                 problem = "nothing would change"
@@ -124,15 +124,15 @@ public struct BrowseBulkForm: Equatable, Sendable {
             stage = .running
             return .run(plan)
         case .confirmEach:
-            if stroke == .escape || stroke == KeyStroke("n") { return .close }
+            if stroke == .escape || stroke == KeyStroke("n") || stroke == KeyStroke("q") { return .close }
             return stroke == KeyStroke("CR") || stroke == KeyStroke("y") ? .startEach : .none
         case .confirmOpen:
-            if stroke == .escape || stroke == KeyStroke("n") { return .close }
+            if stroke == .escape || stroke == KeyStroke("n") || stroke == KeyStroke("q") { return .close }
             return stroke == KeyStroke("CR") || stroke == KeyStroke("y") ? .openAll : .none
         case .running:
             return .none
         case .report:
-            return stroke == .escape || stroke == KeyStroke("CR") ? .close : .none
+            return stroke == .escape || stroke == KeyStroke("CR") || stroke == KeyStroke("q") ? .close : .none
         }
     }
 }

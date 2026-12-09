@@ -777,9 +777,11 @@ public enum StartWork {
             main.focused = agentPane.id
         }
         let primaryRepo = worktrees.first?.repo
-        let taskTabs = (primaryRepo.flatMap { tasks[$0.slug] } ?? []).map { task in
-            PaneTab(title: task.name, tree: .leaf(task.pane(directory: primary, location: location)))
-        }
+        // Pinned tasks open as tabs that run their command: not in a tree an external contributor wrote.
+        let taskTabs = TaskGate.pinnedTabs(primaryRepo.flatMap { tasks[$0.slug] } ?? [], external: plan.external)
+            .map { task in
+                PaneTab(title: task.name, tree: .leaf(task.pane(directory: primary, location: location)))
+            }
         let extra = worktrees.dropFirst().map { worktree in
             PaneTab(title: worktree.repo.name, tree: .leaf(PaneSpec(
                 role: .shell, title: "zsh \(worktree.repo.name)", directory: worktree.path,

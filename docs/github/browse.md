@@ -30,13 +30,24 @@ last one takes the org away.
 - **An org with no checkout is refused, not searched.** Pick it, or type `org:`, `repo:` or `user:` for it, and the list
   says *`<name>` isn't checked out*, with a button that opens Add or clone on that name. Nothing is sent to GitHub. A repo
   of an org you have checked out something of is allowed, since Browse searches an org as a whole.
+- **A checkout on another host is not one of Browse's.** Browse asks github.com. A repo whose `origin` is on GitHub
+  Enterprise, GitLab or anywhere else is left out, so it can never be searched as the github.com repo of the same name
+  (another `acme/app` may exist there). Where it would have counted, Browse says why: *acme/app is on ghe.corp, not
+  github.com: Browse only searches github.com*, on the list when you pick its org, on the quick jump's row for the org
+  and in the rail count's tooltip. An SSH alias in the remote (`git@github.com-work:acme/app`) is taken to be
+  github.com, since heed cannot read your SSH config's meaning for it.
+
+  ![Browse when the only checkout is on another host: the list says why](../images/shots/github/browse-other-host.png)
+
 - **With nothing checked out,** the list says *Check out a repo first* with the same button, and the rail's counts are
   dashes.
 - **Browse never searches all of GitHub.** The check is in the fetch itself, so no key, saved query or typed filter can
   get around it.
 - **The cache follows.** Shortly after launch, and again when your checkouts change, heed quietly drops the issues and
-  pull requests of orgs you have no checkout in from Browse's own cache (`browse.sqlite`), along with heed's reads of them.
-  Saved queries and pinned scopes stay.
+  pull requests of orgs you have no checkout in from Browse's own cache (`browse.sqlite`). Saved queries, pinned scopes and
+  heed's reads stay (a read costs a model call, so it only leaves with its 90 days). The cache is never pruned before
+  your repos have been scanned once after launch, the list of orgs is read again before every batch of deletes, and a
+  prune that is already running stops when your checkouts change instead of finishing on an old list.
 
 ## For you
 
@@ -232,7 +243,8 @@ parts:
 ![The banner over the list: rows that came, went and moved while an item is open](../images/shots/github/browse-refresh-banner.png)
 
 When an ask fails, a banner says *Could not refresh* and why, and `r` tries again; the list you had stays as it was.
-Offline, the cached list stays untouched.
+Offline, the cached list stays untouched. A checkout change (a clone, a removal) while another view is in front asks
+nothing: the answer is marked stale and Browse asks when you next come back to it.
 
 Two settings: `auto_refresh` turns this off (entering Browse then still asks, as it did), and `refresh_after` is the
 seconds an answer stays fresh.
@@ -241,6 +253,17 @@ seconds an answer stays fresh.
 
 `/` opens the filter builder over the list. A query is a scope and a row of filters (the chips above the list), each
 of which becomes a GitHub search qualifier.
+
+**GitHub decides what it can see and heed does not.** Browse keeps a thread's title, its first ten labels and first
+five assignees, not its text. So a word in a body, an eleventh label, or a merged pull request under *Closed* is
+GitHub's call: what GitHub listed for the query on screen is never taken off by heed's own check of those fields
+(counts over the list are of what is shown). Before an answer lands, the cached rows are narrowed by what is known.
+Only the heed fields below are always judged here.
+
+**Free text is words, never filters.** What you type as words (or *search as text*) is sent as words: `org:other`,
+`-label:bug` or a stray `"` cannot become a qualifier, so no text can take a search out of the orgs you have checked
+out. A word with a colon or a leading dash is quoted, stray quotes are dropped, a whole `"quoted phrase"` stays a
+phrase, and a query that carries such a word in its text is refused like any other place that is not checked out.
 
 Above the list sits the field every list shares, `⌘F` types in it: words match the title, repo and labels of what the
 query already holds, and `type`, `state`, `age`, `label`, `author`, `assignee`, `repo` and `readiness` tokens narrow it
@@ -368,6 +391,17 @@ a card (below) until you deal with it.
 
 The card says how many commits are not pushed and where the worktree is kept. Push it from there, keep it as a session
 (`s`), discard it (`X` twice, within a few seconds), or dismiss the card with `⎋`, which leaves the worktree where it is.
+When git itself will not remove the worktree (it is locked, say), the card keeps the run and says so in git's words
+instead.
+
+![A closed run whose worktree git would not remove](../images/shots/github/browse-close-stuck.png)
+
+Keeping a run as a session (`s`) leaves its card on screen until the session exists: if git cannot move the worktree
+the run turns *failed* with git's words and the worktree is still where it was; `⎋` then closes it by the same rules as
+any run (never over work nothing else has). A run that cannot start (its item left the list, the agent or its setup did
+not start, its worktree cannot be made) fails the same way, with its agent closed and a worktree no agent worked in
+removed. `[pilot] run_timeout` is the time one turn may take, so a turn you steer into gets the whole time again.
+A bulk form takes a paste only while it is asking for text; at its other steps `⎋` always leaves it.
 
 **What it needs.** A run talks to its agent over [ACP](../autopilot/helpers.md#how-heed-talks-to-them), which the agent's
 own command line does not speak, so for claude heed needs the ACP adapter on your login shell's `PATH`:
@@ -689,9 +723,17 @@ the [configuration reference](../configuration/reference.md).
   itself: coming back to it (see Staying current) or `r` asks again, and the line over the list says how old it is.
 - **It brings in at most 300 items per search.** A longer result is filtered, not read: narrow the query.
 - **An answer that is not an answer never empties the list.** When GitHub replies with errors and no search result, or only some of an "All checkouts" view's owners were searched, Browse says what went wrong (or keeps every row) instead of treating the missing rows as gone; the cache keeps them.
+- **A failure does not hide in a status line.** A rail count that GitHub could not give keeps the number it had and its
+  tooltip says *count unavailable* and why (it is asked again after two minutes, not ten); a save to `browse.sqlite`
+  that fails (a saved query, a pinned scope, a read, where you were) is logged and said once a session on the list, as
+  *Browse could not save …: why. It will be gone when heed restarts*; a worktree git will not remove keeps the run's card
+  with git's words; a link that is not a URL is named instead of counted as opened. In the quick jump, an org list gh
+  could not give shows as *could not list acme's repos: why*, and the calls run three at a time.
 - **A cache that cannot be opened does not stop Browse.** If `browse.sqlite` is locked, unwritable or from a newer heed, Browse works from memory (everything fetched this run, nothing kept for the next) and a line over the list says why.
 
   ![The line over the list when Browse's cache could not be opened](../images/shots/github/browse-cache-notice.png)
+
+  ![The line over the list after a save to the cache failed](../images/shots/github/browse-write-notice.png)
 - **GitHub can time out on a very large search.** When it answers HTTP 502 or 504, Browse asks the same page again in
   smaller pages (100, then 50, 25 and 10, then ten without the checks and requested reviewers, which then show as
   unknown), waiting a moment between tries, and keeps the smaller size for that scope and query. If every size fails it

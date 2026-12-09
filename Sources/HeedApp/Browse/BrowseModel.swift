@@ -402,6 +402,9 @@ final class BrowseModel {
         if let text = writeNotice.failed(what: what, reason: reason) { writeProblem = text }
     }
 
+    /// The fake world's: the notice a failed write shows.
+    func showWriteProblem(_ what: String, _ reason: String) { writeFailed(what, reason) }
+
     /// The fake world's: the notice as it reads for `reason`, for the shots.
     func showCacheProblem(_ reason: String) { cacheProblem = BrowseCacheNotice.text(reason: reason) }
 

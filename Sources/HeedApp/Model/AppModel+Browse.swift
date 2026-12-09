@@ -372,7 +372,8 @@ extension AppModel {
             BrowsePalette.Org(
                 name: name,
                 repoCount: browse.repoCounts[name.lowercased()] ?? cache.lists[name]?.listings.count,
-                checkedOut: checkouts.contains(org: name), ownRepos: checkouts.org(name)?.repos.count ?? 0
+                checkedOut: checkouts.contains(org: name), ownRepos: checkouts.org(name)?.repos.count ?? 0,
+                hostReason: checkouts.excludedReason(owner: name)
             )
         }
         if let viewer = github.viewer {

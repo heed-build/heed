@@ -7,12 +7,19 @@ public enum Git {
 
     /// The repo behind a checkout: `org/name` from the `origin` remote, else `local/<directory>`.
     public static func repo(at path: String, on location: Location = .local) async -> Repo {
+        await repoAndHost(at: path, on: location).repo
+    }
+
+    /// The repo behind a checkout, and the host of its `origin` when that is not github.com (`BrowseHost`).
+    public static func repoAndHost(at path: String, on location: Location = .local) async -> (repo: Repo, otherHost: String?) {
         let url = try? await ProcessRunner.output(
             on: location, "git",
             ["-C", path, "remote", "get-url", "origin"],
             timeout: .seconds(5), caller: "git.repo"
         )
-        return url.flatMap { parseRemote($0) } ?? Repo(org: "local", name: URL(fileURLWithPath: path).lastPathComponent)
+        let repo = url.flatMap { parseRemote($0) }
+            ?? Repo(org: "local", name: URL(fileURLWithPath: path).lastPathComponent)
+        return (repo, url.flatMap { BrowseHost.otherHost(of: $0) })
     }
 
     /// The repo a clone was forked from, when it has an `upstream` remote (the usual name for it); nil otherwise.
@@ -41,9 +48,12 @@ public enum Git {
             caller: "git.record"
         ) else { return nil }
         let root = top.trimmingCharacters(in: .whitespacesAndNewlines)
-        async let repo = repo(at: root, on: location)
+        async let found = repoAndHost(at: root, on: location)
         async let branch = defaultBranch(at: root, on: location)
-        return await RepoRecord(repo: repo, path: root, defaultBranch: branch, location: location)
+        let (repo, otherHost) = await found
+        return await RepoRecord(
+            repo: repo, path: root, defaultBranch: branch, location: location, otherHost: otherHost
+        )
     }
 
     /// The repo and worktree a path is in, whichever worktree that is (a linked one resolves to its repo's main

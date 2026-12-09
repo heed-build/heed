@@ -188,6 +188,15 @@ struct BrowseRefusalView: View {
                 Text("Browse searches the orgs and repos you have checked out.")
                     .font(Theme.ui(13)).foregroundStyle(Theme.fg2)
                 button("Add or clone") { model.perform(CommandInvocation(name: "repo.add")) }
+            case let .otherHost(_, reason):
+                Text("Browse only searches github.com").font(Theme.ui(15, weight: .semibold))
+                Text(reason).font(Theme.ui(13)).foregroundStyle(Theme.fg2).multilineTextAlignment(.center)
+                HStack(spacing: 6) {
+                    KeyCap(text: model.keyText(for: "browse.scope", in: "browse"))
+                    Text("picks an org you have checked out").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+                }
+                .contentShape(Rectangle())
+                .tap { model.perform(CommandInvocation(name: "browse.scope")) }
             case let .notCheckedOut(name):
                 Text("\(name) isn't checked out").font(Theme.ui(15, weight: .semibold))
                 Text(
@@ -483,7 +492,8 @@ struct BrowseRail: View {
                 Spacer(minLength: 4)
                 Text(verbatim: browse.count(of: scope).map(BrowseNumber.compact) ?? "–").font(Theme.ui(12))
                     .foregroundStyle(active ? Theme.fg3 : Theme.fg4)
-                    .help(browse.count(of: scope).map(BrowseNumber.exact) ?? "not checked out")
+                    .help(browse.count(of: scope).map(BrowseNumber.exact)
+                        ?? browse.checkouts.excludedReason(owner: scope.owner) ?? "not checked out")
             }
         }
         .padding(.horizontal, shut ? 0 : 12)
@@ -1336,7 +1346,7 @@ struct BrowsePaletteView: View {
                 )
                 .font(Theme.ui(13)).foregroundStyle(Theme.block)
             } else {
-                Text(org.checkedOut ? detail(org) : "not checked out: clone a repo first").font(Theme.ui(13))
+                Text(org.checkedOut ? detail(org) : (org.hostReason ?? "not checked out: clone a repo first")).font(Theme.ui(13))
                     .foregroundStyle(Theme.fg2)
             }
             Spacer()

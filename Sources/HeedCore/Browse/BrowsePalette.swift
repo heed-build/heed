@@ -17,11 +17,14 @@ public struct BrowsePalette: Sendable {
         public var checkedOut: Bool
         /// How many of its repos are checked out: the "only my N repos" row of an org that has some.
         public var ownRepos: Int
+        /// Why it is not checked out though a repo of it is cloned: that one is on another host than github.com.
+        public var hostReason: String?
 
         public init(
             name: String, repoCount: Int? = nil, openCount: Int? = nil, personal: Bool = false, checkedOut: Bool = true,
-            ownRepos: Int = 0
+            ownRepos: Int = 0, hostReason: String? = nil
         ) {
+            self.hostReason = hostReason
             self.ownRepos = ownRepos
             self.name = name
             self.repoCount = repoCount

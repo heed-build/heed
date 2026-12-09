@@ -7,15 +7,11 @@ import Foundation
 /// `[browse] sandbox` says which runs. A run that needs the sandbox and cannot get it does not start: the failure card
 /// says why (`Unavailable`), and nothing here ever falls back to an unsandboxed start for it.
 ///
-/// | `sandbox =`                  | Chat | a run on an external contributor's item | trusted Review | trusted Fix,
-/// Implement |
-/// |------------------------------|------|------------------------------------------|----------------|------------------------|
-/// | `on`                         | yes  | yes                                      | yes            | yes             
-///       |
-/// | `chat-and-external` (default)| yes  | yes                                      | no             | no              
-///       |
-/// | `off`                        | no   | yes                                      | no             | no              
-///       |
+/// Which runs are sandboxed, by setting (yes = sandboxed):
+///
+/// - `on`: Chat yes, a run on an external contributor's item yes, trusted Review yes, trusted Fix and Implement yes.
+/// - `chat-and-external` (the default): Chat yes, external yes, trusted Review no, trusted Fix and Implement no.
+/// - `off`: Chat no, external yes, trusted Review no, trusted Fix and Implement no.
 ///
 /// `off` is the escape hatch for a Mac where `sandbox-exec` does not work, and it is unsafe: a Chat then has the whole
 /// file system, `HOME` and the network (what `BrowsePolicy` cannot see). It never reaches a run on an external

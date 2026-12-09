@@ -708,6 +708,8 @@ the [configuration reference](../configuration/reference.md).
 - **A review asked of your team counts as asked of you.** Browse keeps a team request as `org/team` beside the people,
   reads the teams you are in once (`gh api user/teams`, which needs `read:org`), and the For you chip says "review
   requested of your team".
+- **GitHub's rate limit is told once.** When a query answers with fewer than 100 points of the GraphQL allowance left, a
+  line says `GitHub rate limit nearly used: resets at 14:05` until it refills.
 - **An org view is a filter GitHub applies,** language and archived. It has no topic or team filter, because GitHub's
   issue search has none, and it keeps no list of repos.
 - **Projects are not a filter or a scope.** heed cannot read an item's Projects, so it offers no Project field, no

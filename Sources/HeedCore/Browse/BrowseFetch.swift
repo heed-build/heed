@@ -145,14 +145,14 @@ public enum BrowseFetch {
     public static func search(
         _ query: BrowseQuery, maxAgeDays: Int, cap: Int = defaultCap, now: Date = Date(), checkouts: BrowseCheckouts,
         memory: BrowseFetchMemory = .shared, probe: BrowseSAMLProbe = .shared,
-        sleep: BrowseFetchPolicy.Sleeper = BrowseFetchPolicy.realSleep
+        rateLimit: GitHubRateLimit = .shared, sleep: BrowseFetchPolicy.Sleeper = BrowseFetchPolicy.realSleep
     ) async throws -> Result {
         let asked = try searches(for: query, checkouts: checkouts, maxAgeDays: maxAgeDays, now: now, sorted: true)
         var results: [Result] = []
         for text in asked.texts {
             try Task.checkCancellation()
             try await results.append(pages(
-                text, cap: cap, now: now, memory: memory, sleep: sleep
+                text, cap: cap, now: now, memory: memory, rateLimit: rateLimit, sleep: sleep
             ))
         }
         var merged = merge(results, cap: cap, now: now)
@@ -172,6 +172,7 @@ public enum BrowseFetch {
                 if let notice = await probe.notice(for: org, now: now) { merged.notices.insert(notice, at: 0) }
             }
         }
+        if let low = rateLimit.notice(now: now), !merged.notices.contains(low) { merged.notices.append(low) }
         return merged
     }
 
@@ -181,7 +182,7 @@ public enum BrowseFetch {
     public static func searchAll(
         _ queries: [BrowseQuery], maxAgeDays: Int, cap: Int = defaultCap, now: Date = Date(),
         checkouts: BrowseCheckouts, memory: BrowseFetchMemory = .shared, probe: BrowseSAMLProbe = .shared,
-        sleep: BrowseFetchPolicy.Sleeper = BrowseFetchPolicy.realSleep
+        rateLimit: GitHubRateLimit = .shared, sleep: BrowseFetchPolicy.Sleeper = BrowseFetchPolicy.realSleep
     ) async throws -> Result {
         var results: [Result] = []
         var groups = 1
@@ -190,7 +191,7 @@ public enum BrowseFetch {
             try Task.checkCancellation()
             let result = try await search(
                 query, maxAgeDays: maxAgeDays, cap: cap, now: now, checkouts: checkouts, memory: memory, probe: probe,
-                sleep: sleep
+                rateLimit: rateLimit, sleep: sleep
             )
             groups = max(groups, result.groups)
             groupsTotal = max(groupsTotal, result.groupsTotal)
@@ -204,7 +205,7 @@ public enum BrowseFetch {
 
     /// One search string's pages.
     private static func pages(
-        _ text: String, cap: Int, now: Date, memory: BrowseFetchMemory,
+        _ text: String, cap: Int, now: Date, memory: BrowseFetchMemory, rateLimit: GitHubRateLimit,
         sleep: BrowseFetchPolicy.Sleeper
     ) async throws -> Result {
         var result = Result(fetchedAt: now)
@@ -224,7 +225,8 @@ public enum BrowseFetch {
                     data = try await GitHub.graphql(
                         searchQuery(size: step.size, light: step.light), operation: "browse search",
                         variables: variables, caller: caller,
-                        note: CallRetry(pageSize: step.size, attempt: attempt, light: step.light).detail
+                        note: CallRetry(pageSize: step.size, attempt: attempt, light: step.light).detail,
+                        rateLimit: rateLimit
                     )
                     break
                 } catch is CancellationError {

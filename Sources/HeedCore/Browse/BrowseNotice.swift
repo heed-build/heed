@@ -9,9 +9,14 @@ public enum BrowseNotice: Equatable, Sendable {
     case samlRequired(org: String, url: String?)
     /// Items the answer withheld, by why: an organisation's SAML enforcement, or its IP allow list.
     case withheld(saml: Int, ipAllowList: Int)
+    /// The GraphQL allowance is nearly spent (`GitHubRateLimit`); `resetsAt` when GitHub said when it refills.
+    case rateLimit(resetsAt: Date?)
+
     public var text: String {
         switch self {
-            (resetsAt.map { "resets at \(Self.clock($0))" } ?? "it refills within the hour")
+        case let .rateLimit(resetsAt):
+            "GitHub rate limit nearly used: " +
+                (resetsAt.map { "resets at \(Self.clock($0))" } ?? "it refills within the hour")
         case let .samlRequired(org, url):
             "\(org) needs SAML authorization for this token. Authorize it: "
                 + (url ?? "github.com/settings/applications, or gh auth refresh")
@@ -23,6 +28,14 @@ public enum BrowseNotice: Equatable, Sendable {
                     + " address the org allows" : nil,
             ].compactMap(\.self).joined(separator: ". ")
         }
+    }
+
+    static func clock(_ date: Date, timeZone: TimeZone = .current) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = timeZone
+        formatter.dateFormat = "HH:mm"
+        return formatter.string(from: date)
     }
 
     private static func items(_ count: Int) -> String { "\(count) item\(count == 1 ? "" : "s")" }
@@ -71,4 +84,48 @@ public final class BrowseSAMLProbe: @unchecked Sendable {
         lock.withLock { known[key] = (now, notice) }
         return notice
     }
+}
+
+/// How much of GitHub's GraphQL allowance is left, as the last answer said (`rateLimit { remaining }`, which every
+/// query asks for and the call log keeps). When it falls under `low` the list says so, once, until the allowance
+/// refills: GitHub's reset time is asked for then, with `gh api rate_limit`, which does not spend any of it.
+public final class GitHubRateLimit: @unchecked Sendable {
+    public static let shared = GitHubRateLimit()
+    public static let low = 100
+
+    private let lock = NSLock()
+    private var noticed: (resetsAt: Date?, until: Date)?
+
+    public init() {}
+
+    /// A query just answered with `remaining` left.
+    func saw(remaining: Int?, now: Date = Date()) async {
+        guard let remaining, remaining < Self.low else { return }
+        let first = lock.withLock { () -> Bool in
+            if let noticed, noticed.until > now { return false }
+            noticed = (nil, now.addingTimeInterval(3600))
+            return true
+        }
+        guard first else { return }
+        let reset = try? await GitHub.gh(
+            ["api", "rate_limit", "--jq", ".resources.graphql.reset"], operation: "GET rate_limit",
+            timeout: .seconds(10),
+            caller: "github.ratelimit"
+        )
+        guard let reset, reset.succeeded,
+              let seconds = TimeInterval(reset.stdout.trimmingCharacters(in: .whitespacesAndNewlines))
+        else { return }
+        let at = Date(timeIntervalSince1970: seconds)
+        lock.withLock { noticed = (at, at) }
+    }
+
+    /// The notice while the allowance is short, until it refills.
+    public func notice(now: Date = Date()) -> BrowseNotice? {
+        lock.withLock {
+            guard let noticed, noticed.until > now else { return nil }
+            return .rateLimit(resetsAt: noticed.resetsAt)
+        }
+    }
+
+    public func forget() { lock.withLock { noticed = nil } }
 }

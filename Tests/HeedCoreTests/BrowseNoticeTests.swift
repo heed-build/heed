@@ -153,4 +153,60 @@ struct BrowseNoticeTests {
         }
         #expect(missing.problem == "gh could not list globex's repos: gh: HTTP 404: Not Found")
     }
+
+    // MARK: The rate limit
+
+    private func answer(remaining: Int) -> String {
+        """
+        {"data":{"rateLimit":{"cost":1,"remaining":\(remaining)},"search":{"issueCount":0,
+        "pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[]}}}
+        """
+    }
+
+    @Test func aNearlySpentAllowanceIsSaidOnceWithWhenItRefills() async throws {
+        let reset = Int(now.timeIntervalSince1970) + 3600
+        let gh = try ScriptedGh(rules: [
+            .init(match: "api rate_limit", stdout: "\(reset)\n"),
+            .init(match: "repo list", stdout: "[]"),
+            .init(match: "api graphql", stdout: answer(remaining: 42)),
+        ])
+        let limit = GitHubRateLimit()
+        let result = try await GitHub.$executable.withValue(gh.path) {
+            try await BrowseFetch.search(
+                BrowseQuery(scope: .org("elastic"), tokens: [.state(.open)]), maxAgeDays: 0, now: now,
+                checkouts: checkouts, memory: BrowseFetchMemory(), probe: BrowseSAMLProbe(), rateLimit: limit,
+                sleep: { _ in }
+            )
+        }
+        let low = try #require(result.notices.first)
+        #expect(low == .rateLimit(resetsAt: Date(timeIntervalSince1970: TimeInterval(reset))))
+        #expect(low
+            .text ==
+            "GitHub rate limit nearly used: resets at \(BrowseNotice.clock(Date(timeIntervalSince1970: TimeInterval(reset))))")
+        #expect(result.notices.count == 1)
+        // Asked for the reset once, not on every answer; and gone once it has refilled.
+        _ = try await GitHub.$executable.withValue(gh.path) {
+            try await BrowseFetch.search(
+                BrowseQuery(scope: .org("elastic"), tokens: [.state(.open)]), maxAgeDays: 0, now: now,
+                checkouts: checkouts, memory: BrowseFetchMemory(), probe: BrowseSAMLProbe(), rateLimit: limit,
+                sleep: { _ in }
+            )
+        }
+        #expect(gh.count("api rate_limit") == 1)
+        #expect(limit.notice(now: now.addingTimeInterval(3601)) == nil)
+    }
+
+    @Test func aHealthyAllowanceSaysNothing() async throws {
+        let gh = try ScriptedGh(rules: [
+            .init(match: "repo list", stdout: "[]"), .init(match: "api graphql", stdout: answer(remaining: 4000)),
+        ])
+        let result = try await GitHub.$executable.withValue(gh.path) {
+            try await BrowseFetch.search(
+                BrowseQuery(scope: .org("elastic"), tokens: [.state(.open)]), maxAgeDays: 0, now: now,
+                checkouts: checkouts, memory: BrowseFetchMemory(), probe: BrowseSAMLProbe(),
+                rateLimit: GitHubRateLimit(), sleep: { _ in }
+            )
+        }
+        #expect(result.notices.isEmpty && gh.count("rate_limit") == 0)
+    }
 }

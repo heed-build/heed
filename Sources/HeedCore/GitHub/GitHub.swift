@@ -279,7 +279,8 @@ public enum GitHub {
     ///
     /// `note` is kept with the call beside the variables (`CallRetry`: the page size, and which retry it was).
     static func graphql(
-        _ query: String, operation: String, variables: [String: String], caller: String, note: [String: String] = [:]
+        _ query: String, operation: String, variables: [String: String], caller: String, note: [String: String] = [:],
+        rateLimit: GitHubRateLimit = .shared
     ) async throws -> Data {
         var fields: [String] = []
         for (key, value) in variables.sorted(by: { $0.key < $1.key }) {
@@ -293,6 +294,7 @@ public enum GitHub {
             timeout: .seconds(45), caller: caller, counts: graphqlCounts
         )
         let data = Data(result.stdout.utf8)
+        await rateLimit.saw(remaining: graphqlCounts(result.stdout).rateRemaining)
         // `"data": null` is no answer either: GitHub puts a timeout there, with the error beside it.
         if !result.succeeded,
            !((try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["data"] is [String: Any])

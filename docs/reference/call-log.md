@@ -71,7 +71,7 @@ that prints a credential.
 
 The strip above the list sums today's model calls (`llm`) per agent, with their cost: what the agent reported, else
 an estimate (marked ≈) from `[usage.prices]`. None are built in, so without prices only reported costs show. On the
-right, what GitHub's rate limit had left when Heed last asked.
+right, what GitHub's rate limit had left when Heed last asked. Under 100, Browse also says so over its list.
 
 ![Model calls only](../images/shots/log/llm.png)
 

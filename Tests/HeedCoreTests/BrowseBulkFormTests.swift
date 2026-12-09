@@ -72,6 +72,7 @@ struct BrowseBulkFormTests {
     @Test func theReportIsKeptAndClosedWithEnter() {
         var form = BrowseBulkForm(typing: .comment, items: [item(1)], viewer: nil)
         let report = BrowseReport(action: .comment("x"), entries: [.init(itemID: "a", place: "p", outcome: .done)])
+        form.started()
         form.finished(report)
         #expect(form.stage == .report(report))
         #expect(form.handle(KeyStroke("CR")) == .close)
@@ -82,5 +83,52 @@ struct BrowseBulkFormTests {
         #expect(BrowseBulk.updated(a, by: .label(["Bug", "docs"])).labels == ["bug", "docs"])
         #expect(BrowseBulk.updated(a, by: .assignMe("me")).assignees == ["me"])
         #expect(BrowseBulk.updated(a, by: .close(.completed)).state == .closed)
+    }
+}
+
+/// A paste into the bulk panel, and the panel as a keyboard trap.
+struct BrowseBulkPasteTests {
+    private func item(_ number: Int) -> BrowseItem {
+        BrowseItem(
+            repo: Repo(org: "acme", name: "docs"), number: number,
+            title: ExternalText("T", source: .issueTitle, author: .unknown)
+        )
+    }
+
+    @Test func aPasteTypesOnlyWhereTextIsTyped() {
+        var form = BrowseBulkForm(typing: .label, items: [item(1)], viewer: nil)
+        let typed = form.paste("bug, needs triage\nsecond line")
+        #expect(typed && form.labels == ["bug", "needs triage"])
+        let empty = form.paste("\n\n")
+        #expect(!empty)
+    }
+
+    @Test func aPastedYAtTheConfirmStepDoesNotWrite() {
+        var form = BrowseBulkForm(assigning: [item(1)], viewer: "me")
+        let before = form
+        let pasted = form.paste("y")
+        #expect(!pasted && form == before)
+        var closing = BrowseBulkForm(closing: [item(1)], viewer: nil)
+        let reason = closing
+        let again = closing.paste("n")
+        #expect(!again && closing == reason)
+        var each = BrowseBulkForm(each: [item(1)], viewer: nil)
+        let third = each.paste("y")
+        #expect(!third)
+    }
+
+    @Test func theRunningStepCanBeLeftWithEscape() {
+        var form = BrowseBulkForm(assigning: [item(1)], viewer: "me")
+        _ = form.handle(KeyStroke("y"))
+        #expect(form.stage == .running)
+        let other = form.handle(KeyStroke("q"))
+        let escape = form.handle(.escape)
+        #expect(other == .none && escape == .close)
+    }
+
+    @Test func aReportDoesNotLandOnAFormThatIsNoLongerRunning() {
+        var form = BrowseBulkForm(typing: .comment, items: [item(1)], viewer: nil)
+        form.finished(BrowseReport(action: .assignMe("me"), entries: []))
+        guard case .typing = form.stage else { Issue.record("a stale report replaced the step"); return }
     }
 }

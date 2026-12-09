@@ -68,7 +68,24 @@ public struct BrowseBulkForm: Equatable, Sendable {
 
     public mutating func started() { stage = .running }
 
-    public mutating func finished(_ report: BrowseReport) { stage = .report(report) }
+    /// The writes ended: their report replaces the step that ran them. Not when the step was closed (esc) or another
+    /// form opened since: that one is not this report's.
+    public mutating func finished(_ report: BrowseReport) {
+        guard stage == .running else { return }
+        stage = .report(report)
+    }
+
+    /// Pasted text is typed into the step only while it takes text (`.typing`): at every other step a paste would be
+    /// replayed as keys (a pasted `y` confirming, a `c` closing as completed). Its first line, at most 600 characters.
+    /// Returns whether the form changed.
+    public mutating func paste(_ pasted: String) -> Bool {
+        guard case .typing = stage else { return false }
+        let line = String(pasted.split(separator: "\n", omittingEmptySubsequences: true).first?.prefix(600) ?? "")
+        guard !line.isEmpty else { return false }
+        text += line
+        problem = nil
+        return true
+    }
 
     /// The words typed so far, split into label names at commas.
     public var labels: [String] {
@@ -130,7 +147,9 @@ public struct BrowseBulkForm: Equatable, Sendable {
             if stroke == .escape || stroke == KeyStroke("n") { return .close }
             return stroke == KeyStroke("CR") || stroke == KeyStroke("y") ? .openAll : .none
         case .running:
-            return .none
+            // The writes already sent cannot be taken back, but the panel is never a trap: esc leaves it, and the
+            // report still says what was done.
+            return stroke == .escape ? .close : .none
         case .report:
             return stroke == .escape || stroke == KeyStroke("CR") ? .close : .none
         }

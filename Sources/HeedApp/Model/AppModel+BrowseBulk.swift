@@ -179,10 +179,8 @@ extension AppModel {
     func answerBrowseBulk(_ stroke: KeyStroke) {
         guard var form = browse.bulk else { return }
         if stroke == KeyStroke("v", .command), let text = NSPasteboard.general.string(forType: .string) {
-            for character in (text.split(separator: "\n").first ?? "").prefix(600) {
-                _ = form.handle(KeyStroke(character == " " ? "Space" : String(character)))
-            }
-            browse.bulk = form
+            // Only a step that takes text takes a paste: replayed as keys it would confirm and close things.
+            if form.paste(text) { browse.bulk = form }
             return
         }
         let action = form.handle(stroke)

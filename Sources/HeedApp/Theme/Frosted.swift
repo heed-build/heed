@@ -7,8 +7,10 @@ import SwiftUI
 // FrostedLight.swift`). Light appearance only: a dark appearance never reaches anything here, so dark draws exactly
 // what it drew before.
 //
-//   HEED_FROSTED=0   draws the light theme that was there before, to compare the two (default: Frosted on)
-//   HEED_FROSTED_DARK=1   uses the higher tint, as if the desktop behind the window were dark or saturated
+// `[ui] light_style` (frosted | classic) and `[ui] frosted_tint` (auto | light | dark) choose the theme and its tint.
+// Two env vars override them for a run, as `HEED_APPEARANCE` does (debug switches, never saved):
+//   HEED_FROSTED=0|1       classic or frosted
+//   HEED_FROSTED_DARK=0|1  the light tint or the higher one, as if the desktop behind the window were dark
 //
 // Three things draw it. `FrostedLive` is the one place the run-time facts live (is it on, which look the display
 // options ask for, the system accent), readable from any thread because dynamic colours resolve wherever SwiftUI
@@ -27,12 +29,17 @@ enum FrostedLive {
         var darkDesktop: Bool
     }
 
+    /// What the environment overrides, if it does: `nil` leaves the setting in charge.
+    static let envEnabled: Bool? = ProcessInfo.processInfo.environment["HEED_FROSTED"]
+        .map { !["0", "off", "false", "no"].contains($0) }
+    static let envDarkDesktop: Bool? = ProcessInfo.processInfo.environment["HEED_FROSTED_DARK"].map { $0 == "1" }
+
     private static let lock = OSAllocatedUnfairLock(initialState: State(
-        enabled: ProcessInfo.processInfo.environment["HEED_FROSTED"].map { !["0", "off", "false", "no"].contains($0) }
-            ?? true,
+        enabled: envEnabled ?? (UserDefaults.standard.string(forKey: "lightStyle") != LightStyle.classic.rawValue),
         mode: .glass,
         accent: FrostedLight.fallbackAccent,
-        darkDesktop: ProcessInfo.processInfo.environment["HEED_FROSTED_DARK"] == "1"
+        darkDesktop: envDarkDesktop ??
+            (UserDefaults.standard.string(forKey: "frostedTint") == FrostedTint.dark.rawValue)
     ))
 
     static var state: State { lock.withLock { $0 } }
@@ -77,6 +84,21 @@ final class FrostedState {
         appearance = NSApp.observe(\.effectiveAppearance) { _, _ in
             MainActor.assumeIsolated { FrostedState.shared.syncWindows() }
         }
+    }
+
+    /// The settings: the light style and the tint. The last choice is kept so the next launch draws in it before
+    /// config.toml has been read, as `[ui] appearance` is.
+    func apply(style: LightStyle, tint: FrostedTint, remember: Bool = true) {
+        if remember {
+            UserDefaults.standard.set(style.rawValue, forKey: "lightStyle")
+            UserDefaults.standard.set(tint.rawValue, forKey: "frostedTint")
+        }
+        // Auto cannot see the desktop behind the window, so it takes the light tint.
+        let enabled = FrostedLive.envEnabled ?? (style == .frosted)
+        let darkDesktop = FrostedLive.envDarkDesktop ?? (tint == .dark)
+        FrostedLive.update { $0.enabled = enabled; $0.darkDesktop = darkDesktop }
+        tick += 1
+        syncWindows()
     }
 
     /// The screenshot runner's: light shots are drawn with the Reduce Transparency solids.

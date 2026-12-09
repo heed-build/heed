@@ -176,7 +176,7 @@ struct FormValidationTests {
         )) == .missing)
         #expect(GitHub.lookup(ProcessResult(
             status: 4, stdout: "", stderr: "To get started with GitHub CLI, please run:  gh auth login"
-        )) == .failed("gh is not signed in (gh auth login)"))
+        )) == .failed(GitHub.signedOut))
         #expect(GitHub.lookup(nil) == .failed("gh did not answer"))
     }
 

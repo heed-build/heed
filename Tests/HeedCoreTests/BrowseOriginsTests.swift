@@ -67,3 +67,22 @@ struct BrowseOriginsTests {
         #expect(!BrowseWorkFilter.agent.keeps(seven, hasRun: false, origins: origins))
     }
 }
+
+/// Equal inputs make equal origins, so a rebuild that changed nothing is not assigned.
+struct BrowseOriginsDiffTests {
+    private let docs = Repo(org: "acme", name: "docs")
+
+    @Test func theSameLinksBuildEqualOriginsAndAChangedOneDoesNot() {
+        let same = [BrowseOrigins.SessionRefs(id: "s1", issues: [IssueRef(repo: docs, number: 3)], pulls: [])]
+        #expect(BrowseOrigins.build(sessions: same, goalItems: []) == BrowseOrigins.build(
+            sessions: same,
+            goalItems: []
+        ))
+        let moved = [BrowseOrigins.SessionRefs(id: "s1", issues: [IssueRef(repo: docs, number: 4)], pulls: [])]
+        #expect(BrowseOrigins.build(sessions: same, goalItems: []) != BrowseOrigins.build(
+            sessions: moved,
+            goalItems: []
+        ))
+        #expect(BrowseOrigins.build(sessions: same, goalItems: []) != BrowseOrigins.empty)
+    }
+}

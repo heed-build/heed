@@ -142,3 +142,37 @@ public enum BrowseRefreshApply {
         }.map(\.id))
     }
 }
+
+/// What Browse does when the checkouts change (a clone, a removal, repos loaded). GitHub is asked only on demand, so
+/// a change while another view is in front redraws the cache and marks the answer stale: the next time Browse is
+/// entered it asks, under the refresh policy's own age and backoff.
+public enum BrowseCheckoutsChange {
+    public enum Plan: Equatable, Sendable {
+        /// Browse has not opened its cache yet: `open` draws and asks when it does.
+        case nothing
+        /// Redraw from the cache and mark the last answer stale.
+        case refilterAndMarkStale
+        /// Redraw and ask GitHub now.
+        case refilterAndFetch
+    }
+
+    public static func plan(started: Bool, inFront: Bool) -> Plan {
+        guard started else { return .nothing }
+        return inFront ? .refilterAndFetch : .refilterAndMarkStale
+    }
+}
+
+/// When each saved query was last run (for the jump's order), kept in UserDefaults: bounded, so a query made and
+/// deleted a thousand times does not leave a thousand entries.
+public enum BrowseQueryUsed {
+    public static let cap = 200
+
+    /// `used` with the entries of queries that no longer exist dropped (when `alive` is given), then the `cap` most
+    /// recent kept.
+    public static func capped(_ used: [String: Date], alive: Set<String>? = nil, cap: Int = cap) -> [String: Date] {
+        let live = used.filter { alive?.contains($0.key) ?? true }
+        guard live.count > cap else { return live }
+        let newest = live.sorted { ($0.value, $1.key) > ($1.value, $0.key) }.prefix(cap)
+        return Dictionary(uniqueKeysWithValues: newest.map { ($0.key, $0.value) })
+    }
+}

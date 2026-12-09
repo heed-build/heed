@@ -134,6 +134,26 @@ struct BrowseWorktreeTests {
         #expect(try await branches(record) == ["main"], "nothing else was touched")
     }
 
+    /// A removal git refuses (a locked worktree) is said, with what git said, and the worktree and its branch stay;
+    /// a worktree already gone is gone, not a problem.
+    @Test func aRemovalGitRefusesIsReportedAndOneAlreadyGoneIsNot() async throws {
+        defer { try? FileManager.default.removeItem(atPath: base) }
+        let record = try await world()
+        let plan = BrowseWorktree.plan(for: item(2830), defaultBranch: "main", root: base + "/wt", suffix: "4f9c2e")
+        let path = try await BrowseWorktree.create(plan, in: record)
+        _ = try await git(record.path, ["worktree", "lock", path])
+        let problem = await BrowseWorktree.remove(path: path, branch: plan.branch, in: record)
+        #expect(problem?.isEmpty == false)
+        #expect(FileManager.default.fileExists(atPath: path))
+        #expect(
+            try await branches(record).contains(plan.branch),
+            "its branch is not deleted under a worktree that stays"
+        )
+        _ = try await git(record.path, ["worktree", "unlock", path])
+        #expect(await BrowseWorktree.remove(path: path, branch: plan.branch, in: record) == nil)
+        #expect(await BrowseWorktree.remove(path: path, branch: plan.branch, in: record) == nil)
+    }
+
     @Test func aPullRequestRunStartsOnTheHeadGitHubHasAndIsRemoved() async throws {
         defer { try? FileManager.default.removeItem(atPath: base) }
         let record = try await world()

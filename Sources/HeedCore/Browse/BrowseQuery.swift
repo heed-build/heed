@@ -137,6 +137,12 @@ public struct BrowseQuery: Hashable, Sendable, Codable {
             case let .org(value) where !value.isEmpty: found.append(.parse(value, isRepo: false))
             case let .project(value) where !value.isEmpty: found.append(.parse(value, isRepo: false))
             case let .raw(text): if let place = Self.rawPlace(text) { found.append(place) }
+            // Free text is rendered as words, but the gate does not rely on that: a qualifier-looking word in it is a
+            // place like any other, so it is refused (or allowed) as one.
+            case let .text(text):
+                for word in Self.split(text) where !word.hasPrefix("\"") {
+                    if let place = Self.rawPlace(word) { found.append(place) }
+                }
             default: break
             }
         }
@@ -167,7 +173,7 @@ public struct BrowseQuery: Hashable, Sendable, Codable {
         } else if let scope { parts.append(scope.qualifier) }
         var words: [String] = []
         for token in tokens {
-            if case let .text(text) = token { words.append(text) } else { parts += Self.render(token, now: now) }
+            if case let .text(text) = token { words += Self.words(text) } else { parts += Self.render(token, now: now) }
         }
         if isCapped(maxAgeDays: maxAgeDays), let cap = AttentionAge.qualifier(days: maxAgeDays, now: now) {
             parts.append(cap)
@@ -203,15 +209,40 @@ public struct BrowseQuery: Hashable, Sendable, Codable {
         case let .linkedPull(linked): return [linked ? "linked:pr" : "-linked:pr"]
         case let .language(value): return ["language:" + quote(value)]
         case let .archived(value): return ["archived:\(value)"]
-        case let .text(text): return [text]
+        case let .text(text): return words(text)
         case let .raw(text): return [text]
         case .heedClass, .heedSize, .heedReady, .heedExternal: return []
         }
     }
 
     static func quote(_ value: String) -> String {
-        guard value.contains(where: { $0 == " " || $0 == "," || $0 == "\"" }) else { return value }
-        return "\"" + value.replacingOccurrences(of: "\"", with: "\\\"") + "\""
+        guard value.contains(where: { $0 == " " || $0 == "," || $0 == "\"" || $0 == "\\" }) else { return value }
+        return "\"" + value.replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"") + "\""
+    }
+
+    /// Free text as the words GitHub is sent: words, never qualifiers. A word with a colon (`org:other`), a leading
+    /// `-` (a negated qualifier) or a quote that is not part of a whole quoted phrase would be read by GitHub as a
+    /// qualifier or would unbalance the query, so it is quoted as text or has its stray quotes dropped. A quoted
+    /// phrase stays a phrase. Idempotent: the escaped text escapes to itself.
+    static func words(_ text: String) -> [String] {
+        var out: [String] = []
+        let spaced = String(text.map { $0.isWhitespace ? " " : $0 })
+        for element in split(spaced) {
+            let quotes = element.count(where: { $0 == "\"" })
+            if element.count >= 2, element.hasPrefix("\""), element.hasSuffix("\""), quotes == 2 {
+                out.append(element)
+                continue
+            }
+            for word in element.replacingOccurrences(of: "\"", with: "").split(separator: " ") {
+                let text = String(word)
+                out.append(text.contains(":") || text.hasPrefix("-") ? "\"" + text.replacingOccurrences(
+                    of: "\\",
+                    with: "\\\\"
+                ) + "\"" : text)
+            }
+        }
+        return out
     }
 
     // MARK: Parsing
@@ -332,6 +363,20 @@ public struct BrowseQuery: Hashable, Sendable, Codable {
 
     static func unquote(_ value: String) -> String {
         guard value.count >= 2, value.hasPrefix("\""), value.hasSuffix("\"") else { return value }
-        return String(value.dropFirst().dropLast()).replacingOccurrences(of: "\\\"", with: "\"")
+        // `\"` and `\\` stand for themselves inside the quotes; a trailing lone backslash is not an escape.
+        var out = ""
+        var escaped = false
+        for character in value.dropFirst().dropLast() {
+            if escaped {
+                out.append(character)
+                escaped = false
+            } else if character == "\\" {
+                escaped = true
+            } else {
+                out.append(character)
+            }
+        }
+        if escaped { out.append("\\") }
+        return out
     }
 }

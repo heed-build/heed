@@ -126,11 +126,49 @@ extension AppModel {
             return say("\(run.verb.title) on #\(run.number): \(why)")
         }
         guard !(isFixture || tutor != nil) else { return playFakeRun(id) }
-        guard var run = runs.run(id), let item = browseItem(run) else { return }
-        func fail(_ why: String) {
-            let effects = runs.apply(id, .couldNotStart(why), at: Clock.now)
-            _ = effects
-            say("\(run.verb.title) on #\(run.number): \(why)")
+        guard var run = runs.run(id) else { return }
+        // A worktree this start made, and the agent it started: what is cleaned up when the start cannot go on.
+        var created: (path: String, branch: String, record: RepoRecord)?
+        var started: ACPClient?
+        // The sandbox's proxy and private profile file, once made: stopped and deleted on every way out of the start.
+        var sandbox: BrowseSandbox.Launch?
+        /// The start cannot go on (`why`), or its run is gone (nil): the agent is closed, a worktree no agent worked in
+        /// is removed (one that holds commits no remote has stays, and the run says so), and the run says why.
+        func bail(_ why: String?) async {
+            sandbox?.finish()
+            if let started {
+                if let session = runs.sessionIDs[id] { await started.cancel(sessionID: session) }
+                await started.close()
+            }
+            runs.clients[id] = nil
+            var kept: BrowseKept?
+            if let created {
+                let unpushed = await Git.unpushedSinceCreation(created.record, branch: created.branch)
+                switch BrowsePrepare.cleanup(unpushed: unpushed) {
+                case .remove:
+                    if let problem = await BrowseWorktree.remove(
+                        path: created.path, branch: created.branch, in: created.record
+                    ) { kept = BrowseKept(unpushed: 0, dirty: 0, path: created.path, removalProblem: problem) }
+                case let .keep(unpushed): kept = BrowseKept(unpushed: unpushed, dirty: 0, path: created.path)
+                }
+            }
+            guard let why, runs.run(id) != nil else { return }
+            _ = runs.apply(id, .couldNotStart(why), at: Clock.now)
+            if let kept { runs.update(id) { $0.kept = kept } }
+            say("\(run.verb.title) on #\(run.number): \(why)" + (kept.map { ". \($0.message)" } ?? ""))
+        }
+        /// After an await: whether the run is still there to be started.
+        func alive() async -> Bool {
+            switch BrowsePrepare.checkpoint(run: runs.run(id)) {
+            case .proceed: return true
+            case .runGone, .notPreparing, .itemGone:
+                await bail(nil)
+                return false
+            }
+        }
+        guard let item = browseItem(run) else {
+            if case let .itemGone(why) = BrowsePrepare.checkpoint(run: run, itemKnown: false) { await bail(why) }
+            return
         }
         if run.phase == .needsClone { _ = runs.apply(id, .cloneStarted, at: Clock.now); _ = runs.apply(
             id,
@@ -142,14 +180,15 @@ extension AppModel {
         if let agent = config.browse.agent { settings.agent = agent }
         let defaultAgent = self.settings.defaultAgent
         guard let adapter = ACPAgents.chosen(settings, defaultAgent: defaultAgent) else {
-            return fail("heed knows no ACP way to the agent: set [browse] agent")
+            return await bail("heed knows no ACP way to the agent: set [browse] agent")
         }
         let (executable, pathVariable) = await ToolLocator.shared.executable(adapter.executable)
+        guard await alive() else { return }
         guard let executable else {
-            return fail("\(adapter.executable) is not installed" + (adapter.install.map { ": \($0)" } ?? ""))
+            return await bail("\(adapter.executable) is not installed" + (adapter.install.map { ": \($0)" } ?? ""))
         }
         guard let record = browseRecord(for: item.repo)
-        else { return fail("\(item.repo.name) is not cloned on this Mac") }
+        else { return await bail("\(item.repo.name) is not cloned on this Mac") }
         runs.records[id] = record
         runs.update(id) { $0.agent = adapter.agent; $0.adapter = adapter.title }
 
@@ -166,7 +205,7 @@ extension AppModel {
                 verdict = BrowseTrust.pull(authorship, viewer: viewer, trustedAuthors: trustedAuthors)
                 prBranch = try await GitHub.pullForReview(ref, caller: "browse.run").head
             } catch {
-                return fail("could not read who opened #\(item.number): \(error)")
+                return await bail("could not read who opened #\(item.number): \(error)")
             }
         } else {
             var canWrite: Bool?
@@ -177,6 +216,7 @@ extension AppModel {
             }
             verdict = BrowseTrust.issue(item, viewer: viewer, canWrite: canWrite, trustedAuthors: trustedAuthors)
         }
+        guard await alive() else { return }
         let mode = BrowseTrust.chatOnly(verdict)
         // The verb the run really has: an untrusted author's run is a Chat whatever was pressed.
         let effectiveVerb: BrowseVerb = if case .chatOnly = mode { .chat } else { run.verb }
@@ -217,22 +257,19 @@ extension AppModel {
                 pinnedHead: verdict.headSHA
             )
         } catch {
-            return fail("could not make its worktree: \(error)")
+            return await bail("could not make its worktree: \(error)")
         }
+        created = (worktree, plan.branch, record)
         runs.update(id) { $0.worktree = worktree; $0.story.worktree = worktree }
         // A run closed while its worktree was being made leaves nothing behind.
-        guard runs.run(id) != nil else {
-            await BrowseWorktree.remove(path: worktree, branch: plan.branch, in: record)
-            return
-        }
+        guard await alive() else { return }
         // A link in the tree that leads out of it is read by the agent's own tools without asking heed: an untrusted
         // head does not start (checkout wrote its links as plain files, so this is the belt), a trusted one is noted.
         let escaping = await Task.detached { PathResolver.escapingLinks(in: worktree) }.value
         if !escaping.isEmpty {
             let list = escaping.prefix(3).joined(separator: ", ")
             if !trusted {
-                await BrowseWorktree.remove(path: worktree, branch: plan.branch, in: record)
-                return fail(
+                return await bail(
                     "its checkout holds a link that leads outside it (\(list)): heed does not start an agent in it"
                 )
             }
@@ -243,6 +280,7 @@ extension AppModel {
                 )
             }
         }
+        guard await alive() else { return }
         let head = await Task.detached { GitPushGuard.head(of: worktree) }.value
         runs.startCommits[id] = head
         let setup = HelperSetup.steps(trusted: trusted, commands: self.settings.setup.commands(for: item.repo) ?? [])
@@ -252,11 +290,12 @@ extension AppModel {
             let result = try? await ProcessRunner.run(
                 "/bin/sh", ["-c", command], in: worktree, timeout: .seconds(600), caller: "browse.setup"
             )
-            if result?.succeeded != true { return fail("its setup failed: \(command)") }
+            guard await alive() else { return }
+            if result?.succeeded != true { return await bail("its setup failed: \(command)") }
         }
 
         // Its agent.
-        let client: ACPClient
+        guard await alive() else { return }
         var sandboxCwd: String?
         do {
             // Every run, trusted or not, starts with what `RunSandbox.kept` keeps and nothing else: no tokens, no
@@ -270,22 +309,24 @@ extension AppModel {
             // The OS sandbox, for the runs `[browse] sandbox` holds to it: Chat, and anything on an external
             // contributor's item. One that needs it and cannot have it does not start, and is never started without.
             let effective = runs.run(id)?.effectiveVerb ?? .chat
-            var launch: BrowseSandbox.Launch?
             if BrowseSandbox.required(config.browse.sandbox, verb: effective, external: !trusted) {
                 do {
-                    launch = try await BrowseSandbox.prepare(BrowseSandbox.Run(
+                    sandbox = try await BrowseSandbox.prepare(BrowseSandbox.Run(
                         id: id, agent: adapter.agent, executable: executable, arguments: adapter.arguments,
                         worktree: worktree, branch: plan.branch, verb: effective, trusted: trusted,
                         environment: environment, folder: folder
                     ))
                 } catch {
-                    return fail(
+                    return await bail(
                         "\(error). heed does not start this run without its sandbox"
                             + (trusted ? " ([browse] sandbox = \"off\" starts trusted work without one: unsafe)" : "")
                     )
                 }
+                // The run may have been closed while the sandbox was made: `bail` then stops its proxy and deletes
+                // its profile file.
+                guard await alive() else { return }
             }
-            if let launch {
+            if let launch = sandbox {
                 runs.update(id) {
                     $0.sandbox = launch.access
                     $0.note(launch.summary, at: Clock.now)
@@ -301,16 +342,17 @@ extension AppModel {
                     }
                 }
             }
-            sandboxCwd = launch?.worktree
-            let cleanup: (@Sendable () -> Void)? = launch.map { started in { @Sendable in started.finish() } }
-            client = try ACPClient(transport: ACPProcessTransport(
-                executable: launch?.executable ?? executable, arguments: launch?.arguments ?? adapter.arguments,
-                directory: launch?.worktree ?? worktree, environment: launch?.environment ?? environment,
+            sandboxCwd = sandbox?.worktree
+            let cleanup: (@Sendable () -> Void)? = sandbox.map { launch in { @Sendable in launch.finish() } }
+            started = try ACPClient(transport: ACPProcessTransport(
+                executable: sandbox?.executable ?? executable, arguments: sandbox?.arguments ?? adapter.arguments,
+                directory: sandbox?.worktree ?? worktree, environment: sandbox?.environment ?? environment,
                 cleanup: cleanup
             ))
         } catch {
-            return fail("\(adapter.executable) did not start: \(error)")
+            return await bail("\(adapter.executable) did not start: \(error)")
         }
+        guard let client = started else { return await bail("\(adapter.executable) did not start") }
         runs.clients[id] = client
         await client.start()
         Task { [weak self] in
@@ -320,14 +362,15 @@ extension AppModel {
         }
         do {
             let info = try await client.initialize(clientVersion: appVersion)
+            guard await alive() else { return }
             // Locked: no setting sources, no hooks, no allow rules, no bypass (claude-agent-acp). Then the mode is set
             // to default: the adapter starts in `auto`, or in what the repo's settings name, otherwise.
             let session = try await client.newSession(cwd: sandboxCwd ?? worktree, locked: true)
+            guard await alive() else { return }
             do {
                 try await client.setMode(sessionID: session, mode: "default")
             } catch where adapter.agent == "claude" {
-                await client.close()
-                return fail("could not set \(adapter.title)'s permission mode to default: \(error)")
+                await bail("could not set \(adapter.title)'s permission mode to default: \(error)")
             } catch {
                 runs.update(id) { $0.note(
                     "\(adapter.title) has no permission mode to set; heed answers its asks",
@@ -341,13 +384,11 @@ extension AppModel {
                 at: Clock.now
             )
         } catch let ACPError.rpc(_, message) where message.localizedCaseInsensitiveContains("auth") {
-            await client.close()
-            return fail("\(adapter.agent) needs you to sign in first (run \(adapter.agent) once in a terminal)")
+            return await bail("\(adapter.agent) needs you to sign in first (run \(adapter.agent) once in a terminal)")
         } catch {
-            await client.close()
-            return fail("\(error)")
+            return await bail("\(error)")
         }
-        guard let current = runs.run(id) else { return }
+        guard let current = runs.run(id) else { return await bail(nil) }
         run = current
         let place = await BrowseRunPrompt.Place(
             worktree: worktree, branch: plan.branch, defaultBranch: record.defaultBranch ?? "main",
@@ -369,13 +410,9 @@ extension AppModel {
                 at: Clock.now
             ) }
         }
+        // Closed while the thread was read: its agent goes with it.
+        guard runs.run(id) != nil else { return await bail(nil) }
         runBrowseTurn(id, BrowseRunPrompt.start(run, item: item, place: place, thread: thread))
-        let timeout = pilotSettings(for: PullRef(repo: item.repo, number: item.number)).runTimeout
-        Task { [weak self] in
-            try? await Task.sleep(for: .seconds(timeout))
-            guard let self, let live = browse.runs.run(id), live.phase == .working else { return }
-            stopBrowseRun(id, why: "ran \(PilotDuration.text(timeout)), its run_timeout")
-        }
     }
 
     // MARK: Turns
@@ -385,6 +422,23 @@ extension AppModel {
         guard let client = runs.clients[id], let session = runs.sessionIDs[id] else { return }
         guard runs.apply(id, .turnStarted, at: Clock.now) != nil else { return }
         auditPrompt(text, pane: "browse:\(id)", session: nil)
+        // `run_timeout` is the time one turn may take: each turn, a steered one too, starts its own timer, and an
+        // earlier turn's timer does nothing once a later turn began.
+        let turn = (runs.turnNumbers[id] ?? 0) + 1
+        runs.turnNumbers[id] = turn
+        if let run = runs.run(id) {
+            let timeout = pilotSettings(for: PullRef(repo: run.repo, number: run.number)).runTimeout
+            runs.timers[id]?.cancel()
+            runs.timers[id] = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(timeout))
+                guard !Task.isCancelled, let self, let live = browse.runs.run(id),
+                      BrowseTurnTimeout.shouldStop(
+                          started: turn, current: browse.runs.turnNumbers[id] ?? 0, phase: live.phase
+                      )
+                else { return }
+                stopBrowseRun(id, why: "ran \(PilotDuration.text(timeout)) in one turn, its run_timeout")
+            }
+        }
         runs.turns[id] = Task { [weak self] in
             do {
                 let stop = try await client.prompt(sessionID: session, text: text)
@@ -466,6 +520,8 @@ extension AppModel {
             }
         case let .closed(reason):
             runs.clients[id] = nil
+            // Closed by heed on its way to a session: not the agent giving up.
+            guard !runs.keeping.contains(id) else { return }
             carryOut(
                 runs.apply(id, .agentExited("its agent exited" + (reason.map { ": \($0)" } ?? "")), at: Clock.now),
                 id
@@ -494,7 +550,8 @@ extension AppModel {
 
     func steerBrowseRun(_ id: String, _ text: String) {
         let runs = browse.runs
-        guard let run = runs.run(id), run.canSteer else { return }
+        guard let run = runs.run(id) else { return say("that run is gone: nothing to steer") }
+        guard run.canSteer else { return say("the run is \(run.phase.text): steer it once it is working") }
         if let why = BrowseVerbs.refusal(run.verb, runs: config.browse.runs) { return say("\(run.verb.title): \(why)") }
         let max = config.browse.maxRuns
         if case .done = run.phase, max > 0, BrowseRuns.working(runs.runs) >= max {
@@ -600,8 +657,16 @@ extension AppModel {
             runs.closing.remove(id)
             switch BrowseCloseDecision.decide(unpushed: unpushed, dirty: dirty) {
             case .remove:
-                await BrowseWorktree.remove(path: worktree, branch: branch, in: record)
-                runs.remove(id)
+                if let problem = await BrowseWorktree.remove(path: worktree, branch: branch, in: record) {
+                    // Not gone: the run stays, closed, and says so (never "closed" over a worktree that is still
+                    // there).
+                    guard runs.run(id) != nil else { return }
+                    let kept = BrowseKept(unpushed: 0, dirty: 0, path: worktree, removalProblem: problem)
+                    runs.update(id) { $0.kept = kept }
+                    say(kept.message)
+                } else {
+                    runs.remove(id)
+                }
             case let .keep(unpushed, dirty):
                 let kept = BrowseKept(unpushed: unpushed, dirty: dirty, path: worktree)
                 guard runs.run(id) != nil else { return }
@@ -625,10 +690,19 @@ extension AppModel {
         let id = run.id
         let record = runs.records[id]
         let branch = run.branch
-        runs.remove(id)
-        guard !(isFixture || tutor != nil) else { return true }
+        guard !(isFixture || tutor != nil) else {
+            runs.remove(id)
+            return true
+        }
+        // The card stays until the worktree is gone: a failed removal is read on it, not in a line that goes.
         Task {
-            if let record { await BrowseWorktree.remove(path: kept.path, branch: branch, in: record) }
+            if let record, let problem = await BrowseWorktree.remove(path: kept.path, branch: branch, in: record) {
+                var failed = kept
+                failed.removalProblem = problem
+                runs.update(id) { $0.kept = failed }
+                return say(failed.message)
+            }
+            runs.remove(id)
             say("discarded the worktree at \(kept.path)")
         }
         return true
@@ -658,15 +732,23 @@ extension AppModel {
             return say("fixture: no IO (the run would become a session in its worktree)")
         }
         guard let record = runs.records[id] else { return say("heed cannot find the repo this run works in") }
+        guard runs.keeping.insert(id).inserted else { return say("already keeping it as a session") }
         let client = runs.clients[id]
         let sessionID = runs.sessionIDs[id]
         let taken = Set(worktrees.compactMap(\.branch))
         let branch = BrowseWorktree.promoted(verb: run.verb, title: run.title, taken: taken)
         let newPath = StartWork.worktreePath(for: record, name: branch, settings: settings, hosts: config.hosts)
-        runs.remove(id)
+        runs.update(id) { $0.note("keeping it as a session on \(branch)", at: Clock.now) }
+        // The card stays, failed, until the session exists: a failure is read on it, not in a status line that goes.
+        func failed(_ why: String) {
+            runs.keeping.remove(id)
+            _ = runs.apply(id, .keepFailed(why), at: Clock.now)
+            say(why)
+        }
         Task {
             if let client, let sessionID { await client.cancel(sessionID: sessionID) }
             await client?.close()
+            runs.clients[id] = nil
             // Give the agent a moment to let go of the folder.
             try? await Task.sleep(for: .milliseconds(400))
             do {
@@ -680,7 +762,11 @@ extension AppModel {
                 let listed = try await Git.worktrees(of: record)
                 guard let worktree = listed.first(where: { Paths.expand($0.path) == newPath || $0.path == newPath })
                     ?? listed.first(where: { $0.branch == branch })
-                else { return say("kept the work at \(newPath), but git did not list it") }
+                else {
+                    runs.keeping.remove(id)
+                    runs.remove(id)
+                    return say("kept the work at \(newPath), but git did not list it")
+                }
                 let agent = settings.agent(run.agent) ?? settings.agent(settings.defaultAgent)
                 let changes = [DomainChange.worktreesListed(repo: record.repo, listed)] + Import.session(
                     for: worktree, agent: agent, resume: nil, integration: integration,
@@ -691,6 +777,8 @@ extension AppModel {
                         TerminalSurfaces.shared.autostartPanes.insert(pane.id)
                     }
                 }
+                runs.keeping.remove(id)
+                runs.remove(id)
                 commit(changes)
                 view = .sessions
                 if case let .sessionUpserted(session)? = changes.first(where: {
@@ -700,7 +788,7 @@ extension AppModel {
                 }
                 say("kept as a session on \(branch)")
             } catch {
-                say("could not keep the run as a session: \(error). Its worktree is still at \(run.worktree)")
+                failed("could not keep the run as a session: \(error). Its worktree is still at \(run.worktree)")
             }
         }
     }

@@ -14,10 +14,27 @@ public struct BrowseCheckouts: Hashable, Sendable {
     /// Most checked-out repos first, then by name.
     public let orgs: [Org]
 
+    /// A checkout on another host (GitHub Enterprise, GitLab…): Browse asks github.com only, so it is not one of the
+    /// checkouts, and says why where it would have been.
+    public struct Excluded: Hashable, Sendable {
+        public var repo: Repo
+        public var host: String
+        public var reason: String { BrowseHost.reason(repo: repo.slug, host: host) }
+    }
+
+    public let excluded: [Excluded]
+
     /// `local` is heed's placeholder for a repo with no remote: it is no org on GitHub.
     public init(records: [RepoRecord]) {
         var byOrg: [String: Org] = [:]
+        var other: [Excluded] = []
         for record in records where record.repo.org.lowercased() != "local" && !record.repo.org.isEmpty {
+            if let host = record.otherHost {
+                if !other.contains(where: { $0.repo.slug.lowercased() == record.repo.slug.lowercased() }) {
+                    other.append(Excluded(repo: record.repo, host: host))
+                }
+                continue
+            }
             let key = record.repo.org.lowercased()
             var org = byOrg[key] ?? Org(name: record.repo.org, repos: [])
             if !org.repos.contains(where: { $0.slug.lowercased() == record.repo.slug.lowercased() }) {
@@ -25,6 +42,7 @@ public struct BrowseCheckouts: Hashable, Sendable {
             }
             byOrg[key] = org
         }
+        excluded = other
         orgs = byOrg.values.map { org in
             var org = org
             org.repos.sort { $0.name.lowercased() < $1.name.lowercased() }
@@ -36,6 +54,13 @@ public struct BrowseCheckouts: Hashable, Sendable {
     }
 
     public var isEmpty: Bool { orgs.isEmpty }
+
+    /// Why `owner` has no checkout though a repo of that name is cloned: it is on another host. Nil when it is not.
+    public func excludedReason(owner: String) -> String? {
+        guard !contains(org: owner) else { return nil }
+        return excluded.first { $0.repo.org.lowercased() == owner.lowercased() }?.reason
+    }
+
     public var orgNames: [String] { orgs.map(\.name) }
 
     public func org(_ name: String) -> Org? { orgs.first { $0.id == name.lowercased() } }

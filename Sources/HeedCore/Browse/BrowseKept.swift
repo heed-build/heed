@@ -20,13 +20,16 @@ public struct BrowseKept: Equatable, Sendable {
     public var unpushed: Int
     public var dirty: Int
     public var path: String
+    /// Set when the worktree could not be removed: what git said. The card says so instead of what is in it.
+    public var removalProblem: String?
     /// When X was pressed once: the next X, soon after, deletes.
     public private(set) var armedAt: Date?
 
-    public init(unpushed: Int, dirty: Int, path: String) {
+    public init(unpushed: Int, dirty: Int, path: String, removalProblem: String? = nil) {
         self.unpushed = unpushed
         self.dirty = dirty
         self.path = path
+        self.removalProblem = removalProblem
     }
 
     /// `3 commits are not pushed`, `2 files have changes that are not committed`, or both.
@@ -40,7 +43,11 @@ public struct BrowseKept: Equatable, Sendable {
 
     /// The card's sentence.
     public var message: String {
-        "\(what.prefix(1).uppercased() + what.dropFirst()). Kept at \(path). Push it, keep it as a session (s), "
+        if let removalProblem {
+            return "Could not remove the worktree: \(removalProblem.trimmingCharacters(in: CharacterSet(charactersIn: " .\n"))). "
+                + "It is still at \(path); close the run again to retry, or remove it yourself."
+        }
+        return "\(what.prefix(1).uppercased() + what.dropFirst()). Kept at \(path). Push it, keep it as a session (s), "
             + "or discard (X twice)."
     }
 

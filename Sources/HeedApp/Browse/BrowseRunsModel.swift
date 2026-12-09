@@ -22,6 +22,9 @@ final class BrowseRunsModel {
     @ObservationIgnored var clients: [String: ACPClient] = [:]
     @ObservationIgnored var sessionIDs: [String: String] = [:]
     @ObservationIgnored var turns: [String: Task<Void, Never>] = [:]
+    /// Which turn each run is on, and the timer of the turn that is running (`run_timeout` is per turn).
+    @ObservationIgnored var turnNumbers: [String: Int] = [:]
+    @ObservationIgnored var timers: [String: Task<Void, Never>] = [:]
     @ObservationIgnored var cancelling: [String: BrowseRun.Cancel] = [:]
     @ObservationIgnored var records: [String: RepoRecord] = [:]
     @ObservationIgnored var defaultBranches: [String: String] = [:]
@@ -30,6 +33,8 @@ final class BrowseRunsModel {
     /// The fake world's scripts under way, so closing a run stops its script.
     /// Runs being closed: their worktree is being looked at before it goes.
     @ObservationIgnored var closing: Set<String> = []
+    /// Runs on their way to a session (`s`): kept on screen until it exists.
+    @ObservationIgnored var keeping: Set<String> = []
     @ObservationIgnored var scripts: [String: Task<Void, Never>] = [:]
 
     func run(_ id: String?) -> BrowseRun? {
@@ -60,6 +65,9 @@ final class BrowseRunsModel {
         sessionIDs[id] = nil
         turns[id]?.cancel()
         turns[id] = nil
+        timers[id]?.cancel()
+        timers[id] = nil
+        turnNumbers[id] = nil
         cancelling[id] = nil
         records[id] = nil
         defaultBranches[id] = nil
@@ -67,6 +75,7 @@ final class BrowseRunsModel {
         scripts[id]?.cancel()
         scripts[id] = nil
         closing.remove(id)
+        keeping.remove(id)
         if input?.run == id { input = nil }
     }
 

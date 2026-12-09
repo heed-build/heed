@@ -185,6 +185,25 @@ struct OutsideWindowConfigTests {
         #expect(config?.globalActivate == "")
     }
 
+    @Test func theLightStyleIsFrostedAndTheTintAutoUnlessSet() {
+        #expect(HeedConfig.default.lightStyle == .frosted && HeedConfig.default.frostedTint == .auto)
+        for style in LightStyle.allCases {
+            let (config, problems) = ConfigLoader.decode("[ui]\nlight_style = \"\(style.rawValue)\"\n")
+            #expect(problems.isEmpty && config?.lightStyle == style)
+        }
+        for tint in FrostedTint.allCases {
+            let (config, problems) = ConfigLoader.decode("[ui]\nfrosted_tint = \"\(tint.rawValue)\"\n")
+            #expect(problems.isEmpty && config?.frostedTint == tint)
+        }
+    }
+
+    @Test func anUnknownLightStyleOrTintIsAProblemAndKeepsTheDefault() {
+        let (config, problems) = ConfigLoader.decode("[ui]\nlight_style = \"glass\"\nfrosted_tint = \"night\"\n")
+        #expect(problems.map(\.path) == ["ui.light_style", "ui.frosted_tint"])
+        #expect(problems.map(\.message) == ["expected frosted or classic", "expected auto, light or dark"])
+        #expect(config?.lightStyle == .frosted && config?.frostedTint == .auto)
+    }
+
     @Test func appearanceFollowsTheSystemUnlessSet() {
         #expect(HeedConfig.default.appearance == .system)
         for appearance in Appearance.allCases {

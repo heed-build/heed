@@ -81,6 +81,9 @@ enum ShotRunner {
         let only = environment["HEED_SHOTS_ONLY"] ?? ""
         ShotMode.active = true
         NSApp.appearance = ShotMode.appearance
+        // Frosted light: an offscreen render has no desktop for a material to sample, so light shots draw the Reduce
+        // Transparency solids. Dark shots never read this.
+        FrostedState.shared.force(.reduceTransparency)
         HeedContext.pinProcess {
             $0.pinnedNow = instant
             // The fake world lives in /Users/you: paths split at its roots, as they would on a real Mac.

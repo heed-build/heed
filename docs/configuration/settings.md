@@ -142,6 +142,17 @@ changes with it, so heed turns light at sunrise if your Mac does. Heed remembers
 before it has read the file. Terminal panes follow the appearance too; **Always dark terminals** (`[ui] dark_terminal`) keeps
 them dark when heed is light, as most terminal programs expect.
 
+**Light style** (`[ui] light_style`) is `frosted`, the default, or `classic`. Frosted draws light mode as layers of glass over
+your desktop: the sessions list, the islands, the terminal section, dialogs and popovers each carry a white tint over a blur of
+what is behind the window, and a selected row takes your macOS accent colour. `classic` is the flat light theme from before.
+Dark mode is the same either way.
+
+**Frosted tint over the desktop** (`[ui] frosted_tint`) is `auto`, `light` or `dark`, and shows only for the frosted style. `auto`
+and `light` use the light tint. Heed cannot see the desktop behind its window, so `dark` is for a dark or saturated wallpaper:
+it adds white so the text keeps its contrast. If you turn on **Reduce Transparency** or **Increase Contrast** in macOS, the
+glass becomes solid and light, with firmer edges and darker text; heed follows both while it runs. Text colours are the one thing
+that may need a relaunch to catch up.
+
 Light mode is the same layout, not a second design. Sections are white cards on a canvas a step darker, lifted by a soft shadow
 where dark mode uses an inset edge; the sunken well is a light inset; a row that waits for you tints amber or violet with a soft
 edge. The state colours keep their hues, darkened until they read as text on white, and each still sits beside its glyph, so
@@ -149,7 +160,7 @@ colour is never the only signal.
 
 ![The main window in light mode](../images/shots/light/home/sessions.png)
 
-The colours are held to contrast floors by tests, in both appearances. Body and secondary text are at least 4.5:1 on a
+The colours are held to contrast floors by tests, in both appearances, and the frosted light colours on the thinnest glass over a grey desktop. Body and secondary text are at least 4.5:1 on a
 section, a raised fill and a selected row. The state colours, as text beside a glyph, are at least 3:1 on those, and the text on a
 mode pill, a button or a key cap is at least 4.5:1. The faintest step, used for ages, counts and folded chevrons, is 3:1 in light: it is
 what you read when you look for it and never the only place a fact is. Dark mode is unchanged.

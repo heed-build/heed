@@ -276,12 +276,22 @@ final class BrowseModel {
         guard new != checkouts else { return }
         checkouts = new
         schedulePrune()
-        guard started else { return }
+        let plan = BrowseCheckoutsChange.plan(started: started, inFront: inFront())
+        guard plan != .nothing else { return }
         refilter()
         counts.reset()
         countProblems = [:]
-        fetch()
+        switch plan {
+        case .refilterAndFetch: fetch()
+        // GitHub is asked only on demand: with another view in front the answers are marked stale, and Browse asks
+        // when it is next entered.
+        case .refilterAndMarkStale: answered = [:]
+        case .nothing: break
+        }
     }
+
+    /// Whether Browse (any of its tabs) is the view in front; set by the app. Until it is, nothing is asked.
+    @ObservationIgnored var inFront: @MainActor () -> Bool = { false }
 
     /// Drops what the cache holds outside the checkouts, quietly: once the checkouts have been steady for a while (so
     /// a repo list still loading never wipes anything), at utility priority, off the main actor, in batches. Never in

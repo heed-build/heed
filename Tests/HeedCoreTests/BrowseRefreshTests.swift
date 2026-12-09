@@ -211,3 +211,13 @@ struct BrowseRefreshSettingsTests {
         #expect(bad.contains { $0.path == "browse.refresh_after" })
     }
 }
+
+/// A checkout change asks GitHub only while Browse is in front.
+struct BrowseCheckoutsChangeTests {
+    @Test func theTableOfStartedAndInFront() {
+        #expect(BrowseCheckoutsChange.plan(started: false, inFront: true) == .nothing)
+        #expect(BrowseCheckoutsChange.plan(started: false, inFront: false) == .nothing)
+        #expect(BrowseCheckoutsChange.plan(started: true, inFront: true) == .refilterAndFetch)
+        #expect(BrowseCheckoutsChange.plan(started: true, inFront: false) == .refilterAndMarkStale)
+    }
+}

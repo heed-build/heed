@@ -123,6 +123,7 @@ extension AppModel {
             guard let self else { return }
             let last = max(browse.rows.count - 1, 0)
             if (itemCursor[.browse] ?? 0) > last { itemCursor[.browse] = last }
+        browse.inFront = { [weak self] in self?.view.tab == .browse }
             queueAheadBrowseReads()
         }
         browse.holdState = { [weak self] in

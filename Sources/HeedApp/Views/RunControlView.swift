@@ -12,7 +12,9 @@ struct RunControlView: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: ShotMode.active ? 3600 : 1)) { _ in
-            if let control = model.runControl { content(control.state, worktree: control.worktree) }
+            if let control = model.runControl {
+                content(control.state, worktree: control.worktree, held: control.held)
+            }
         }
         .task(id: model.currentSession?.id) { model.readTasksForControl() }
     }
@@ -28,7 +30,7 @@ struct RunControlView: View {
 
     private func chars(_ text: String) -> CGFloat { CGFloat(text.count) * Self.column }
 
-    @ViewBuilder private func content(_ state: RunControl.State, worktree: String) -> some View {
+    @ViewBuilder private func content(_ state: RunControl.State, worktree: String, held: String?) -> some View {
         let key = model.keyText(for: "task.run")
         let result = result(of: state)
         let running = if case .running = state { true } else { false }
@@ -38,8 +40,9 @@ struct RunControlView: View {
         let widths = RunControl.Widths(
             glyphs: running ? glyphPart + 1 + 16 + chars("stop") : play + (result == nil ? 0 : 1 + glyphPart),
             age: result.map { chars($0.age) + 6 } ?? 0,
-            task: state == .none ? chars("no tasks") + 6 : (result.map { chars($0.task) + 6 } ?? 0),
-            key: running || result == nil && state == .none ? 0 : chars(key) + 12
+            task: state == .none ? chars("no tasks") + 6 : state == .held ? chars("held back") + 6
+                : (result.map { chars($0.task) + 6 } ?? 0),
+            key: running || result == nil && (state == .none || state == .held) ? 0 : chars(key) + 12
         )
         let fit = RunControl.fit(free: Double(free), widths: widths)
         if fit != .hidden {
@@ -57,11 +60,12 @@ struct RunControlView: View {
                         Text("stop").foregroundStyle(Theme.fg2)
                     }
                 } else {
-                    segment(command: "task.run", help: help("task.run", "run a task in \(worktree)")) {
+                    segment(command: "task.run", help: held ?? help("task.run", "run a task in \(worktree)")) {
                         HStack(spacing: 6) {
                             Image(systemName: "play.fill").font(.system(size: 9)).foregroundStyle(Theme.done)
                             Text("Run").foregroundStyle(Theme.fg)
                             if state == .none, fit >= .withTask { Text("no tasks").foregroundStyle(Theme.fg3) }
+                            if state == .held, fit >= .withTask { Text("held back").foregroundStyle(Theme.fg3) }
                         }
                     }
                     if let result {
@@ -77,7 +81,7 @@ struct RunControlView: View {
                             }
                         }
                     }
-                    if fit == .full, state != .none {
+                    if fit == .full, state != .none, state != .held {
                         Text(key).font(Theme.mono(10.5)).foregroundStyle(Theme.fg3).padding(.trailing, 8)
                     }
                 }
@@ -89,7 +93,7 @@ struct RunControlView: View {
             .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised))
             .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.hairline))
             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .opacity(state == .none ? 0.6 : 1)
+            .opacity(state == .none || state == .held ? 0.6 : 1)
             .axID("status-run")
         }
     }
@@ -128,7 +132,7 @@ struct RunControlView: View {
         case let .passed(task, age): Result(glyph: "✓", color: Theme.done, task: task, age: age)
         case let .failed(task, age): Result(glyph: "✕", color: Theme.err, task: task, age: age)
         case let .stopped(task, age): Result(glyph: "■", color: Theme.fg3, task: task, age: age)
-        case .none, .idle: nil
+        case .none, .idle, .held: nil
         }
     }
 }

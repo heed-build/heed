@@ -45,6 +45,54 @@ import Testing
         #expect(back.map(\.number) == [1])
     }
 
+    /// The JSON of `value` as an older build wrote it: with `keys` not yet there.
+    private func older(_ value: some Encodable, without keys: [String]) throws -> String {
+        var object = try #require(
+            try JSONSerialization.jsonObject(with: JSONEncoder.heed.encode(value)) as? [String: Any]
+        )
+        for key in keys {
+            // Optional fields are absent from the JSON when nil: only the others prove the key was a field.
+            let optional: Set = ["requestedReviewers", "lastActor", "authorAssociation", "fromFork", "checks", "review", "agent", "model"]
+            #expect(object[key] != nil || optional.contains(key), "\(key) is not a field")
+            object[key] = nil
+        }
+        return try String(decoding: JSONSerialization.data(withJSONObject: object), as: UTF8.self)
+    }
+
+    /// A field added to `BrowseItem` or `BrowseRead` must not make every cached row fail to decode (the store skips
+    /// what does not, and a lost read costs a model call to get back).
+    @Test func aRowWrittenBeforeLaterFieldsExistedStillDecodesWithTheirDefaults() async throws {
+        let (store, file) = try store()
+        let item = item(7)
+        let read = BrowseRead(
+            itemID: item.id, kind: .bug, size: .m, agentReady: 80, tldr: "t", duplicates: ["acme/docs#1"], readAt: now,
+            itemUpdatedAt: item.updatedAt, agent: "claude"
+        )
+        try await store.record([item], now: now)
+        try await store.save(read)
+        let raw = try SQLiteDatabase(path: file.path)
+        let oldItem = try older(item, without: [
+            "authorIsBot", "projects", "hasLinkedPull", "isDraft", "assignees", "requestedReviewers", "lastActor",
+            "authorAssociation", "fromFork", "checks", "review", "state", "url", "comments",
+        ])
+        try raw.run("UPDATE items SET item = ?1 WHERE id = ?2", [.text(oldItem), .text(item.id)])
+        let oldRead = try older(read, without: ["agentReady", "duplicates", "agent", "model", "tldr"])
+        try raw.run("UPDATE reads SET read = ?1 WHERE id = ?2", [.text(oldRead), .text(item.id)])
+
+        let back = try #require(try await store.items(now: now).first)
+        #expect(back.number == 7 && back.title.display == "Item 7" && back.labels == ["bug"])
+        #expect(!back.authorIsBot && back.projects.isEmpty && !back.hasLinkedPull && back.state == .open)
+        #expect(back.requestedReviewers == nil && back.fromFork == nil && back.comments == 0)
+        let reads = try await store.reads(now: now)
+        let got = try #require(reads[item.id])
+        #expect(got.kind == .bug && got.size == .m && got.agentReady == 0 && got.duplicates.isEmpty && got.agent == nil)
+        // And a row as this build writes it still round-trips whole.
+        try await store.save(read)
+        try await store.record([item], now: now)
+        #expect(try await store.reads(now: now)[item.id] == read)
+        #expect(try await store.items(now: now).first == item)
+    }
+
     @Test func pruningDropsWhatWasFetchedLongAgo() async throws {
         let (store, _) = try store()
         try await store.record([item(1)], now: now.addingTimeInterval(-40 * 86400))

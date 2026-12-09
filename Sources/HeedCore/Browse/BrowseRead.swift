@@ -84,6 +84,27 @@ public struct BrowseRead: Hashable, Sendable, Codable {
         self.model = model
     }
 
+    private enum CodingKeys: String, CodingKey {
+        case itemID, kind, size, agentReady, tldr, duplicates, readAt, itemUpdatedAt, agent, model
+    }
+
+    /// A read cached by an earlier build: a field added since is its default (and a read with no `readAt` is stale for
+    /// any item, so it is read again), so a new field never makes every stored read fail to decode: each would cost a
+    /// model call to get back.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        try self.init(
+            itemID: c.decode(String.self, forKey: .itemID), kind: c.decode(BrowseClass.self, forKey: .kind),
+            size: c.decode(BrowseSize.self, forKey: .size),
+            agentReady: c.decodeIfPresent(Int.self, forKey: .agentReady) ?? 0,
+            tldr: c.decodeIfPresent(String.self, forKey: .tldr) ?? "",
+            duplicates: c.decodeIfPresent([String].self, forKey: .duplicates) ?? [],
+            readAt: c.decodeIfPresent(Date.self, forKey: .readAt) ?? .distantPast,
+            itemUpdatedAt: c.decodeIfPresent(Date.self, forKey: .itemUpdatedAt) ?? .distantPast,
+            agent: c.decodeIfPresent(String.self, forKey: .agent), model: c.decodeIfPresent(String.self, forKey: .model)
+        )
+    }
+
     /// Whether the item changed after it was read.
     public func isStale(for item: BrowseItem) -> Bool { item.updatedAt > itemUpdatedAt }
 

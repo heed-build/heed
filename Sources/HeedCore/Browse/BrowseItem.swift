@@ -81,3 +81,43 @@ public struct BrowseItem: Identifiable, Hashable, Sendable, Codable {
     /// `acme/docs#12`.
     public var place: String { "\(repo.slug)#\(number)" }
 }
+
+/// Rows cached by an earlier build are read by this one: a field added since is its default, so adding one never
+/// makes every cached row fail to decode (the store skips a row that does not, and a lost read costs a model call).
+/// What an item cannot do without (its repo, number and title) is still required.
+extension BrowseItem {
+    enum CodingKeys: String, CodingKey {
+        case id, kind, repo, number, title, url, state, author, authorIsBot, labels, assignees, milestone, projects
+        case comments, createdAt, updatedAt, hasLinkedPull, isDraft, checks, review, requestedReviewers, lastActor
+        case authorAssociation, fromFork
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let repo = try c.decode(Repo.self, forKey: .repo)
+        let number = try c.decode(Int.self, forKey: .number)
+        let kind = try c.decodeIfPresent(Kind.self, forKey: .kind) ?? .issue
+        try self.init(
+            repo: repo, number: number, kind: kind, title: c.decode(ExternalText.self, forKey: .title),
+            url: c.decodeIfPresent(String.self, forKey: .url),
+            state: c.decodeIfPresent(State.self, forKey: .state) ?? .open,
+            author: c.decodeIfPresent(String.self, forKey: .author),
+            authorIsBot: c.decodeIfPresent(Bool.self, forKey: .authorIsBot) ?? false,
+            labels: c.decodeIfPresent([String].self, forKey: .labels) ?? [],
+            assignees: c.decodeIfPresent([String].self, forKey: .assignees) ?? [],
+            milestone: c.decodeIfPresent(String.self, forKey: .milestone),
+            projects: c.decodeIfPresent([String].self, forKey: .projects) ?? [],
+            comments: c.decodeIfPresent(Int.self, forKey: .comments) ?? 0,
+            createdAt: c.decodeIfPresent(Date.self, forKey: .createdAt) ?? .distantPast,
+            updatedAt: c.decodeIfPresent(Date.self, forKey: .updatedAt) ?? .distantPast,
+            hasLinkedPull: c.decodeIfPresent(Bool.self, forKey: .hasLinkedPull) ?? false,
+            isDraft: c.decodeIfPresent(Bool.self, forKey: .isDraft) ?? false,
+            checks: c.decodeIfPresent(Checks.self, forKey: .checks),
+            review: c.decodeIfPresent(ReviewDecision.self, forKey: .review),
+            requestedReviewers: c.decodeIfPresent([String].self, forKey: .requestedReviewers),
+            lastActor: c.decodeIfPresent(String.self, forKey: .lastActor),
+            authorAssociation: c.decodeIfPresent(String.self, forKey: .authorAssociation),
+            fromFork: c.decodeIfPresent(Bool.self, forKey: .fromFork)
+        )
+    }
+}

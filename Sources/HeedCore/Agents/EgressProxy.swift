@@ -34,7 +34,8 @@ public final class EgressProxy: @unchecked Sendable {
         case other(String)
 
         public static func parse(_ head: String) -> Request {
-            let line = head.split(separator: "\r\n", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init)
+            let line = head.split(separator: "\r\n", maxSplits: 1, omittingEmptySubsequences: false).first
+                .map(String.init)
                 ?? ""
             let words = line.split(separator: " ").map(String.init)
             guard words.count == 3, words[0] == "CONNECT", words[2].hasPrefix("HTTP/1.") else {
@@ -134,7 +135,9 @@ public final class EgressProxy: @unchecked Sendable {
             return all
         }
         listener.cancel()
-        for connection in open { connection.cancel() }
+        for connection in open {
+            connection.cancel()
+        }
     }
 
     deinit { listener.cancel() }
@@ -195,7 +198,10 @@ public final class EgressProxy: @unchecked Sendable {
             block(client, what: line.isEmpty ? "a request that is not CONNECT" : line, status: "405 Method Not Allowed")
         case let .connect(host, port, version):
             guard allowlist.permits(host: host, port: port) else { return block(client, what: "\(host):\(port)") }
-            guard let nwPort = NWEndpoint.Port(rawValue: UInt16(port)) else { return block(client, what: "\(host):\(port)") }
+            guard let nwPort = NWEndpoint.Port(rawValue: UInt16(port)) else { return block(
+                client,
+                what: "\(host):\(port)"
+            ) }
             let upstream = NWConnection(host: NWEndpoint.Host(host), port: nwPort, using: .tcp)
             guard track(upstream) else { return forget(client) }
             upstream.stateUpdateHandler = { [weak self, weak upstream, weak client] state in

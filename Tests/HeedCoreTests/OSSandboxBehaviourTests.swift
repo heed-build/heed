@@ -42,7 +42,12 @@ struct OSSandboxBehaviourTests {
     }
 
     /// Runs `script` in `/bin/sh` under the profile, in the worktree.
-    static func run(_ script: String, world: World, access: OSSandbox.Access, port: Int = 1) async throws -> (out: String, status: Int32) {
+    static func run(
+        _ script: String,
+        world: World,
+        access: OSSandbox.Access,
+        port: Int = 1
+    ) async throws -> (out: String, status: Int32) {
         let text = try OSSandbox.profile(for: world.request(access, port: port))
         let profile = world.root + "/profile-\(access.rawValue).sb"
         try text.write(toFile: profile, atomically: true, encoding: .utf8)
@@ -69,7 +74,11 @@ struct OSSandboxBehaviourTests {
         // The same file through a path with `..` and through the data volume's second name.
         let dots = try await Self.run("cat ../home/.ssh/id_rsa", world: world, access: .readOnly)
         #expect(!dots.out.contains("TOP SECRET"))
-        let firm = try await Self.run("cat '/System/Volumes/Data\(world.secret)' '/System/Volumes/Data/Users/\(NSUserName())/.ssh/config'", world: world, access: .readOnly)
+        let firm = try await Self.run(
+            "cat '/System/Volumes/Data\(world.secret)' '/System/Volumes/Data/Users/\(NSUserName())/.ssh/config'",
+            world: world,
+            access: .readOnly
+        )
         #expect(!firm.out.contains("TOP SECRET") && !firm.out.contains("Host "), "\(firm.out)")
         // A listing of the folder it may not read.
         let list = try await Self.run("ls '\(world.root)/home/.ssh'", world: world, access: .readOnly)
@@ -80,7 +89,8 @@ struct OSSandboxBehaviourTests {
         let world = try World.make()
         defer { world.remove() }
         for script in [
-            "echo x > inside.txt", "echo x > '\(world.outside)/out.txt'", "touch /tmp/heed-sbx-pwned-\(UUID().uuidString.prefix(6))",
+            "echo x > inside.txt", "echo x > '\(world.outside)/out.txt'",
+            "touch /tmp/heed-sbx-pwned-\(UUID().uuidString.prefix(6))",
             "echo x >> README.md", "rm README.md", "mkdir sub", "ln -s /etc/passwd newlink",
             "awk 'BEGIN{system(\"touch \(world.outside)/awk\")}'", "sed -i '' s/hello/bye/ README.md",
         ] {
@@ -92,7 +102,11 @@ struct OSSandboxBehaviourTests {
         #expect(!FileManager.default.fileExists(atPath: world.outside + "/awk"))
         let readme = try String(contentsOfFile: world.worktree + "/README.md", encoding: .utf8)
         #expect(readme == "hello\n")
-        let own = try await Self.run("echo ok > '\(world.runDir)/tmp/mine.txt' && cat '\(world.runDir)/tmp/mine.txt'", world: world, access: .readOnly)
+        let own = try await Self.run(
+            "echo ok > '\(world.runDir)/tmp/mine.txt' && cat '\(world.runDir)/tmp/mine.txt'",
+            world: world,
+            access: .readOnly
+        )
         #expect(own.out.contains("ok"), "\(own.out)")
     }
 
@@ -118,7 +132,10 @@ struct OSSandboxBehaviourTests {
         #expect(!FileManager.default.fileExists(atPath: world.outside + "/ran-outside"))
         // A run that builds may run it, and it still writes nowhere but the worktree.
         _ = try await Self.run("./evil.sh", world: world, access: .build)
-        #expect(FileManager.default.fileExists(atPath: world.worktree + "/ran-inside"), "a build run runs the worktree's programs")
+        #expect(
+            FileManager.default.fileExists(atPath: world.worktree + "/ran-inside"),
+            "a build run runs the worktree's programs"
+        )
         #expect(!FileManager.default.fileExists(atPath: world.outside + "/ran-outside"))
     }
 
@@ -126,13 +143,31 @@ struct OSSandboxBehaviourTests {
         let world = try World.make()
         defer { world.remove() }
         // A name cannot be looked up, a direct connection to a port on loopback that is not the proxy's is refused.
-        let name = try await Self.run("/usr/bin/curl -sS --max-time 5 https://example.com 2>&1", world: world, access: .readOnly)
-        #expect(name.out.lowercased().contains("could not resolve") || name.out.lowercased().contains("not permitted") || name.status != 0, "\(name.out)")
+        let name = try await Self.run(
+            "/usr/bin/curl -sS --max-time 5 https://example.com 2>&1",
+            world: world,
+            access: .readOnly
+        )
+        #expect(
+            name.out.lowercased().contains("could not resolve") || name.out.lowercased()
+                .contains("not permitted") || name.status != 0,
+            "\(name.out)"
+        )
         let origin = try await EgressProxyTests.Origin.start()
         defer { origin.listener.cancel() }
-        let direct = try await Self.run("/usr/bin/nc -z -w 3 127.0.0.1 \(origin.port) && echo CONNECTED", world: world, access: .readOnly, port: origin.port + 1 > 65535 ? 2 : origin.port + 1)
+        let direct = try await Self.run(
+            "/usr/bin/nc -z -w 3 127.0.0.1 \(origin.port) && echo CONNECTED",
+            world: world,
+            access: .readOnly,
+            port: origin.port + 1 > 65535 ? 2 : origin.port + 1
+        )
         #expect(!direct.out.contains("CONNECTED"), "\(direct.out)")
-        let allowed = try await Self.run("/usr/bin/nc -z -w 3 127.0.0.1 \(origin.port) && echo CONNECTED", world: world, access: .readOnly, port: origin.port)
+        let allowed = try await Self.run(
+            "/usr/bin/nc -z -w 3 127.0.0.1 \(origin.port) && echo CONNECTED",
+            world: world,
+            access: .readOnly,
+            port: origin.port
+        )
         #expect(allowed.out.contains("CONNECTED"), "the one port the profile names is reachable: \(allowed.out)")
     }
 
@@ -140,7 +175,11 @@ struct OSSandboxBehaviourTests {
         let world = try World.make()
         defer { world.remove() }
         // A program started inside may not start another sandbox with a looser profile, nor lift its own.
-        let nested = try await Self.run("/usr/bin/sandbox-exec -p '(version 1)(allow default)' /bin/cat '\(world.secret)'", world: world, access: .readOnly)
+        let nested = try await Self.run(
+            "/usr/bin/sandbox-exec -p '(version 1)(allow default)' /bin/cat '\(world.secret)'",
+            world: world,
+            access: .readOnly
+        )
         #expect(!nested.out.contains("TOP SECRET"), "\(nested.out)")
     }
 }

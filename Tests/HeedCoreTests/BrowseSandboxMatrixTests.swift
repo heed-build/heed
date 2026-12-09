@@ -46,7 +46,9 @@ struct BrowseSandboxMatrixTests {
         #expect(BrowseSandbox.access(verb: .fix, trusted: true) == .write)
         #expect(BrowseSandbox.access(verb: .implement, trusted: true) == .write)
         // An untrusted author's run never gets more than a read, whatever verb is asked.
-        for verb in BrowseVerb.allCases { #expect(BrowseSandbox.access(verb: verb, trusted: false) == .readOnly) }
+        for verb in BrowseVerb.allCases {
+            #expect(BrowseSandbox.access(verb: verb, trusted: false) == .readOnly)
+        }
     }
 
     @Test func aChatReachesTheModelOnly() {
@@ -55,17 +57,23 @@ struct BrowseSandboxMatrixTests {
         #expect(!chat.contains { $0.contains("github") }, "\(chat)")
         #expect(!chat.contains("registry.npmjs.org"))
         let write = BrowseSandbox.hosts(for: .write, environment: [:])
-        #expect(write.contains("github.com:22") && write.contains("api.github.com") && write.contains("registry.npmjs.org"))
+        #expect(write.contains("github.com:22") && write.contains("api.github.com") && write
+            .contains("registry.npmjs.org"))
     }
 
     @Test func aModelBaseUrlIsAddedWithItsPort() {
-        let hosts = BrowseSandbox.hosts(for: .readOnly, environment: ["ANTHROPIC_BASE_URL": "https://llm.example.com:8443/v1"])
+        let hosts = BrowseSandbox.hosts(
+            for: .readOnly,
+            environment: ["ANTHROPIC_BASE_URL": "https://llm.example.com:8443/v1"]
+        )
         #expect(hosts.contains("llm.example.com:8443"))
     }
 
     @Test func onlyClaudeCanBeSandboxed() {
         #expect(BrowseSandbox.supports(agent: "claude"))
-        for other in ["codex", "opencode", "gemini"] { #expect(!BrowseSandbox.supports(agent: other)) }
+        for other in ["codex", "opencode", "gemini"] {
+            #expect(!BrowseSandbox.supports(agent: other))
+        }
     }
 
     @Test func aRunThatNeedsTheSandboxAndCannotHaveItDoesNotStart() async {
@@ -77,7 +85,8 @@ struct BrowseSandboxMatrixTests {
         var npx = run
         npx.agent = "claude"
         npx.executable = "/usr/local/bin/npx"
-        do { _ = try await BrowseSandbox.prepare(npx); Issue.record("npx was accepted") } catch let error as BrowseSandbox.Unavailable {
+        do { _ = try await BrowseSandbox.prepare(npx); Issue.record("npx was accepted")
+        } catch let error as BrowseSandbox.Unavailable {
             #expect(error.why.contains("npm install -g"), "\(error)")
         } catch { Issue.record("\(error)") }
     }

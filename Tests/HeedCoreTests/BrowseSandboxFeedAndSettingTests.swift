@@ -15,7 +15,10 @@ struct BrowseSandboxFeedAndSettingTests {
             item: item, verb: .chat, agent: "claude", adapter: "x", name: "n", branch: "b", worktree: "/w",
             phase: .working, startedAt: now, cap: 0
         )
-        run.apply(.toolCall(ACPToolCall(id: "1", title: command, kind: .execute, status: .inProgress, command: command)), at: now)
+        run.apply(
+            .toolCall(ACPToolCall(id: "1", title: command, kind: .execute, status: .inProgress, command: command)),
+            at: now
+        )
         run.apply(.toolCallUpdate(ACPToolCall(id: "1", status: .failed, content: [.text(output)])), at: now)
         return run
     }
@@ -61,7 +64,11 @@ struct BrowseSandboxFeedAndSettingTests {
     @Test func theSettingIsReadAndRefusesOtherValues() {
         #expect(BrowseSettings().sandbox == .chatAndExternal, "Chat and external runs are the default")
         #expect(HeedConfig.default.browse.sandbox == .chatAndExternal)
-        for (text, expected) in [("on", BrowseSandbox.Setting.on), ("chat-and-external", .chatAndExternal), ("off", .off)] {
+        for (text, expected) in [
+            ("on", BrowseSandbox.Setting.on),
+            ("chat-and-external", .chatAndExternal),
+            ("off", .off),
+        ] {
             let (config, problems) = ConfigLoader.decode("[browse]\nsandbox = \"\(text)\"\n")
             #expect(problems.isEmpty && config?.browse.sandbox == expected, "\(text)")
         }

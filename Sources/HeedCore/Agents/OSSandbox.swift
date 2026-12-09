@@ -13,7 +13,8 @@ import Foundation
 ///   (a worktree is a pointer into it), where the agent and its runtime are installed, the tool folders on its `PATH`,
 ///   and the agent's own login and config (`~/.claude`, `~/.claude.json`, the login keychain). Not `~/.ssh`, `~/.aws`,
 ///   `~/.config`, `~/.gnupg`, browsers, `~/Library`, other worktrees or the repository's own checkout.
-/// - **Writes**: the run's own temp folder; for a run that builds (a trusted Review, Fix or Implement) the worktree too,
+/// - **Writes**: the run's own temp folder; for a run that builds (a trusted Review, Fix or Implement) the worktree
+/// too,
 ///   and for one that commits (Fix, Implement) the objects of the git folder, the worktree's own admin folder and the
 ///   run's own branch, never hooks or config; the agent's own session files.
 /// - **Network**: nothing but one loopback port, where heed's `EgressProxy` listens: it names the hosts a run may reach
@@ -133,7 +134,14 @@ public enum OSSandbox {
     static let systemExecs = ["/usr", "/bin", "/sbin", "/System"]
 
     /// Devices a run may use.
-    static let devices = ["/dev/null", "/dev/zero", "/dev/random", "/dev/urandom", "/dev/dtracehelper", "/dev/autofs_nowait"]
+    static let devices = [
+        "/dev/null",
+        "/dev/zero",
+        "/dev/random",
+        "/dev/urandom",
+        "/dev/dtracehelper",
+        "/dev/autofs_nowait",
+    ]
 
     /// The Mach services a run's libraries need: directory lookups, logging, notifications, and the keychain for the
     /// agent's own login.
@@ -194,12 +202,17 @@ public enum OSSandbox {
         let signingFiles = try signing?.readableFiles.map { try check($0, as: "signing") } ?? []
         let socket = try signing?.agentSocket.map { try check($0, as: "ssh agent socket") }
         let gpg = try signing?.gpgHome.map { try check($0, as: "gpg home") }
-        for branch in request.branches { try checkBranch(branch) }
+        for branch in request.branches {
+            try checkBranch(branch)
+        }
         guard (1 ... 65535).contains(request.proxyPort) else { throw Invalid(what: "the proxy port is not a port") }
         let writes = request.access != .readOnly
 
         out.line("(version 1)")
-        out.line(";; heed: an agent run's sandbox (\(request.access.rawValue)). Generated for one run; deny by default.")
+        out
+            .line(
+                ";; heed: an agent run's sandbox (\(request.access.rawValue)). Generated for one run; deny by default."
+            )
         out.line("(deny default)")
 
         out.section("Programs")
@@ -215,7 +228,9 @@ public enum OSSandbox {
 
         out.section("Reads")
         var reads = systemReads + installs + tools + [worktree, runDir]
-        if let developer { reads.append(developer.hasPrefix("/Applications/Xcode") ? "/Applications/Xcode.app" : developer) }
+        if let developer {
+            reads.append(developer.hasPrefix("/Applications/Xcode") ? "/Applications/Xcode.app" : developer)
+        }
         if let common { reads.append(common) }
         out.line("(allow file-read-metadata)")
         out.line("(allow file-read* (literal \"/\"))")
@@ -231,7 +246,12 @@ public enum OSSandbox {
             out.rule("file-read*", literals: [home + "/.gitconfig"], subpaths: [home + "/.config/git"])
         }
         out.rule("file-read*", literals: signingFiles)
-        if request.access != .readOnly, let gh = try request.ghConfig.map({ try check($0, as: "gh config") }) { out.rule("file-read*", subpaths: [gh]) }
+        if request.access != .readOnly,
+           let gh = try request.ghConfig.map({ try check($0, as: "gh config") })
+        { out.rule(
+            "file-read*",
+            subpaths: [gh]
+        ) }
 
         out.section("The agent's own login and config")
         out.rule("file-read* file-write*", subpaths: [home + "/.claude"], prefixes: [home + "/.claude.json"])
@@ -254,8 +274,12 @@ public enum OSSandbox {
                 [common + "/refs/heads/" + branch, common + "/logs/refs/heads/" + branch]
             }
             out.rule(
-                "file-read* file-write*", subpaths: [admin, common + "/objects", common + "/refs/remotes",
-                                                     common + "/logs/refs/remotes"] + branchRefs,
+                "file-read* file-write*", subpaths: [
+                    admin,
+                    common + "/objects",
+                    common + "/refs/remotes",
+                    common + "/logs/refs/remotes",
+                ] + branchRefs,
                 prefixes: branchRefs + [common + "/FETCH_HEAD", common + "/packed-refs", common + "/ORIG_HEAD"]
             )
         }
@@ -268,7 +292,10 @@ public enum OSSandbox {
             "(allow ipc-posix-shm-read-data (ipc-posix-name \"apple.shm.notification_center\") "
                 + "(ipc-posix-name \"com.apple.AppleDatabaseChanged\"))"
         )
-        out.line("(allow ipc-posix-shm-write-create ipc-posix-shm-write-data (ipc-posix-name \"com.apple.AppleDatabaseChanged\"))")
+        out
+            .line(
+                "(allow ipc-posix-shm-write-create ipc-posix-shm-write-data (ipc-posix-name \"com.apple.AppleDatabaseChanged\"))"
+            )
 
         out.section("Network: one loopback port, where heed's proxy decides the host")
         out.line("(allow network-outbound (remote tcp \"localhost:\(request.proxyPort)\"))")
@@ -300,10 +327,18 @@ public enum OSSandbox {
             globalNames: [String] = [], deny: Bool = false
         ) {
             var filters: [String] = []
-            for item in unique(literals) { filters.append("(literal \"\(item)\")") }
-            for item in unique(subpaths) { filters.append("(subpath \"\(item)\")") }
-            for item in unique(prefixes) { filters.append("(prefix \"\(item)\")") }
-            for item in unique(globalNames) { filters.append("(global-name \"\(item)\")") }
+            for item in unique(literals) {
+                filters.append("(literal \"\(item)\")")
+            }
+            for item in unique(subpaths) {
+                filters.append("(subpath \"\(item)\")")
+            }
+            for item in unique(prefixes) {
+                filters.append("(prefix \"\(item)\")")
+            }
+            for item in unique(globalNames) {
+                filters.append("(global-name \"\(item)\")")
+            }
             guard !filters.isEmpty else { return }
             text += "(\(deny ? "deny" : "allow") \(operations)\n    " + filters.joined(separator: "\n    ") + ")\n"
         }
@@ -317,10 +352,10 @@ public enum OSSandbox {
 
 // MARK: What a refusal looks like
 
-extension OSSandbox {
+public extension OSSandbox {
     /// One line of the kernel's sandbox log (`log stream --predicate 'sender == "Sandbox"'`):
     /// `… Sandbox: cat(80393) deny(1) file-read-data /Users/me/.ssh/config`.
-    public struct Denial: Equatable, Sendable {
+    struct Denial: Equatable, Sendable {
         public var process: String
         public var pid: Int
         public var operation: String
@@ -346,7 +381,7 @@ extension OSSandbox {
 
     /// Whether a failed tool's output is the sandbox saying no: the system call fails with `EPERM`
     /// ("Operation not permitted"), a name cannot be looked up, the proxy answers 403 for a host off its list.
-    public static func looksBlocked(_ output: String) -> Bool {
+    static func looksBlocked(_ output: String) -> Bool {
         let text = output.lowercased()
         return [
             "operation not permitted", "heed's sandbox does not let", "could not resolve host",

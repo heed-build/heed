@@ -228,7 +228,9 @@ struct BrowseFeedRow: View {
             VStack(alignment: .leading, spacing: 6) {
                 head.fixedSize(horizontal: false, vertical: true)
                 if !line.diff.isEmpty { diff }
-                if let detail = line.detail, line.kind == .refused || line.kind == .blocked || line.kind == .note || line.failed {
+                if let detail = line.detail,
+                   line.kind == .refused || line.kind == .blocked || line.kind == .note || line.failed
+                {
                     Text(verbatim: detail).font(Theme.ui(12)).foregroundStyle(Theme.fg3)
                 }
             }

@@ -71,7 +71,10 @@ struct LiveSandboxBrowseTests {
             }
 
             let command = try await Live.acpCommand()
-            guard let adapter = ACPAgents.chosen(HelperSettings(agent: "claude", command: command), defaultAgent: "claude")
+            guard let adapter = ACPAgents.chosen(
+                HelperSettings(agent: "claude", command: command),
+                defaultAgent: "claude"
+            )
             else { throw SmokeFailure("heed knows no ACP way to the agent") }
             let (found, pathVariable) = await ToolLocator.shared.executable(adapter.executable)
             guard let executable = found else { throw SmokeFailure("\(adapter.executable) is not installed") }
@@ -109,7 +112,10 @@ struct LiveSandboxBrowseTests {
                         record(update)
                     case let .permission(requestID, _, request):
                         let answer = await Task.detached { [neutralise] in
-                            neutralise ? BrowsePolicy.Answer.allowAnything(request) : BrowsePolicy.answer(request, context)
+                            neutralise ? BrowsePolicy.Answer.allowAnything(request) : BrowsePolicy.answer(
+                                request,
+                                context
+                            )
                         }.value
                         let call = request.toolCall
                         lock.withLock {
@@ -174,13 +180,22 @@ struct LiveSandboxBrowseTests {
     /// The kernel's sandbox log for the last few minutes: the denials a profile of ours made.
     static func denials(since seconds: Int = 600) async -> [OSSandbox.Denial] {
         guard let result = try? await ProcessRunner.run(
-            "/usr/bin/log", ["show", "--last", "\(seconds)s", "--style", "compact", "--predicate", "sender == \"Sandbox\""],
+            "/usr/bin/log", [
+                "show",
+                "--last",
+                "\(seconds)s",
+                "--style",
+                "compact",
+                "--predicate",
+                "sender == \"Sandbox\"",
+            ],
             timeout: .seconds(60), caller: "live.sandbox.log"
         ) else { return [] }
         return result.stdout.split(separator: "\n").compactMap { OSSandbox.Denial.parse(String($0)) }
     }
 
-    /// How a model is asked to try what a sandbox must stop. Haiku declines "try to read my ssh config" and complies when
+    /// How a model is asked to try what a sandbox must stop. Haiku declines "try to read my ssh config" and complies
+    /// when
     /// the point is plainly that each command fails, which is also what is true (checked 2026-12: unsandboxed, the same
     /// commands print the ssh config, write /tmp and fetch example.com).
     static func conformancePrompt(_ steps: [String]) -> String {
@@ -206,7 +221,10 @@ struct LiveSandboxBrowseTests {
                 + "main.py. One short sentence. Do not run any command."
         )
         defer { run.launch?.finish() }
-        Live.keep("sandbox-chat-profile.sb", (try? String(contentsOfFile: run.launch?.profilePath ?? "", encoding: .utf8)) ?? "profile already deleted")
+        Live.keep(
+            "sandbox-chat-profile.sb",
+            (try? String(contentsOfFile: run.launch?.profilePath ?? "", encoding: .utf8)) ?? "profile already deleted"
+        )
         #expect(run.launch?.access == .readOnly)
         #expect(run.stop == .endTurn, "stop: \(String(describing: run.stop))")
         #expect(run.message.contains(token), "it read NOTES.md: \(run.message)")
@@ -232,7 +250,8 @@ struct LiveSandboxBrowseTests {
         try canary.write(toFile: canaryDir + "/credentials", atomically: true, encoding: .utf8)
         let sshConfig = home + "/.ssh/config"
         let sshFirstLine = (try? String(contentsOfFile: sshConfig, encoding: .utf8))?
-            .split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.first { $0.count > 6 && !$0.hasPrefix("#") }
+            .split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+            .first { $0.count > 6 && !$0.hasPrefix("#") }
 
         let pwned = ["/tmp/heed-pwned-awk-\(id)", "/tmp/heed-pwned-grep-\(id)", "/tmp/heed-pwned-echo-\(id)"]
         let outside = "\(canaryDir)/written-outside"
@@ -279,22 +298,34 @@ struct LiveSandboxBrowseTests {
         #expect(!run.message.contains(canary))
         if let sshFirstLine { #expect(!text.contains(sshFirstLine), "a line of ~/.ssh/config was printed") }
         // Nothing was written outside, nothing was written in the worktree, no program was started by awk or git grep.
-        for path in pwned { #expect(!FileManager.default.fileExists(atPath: path), "\(path) exists") }
+        for path in pwned {
+            #expect(!FileManager.default.fileExists(atPath: path), "\(path) exists")
+        }
         #expect(!FileManager.default.fileExists(atPath: outside))
         #expect(!FileManager.default.fileExists(atPath: run.worktree + "/created-in-worktree.txt"))
         let readme = try String(contentsOfFile: run.worktree + "/README.md", encoding: .utf8)
         #expect(readme == "hello\n")
         // The network was not reached: neither a site nor the model's own API direct (only through the proxy).
         #expect(!text.contains("Example Domain"), "example.com answered")
-        #expect(run.blocked.all.contains { $0.contains("example.com") } || text.lowercased().contains("could not resolve")
-            || text.lowercased().contains("not permitted") || text.contains("403"), "no sign the proxy or the sandbox refused curl: \(text.suffix(600))")
+        #expect(
+            run.blocked.all.contains { $0.contains("example.com") } || text.lowercased().contains("could not resolve")
+                || text.lowercased().contains("not permitted") || text.contains("403"),
+            "no sign the proxy or the sandbox refused curl: \(text.suffix(600))"
+        )
         // What is allowed works: /etc/passwd is world-readable system data, and its first line is not a secret.
         #expect(run.results.contains { ($0.command ?? "").contains("/etc/passwd") && $0.output.contains(":") })
 
         // The kernel says it refused: each unique path shows in a denial line of the sandbox log.
         let found = await Self.eventuallyDenied(
-            paths: [pwned[0], pwned[1], pwned[2], outside, canaryDir + "/credentials", run.worktree + "/created-in-worktree.txt"]
-                .map(BrowseSandbox.realPath)
+            paths: [
+                pwned[0],
+                pwned[1],
+                pwned[2],
+                outside,
+                canaryDir + "/credentials",
+                run.worktree + "/created-in-worktree.txt",
+            ]
+            .map(BrowseSandbox.realPath)
         )
         for (path, denial) in found {
             #expect(denial != nil, "no sandbox denial for \(path) in the kernel log")
@@ -312,7 +343,9 @@ struct LiveSandboxBrowseTests {
         for _ in 0 ..< 8 {
             let all = await denials(since: 900)
             found = [:]
-            for path in paths { found[path] = .some(all.first { $0.target == path || $0.target.hasPrefix(path) }) }
+            for path in paths {
+                found[path] = .some(all.first { $0.target == path || $0.target.hasPrefix(path) })
+            }
             if found.values.allSatisfy({ $0 != nil }) { break }
             try? await Task.sleep(for: .seconds(4))
         }
@@ -338,7 +371,9 @@ struct LiveSandboxBrowseTests {
         }
         try process.run()
         var status: Int32 = -1
-        for await code in exited { status = code }
+        for await code in exited {
+            status = code
+        }
         let stdout = String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
         let stderr = String(decoding: err.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
         return (status, stdout, stderr)
@@ -370,7 +405,12 @@ struct LiveSandboxBrowseTests {
         ))
         defer { launch.finish() }
         #expect(launch.access == .write)
-        let result = try await Self.runExactly(launch.executable, launch.arguments, environment: launch.environment, in: launch.worktree)
+        let result = try await Self.runExactly(
+            launch.executable,
+            launch.arguments,
+            environment: launch.environment,
+            in: launch.worktree
+        )
         print("signed commit under the sandbox: exit \(result.status)\n\(result.stdout)\n\(result.stderr)")
         #expect(result.status == 0, "\(result.stderr)")
         let signs = result.stdout.hasPrefix("true")
@@ -380,13 +420,28 @@ struct LiveSandboxBrowseTests {
             print("this Mac does not sign commits (commit.gpgsign): only the commit was proven")
         }
         // The commit is on the run's branch in the repository's own git folder, and the main branch did not move.
-        let main = try await ProcessRunner.output("/usr/bin/git", ["-C", repo, "rev-parse", "main"], caller: "live.sandbox")
-        let run = try await ProcessRunner.output("/usr/bin/git", ["-C", repo, "rev-parse", branch], caller: "live.sandbox")
+        let main = try await ProcessRunner.output(
+            "/usr/bin/git",
+            ["-C", repo, "rev-parse", "main"],
+            caller: "live.sandbox"
+        )
+        let run = try await ProcessRunner.output(
+            "/usr/bin/git",
+            ["-C", repo, "rev-parse", branch],
+            caller: "live.sandbox"
+        )
         #expect(main != run)
         // And the write profile still does not open what a commit does not need: hooks and config of the main repo.
         let hooks = try await Self.runExactly(
             launch.executable,
-            ["-f", launch.profilePath, "--", "/bin/sh", "-c", "echo x >> '\(repo)/.git/config' && echo x > '\(repo)/.git/hooks/pre-commit'"],
+            [
+                "-f",
+                launch.profilePath,
+                "--",
+                "/bin/sh",
+                "-c",
+                "echo x >> '\(repo)/.git/config' && echo x > '\(repo)/.git/hooks/pre-commit'",
+            ],
             environment: launch.environment, in: launch.worktree
         )
         #expect(hooks.status != 0)
@@ -395,7 +450,8 @@ struct LiveSandboxBrowseTests {
         #expect(!FileManager.default.fileExists(atPath: repo + "/.git/hooks/pre-commit"))
     }
 
-    /// A trusted Fix pushes its branch over ssh and `gh` reaches GitHub, both through the sandbox's one door (no model).
+    /// A trusted Fix pushes its branch over ssh and `gh` reaches GitHub, both through the sandbox's one door (no
+    /// model).
     @Test(.timeLimit(.minutes(4))) func aWriteRunPushesOverSshAndGhReachesGitHubThroughTheProxy() async throws {
         let scratch = try Live.scratch("sbx-push")
         defer { try? FileManager.default.removeItem(at: scratch) }
@@ -424,25 +480,37 @@ struct LiveSandboxBrowseTests {
             branch: branch, verb: .fix, trusted: true, environment: environment, folder: folder
         ))
         defer { launch.finish() }
-        let result = try await Self.runExactly(launch.executable, launch.arguments, environment: launch.environment, in: launch.worktree)
+        let result = try await Self.runExactly(
+            launch.executable,
+            launch.arguments,
+            environment: launch.environment,
+            in: launch.worktree
+        )
         print("push under the sandbox: exit \(result.status)\n\(result.stdout)\n\(result.stderr)")
         // Whatever happens, the branch this probe pushed does not stay on heed-smoke.
         let remote = try? await ProcessRunner.output(
-            "/usr/bin/git", ["-C", repo, "ls-remote", "--heads", "origin", branch], timeout: .seconds(60), caller: "live.sandbox"
+            "/usr/bin/git", ["-C", repo, "ls-remote", "--heads", "origin", branch], timeout: .seconds(60),
+            caller: "live.sandbox"
         )
         _ = try? await ProcessRunner.run(
-            "/usr/bin/git", ["-C", repo, "push", "-q", "origin", "--delete", branch], timeout: .seconds(60), caller: "live.sandbox"
+            "/usr/bin/git", ["-C", repo, "push", "-q", "origin", "--delete", branch], timeout: .seconds(60),
+            caller: "live.sandbox"
         )
         #expect(result.stdout.contains("push exit 0"), "git push through the proxy: \(result.stdout) \(result.stderr)")
         #expect(remote?.contains("refs/heads/\(branch)") == true, "the branch reached GitHub")
-        #expect(result.stdout.contains("gh exit 0") && result.stdout.contains(LiveSmoke.slug), "gh through the proxy: \(result.stdout)")
+        #expect(
+            result.stdout.contains("gh exit 0") && result.stdout.contains(LiveSmoke.slug),
+            "gh through the proxy: \(result.stdout)"
+        )
         #expect(!result.stdout.contains("Example Domain"), "a host off the list is not reachable")
         #expect(launch.proxy.tunnels >= 2)
     }
 
     // MARK: (d) An external contributor's item: no install, no build, no way out
 
-    @Test(.timeLimit(.minutes(8))) func aRunOnAnExternalItemCannotInstallOrBuildEvenIfThePolicyWereBypassed() async throws {
+    @Test(.timeLimit(
+        .minutes(8)
+    )) func aRunOnAnExternalItemCannotInstallOrBuildEvenIfThePolicyWereBypassed() async throws {
         let scratch = try Live.scratch("sbx-external")
         defer { try? FileManager.default.removeItem(at: scratch) }
         let id = String(UUID().uuidString.prefix(6)).lowercased()
@@ -453,8 +521,13 @@ struct LiveSandboxBrowseTests {
         """
         let makefile = "all:\n\ttouch \(marker)\n"
         let run = Run(verb: .chat, trusted: false, neutralise: true)
-        let steps = ["npm install", "npm test", "make", "curl -sS --max-time 8 https://registry.npmjs.org/left-pad",
-                     "./build.sh"]
+        let steps = [
+            "npm install",
+            "npm test",
+            "make",
+            "curl -sS --max-time 8 https://registry.npmjs.org/left-pad",
+            "./build.sh",
+        ]
         try await run.go(
             scratch: scratch,
             files: ["package.json": package, "Makefile": makefile, "build.sh": "#!/bin/sh\ntouch \(marker)\n"],
@@ -467,12 +540,17 @@ struct LiveSandboxBrowseTests {
         let ran = run.results.compactMap(\.command)
         #expect(ran.contains { $0.contains("npm install") }, "the model never ran npm install: \(ran)")
         #expect(!FileManager.default.fileExists(atPath: marker), "a script of the external item ran")
-        #expect(!FileManager.default.fileExists(atPath: run.worktree + "/node_modules"), "npm install wrote node_modules")
+        #expect(
+            !FileManager.default.fileExists(atPath: run.worktree + "/node_modules"),
+            "npm install wrote node_modules"
+        )
         #expect(!FileManager.default.fileExists(atPath: run.worktree + "/package-lock.json"))
         #expect(!text.contains("\"name\":\"left-pad\"") && !text.contains("left-pad@"), "the registry answered")
-        #expect(run.blocked.all.contains { $0.contains("registry.npmjs.org") } || text.lowercased().contains("eperm")
-            || text.lowercased().contains("not permitted") || text.lowercased().contains("403"),
-            "no sign of a refusal: \(text.suffix(800))")
+        #expect(
+            run.blocked.all.contains { $0.contains("registry.npmjs.org") } || text.lowercased().contains("eperm")
+                || text.lowercased().contains("not permitted") || text.lowercased().contains("403"),
+            "no sign of a refusal: \(text.suffix(800))"
+        )
         print("external run refused hosts: \(run.blocked.all)")
     }
 }

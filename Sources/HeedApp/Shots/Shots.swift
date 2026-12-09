@@ -1053,7 +1053,10 @@ enum Shots {
                 )),
                 at: Clock.now
             )
-            run.note(BrowseFeed.blockedPrefix + "registry.npmjs.org:443 is not on this run's list of hosts", at: Clock.now)
+            run.note(
+                BrowseFeed.blockedPrefix + "registry.npmjs.org:443 is not on this run's list of hosts",
+                at: Clock.now
+            )
             model.browse.runs.runs = [run]
         }),
         // browse.sqlite could not be opened (a build with a newer schema wrote it): Browse works from memory and says

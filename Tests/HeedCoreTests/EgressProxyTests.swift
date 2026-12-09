@@ -1,6 +1,6 @@
 import Foundation
-import Network
 @testable import HeedCore
+import Network
 import Testing
 
 struct EgressProxyTests {
@@ -16,7 +16,10 @@ struct EgressProxyTests {
     }
 
     @Test(arguments: [
-        ("CONNECT api.anthropic.com:443 HTTP/1.1\r\nHost: api.anthropic.com:443", EgressProxy.Request.connect(host: "api.anthropic.com", port: 443)),
+        (
+            "CONNECT api.anthropic.com:443 HTTP/1.1\r\nHost: api.anthropic.com:443",
+            EgressProxy.Request.connect(host: "api.anthropic.com", port: 443)
+        ),
         ("CONNECT [::1]:8080 HTTP/1.1", .connect(host: "::1", port: 8080)),
         ("CONNECT github.com:22 HTTP/1.0", .connect(host: "github.com", port: 22, version: "1.0")),
         ("GET http://example.com/ HTTP/1.1", .other("GET http://example.com/ HTTP/1.1")),
@@ -42,7 +45,10 @@ struct EgressProxyTests {
                 connection.start(queue: .global())
                 connection.receive(minimumIncompleteLength: 1, maximumLength: 100) { data, _, _, _ in
                     guard let data else { return connection.cancel() }
-                    connection.send(content: Data("origin got ".utf8) + data, completion: .contentProcessed { _ in connection.cancel() })
+                    connection.send(
+                        content: Data("origin got ".utf8) + data,
+                        completion: .contentProcessed { _ in connection.cancel() }
+                    )
                 }
             }
             listener.start(queue: .global())
@@ -51,6 +57,7 @@ struct EgressProxyTests {
             }
             return Origin(listener: listener, port: Int(listener.port!.rawValue))
         }
+
         init(listener: NWListener, port: Int) { self.listener = listener; self.port = port }
     }
 
@@ -114,9 +121,16 @@ struct EgressProxyTests {
         #expect(refused.contains("heed's sandbox does not let this run reach evil.example.com:443"))
         let wrongPort = try await Self.exchange(port: proxy.port, send: "CONNECT 127.0.0.1:1 HTTP/1.1\r\n\r\n")
         #expect(wrongPort.contains("403"))
-        let plain = try await Self.exchange(port: proxy.port, send: "GET http://127.0.0.1:\(origin.port)/ HTTP/1.1\r\n\r\n")
+        let plain = try await Self.exchange(
+            port: proxy.port,
+            send: "GET http://127.0.0.1:\(origin.port)/ HTTP/1.1\r\n\r\n"
+        )
         #expect(plain.contains("405"), "\(plain)")
-        #expect(blocked.value == ["evil.example.com:443", "127.0.0.1:1", "GET http://127.0.0.1:\(origin.port)/ HTTP/1.1"])
+        #expect(blocked.value == [
+            "evil.example.com:443",
+            "127.0.0.1:1",
+            "GET http://127.0.0.1:\(origin.port)/ HTTP/1.1",
+        ])
         #expect(proxy.tunnels == 2, "a refused request opens no tunnel")
     }
 

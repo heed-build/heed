@@ -5,7 +5,8 @@ import Foundation
 /// (`HelperEntry`); nothing is invented.
 public struct BrowseFeedLine: Identifiable, Equatable, Sendable {
     public enum Kind: String, Equatable, Sendable {
-        case you, read, said, edited, tested, ran, commented, openedPR, labelled, pushed, committed, refused, blocked, note
+        case you, read, said, edited, tested, ran, commented, openedPR, labelled, pushed, committed, refused, blocked,
+             note
     }
 
     public var id: String

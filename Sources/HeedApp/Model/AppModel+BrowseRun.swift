@@ -271,7 +271,7 @@ extension AppModel {
             // contributor's item. One that needs it and cannot have it does not start, and is never started without.
             let effective = runs.run(id)?.effectiveVerb ?? .chat
             var launch: BrowseSandbox.Launch?
-            if BrowseSandbox.required(self.config.browse.sandbox, verb: effective, external: !trusted) {
+            if BrowseSandbox.required(config.browse.sandbox, verb: effective, external: !trusted) {
                 do {
                     launch = try await BrowseSandbox.prepare(BrowseSandbox.Run(
                         id: id, agent: adapter.agent, executable: executable, arguments: adapter.arguments,

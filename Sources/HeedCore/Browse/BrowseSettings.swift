@@ -27,7 +27,8 @@ public struct BrowseSettings: Equatable, Sendable {
     public var maxRuns: Int
     /// `runs`: Chat only (the default) or Full.
     public var runs: Runs
-    /// `sandbox`: which runs start in the OS sandbox (`BrowseSandbox`): "on" (all), "chat-and-external" (Chat, and any run
+    /// `sandbox`: which runs start in the OS sandbox (`BrowseSandbox`): "on" (all), "chat-and-external" (Chat, and any
+    /// run
     /// on an external contributor's item; the default) or "off" (only the external contributor's).
     public var sandbox: BrowseSandbox.Setting
     /// `agent`: the agent Browse's runs use instead of `[helpers] agent`; nil: the helpers' choice.

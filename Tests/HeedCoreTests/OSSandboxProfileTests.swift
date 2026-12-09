@@ -51,7 +51,16 @@ struct OSSandboxProfileTests {
     @Test(arguments: OSSandbox.Access.allCases)
     func secretsAreNeverNamedInAnAllow(_ access: OSSandbox.Access) throws {
         let text = try Self.profile(access)
-        for secret in ["/.ssh/id_rsa", "/.ssh/id_ed25519\"", "/.aws", "/.gnupg", "/.config\"", "/Library/Application Support", "/.netrc", "/.kube"] {
+        for secret in [
+            "/.ssh/id_rsa",
+            "/.ssh/id_ed25519\"",
+            "/.aws",
+            "/.gnupg",
+            "/.config\"",
+            "/Library/Application Support",
+            "/.netrc",
+            "/.kube",
+        ] {
             #expect(!text.contains(secret), "\(access): \(secret) in the profile")
         }
         // The one thing under .ssh a signing run reads is a public key and known_hosts, by name.
@@ -65,7 +74,9 @@ struct OSSandboxProfileTests {
     func theAgentsOtherSessionsStayClosed(_ access: OSSandbox.Access) throws {
         let text = try Self.profile(access)
         let denied = ["/Users/you/.claude/projects", "/Users/you/.claude/history.jsonl"]
-        for path in denied { #expect(text.contains("(deny file-read* file-write*\n    (subpath \"\(path)\"") || text.contains(path)) }
+        for path in denied {
+            #expect(text.contains("(deny file-read* file-write*\n    (subpath \"\(path)\"") || text.contains(path))
+        }
         // Only this run's own project folder is opened after the denial.
         #expect(text.contains("(subpath \"/Users/you/.claude/projects/-work-wt-heed-issue-12-4f9c2e\")"))
         let deny = try #require(text.range(of: "(deny file-read* file-write*"))
@@ -82,9 +93,11 @@ struct OSSandboxProfileTests {
     }
 
     @Test func aReadOnlyRunWritesOnlyItsOwnFolder() throws {
-        let rules = Self.writeRules(try Self.profile(.readOnly))
+        let rules = try Self.writeRules(Self.profile(.readOnly))
         #expect(rules.contains("/private/var/folders/xx/T/heed-browse-abc"))
-        for path in ["/work/wt", "/work/repo", "/Users/you/.nuget"] { #expect(!rules.contains(path), "\(path)") }
+        for path in ["/work/wt", "/work/repo", "/Users/you/.nuget"] {
+            #expect(!rules.contains(path), "\(path)")
+        }
         let text = try Self.profile(.readOnly)
         #expect(!text.contains("(subpath \"/work/wt/heed/issue-12-4f9c2e\")\n") || !rules.contains("issue-12"))
         // And it cannot run what the worktree holds.
@@ -94,7 +107,7 @@ struct OSSandboxProfileTests {
     }
 
     @Test func aBuildRunWritesTheWorktreeButNothingInGit() throws {
-        let rules = Self.writeRules(try Self.profile(.build))
+        let rules = try Self.writeRules(Self.profile(.build))
         #expect(rules.contains("(subpath \"/work/wt/heed/issue-12-4f9c2e\")"))
         #expect(rules.contains("/Users/you/.nuget"))
         #expect(!rules.contains("/work/repo/.git"))
@@ -133,7 +146,8 @@ struct OSSandboxProfileTests {
     }
 
     @Test(arguments: [
-        "/work/a\nb", "/work/a\"b", "/work/a\\b", "/work/a\u{0}b", "relative/path", "", "/", "/work/a\rb", "/work/a\u{7F}b",
+        "/work/a\nb", "/work/a\"b", "/work/a\\b", "/work/a\u{0}b", "relative/path", "", "/", "/work/a\rb",
+        "/work/a\u{7F}b",
     ])
     func aPathThatCouldEndAStringIsRefused(_ path: String) {
         #expect(throws: OSSandbox.Invalid.self) {
@@ -205,7 +219,7 @@ struct OSSandboxProfileTests {
         #expect(defaults.isEmpty, "a path became syntax: \(defaults)")
         // Every line's quotes balance: no path closed its string early.
         for line in text.split(separator: "\n") {
-            #expect(line.filter { $0 == "\"" }.count % 2 == 0, "\(line)")
+            #expect(line.count(where: { $0 == "\"" }) % 2 == 0, "\(line)")
         }
     }
 

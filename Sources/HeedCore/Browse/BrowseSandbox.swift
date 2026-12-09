@@ -7,11 +7,15 @@ import Foundation
 /// `[browse] sandbox` says which runs. A run that needs the sandbox and cannot get it does not start: the failure card
 /// says why (`Unavailable`), and nothing here ever falls back to an unsandboxed start for it.
 ///
-/// | `sandbox =`                  | Chat | a run on an external contributor's item | trusted Review | trusted Fix, Implement |
+/// | `sandbox =`                  | Chat | a run on an external contributor's item | trusted Review | trusted Fix,
+/// Implement |
 /// |------------------------------|------|------------------------------------------|----------------|------------------------|
-/// | `on`                         | yes  | yes                                      | yes            | yes                    |
-/// | `chat-and-external` (default)| yes  | yes                                      | no             | no                     |
-/// | `off`                        | no   | yes                                      | no             | no                     |
+/// | `on`                         | yes  | yes                                      | yes            | yes             
+///       |
+/// | `chat-and-external` (default)| yes  | yes                                      | no             | no              
+///       |
+/// | `off`                        | no   | yes                                      | no             | no              
+///       |
 ///
 /// `off` is the escape hatch for a Mac where `sandbox-exec` does not work, and it is unsafe: a Chat then has the whole
 /// file system, `HOME` and the network (what `BrowsePolicy` cannot see). It never reaches a run on an external
@@ -282,8 +286,8 @@ public enum BrowseSandbox {
 
     /// The variables that point the run at its proxy, its temp folder and the tools the profile lets it use.
     static func sandboxEnvironment(
-        access: OSSandbox.Access, port: Int, runDir: String, developer: String?, home: String,
-        signing: OSSandbox.Signing?
+        access: OSSandbox.Access, port: Int, runDir: String, developer: String?, home _: String,
+        signing _: OSSandbox.Signing?
     ) -> [String: String] {
         let proxy = "http://127.0.0.1:\(port)"
         var out: [String: String] = [
@@ -312,7 +316,7 @@ public enum BrowseSandbox {
         var toolDirs: [String]
         var path: String
 
-        static func find(executable: String, pathDirs: [String], access: OSSandbox.Access, home: String) -> Layout {
+        static func find(executable: String, pathDirs: [String], access: OSSandbox.Access, home _: String) -> Layout {
             let fileManager = FileManager.default
             var roots: [String] = []
             // The adapter: its package folder (the folder above `node_modules`), or its own folder.
@@ -365,11 +369,23 @@ public enum BrowseSandbox {
     }
 
     static func cacheDirs(home: String) -> [String] {
-        [".nuget", ".dotnet", ".npm", ".yarn", ".pnpm-store", ".bun", ".cache", ".cargo", ".gradle", ".m2", "go",
-         "Library/Caches"]
-            .map { home + "/" + $0 }
-            .filter { FileManager.default.fileExists(atPath: $0) }
-            .map(realPath)
+        [
+            ".nuget",
+            ".dotnet",
+            ".npm",
+            ".yarn",
+            ".pnpm-store",
+            ".bun",
+            ".cache",
+            ".cargo",
+            ".gradle",
+            ".m2",
+            "go",
+            "Library/Caches",
+        ]
+        .map { home + "/" + $0 }
+        .filter { FileManager.default.fileExists(atPath: $0) }
+        .map(realPath)
     }
 
     /// What a commit's signing and a push over ssh read: the public signing key, `known_hosts`, the ssh config, the
@@ -419,9 +435,9 @@ public enum BrowseSandbox {
     }
 }
 
-extension OSSandbox {
+public extension OSSandbox {
     /// What a run's header says it is in: `read-only`, `can build`, `can commit`, as a few words.
-    public static func summary(_ access: Access) -> String {
+    static func summary(_ access: Access) -> String {
         switch access {
         case .readOnly: "sandboxed: reads the worktree, writes nothing, reaches the model only"
         case .build: "sandboxed: builds in the worktree, no git writes, reaches the model, GitHub and registries"

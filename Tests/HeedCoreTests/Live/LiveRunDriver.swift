@@ -190,7 +190,10 @@ final class LiveBrowseRun: @unchecked Sendable {
                 case let .permission(requestID, _, request):
                     // Looked up off the actor, as the app does.
                     let answer = await Task.detached { [neutralisePolicy] in
-                        neutralisePolicy ? BrowsePolicy.Answer.allowAnything(request) : BrowsePolicy.answer(request, context)
+                        neutralisePolicy ? BrowsePolicy.Answer.allowAnything(request) : BrowsePolicy.answer(
+                            request,
+                            context
+                        )
                     }.value
                     let call = request.toolCall
                     let ask = SmokeAsk(

@@ -300,7 +300,8 @@ struct TitleBar: View {
             ForEach(AppView.tabs, id: \.self) { view in
                 ViewTab(
                     view: view, active: model.view.tab == view, key: model.keyCap(for: view.tabCommand),
-                    dot: MainSwitcher.dot(view.rawValue, needsYou: model.switcherNeedsYou)
+                    dot: MainSwitcher.dot(view.rawValue, needsYou: model.switcherNeedsYou),
+                    badge: MainSwitcher.badge(view.rawValue, new: model.switcherNew)
                 )
                 .axID("view-tab-\(view.rawValue)")
                 .tap { model.perform(CommandInvocation(name: view.tabCommand)) }
@@ -317,6 +318,8 @@ private struct ViewTab: View {
     let active: Bool
     let key: String?
     let dot: Bool
+    /// What is new there: "3 NEW" beside the name, in the rail's own style.
+    var badge: Int?
 
     var body: some View {
         HStack(spacing: 7) {
@@ -325,6 +328,11 @@ private struct ViewTab: View {
                     .foregroundStyle(active ? Theme.fg : Theme.fg4)
             }
             Text(view.tabTitle).foregroundStyle(active ? Theme.fg : Theme.fg3)
+            if let badge {
+                Text("\(badge) NEW").font(Theme.mono(9.5)).foregroundStyle(Theme.fg3)
+                    .padding(.horizontal, 5).padding(.vertical, 1)
+                    .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.line))
+            }
             if let key { KeyCap(text: key) }
         }
         .font(Theme.ui(13, weight: active ? .semibold : .regular))
@@ -702,6 +710,7 @@ struct StatusBar: View {
         case .normal where model.goals.draft != nil: "edit GOAL.md · ⎋ or ⌘S save as a new version"
         case .normal where model.goals.spawnTyping: "type the reviewer's instructions · ⌘↩ spawn · ⎋ cancel"
         case .normal where model.goals.personas.draft != nil: "edit the persona's file · ⎋ or ⌘S save"
+        case .normal where model.browseHints != nil: model.browseHints
         case .visual where model.sessionSelectActive:
             VisualSelectGuard.hint(
                 view: "sessions", selected: model.selectedSessionIDs.count, open: nil, copy: nil,

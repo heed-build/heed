@@ -744,6 +744,10 @@ final class AppModel {
         ]
     }
 
+    /// What is new in each of the main switcher's views, by `AppView` raw value: the count beside its name. Browse's is
+    /// the saved queries with something new, which the rail says as "N NEW" where it is wide enough to show.
+    var switcherNew: [String: Int] { ["browse": browse.newCount] }
+
     private(set) var sidebarCollapsed = UserDefaults.standard.bool(forKey: "sidebarCollapsed") {
         didSet { if !isFixture { UserDefaults.standard.set(sidebarCollapsed, forKey: "sidebarCollapsed") } }
     }
@@ -2753,7 +2757,7 @@ final class AppModel {
             || hostRootsChooser != nil || awaySummary != nil || runReader != nil || pilotExplain != nil
             || overlay != nil || filtering || tutor != nil || repoSetup != nil || nudge != nil || addRepoDialog != nil
             || browse.palette != nil || browse.builder != nil || browse.orgBuilder != nil || browse.runs.input != nil
-            || browse.bulk != nil || howWeWork.sheet != nil
+            || browse.bulk != nil || browse.jumpSheet || howWeWork.sheet != nil
     }
 
     /// After you added or checked a host: asks where its projects are, once, when config does not say. While you are
@@ -3207,6 +3211,12 @@ final class AppModel {
             answerBrowseBulk(stroke)
             return true
         }
+        if browse.jumpSheet {
+            // A ⌘ shortcut the sheet does not take is the app menu's, as everywhere.
+            if stroke.modifiers.contains(.command), stroke != KeyStroke("k", .command) { return false }
+            answerBrowseJumpSheet(stroke)
+            return true
+        }
         if firstRun != nil {
             if stroke == KeyStroke("CR") || stroke == KeyStroke("CR", .command) || stroke == .escape {
                 firstRun = nil
@@ -3417,6 +3427,18 @@ final class AppModel {
     func perform(_ command: CommandInvocation) {
         // What you run is the cause of whatever it starts, unless it runs under one already (an Autopilot rule's).
         if Cause.current == nil { return Cause.$current.withValue(keyCause(command)) { perform(command) } }
+        // A key for the session on screen, pressed where none is: say so, rather than act on the hidden selection.
+        if SessionKeyGuard.watches(command.name) {
+            switch SessionKeyGuard.decide(
+                command: command.name, view: view.rawValue, key: keyText(for: command.name),
+                sessionsKey: keyText(for: "view.sessions"), overlayOpen: overlay != nil,
+                targeted: command.target != nil
+            ) {
+            case .run: break
+            case let .say(text): return say(text)
+            case .ignore: return
+            }
+        }
         let count = command.count ?? 1
         // A right-click names what it acts on; keys leave it to the cursor. A session is selected first, so a list
         // that regrouped while the menu was open still acts on the session clicked.
@@ -3803,6 +3825,7 @@ final class AppModel {
              "browse.from.goals",
              "browse.run.close", "browse.run.keep",
              "browse.run.steer",
+             "browse.reader.down", "browse.reader.up",
              "browse.run.review.post", "browse.run.review.edit", "browse.run.review.discard", "browse.clone.go",
              "browse.clone.only", "browse.clone.folder", "browse.select.all", "browse.bulk.session",
              "browse.bulk.goal", "browse.bulk.each", "browse.bulk.label", "browse.bulk.assign", "browse.bulk.comment",
@@ -3936,7 +3959,12 @@ final class AppModel {
         case "select.remove": confirmRemoveSelected()
         case "session.filter": startFilter()
         case "cleanup.run": confirmSweep()
-        case "github.sync": Task { await syncGitHub() }
+        case "github.sync":
+            Task { await syncGitHub() }
+            // Browse reads its own query, not the sync's parts: File > Sync GitHub now refreshes what is on screen.
+            if view == .browse {
+                if isFixture { say("fixture: no IO, nothing to sync") } else { browse.fetch(.refresh) }
+            }
         case "refresh.pulls": Task { await refreshTracked() }
         case "items.start": startFromItems()
         case "items.add": addItemsToSession()
@@ -6268,6 +6296,14 @@ final class AppModel {
     }
 
     private func jumpToPullSession() {
+        // Browse: the session started from the item (it closes the issue, or tracks the PR), whatever its kind.
+        if view == .browse, commandTarget?.pulls == nil {
+            guard let item = browseSelected, let id = browse.origins.session(for: item)
+            else { return say("no session started from this") }
+            reader = nil
+            overlay = nil
+            return openBrowseOrigin(session: id)
+        }
         let ref: PullRef
         if case let .pull(target) = commandTarget {
             ref = target
@@ -9996,6 +10032,7 @@ final class AppModel {
         state.addRepoOpen = addRepoDialog != nil
         state.addRepoPicked = addRepoDialog?.picked.count ?? 0
         state.pickedRepo = pickedRepo?.slug ?? pickedOrg
+        state.browseScope = browse.scope?.title ?? ""
         state.hostsOpen = hostsPicker != nil
         state.hostSessions = sessions.count { $0.host != nil }
         state.commandLine = mode == .command

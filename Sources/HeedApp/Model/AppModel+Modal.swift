@@ -56,7 +56,7 @@ extension AppModel {
     /// A dialog has the keyboard: a click on a list, a hint or a terminal under it does nothing. The tutor's picker
     /// counts too.
     var dialogOpen: Bool {
-        !dialogs.isEmpty || tutorPicker != nil
+        !dialogs.isEmpty || tutorPicker != nil || browse.jumpSheet
     }
 
     func setDialog(_ kind: Modal.Kind, _ dialog: Modal?) {

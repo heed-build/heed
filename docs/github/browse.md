@@ -592,6 +592,9 @@ Browse draws itself from the width of its own area, so a window in a split behav
 | 640 to 1100 | An icon rail and the list; `↩` pushes the reader over them, `⎋` goes back, `j` and `k` move to the next item |
 | Under 640 | No rail: the scope chip and the filter count sit over two-line rows, the scope chip opens the jump as a sheet, filters and bulk actions are sheets too |
 
+The jump sheet takes keys: `j` `k` or the arrows move over the saved queries and scopes, `↩` goes there, `/` types to find
+any org or repo (`⌘K`), and `⎋` or `q` closes it.
+
 ![Half width: the icon rail and the list](../images/shots/github/browse-half-list.png)
 
 ![Half width: the reader pushed over the list](../images/shots/github/browse-half-detail.png)
@@ -614,6 +617,8 @@ Where you are, what you picked and the query survive a resize.
 |---|---|---|
 | `j` `k` | | Move through the list |
 | `↩` | `browse.open` | Load the item now; on a narrow window, push the reader |
+| `⌃e` `⌃y` | `browse.reader.down` `browse.reader.up` | Scroll the reader down and up a third of the screen (a count scrolls that many); on a narrow window, once the reader is open |
+| `gS` | `pr.session` | Go to the session started from the item (it closes the issue or tracks the PR), or say none was |
 | `⌘K`, `gj` | `browse.scope` | Jump to an org or a repo |
 | `⇥` | `browse.tab` | Switch a repo between Issues & PRs and Worktrees |
 | `+` | `repo.add` | [Add or clone](../worktrees/repos.md#add-or-clone) a repo |
@@ -626,7 +631,7 @@ Where you are, what you picked and the query survive a resize.
 | `/` | `browse.filter.add` | Add a filter |
 | `x` | `browse.filter.remove` | Take the last filter off |
 | `S` | `browse.query.save` | Keep the query in the rail |
-| `N` `D` | `browse.query.rename` `browse.query.delete` | Rename (and change glyph and tint), or remove, the saved query you are on |
+| `N` `D` | `browse.query.rename` `browse.query.delete` | Rename (and change glyph and tint), or remove, the saved query you are on (`D` asks first: `y` or `↩` removes, `n`, `q` or `⎋` keeps it) |
 | `]Q` `[Q` | `browse.query.down` `browse.query.up` | Move the saved query down or up the rail |
 | `e` | `browse.older` | Show older items, or go back to the cap |
 | `r` | `browse.refresh` | Apply the banner's new rows, or ask GitHub again |
@@ -659,6 +664,20 @@ With items picked:
 | `A` | `browse.bulk.assign` | Assign them to you on GitHub |
 | `c` | `browse.bulk.comment` | Comment on all on GitHub |
 | `x` | `browse.bulk.close` | Close them on GitHub |
+
+Every row has a number: its distance from the cursor (the cursor's own row shows where it is in the list), so `5j` goes to
+the row marked 5. It gives way to a checkbox once something is picked. The status bar's hint line changes with what the
+keys mean now: with two or more picked it lists the bulk keys, on a reader pushed over the list it says how to go back and
+scroll, and with an agent run on the item it lists the run's keys (steer, keep, close; post, change or discard a drafted
+review). The confirm steps of the bulk panel take `y` or `↩` to go ahead and `n`, `q` or `⎋` to stop, as every confirmation
+does. **File › Sync GitHub now** refreshes the list in Browse. The title bar's Browse tab wears *N NEW* while saved queries
+have something new, so it shows at widths where the rail is icons only.
+
+Keys written for the session on screen say so instead of acting on the one Sessions last selected: `m` pin, `zz` park, `gA`
+hand off, `gd` diff, `gl` links, `gI` link an issue and `gU` track a PR read *“m works on a session: gs”*, and `zi`, `zs`
+and `zt` (Sessions' inspector, list and titles) say they are for Sessions. `h` and `l` move between a session's panes and
+Browse has no panes to move between, so they do nothing here. A Browse command typed from another view (`:browse.fix` in
+Sessions) brings Browse in front first.
 
 In VISUAL (`v`) the range becomes picks. `o` opens the picks on GitHub, and `y` copies their links. `d` (remove) and `m` (pin) are for worktrees and do nothing in Browse; they, and `o` and `y` as paths, work in [Repos](../worktrees/index.md) only.
 

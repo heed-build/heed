@@ -717,7 +717,8 @@ extension AppModel {
     /// X: throw the draft away; nothing is posted.
     func discardBrowseReview() {
         if discardKeptRun() { return }
-        guard let item = browseSelected, let run = browse.runs.current(for: item.id) else { return }
+        guard let item = browseSelected, let run = browse.runs.current(for: item.id)
+        else { return say("no run on this item: there is no review to discard") }
         var discarded = false
         browse.runs.update(run.id) { discarded = $0.discardDraft() }
         say(discarded ? "discarded the review: nothing was posted" : "no drafted review to discard")

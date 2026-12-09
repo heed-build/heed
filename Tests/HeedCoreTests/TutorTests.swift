@@ -33,7 +33,7 @@ struct TutorTests {
         #expect(Tutor.tour.steps.count == 9)
         #expect(Tutor.tour.steps.first?.title == "Two modes")
         #expect(Tutor.viewLessons.map(\.id) == [
-            "sessions", "start-work", "prs", "watch", "repos", "history", "goals",
+            "sessions", "start-work", "prs", "browse", "watch", "repos", "history", "goals",
             "first-goal", "log", "agents", "hosts",
             "diff",
         ])
@@ -62,7 +62,8 @@ struct TutorTests {
             "logUsage", "goalsList", "goalsOverview", "goalsDoc", "inspectorGoal", "goalProposals", "goalLead",
             "goalsUnassigned", "goalBoardPage", "goalPersonas", "swarmPlan", "swarmSteering",
             "goalEvaluations",
-            "goalFriction", "goalSources", "browseRail", "addRepo", "nextStep", "goalWizard", "wizardPlan",
+            "goalFriction", "goalSources", "browseRail", "browseList", "addRepo", "nextStep", "goalWizard",
+            "wizardPlan",
             "wizardPanel", "wizardDone", "tldr", "wizardSplit", "wizardCareful", "wizardGo",
         ]
         for lesson in [Tutor.tour] + Tutor.viewLessons {

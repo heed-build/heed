@@ -30,6 +30,8 @@ public struct TutorState: Equatable, Sendable {
     public var addRepoPicked = 0
     /// The repo (or org) the Worktrees tab is narrowed to by Browse's rail (nil: all).
     public var pickedRepo: String?
+    /// The scope Browse's list is on (an org, a repo; empty: all checkouts).
+    public var browseScope = ""
     /// The hosts dialog (`gH`) is open.
     public var hostsOpen = false
     /// Sessions that run on a host.

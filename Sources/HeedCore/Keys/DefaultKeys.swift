@@ -463,7 +463,8 @@ public enum DefaultKeys {
     /// t tells one in your own words; w narrows the list to the items with an agent on them, W to those a session was
     /// started from, O to those in a goal; N renames the saved query you are on.
     static let browse: [(String, String)] = [
-        ("<Space>", "select.toggle"), ("<CR>", "browse.open"), ("<D-k>", "browse.scope"), ("gj", "browse.scope"), (
+        ("<Space>", "select.toggle"), ("<CR>", "browse.open"), ("<C-e>", "browse.reader.down"),
+        ("<C-y>", "browse.reader.up"), ("<D-k>", "browse.scope"), ("gj", "browse.scope"), (
             "]o",
             "browse.scope.next"
         ),

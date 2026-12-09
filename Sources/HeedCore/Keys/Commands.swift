@@ -1022,6 +1022,8 @@ public enum Commands {
         .init("items.start", "start one session from the picked items", .selection),
         .init("items.add", "add the picked items to the current session", .selection),
         .init("browse.open", "Browse: load the item under the cursor into the reader now", .selection),
+        .init("browse.reader.down", "Browse: scroll the reader down (a count scrolls that many times)", .selection),
+        .init("browse.reader.up", "Browse: scroll the reader up (a count scrolls that many times)", .selection),
         .init("browse.scope", "Browse: jump to an org or a repo (type to find it)", .selection),
         .init("browse.scope.next", "Browse: the next scope in the rail", .selection),
         .init("browse.scope.prev", "Browse: the previous scope in the rail", .selection),

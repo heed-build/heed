@@ -1108,8 +1108,10 @@ enum Shots {
         Shot(id: "github/browse-third-detail", size: CGSize(width: 480, height: 900), keys: "gb", prepare: { model in
             model.browse.reading = true
         }),
-        Shot(id: "github/browse-third-scope", size: CGSize(width: 480, height: 900), keys: "gb", prepare: { model in
-            model.browse.jumpSheet = true
+        Shot(id: "github/browse-third-scope", size: CGSize(width: 480, height: 900), prepare: { model in
+            // The sheet takes the keys while it is up, so Browse comes first and the sheet opens after.
+            model.perform(CommandInvocation(name: "view.browse"))
+            model.openBrowseJumpSheet()
         }),
         Shot(
             id: "github/browse-third-bulk", size: CGSize(width: 480, height: 900),

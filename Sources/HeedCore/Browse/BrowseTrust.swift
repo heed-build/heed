@@ -19,7 +19,7 @@ public enum BrowseTrust {
         PullTrust.listed(entry, login: login, isBot: isBot)
     }
 
-    /// An issue: `canWrite` is what `gh` said about the author's permission on the repo (nil: not asked or not known).
+    /// An issue: `canWrite` is what `gh` said about the author's permission on the repo (false: they cannot; nil: the lookup failed or was not asked).
     public static func issue(
         _ item: BrowseItem, viewer: String?, canWrite: Bool?, trustedAuthors: [String]
     ) -> Verdict {
@@ -42,7 +42,13 @@ public enum BrowseTrust {
         if trustedAuthors.contains(where: { listed($0, login: login, isBot: false) }) {
             return Verdict(trusted: true, text: "opened by \(who), one of trusted_authors", canPush: true)
         }
-        return Verdict(trusted: false, text: "\(who) can't write to \(item.repo.slug)", canPush: true)
+        // A lookup that failed fails closed, and says so: "could not check" is not "cannot write".
+        if canWrite == false {
+            return Verdict(trusted: false, text: "\(who) can't write to \(item.repo.slug)", canPush: true)
+        }
+        return Verdict(
+            trusted: false, text: "heed could not check whether \(who) can write to \(item.repo.slug)", canPush: true
+        )
     }
 
     /// A pull request, from what `gh pr view` said of its author (`PullAuthorship`).

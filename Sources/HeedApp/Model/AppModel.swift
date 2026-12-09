@@ -5754,6 +5754,10 @@ final class AppModel {
                 select(sessionID: entry.id)
                 // Work from an external contributor: a worktree made again is not set up, as when it first started.
                 let held = ExternalGate.decide(recorded: entry.session.origin, entry: .reopen)
+                // Its strip: what stays skipped, and Run anyway… (a session of your own work gets none).
+                if held.holdsBack, let reopened = sessions.first(where: { $0.id == entry.id }) {
+                    await offerHeldToolchain(for: reopened)
+                }
                 flash = "reopened \(entry.session.title)"
                     +
                     (held

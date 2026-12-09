@@ -31,6 +31,11 @@ public enum BrowseFetch {
         public var capped = false
         /// Items GitHub withheld (SAML).
         public var hidden = 0
+        /// Of `hidden`, the ones withheld by an org's IP allow list (the rest are SAML).
+        public var hiddenByIPAllowList = 0
+        /// What the list says about itself: items withheld, or a place GitHub answered with nothing because the token
+        /// may not read it.
+        public var notices: [BrowseNotice] = []
         public var fetchedAt = Date.distantPast
         /// "All my orgs" took several searches: how many ran, and how many its owners needed.
         public var groups = 1
@@ -76,8 +81,17 @@ public enum BrowseFetch {
             merged.items += result.items.filter { seen.insert($0.id).inserted }
             merged.total += result.total
             merged.hidden += result.hidden
+            merged.hiddenByIPAllowList += result.hiddenByIPAllowList
             merged.capped = merged.capped || result.capped
         }
+        // The withheld notice is made from the sums, so a merge of merges says it once; the others are passed on.
+        for notice in results.flatMap(\.notices) where !merged.notices.contains(notice) {
+            if case .withheld = notice { continue }
+            merged.notices.append(notice)
+        }
+        merged.notices += BrowseNotice.withheld(
+            saml: merged.hidden - merged.hiddenByIPAllowList, ipAllowList: merged.hiddenByIPAllowList
+        )
         merged.items.sort { ($0.updatedAt, $1.id) > ($1.updatedAt, $0.id) }
         merged.capped = merged.capped || merged.items.count > cap
         merged.items = Array(merged.items.prefix(cap))
@@ -130,17 +144,34 @@ public enum BrowseFetch {
     /// throws a message a person can act on: never a partial list.
     public static func search(
         _ query: BrowseQuery, maxAgeDays: Int, cap: Int = defaultCap, now: Date = Date(), checkouts: BrowseCheckouts,
-        memory: BrowseFetchMemory = .shared, sleep: BrowseFetchPolicy.Sleeper = BrowseFetchPolicy.realSleep
+        memory: BrowseFetchMemory = .shared, probe: BrowseSAMLProbe = .shared,
+        sleep: BrowseFetchPolicy.Sleeper = BrowseFetchPolicy.realSleep
     ) async throws -> Result {
         let asked = try searches(for: query, checkouts: checkouts, maxAgeDays: maxAgeDays, now: now, sorted: true)
         var results: [Result] = []
         for text in asked.texts {
             try Task.checkCancellation()
-            try await results.append(pages(text, cap: cap, now: now, memory: memory, sleep: sleep))
+            try await results.append(pages(
+                text, cap: cap, now: now, memory: memory, sleep: sleep
+            ))
         }
         var merged = merge(results, cap: cap, now: now)
         merged.groups = asked.texts.count
         merged.groupsTotal = asked.total
+        // GitHub answers "nothing, and no error" for an org the token is not SAML-authorised for: for a place the query
+        // names, ask the one question that says whether that is why.
+        if merged.total == 0 {
+            var orgs: [String] = []
+            for place in query.places
+                where !orgs.contains(where: { $0.caseInsensitiveCompare(place.owner) == .orderedSame })
+            {
+                orgs.append(place.owner)
+            }
+            for org in orgs {
+                try Task.checkCancellation()
+                if let notice = await probe.notice(for: org, now: now) { merged.notices.insert(notice, at: 0) }
+            }
+        }
         return merged
     }
 
@@ -149,7 +180,7 @@ public enum BrowseFetch {
     /// waits on you (GitHub's search has no OR across these qualifiers).
     public static func searchAll(
         _ queries: [BrowseQuery], maxAgeDays: Int, cap: Int = defaultCap, now: Date = Date(),
-        checkouts: BrowseCheckouts, memory: BrowseFetchMemory = .shared,
+        checkouts: BrowseCheckouts, memory: BrowseFetchMemory = .shared, probe: BrowseSAMLProbe = .shared,
         sleep: BrowseFetchPolicy.Sleeper = BrowseFetchPolicy.realSleep
     ) async throws -> Result {
         var results: [Result] = []
@@ -158,7 +189,8 @@ public enum BrowseFetch {
         for query in queries {
             try Task.checkCancellation()
             let result = try await search(
-                query, maxAgeDays: maxAgeDays, cap: cap, now: now, checkouts: checkouts, memory: memory, sleep: sleep
+                query, maxAgeDays: maxAgeDays, cap: cap, now: now, checkouts: checkouts, memory: memory, probe: probe,
+                sleep: sleep
             )
             groups = max(groups, result.groups)
             groupsTotal = max(groupsTotal, result.groupsTotal)
@@ -172,7 +204,8 @@ public enum BrowseFetch {
 
     /// One search string's pages.
     private static func pages(
-        _ text: String, cap: Int, now: Date, memory: BrowseFetchMemory, sleep: BrowseFetchPolicy.Sleeper
+        _ text: String, cap: Int, now: Date, memory: BrowseFetchMemory,
+        sleep: BrowseFetchPolicy.Sleeper
     ) async throws -> Result {
         var result = Result(fetchedAt: now)
         var cursor: String?
@@ -218,6 +251,7 @@ public enum BrowseFetch {
             result.items += page.items
             fetched += page.items.count
             result.hidden += page.hidden
+            result.hiddenByIPAllowList += page.hiddenByIPAllowList
             // GitHub's count is the same on every page: the last one said is the total, not a sum.
             result.total = page.total ?? result.total
             cursor = page.next
@@ -258,16 +292,40 @@ public enum BrowseFetch {
     public static func orgRepos(
         owner: String, sleep: BrowseFetchPolicy.Sleeper = BrowseFetchPolicy.realSleep
     ) async -> [BrowseRepoInfo]? {
+        await orgReposAnswer(owner: owner, sleep: sleep).repos
+    }
+
+    /// What `gh repo list` said for an org: its repos, or why not in gh's own words (the first line of its message,
+    /// shortened), and the SAML notice when that is why.
+    public struct OrgReposAnswer: Equatable, Sendable {
+        public var repos: [BrowseRepoInfo]?
+        public var problem: String?
+        public var notice: BrowseNotice?
+    }
+
+    public static func orgReposAnswer(
+        owner: String, sleep: BrowseFetchPolicy.Sleeper = BrowseFetchPolicy.realSleep
+    ) async -> OrgReposAnswer {
+        var failed: ProcessResult?
         let result = try? await BrowseFetchPolicy.retrying(sleep: sleep) {
             let result = try await GitHub.gh(
                 BrowseRepoInfo.listArguments(owner: owner), operation: "repo list (org view)", timeout: .seconds(60),
                 caller: "browse.orgview", items: { BrowseRepoInfo.parse(Data($0.utf8))?.count }
             )
-            guard result.succeeded else { throw GitHub.Failure(description: GitHub.explain(result)) }
+            guard result.succeeded else {
+                failed = result
+                throw GitHub.Failure(description: GitHub.explain(result))
+            }
             return result
         }
-        guard let result else { return nil }
-        return BrowseRepoInfo.parse(Data(result.stdout.utf8))
+        if let result,
+           let repos = BrowseRepoInfo.parse(Data(result.stdout.utf8)) { return OrgReposAnswer(repos: repos) }
+        guard let failed else { return OrgReposAnswer(problem: "gh could not list \(owner)'s repos") }
+        if let notice = BrowseNotice.saml(in: failed.stderr + "\n" + failed.stdout, org: owner) {
+            return OrgReposAnswer(problem: notice.text, notice: notice)
+        }
+        let said = GitHub.explain(failed).split(whereSeparator: \.isWhitespace).joined(separator: " ").prefix(160)
+        return OrgReposAnswer(problem: "gh could not list \(owner)'s repos: \(said)")
     }
 
     struct Page {
@@ -275,6 +333,7 @@ public enum BrowseFetch {
         var total: Int?
         var next: String?
         var hidden = 0
+        var hiddenByIPAllowList = 0
     }
 
     /// An answer with no search in it: not "no results" (that is a search whose `nodes` is empty), and never something
@@ -294,7 +353,8 @@ public enum BrowseFetch {
             throw UnusableAnswer(description: "GitHub's answer had no search result in it"
                 + (said.map { ": \($0)" } ?? ". Try again in a moment."))
         }
-        var page = Page(hidden: GitHub.hiddenCount(json))
+        let withheld = GitHub.withheldKinds(json)
+        var page = Page(hidden: withheld.saml + withheld.ipAllowList, hiddenByIPAllowList: withheld.ipAllowList)
         page.total = search["issueCount"] as? Int
         let info = search["pageInfo"] as? [String: Any]
         page.next = info?["hasNextPage"] as? Bool == true ? info?["endCursor"] as? String : nil

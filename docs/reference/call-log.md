@@ -15,7 +15,9 @@ tab stays lit, and the other Insights views' capitals work here as they do every
 Each row says when, what kind, which part of Heed made the call (its caller: `git.status`, `github.sync`,
 `heedMerge`), what ran, how long it took and its exit code. A call to a host shows the host, and the command as it ran
 there, not the ssh line around it. GitHub calls show their operation (`graphql pullSearch`, `GET notifications`,
-`pr merge`), how many items came back and how many SAML withheld; a write to GitHub is marked `w`.
+`pr merge`), how many items came back and how many GitHub withheld (SAML enforcement or an IP allow list); a write to
+GitHub is marked `w`. A list heed reads page by page (the goal mirror's issues and comments) stops after ten pages of
+100 and leaves a failed row `(capped)` to say the rest was not read.
 
 | Key | |
 |---|---|

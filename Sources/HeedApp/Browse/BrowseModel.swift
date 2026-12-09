@@ -31,6 +31,9 @@ final class BrowseModel {
     /// The teams you are in (`org/team`), read once, the first time a review is asked of a team.
     private(set) var viewerTeams: Set<String> = []
     private var teamsAsked = false
+    /// The notices of the answer to the query on screen: another query's are not shown.
+    var notices: [BrowseNotice] { noticed?.query == query ? noticed?.list ?? [] : [] }
+    private var noticed: (query: BrowseQuery, list: [BrowseNotice])?
     /// The agent runs on items (Fix, Implement, Chat, Review).
     let runs = BrowseRunsModel()
     var items: [BrowseItem] = []
@@ -710,6 +713,7 @@ final class BrowseModel {
             hidden: result.hidden, fetchedAt: result.fetchedAt
         )
         answered[asked] = result.fetchedAt
+        noticed = (asked, result.notices)
         loadTeams(whenAskedOf: result.items)
         failures = 0
         failedAt = nil

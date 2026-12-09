@@ -94,7 +94,8 @@ struct CallInsightsTests {
             }
         }
         await log.flush()
-        let rows = try await log.store.calls().reversed()
+        // An empty answer for a named org also asks gh whether SAML is why (`gh repo list`): not a page of the search.
+        let rows = try await log.store.calls().reversed().filter { $0.operation == "graphql browse search" }
         #expect(rows.map(\.failed) == [true, true, false])
         #expect(rows.compactMap { CallRetry($0) } == [
             CallRetry(pageSize: 100), CallRetry(pageSize: 50, attempt: 1), CallRetry(pageSize: 25, attempt: 2),

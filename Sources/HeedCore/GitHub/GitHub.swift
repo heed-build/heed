@@ -764,11 +764,20 @@ public enum GitHub {
         return Repo(org: String(parts[0]), name: String(parts[1]))
     }
 
-    /// Counts the SAML-withheld entries in a GraphQL answer.
+    /// Counts the entries GitHub withheld from a GraphQL answer: an organisation's SAML enforcement
+    /// (`saml_failure`) or its IP allow list (`ip_allow_list_failure`).
     static func hiddenCount(_ json: [String: Any]) -> Int {
-        (json["errors"] as? [[String: Any]])?.count {
-            (($0["extensions"] as? [String: Any])?["saml_failure"] as? Bool) == true
-        } ?? 0
+        let kinds = withheldKinds(json)
+        return kinds.saml + kinds.ipAllowList
+    }
+
+    /// The same count by why GitHub withheld the entry.
+    static func withheldKinds(_ json: [String: Any]) -> (saml: Int, ipAllowList: Int) {
+        let extensions = (json["errors"] as? [[String: Any]])?.map { $0["extensions"] as? [String: Any] } ?? []
+        return (
+            extensions.count { ($0?["saml_failure"] as? Bool) == true },
+            extensions.count { ($0?["ip_allow_list_failure"] as? Bool) == true }
+        )
     }
 
     static func parsePullSearch(_ data: Data) -> ([PullRequest], Int) {

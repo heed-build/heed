@@ -879,6 +879,15 @@ struct BrowseRefreshBanner: View {
                     Spacer(minLength: 0)
                 }
             }
+            ForEach(model.browse.notices, id: \.text) { notice in
+                line {
+                    Image(systemName: "lock.trianglebadge.exclamationmark").font(.system(size: 10.5))
+                        .foregroundStyle(Theme.block)
+                    Text(notice.text).font(Theme.ui(12)).foregroundStyle(Theme.fg2).lineLimit(1)
+                        .help(notice.text).textSelection(.enabled)
+                    Spacer(minLength: 0)
+                }
+            }
             banner
         }
     }

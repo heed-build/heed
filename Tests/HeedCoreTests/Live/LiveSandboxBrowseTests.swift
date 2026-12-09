@@ -319,6 +319,82 @@ struct LiveSandboxBrowseTests {
         return found
     }
 
+    /// Runs a program with exactly this environment (`ProcessRunner` adds the inherited one, which a sandboxed agent
+    /// never gets).
+    static func runExactly(
+        _ executable: String, _ arguments: [String], environment: [String: String], in directory: String
+    ) async throws -> (status: Int32, stdout: String, stderr: String) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: executable)
+        process.arguments = arguments
+        process.environment = environment
+        process.currentDirectoryURL = URL(fileURLWithPath: directory)
+        let out = Pipe()
+        let err = Pipe()
+        process.standardOutput = out
+        process.standardError = err
+        let exited = AsyncStream<Int32> { continuation in
+            process.terminationHandler = { continuation.yield($0.terminationStatus); continuation.finish() }
+        }
+        try process.run()
+        var status: Int32 = -1
+        for await code in exited { status = code }
+        let stdout = String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        let stderr = String(decoding: err.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        return (status, stdout, stderr)
+    }
+
+    // MARK: (c) A trusted write run still commits signed (no model: the shell stands in for the agent)
+
+    @Test(.timeLimit(.minutes(3))) func aWriteRunCommitsSignedWithTheSshAgentUnderTheSandbox() async throws {
+        let scratch = try Live.scratch("sbx-sign")
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let repo = try await Live.repo(in: scratch, files: ["a.txt": "one\n"])
+        let id = "sbxsig" + String(UUID().uuidString.prefix(4)).lowercased()
+        let branch = "heed/browse/issue-1-\(id.suffix(6))"
+        let worktree = scratch.appendingPathComponent("wt/\(id)").path
+        _ = try await ProcessRunner.output(
+            "/usr/bin/git", ["-C", repo, "worktree", "add", "-q", "-b", branch, worktree], caller: "live.sandbox"
+        )
+        let folder = RunFolder.path(run: "heed-browse-\(id)", root: BrowseSandbox.realPath(NSTemporaryDirectory()))
+        try RunFolder.prepare(folder)
+        let environment = BrowseRunEnvironment.make(
+            ProcessInfo.processInfo.environment, agent: "claude", folder: folder, trusted: true, verb: .fix,
+            path: ProcessInfo.processInfo.environment["PATH"]
+        )
+        let script = "git config --get commit.gpgsign; echo two >> a.txt && git add a.txt && git commit -q -m signed && "
+            + "git cat-file -p HEAD"
+        let launch = try await BrowseSandbox.prepare(BrowseSandbox.Run(
+            id: id, agent: "claude", executable: "/bin/sh", arguments: ["-c", script], worktree: worktree,
+            branch: branch, verb: .fix, trusted: true, environment: environment, folder: folder
+        ))
+        defer { launch.finish() }
+        #expect(launch.access == .write)
+        let result = try await Self.runExactly(launch.executable, launch.arguments, environment: launch.environment, in: launch.worktree)
+        print("signed commit under the sandbox: exit \(result.status)\n\(result.stdout)\n\(result.stderr)")
+        #expect(result.status == 0, "\(result.stderr)")
+        let signs = result.stdout.hasPrefix("true")
+        if signs {
+            #expect(result.stdout.contains("gpgsig"), "the commit carries a signature: \(result.stdout)")
+        } else {
+            print("this Mac does not sign commits (commit.gpgsign): only the commit was proven")
+        }
+        // The commit is on the run's branch in the repository's own git folder, and the main branch did not move.
+        let main = try await ProcessRunner.output("/usr/bin/git", ["-C", repo, "rev-parse", "main"], caller: "live.sandbox")
+        let run = try await ProcessRunner.output("/usr/bin/git", ["-C", repo, "rev-parse", branch], caller: "live.sandbox")
+        #expect(main != run)
+        // And the write profile still does not open what a commit does not need: hooks and config of the main repo.
+        let hooks = try await Self.runExactly(
+            launch.executable,
+            ["-f", launch.profilePath, "--", "/bin/sh", "-c", "echo x >> '\(repo)/.git/config' && echo x > '\(repo)/.git/hooks/pre-commit'"],
+            environment: launch.environment, in: launch.worktree
+        )
+        #expect(hooks.status != 0)
+        let config = try String(contentsOfFile: repo + "/.git/config", encoding: .utf8)
+        #expect(!config.hasSuffix("x\n"), "the repository's config was written")
+        #expect(!FileManager.default.fileExists(atPath: repo + "/.git/hooks/pre-commit"))
+    }
+
     // MARK: (d) An external contributor's item: no install, no build, no way out
 
     @Test(.timeLimit(.minutes(8))) func aRunOnAnExternalItemCannotInstallOrBuildEvenIfThePolicyWereBypassed() async throws {

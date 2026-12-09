@@ -229,6 +229,7 @@ public enum BrowseSandbox {
             throw Unavailable("\(error)")
         }
         // Written to a folder of its own that the run cannot reach, private to this user.
+        sweepStale()
         let directory = realPath(NSTemporaryDirectory()) + "/heed-sandbox-\(run.id)"
         let profilePath = directory + "/profile.sb"
         do {
@@ -266,6 +267,17 @@ public enum BrowseSandbox {
             environment: environment, access: access, proxy: proxy, profilePath: profilePath, runDir: runDir,
             worktree: worktree, directory: directory
         )
+    }
+
+    /// A crash leaves a run's profile folder behind: one over a day old is removed.
+    static func sweepStale(now: Date = Date()) {
+        let root = realPath(NSTemporaryDirectory())
+        let files = FileManager.default
+        for name in (try? files.contentsOfDirectory(atPath: root)) ?? [] where name.hasPrefix("heed-sandbox-") {
+            let path = root + "/" + name
+            let modified = (try? files.attributesOfItem(atPath: path))?[.modificationDate] as? Date
+            if let modified, now.timeIntervalSince(modified) > 86400 { try? files.removeItem(atPath: path) }
+        }
     }
 
     /// The variables that point the run at its proxy, its temp folder and the tools the profile lets it use.
@@ -368,13 +380,21 @@ public enum BrowseSandbox {
         for name in ["known_hosts", "config"] where FileManager.default.fileExists(atPath: home + "/.ssh/" + name) {
             files.append(realPath(home + "/.ssh/" + name))
         }
+        // The user's own git config, whatever the environment heed itself runs in says (a test process points git at
+        // /dev/null).
+        let userConfig = FileManager.default.fileExists(atPath: home + "/.gitconfig")
+            ? ["GIT_CONFIG_GLOBAL": home + "/.gitconfig"] : [:]
         if let key = try? await ProcessRunner.run(
-            "git", ["-C", worktree, "config", "--get", "user.signingkey"], caller: "browse.sandbox"
+            "git", ["-C", worktree, "config", "--get", "user.signingkey"], environment: userConfig,
+            caller: "browse.sandbox"
         ), key.succeeded {
             var path = key.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
             if path.hasPrefix("~/") { path = home + String(path.dropFirst(1)) }
-            if path.hasPrefix("/"), !path.contains("private"), FileManager.default.fileExists(atPath: path) {
-                files.append(realPath(path.hasSuffix(".pub") ? path : path + ".pub"))
+            // A path to a key, never inline key text (`key::ssh-ed25519 …`): its public half, which git and
+            // ssh-keygen read to find the key in the agent. The private half is not named.
+            if path.hasPrefix("/") {
+                let publicKey = path.hasSuffix(".pub") ? path : path + ".pub"
+                if FileManager.default.fileExists(atPath: publicKey) { files.append(realPath(publicKey)) }
             }
         }
         let socket = environment["SSH_AUTH_SOCK"].flatMap { $0.isEmpty ? nil : realPath($0) }

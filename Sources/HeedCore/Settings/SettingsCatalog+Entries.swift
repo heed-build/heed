@@ -756,7 +756,7 @@ extension SettingsCatalog {
             "browse.runs", .github, "Browse", "Browse: agent runs",
             "Chat: the only agent action in Browse is Chat, which reads and answers. Full: Fix, Implement, Review and "
                 + "Get it green too, which edit files, push branches and comment through gh. Browse's permission "
-                + "policy is a best-effort filter, not a sandbox.",
+                + "policy is a best-effort filter; the sandbox setting says which runs also start in the OS sandbox.",
             since: "0.52.0"
         ) { .text($0.browse.runs.rawValue) },
         global(

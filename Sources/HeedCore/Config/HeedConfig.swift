@@ -1399,7 +1399,7 @@ public enum ConfigLoader {
     # What an agent run in Browse may do. "chat" (the default): Chat is the only agent action: it reads, searches and
     # answers, and Fix, Implement, Review and Get it green are off. "full" turns them on: they edit files, push
     # branches and comment through gh. Browse's permission policy is a best-effort filter over what the agent asks
-    # for, not a sandbox: turn "full" on only for repos and authors you would let an agent work on unsupervised.
+    # for: turn "full" on only for repos and authors you would let an agent work on unsupervised, and see `sandbox`.
     runs = "chat"
     # Which agent runs start inside a macOS sandbox (sandbox-exec) that denies everything but the run's worktree and the
     # model API: "chat-and-external" (the default) holds Chat and every run on an external contributor's item to it;

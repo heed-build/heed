@@ -204,20 +204,23 @@ struct ExternalGateTests {
         #expect(outcome.holdsBack)
     }
 
+    /// GitHub never answers: the ask still ends at its own deadline, with nothing known. The slow source waits on a
+    /// gate nobody opens until the check is over, so a gate that held the ask up would hang the test (and the run's
+    /// hang guard would name it); no time is asserted.
     @Test func aSlowAnswerDoesNotHoldTheAskUpPastItsTime() async {
+        let gate = AsyncStream<Void>.makeStream()
         let slow = ExternalGate.Source(
             pullAuthorship: { _ in
-                try await Task.sleep(for: .seconds(30))
+                for await _ in gate.stream {}
                 throw ProbeError.nothing
             },
             issueAuthor: { _ in nil }, canWrite: { _, _ in true }
         )
-        let started = Date()
         let resolved = await ExternalGate.resolve(
             [.pull(PullRef(repo: docs, number: 41), authorship: nil)],
             context: ExternalGate.Context(viewer: "you"), seconds: 0.3, source: slow
         )
-        #expect(Date().timeIntervalSince(started) < 5)
+        gate.continuation.finish()
         #expect(resolved[0].facts == nil)
     }
 

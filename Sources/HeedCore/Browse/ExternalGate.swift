@@ -28,6 +28,8 @@ public enum ExternalGate {
         case goalFromPicks
         /// A goal's swarm worker starting on a task whose items are someone else's.
         case goalWorker
+        /// A goal's reviewer making a worktree on one of the goal's branches.
+        case goalReviewer
         /// Autopilot's runs and helpers on a pull request.
         case autopilotAction
         /// The Evaluations friction fix, and the goal's items it starts from.
@@ -56,6 +58,7 @@ public enum ExternalGate {
             case .startWorkLinks: "Linked work"
             case .goalFromPicks: "The work in these picks"
             case .goalWorker: "The task's work"
+            case .goalReviewer: "The goal's work"
             case .autopilotAction: "The pull request"
             case .evaluationFix: "The goal's work"
             case .evaluationWalk: "The walk's pull request"

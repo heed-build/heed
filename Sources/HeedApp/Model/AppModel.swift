@@ -7153,7 +7153,7 @@ final class AppModel {
     /// (`ReviewRun.restrictions`). Nothing takes your focus. Returns nil when it started, else why it could not.
     func startReviewRun(
         runID: String, goal: String, reviewer: String, session sessionID: String, record: RepoRecord, branch: String,
-        repo: Repo, agentName: String, model: String?, basis: ReviewBasis, pull: PullRef? = nil,
+        repo: Repo, agentName: String, model: String?, basis: ReviewBasis, pull: PullRef? = nil, foreign: Bool = false,
         prompt: (String) -> Prompt
     ) async -> String? {
         guard let session = sessions.first(where: { $0.id == sessionID }) else { return "its session is gone" }
@@ -7164,7 +7164,7 @@ final class AppModel {
         do {
             worktree = try await reviewWorktree(
                 record, path: ReviewRun.worktreePath(root: root, repo: repo, goal: goal, reviewer: reviewer),
-                branch: branch, pull: pull, runBranch: runBranch
+                branch: branch, pull: pull, runBranch: runBranch, foreign: foreign
             )
         } catch {
             return "could not make its worktree: \(error)"

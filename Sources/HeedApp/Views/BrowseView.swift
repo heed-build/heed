@@ -1,3 +1,4 @@
+import AppKit
 import HeedCore
 import SwiftUI
 
@@ -84,20 +85,22 @@ struct BrowseView: View {
                 VStack(spacing: 0) {
                     BrowseReaderBar(layout: layout, index: cursor, count: rows.count)
                     BrowseReader(item: item, compact: layout == .third).id(item.id)
+                        .axID("browse-reader")
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         .shotRegion(.browseDetail)
                 }
             } else {
                 listColumn(layout: layout, rows: rows, cursor: cursor, picked: picked)
+                    .axID("browse-list")
                     .frame(width: layout == .wide ? (width * 0.56).rounded() : nil)
                     .frame(maxWidth: layout == .wide ? nil : .infinity)
                     .shotRegion(.browseList)
                 if layout == .wide {
                     Group {
                         if picked.count >= 2 {
-                            BrowseBulkPanel().island()
+                            BrowseBulkPanel().island().axID("browse-bulk")
                         } else if let item {
-                            BrowseReader(item: item).id(item.id)
+                            BrowseReader(item: item).id(item.id).axID("browse-reader")
                         } else {
                             Text("").frame(maxWidth: .infinity, maxHeight: .infinity).island()
                         }
@@ -150,15 +153,17 @@ struct BrowseView: View {
                 ) { index in
                     if layout == .third {
                         BrowseCompactRow(item: rows[index], index: index, cursor: cursor, picked: picked)
+                            .axID("browse-row-\(index)")
                     } else {
                         BrowseRow(
                             item: rows[index], index: index, cursor: cursor, isPicked: picked.contains(rows[index].id),
                             anyPicked: !picked.isEmpty, narrow: layout == .half
                         )
+                        .axID("browse-row-\(index)")
                     }
                 }
             }
-            if layout != .wide, picked.count >= 2 { BrowseBulkPanel(sheet: true) }
+            if layout != .wide, picked.count >= 2 { BrowseBulkPanel(sheet: true).axID("browse-bulk") }
         }
     }
 
@@ -304,13 +309,54 @@ struct LabelPill: View {
 
 /// A scroll view that shots draw unscrolled (an offscreen render does not lay out a ScrollView's content).
 struct Scrolling<Content: View>: View {
-    @ViewBuilder let content: Content
+    /// A key press that scrolls this view (ctrl-e, ctrl-y in Browse's reader); nil for a view only the mouse scrolls.
+    var request: ReaderScrollRequest?
+    let content: Content
+
+    init(request: ReaderScrollRequest? = nil, @ViewBuilder content: () -> Content) {
+        self.request = request
+        self.content = content()
+    }
 
     var body: some View {
         if ShotMode.active {
             content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).clipped()
         } else {
-            ScrollView { content.frame(maxWidth: .infinity, alignment: .topLeading) }
+            ScrollView {
+                content.frame(maxWidth: .infinity, alignment: .topLeading)
+                    .background { if let request { ScrollNudge(request: request) } }
+            }
+        }
+    }
+}
+
+/// Scrolls the scroll view it sits in by a third of what shows (`ReaderScroll`), once for each new press.
+private struct ScrollNudge: NSViewRepresentable {
+    let request: ReaderScrollRequest
+
+    final class Coordinator {
+        var seen: Int
+        init(seen: Int) { self.seen = seen }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(seen: request.seq) }
+
+    func makeNSView(context _: Context) -> NSView { NSView() }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        guard request.seq != context.coordinator.seen else { return }
+        context.coordinator.seen = request.seq
+        let request = request
+        // After this update: the scroll view's layout is settled by then.
+        DispatchQueue.main.async { [weak view] in
+            guard let scroll = view?.enclosingScrollView, let document = scroll.documentView else { return }
+            let clip = scroll.contentView
+            let target = ReaderScroll.next(
+                offset: Double(clip.bounds.origin.y), visible: Double(clip.bounds.height),
+                content: Double(document.frame.height), direction: request.direction, count: request.count
+            )
+            clip.scroll(to: NSPoint(x: clip.bounds.origin.x, y: target))
+            scroll.reflectScrolledClipView(clip)
         }
     }
 }
@@ -949,8 +995,12 @@ struct BrowseRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
+            // The distance from the cursor (the cursor's own row says where it is), as every list has it: the count
+            // for `5j`. A pick gives the number's place to a checkbox on every row.
             if anyPicked {
                 PickBox(on: isPicked).frame(width: 24, alignment: .trailing).padding(.top, 1)
+            } else {
+                RowNumber(index: index, cursor: cursor).padding(.top, 2)
             }
             TypeTag(item: item).padding(.top, 1)
             VStack(alignment: .leading, spacing: 5) {
@@ -1151,7 +1201,7 @@ struct BrowseReader: View {
     private func thread(actions: Bool) -> some View {
         let conversation = model.conversation(item.repo, item.number)
         let key = ThreadConversation.key(repo: item.repo, number: item.number)
-        return Scrolling {
+        return Scrolling(request: model.browse.readerScroll) {
             VStack(alignment: .leading, spacing: 18) {
                 BrowseExternalBanner(item: item)
                 ThreadHeader(

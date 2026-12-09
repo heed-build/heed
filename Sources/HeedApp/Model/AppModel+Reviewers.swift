@@ -302,16 +302,17 @@ extension AppModel {
             }
             if !sandboxed,
                trigger == .manual { say("\(state.config.title): " + RunSandbox.unsandboxedNote(agent: agentName)) }
+            let foreign = await goalHasForeignWork(goal.id)
             let failure: String? = if let host {
                 await startReviewRun(
                     runID: runID, goal: goal.id, reviewer: state.id, session: host.id, record: target.record,
                     branch: target.branch, repo: target.repo, agentName: agentName, model: model, basis: basis,
-                    pull: target.pull, prompt: prompt
+                    pull: target.pull, foreign: foreign, prompt: prompt
                 )
             } else {
                 await runHeadlessReview(
                     runID: runID, goal: goal.id, reviewer: state.id, target: target, agentName: agentName,
-                    model: model, basis: basis, prompt: prompt
+                    model: model, basis: basis, foreign: foreign, prompt: prompt
                 )
             }
             if let failure {
@@ -326,7 +327,7 @@ extension AppModel {
     /// why it could not start.
     private func runHeadlessReview(
         runID: String, goal: String, reviewer: String, target: ReviewTarget, agentName: String, model: String?,
-        basis: ReviewBasis, prompt: (String) -> Prompt
+        basis: ReviewBasis, foreign: Bool, prompt: (String) -> Prompt
     ) async -> String? {
         guard let agent = settings.agent(agentName) else { return "no agent \(agentName)" }
         guard target.record.location.isLocal else { return "\(target.repo.slug) is not cloned on this Mac" }
@@ -341,7 +342,7 @@ extension AppModel {
                     goal: goal,
                     reviewer: reviewer
                 ),
-                branch: target.branch, pull: target.pull, runBranch: runBranch
+                branch: target.branch, pull: target.pull, runBranch: runBranch, foreign: foreign
             )
         } catch {
             return "could not make its worktree: \(error)"
@@ -383,15 +384,23 @@ extension AppModel {
         return nil
     }
 
-    /// A reviewer's worktree: at the PR's head as GitHub has it when it reviews a PR (a fork's too), else at the
-    /// branch.
+    /// A reviewer's worktree (`ReviewRun.worktree`): git runs under the safe settings when the goal has an external
+    /// contributor's work on it.
     func reviewWorktree(
-        _ record: RepoRecord, path: String, branch: String, pull: PullRef?, runBranch: String
+        _ record: RepoRecord, path: String, branch: String, pull: PullRef?, runBranch: String, foreign: Bool
     ) async throws -> String {
-        if let pull {
-            return try await Git.addPullWorktree(record, path: path, number: pull.number, runBranch: runBranch)
-        }
-        return try await Git.addRunWorktree(record, path: path, branch: branch, runBranch: runBranch)
+        try await ReviewRun.worktree(
+            record, path: path, branch: branch, pull: pull, runBranch: runBranch, foreign: foreign
+        )
+    }
+
+    /// Whether the goal has work on it that is an external contributor's, or whose author heed could not read: the
+    /// reviewers' git then runs with no hooks (a branch of the goal's may hold their commits). Nothing is asked in the
+    /// fake world, and a goal with no pull request or issue on it has nothing to read.
+    func goalHasForeignWork(_ goal: String) async -> Bool {
+        let subjects = goals.snapshot.items(of: goal).flatMap(gateSubjects(of:))
+        guard !subjects.isEmpty else { return false }
+        return await gate(subjects, entry: .goalReviewer).holdsBack
     }
 
     /// A reviewer run ended: its objections matched to the ones before (by id and words, then a cheap model for

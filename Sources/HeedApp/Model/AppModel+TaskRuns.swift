@@ -41,12 +41,18 @@ extension AppModel {
         )
     }
 
+    /// Why a session's tasks are off, or nil (`TaskGate`): it started from an external contributor's work.
+    func taskRefusal(of sessionID: String) -> String? {
+        TaskGate.refusal(origin: sessions.first { $0.id == sessionID }?.origin)
+    }
+
     /// `task.run [name]` (`!`): runs the named task in the Runs card, or opens the palette over the session's tasks.
     /// `inTab` runs it in a terminal tab instead (`task.run.tab`, ⇧↩ in the palette).
     func runTask(named name: String?, inTab: Bool = false) {
         guard let session = currentSession, let (path, location, pinned) = taskWorktree(of: session) else {
             return flash = "no session here"
         }
+        if let why = taskRefusal(of: session.id) { return say(why) }
         if let name {
             guard let task = (taskCache[path]?.tasks ?? pinned).first(where: { $0.name == name }) else {
                 // Not read yet: read, then run it.
@@ -74,6 +80,7 @@ extension AppModel {
         guard let session = currentSession, let (path, location, pinned) = taskWorktree(of: session) else {
             return flash = "no session here"
         }
+        if let why = taskRefusal(of: session.id) { return say(why) }
         taskPicker?.loading = true
         Task {
             await loadTasks(path: path, location: location, pinned: pinned)
@@ -150,6 +157,7 @@ extension AppModel {
     /// A task goes where it was asked to: a launch configuration heed cannot run opens VS Code, a terminal tab when
     /// asked for one, else the Runs card.
     private func run(_ task: TaskSpec, in sessionID: String, directory: String, location: Location, inTab: Bool) {
+        if let why = taskRefusal(of: sessionID) { return say(why) }
         if task.opensInEditor { return openInEditor(directory: directory, location: location) }
         if inTab { return startInTab(task, in: sessionID, directory: directory, location: location) }
         startRun(task, in: sessionID, directory: directory, location: location)
@@ -169,6 +177,7 @@ extension AppModel {
     /// A task in a terminal tab of its own, as pinned tasks open: its command running, its exit code setting the tab's
     /// glyph.
     func startInTab(_ task: TaskSpec, in sessionID: String, directory: String, location: Location) {
+        if let why = taskRefusal(of: sessionID) { return say(why) }
         guard var layout = layouts[sessionID] else { return }
         let pane = task.pane(directory: directory, location: location)
         layout.tabs.append(PaneTab(title: task.name, tree: .leaf(pane)))
@@ -182,20 +191,24 @@ extension AppModel {
 
     /// The footer's Run control: where the footer shows a session's worktree (Sessions, not a chat), what that
     /// worktree last ran. Nil elsewhere.
-    var runControl: (state: RunControl.State, worktree: String)? {
+    var runControl: (state: RunControl.State, worktree: String, held: String?)? {
         guard view == .sessions, let session = currentSession, !session.isChat,
               let (path, _, _) = taskWorktree(of: session)
         else { return nil }
+        // Work from an external contributor: the control stays, off, and says why (hover, or ! says it too).
+        if let why = taskRefusal(of: session.id) {
+            return (.held, URL(fileURLWithPath: path).lastPathComponent, why)
+        }
         // Not read yet counts as having tasks: "no tasks" is only said after the worktree was read and offered none.
         let hasTasks = taskCache[path].map { !$0.tasks.isEmpty } ?? true
         let state = RunControl.state(of: taskRuns[session.id]?.tabs ?? [], hasTasks: hasTasks, now: Clock.now)
-        return (state, URL(fileURLWithPath: path).lastPathComponent)
+        return (state, URL(fileURLWithPath: path).lastPathComponent, nil)
     }
 
     /// Reads the focused session's tasks when the control first shows for it, so "no tasks" is true and not a guess.
     func readTasksForControl() {
         guard let session = currentSession, let (path, location, pinned) = taskWorktree(of: session),
-              taskCache[path] == nil
+              taskCache[path] == nil, taskRefusal(of: session.id) == nil
         else { return }
         Task { await loadTasks(path: path, location: location, pinned: pinned) }
     }
@@ -246,6 +259,7 @@ extension AppModel {
     /// focuses its tab instead of starting a second copy; another opens a new tab. The card opens on the first run
     /// without taking the keys from the agent.
     func startRun(_ task: TaskSpec, in sessionID: String, directory: String, location: Location) {
+        if let why = taskRefusal(of: sessionID) { return say(why) }
         var runs = taskRuns[sessionID] ?? TaskRuns()
         switch runs.start(task, directory: directory, location: location, now: Clock.now) {
         case let .opened(run):

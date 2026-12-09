@@ -20,6 +20,7 @@ enum TutorCheck {
             "<S-Esc>gc" + Shots.typed("What is a cron line") + "<D-CR>", ":promote<CR><D-CR>",
         ],
         "prs": ["<CR>", "<Esc>gsgo", "<Space>", "s", "<Esc>"],
+        "browse": ["gb", "jj", "]o", "<Space>j<Space>"],
         "watch": ["gw", "C", "l", "N", "j", "z?<Esc>", "zp", "vjzp", "jjjjzm", "gM", "<Esc>zw", "D"],
         "repos": ["G", "]o", "a<Esc>", "o<Esc><Esc>", "Gddn", "gCn", "M<CR><CR><Esc>"],
         "history": ["j", "t", "ee", "LH", "DH", "MH", "UH", "R"],

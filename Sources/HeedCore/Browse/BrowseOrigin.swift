@@ -6,7 +6,8 @@ import Foundation
 /// (`BrowsePolicy.externalRefusal`), the prompt notes (`BrowseOrigin.notes`), and the skipped toolchain steps of a
 /// session started from the item (`ToolchainPlan`).
 ///
-/// ## The rule (the same as `BrowseTrust` and `PullTrust`, which decide a run)
+/// ## The rule (the one definition: a run's verdict, `BrowseTrust`, is built from it by `ExternalGate.browseVerdict`;
+/// `PullTrust`, the pilot's, is checked to agree for pull requests)
 ///
 /// An item is **trusted** when:
 /// - you opened it; or
@@ -74,8 +75,8 @@ public enum BrowseOrigin: Equatable, Sendable {
         if pull, item.fromFork == nil, use == .acting || !(trust == .owner || trust == .collaborator) {
             return external("heed does not know whether it is from a fork")
         }
-        // For an issue, `gh`'s word on the author's permission settles it, whatever the association says (as
-        // `BrowseTrust.issue` reads it, and the run asks `gh` for everyone who is not you or a bot).
+        // For an issue, `gh`'s word on the author's permission settles it, whatever the association says (a run asks
+        // `gh` for everyone who is not you or a bot, and a failed ask counts as no write access).
         if !pull, trust != .bot, let write = memberCanWrite {
             if write || listed(trustedAuthors, login, bot: false) { return .trusted }
             return external(PullTrust.notAWriter(who, trust: trust))
@@ -91,16 +92,6 @@ public enum BrowseOrigin: Equatable, Sendable {
             if listed(trustedAuthors, login, bot: trust == .bot) { return .trusted }
             return external(PullTrust.notAWriter(who, trust: trust))
         }
-    }
-
-    /// The same answer from what a run already settled (`BrowseTrust`): a run that is not trusted is on external work.
-    public static func of(_ verdict: BrowseTrust.Verdict, item: BrowseItem) -> BrowseOrigin {
-        if verdict.trusted { return .trusted }
-        let trust = Self.trust(item)
-        return .external(External(
-            login: item.author, association: association(item, trust: trust),
-            fork: item.kind == .pull && !verdict.canPush, why: verdict.text
-        ))
     }
 
     private static func listed(_ entries: [String], _ login: String, bot: Bool) -> Bool {

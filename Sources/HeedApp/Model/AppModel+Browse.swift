@@ -214,6 +214,8 @@ extension AppModel {
     }
 
     func performBrowse(_ command: CommandInvocation) {
+        // `:browse.fix` from Sessions would act on what Browse last showed: Browse comes in front first.
+        if BrowseViewGuard.needsBrowse(command: command.name, view: view.rawValue) { view = .browse }
         browse.configure(config.browse, viewer: github.viewer, trustedAuthors: config.pilot.defaults.trustedAuthors)
         refreshBrowseCheckouts()
         switch command.name {
@@ -227,6 +229,8 @@ extension AppModel {
                 return run.phase == .needsClone ? browseCloneGo() : browseRunSteer()
             }
             loadConversation(item.repo, item.number)
+        case "browse.reader.down", "browse.reader.up":
+            scrollBrowseReader(down: command.name.hasSuffix("down"), count: command.count ?? 1)
         case "browse.foryou": openForYou(command.arguments.first)
         case "browse.seen.all":
             guard browse.forYou != nil
@@ -267,8 +271,15 @@ extension AppModel {
         case "browse.query.delete":
             guard let saved = browseRailQuery
             else { return say("run a saved query first: \(keyText(for: "browse.query.next", in: "browse"))") }
-            browse.removeQuery(saved.id)
-            say("removed “\(saved.name)” from the rail")
+            // y or ↩ removes; n, esc and q leave it, as every confirmation does.
+            ask(Confirmation(
+                title: "Remove “\(saved.name)” from the rail?",
+                lines: ["The saved query goes from the rail. Nothing on GitHub changes."],
+                accept: "Remove"
+            ) { [weak self] in
+                self?.browse.removeQuery(saved.id)
+                self?.say("removed “\(saved.name)” from the rail")
+            })
         case "browse.query.up", "browse.query.down":
             guard let saved = browseRailQuery
             else { return say("run a saved query first: \(keyText(for: "browse.query.next", in: "browse"))") }
@@ -283,7 +294,9 @@ extension AppModel {
             say(browse.query.showOlder ? "showing older items" : "back to the last \(browse.cap)")
         case "browse.refresh":
             // A banner waits with new, gone and reordered rows: apply it, no new question to GitHub.
-            if browse.pending != nil { browse.applyPending() } else { browse.fetch() }
+            if browse.pending != nil { browse.applyPending() } else if isFixtureWorld {
+                say("fixture: no IO, so there is nothing to ask GitHub")
+            } else { browse.fetch() }
         case "browse.copy.link": browseCopy(link: true)
         case "browse.copy.ref": browseCopy(link: false)
         case "browse.query.count": browseRefreshCount()
@@ -312,6 +325,89 @@ extension AppModel {
             itemCursor[.browse] = 0
             say("sorted by \(browse.sort.rawValue)")
         default: performBrowseBulk(command)
+        }
+    }
+
+    /// ctrl-e and ctrl-y: the reader scrolls. At the half and third widths the reader is only on screen once it is
+    /// open.
+    private func scrollBrowseReader(down: Bool, count: Int) {
+        guard browseSelected != nil else { return }
+        guard browse.layout.showsReaderBeside || browse.reading
+        else { return say("the reader is not open: \(keyText(for: "browse.open", in: "browse")) opens it") }
+        browse.readerScroll = ReaderScrollRequest(
+            seq: browse.readerScroll.seq + 1, direction: down ? 1 : -1, count: count
+        )
+    }
+
+    // MARK: The status bar's line
+
+    /// What the hint line says in Browse while the keys mean something else than the list's: nil is the ordinary list.
+    var browseHints: String? {
+        guard view == .browse else { return nil }
+        if browse.jumpSheet { return BrowseHints.jumpSheet }
+        var state = BrowseHints.State(
+            picks: pickedIDs(.browse).count, pushedReader: browse.reading && !browse.layout.showsReaderBeside
+        )
+        if let item = browseSelected, let run = browse.runs.current(for: item.id) {
+            state.run = switch run.phase {
+            case .needsClone: .needsClone
+            case .done where run.draft != nil: .reviewDraft
+            case .cloning, .preparing, .working: .busy
+            default: run.draft != nil ? .reviewDraft : .waiting
+            }
+        }
+        return BrowseHints.line(state) { command in
+            command.hasPrefix("browse.bulk.") ? keyText(for: command, in: "browsebulk") : keyText(
+                for: command,
+                in: "browse"
+            )
+        }
+    }
+
+    // MARK: The jump sheet (third width)
+
+    /// What the sheet lists, in the order it draws: the saved queries, then the rail's scopes.
+    private var browseJumpRowCount: Int { browse.queries.count + browse.railScopes.rows.count }
+
+    /// The sheet opens with the keys on the row that is on now: the active query, else the scope.
+    func openBrowseJumpSheet() {
+        let queries = browse.queries
+        let rows = browse.railScopes.rows
+        let active = queries.firstIndex { $0.id == browse.activeQuery }
+            ?? rows.firstIndex { $0.scope == browse.scope }.map { queries.count + $0 }
+        browse.jumpCursor = BrowseJumpKeys.start(active: active)
+        browse.jumpSheet = true
+    }
+
+    /// A row of the sheet chosen, by key or click: the sheet closes, the query runs or the scope opens.
+    func chooseBrowseJump(_ index: Int) {
+        browse.jumpSheet = false
+        let queries = browse.queries
+        if queries.indices.contains(index) {
+            browse.run(queries[index])
+            return browseOpenedQuery(query: true)
+        }
+        let rows = browse.railScopes.rows
+        guard rows.indices.contains(index - queries.count) else { return }
+        // An org still opens or closes as in the rail.
+        if case let .org(org) = rows[index - queries.count].scope { browse.clickOrg(org) } else {
+            browse.go(to: rows[index - queries.count].scope)
+        }
+        browseOpenedQuery()
+    }
+
+    /// A key while the sheet is up: j k and the arrows move, ↩ goes there, ⎋ and q close, `/` types to find.
+    func answerBrowseJumpSheet(_ stroke: KeyStroke) {
+        var cursor = browse.jumpCursor
+        let action = BrowseJumpKeys.handle(stroke, cursor: &cursor, count: browseJumpRowCount)
+        browse.jumpCursor = cursor
+        switch action {
+        case .none: break
+        case .close: browse.jumpSheet = false
+        case let .choose(index): chooseBrowseJump(index)
+        case .search:
+            browse.jumpSheet = false
+            openBrowsePalette()
         }
     }
 

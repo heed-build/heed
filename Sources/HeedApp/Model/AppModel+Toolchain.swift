@@ -120,6 +120,36 @@ extension AppModel {
         if !plan.asksTrust { runToolchain(pane.id, trust: true) }
     }
 
+    /// A session that came back (a reopen, a recreated worktree) from an external contributor's work: its agent resumes
+    /// as before, and the strip over it says what setup stays skipped, with Run anyway… to choose
+    /// (`ToolchainPlan.reopened`).
+    /// A session of your own work gets no strip, as before.
+    func offerHeldToolchain(for session: Session) async {
+        guard !isFixture, tutor == nil, session.origin != nil, !session.isChat, session.location.isLocal,
+              let repo = session.repos.first,
+              let record = repos.first(where: { $0.repo == repo && $0.location.isLocal }),
+              let worktree = session.worktreePaths.first,
+              let layout = layouts[session.id],
+              let pane = layout.tabs.flatMap(\.tree.panes).first(where: { $0.role == .agent })
+        else { return }
+        await toolchainAddTasks[record.path]?.value
+        let facts = await ToolchainReader.facts(
+            root: record.path, repo: record.repo, agent: session.agent, rules: settings.setup
+        )
+        guard let plan = ToolchainPlan.reopened(
+            facts: facts, record: toolchainStore[record.path], offerTrust: settings.offerTrust,
+            install: settings.installPerWorktree, origin: session.origin
+        ) else { return }
+        var run = ToolchainRun(
+            sessionID: session.id, paneID: pane.id, repo: repo, branch: session.branch, agent: session.agent,
+            main: record.path, worktree: worktree, plan: plan, phase: .finished
+        )
+        // The agent was resumed by the reopen itself: only the card is new.
+        run.agentStarted = true
+        toolchainRuns[pane.id] = run
+        updateScope()
+    }
+
     /// Work from an external contributor: none of the setup runs. The agent starts at once, told nothing was
     /// installed and not to install; the card stays over it saying what was skipped and why, with Run anyway….
     func holdToolchain(_ paneID: String) {

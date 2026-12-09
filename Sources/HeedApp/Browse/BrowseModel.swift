@@ -108,6 +108,10 @@ final class BrowseModel {
     var reading = false
     /// Third width: the scope chip's jump sheet (queries and scopes).
     var jumpSheet = false
+    /// Third width: the row the keys are on in the jump sheet (queries first, then scopes).
+    var jumpCursor = 0
+    /// The last key press that scrolled the reader (ctrl-e, ctrl-y): the reader scrolls when `seq` changes.
+    var readerScroll = ReaderScrollRequest()
     /// When each saved query's count was last asked of GitHub, so the rail's refresh is slow.
     @ObservationIgnored var countedAt: [String: Date] = [:]
     @ObservationIgnored var countsTask: Task<Void, Never>?
@@ -858,4 +862,11 @@ struct BrowseEachSession: Equatable {
     var prompt: String
     /// The session's work is an external contributor's: it gets no setup (`StartWorkPlan.external`).
     var external: ExternalWork?
+}
+
+/// One press of a reader scroll key: a new `seq` is a new press, `direction` is +1 (down) or -1 (up).
+struct ReaderScrollRequest: Equatable {
+    var seq = 0
+    var direction = 1
+    var count = 1
 }

@@ -51,13 +51,13 @@ public struct BrowseFilter: Hashable, Sendable {
             case let .olderThan(days): date < dayStart(now.addingTimeInterval(-TimeInterval(days) * 86400))
             }
         }
-        let labels = Set(item.labels.map { $0.lowercased() })
         switch token {
         case let .type(type): return item.kind == (type == .issues ? .issue : .pull)
         case let .state(state):
             // GitHub's `is:closed` lists merged pull requests too.
             return listed.contains(item.id) || (state == .closed ? item.state != .open : item.state.rawValue == state.rawValue)
         case let .label(mode, names):
+            let labels = Set(item.labels.map { $0.lowercased() })
             let wanted = names.map { $0.lowercased() }
             // Only the first labels are asked for: a full list may be missing the one GitHub matched.
             let truncated = listed.contains(item.id) || item.labels.count >= BrowseFetch.labelLimit
@@ -94,11 +94,14 @@ public struct BrowseFilter: Hashable, Sendable {
         }
     }
 
-    private func dayStart(_ date: Date) -> Date {
+    /// One calendar for every call: making one per item per token was most of what a refilter of a big cache cost.
+    private static let utc: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
-        return calendar.startOfDay(for: date)
-    }
+        return calendar
+    }()
+
+    private func dayStart(_ date: Date) -> Date { Self.utc.startOfDay(for: date) }
 
     /// The items the query keeps, in `sort` order.
     public func apply(to items: [BrowseItem], sort: BrowseSort = .updated, now: Date) -> [BrowseItem] {

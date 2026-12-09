@@ -19,4 +19,5 @@ scripts/slot.sh swift build --product HeedPackageTests
 HEED_LIVE_BROWSE=1 exec swift test --skip-build \
   --filter 'HeedCoreTests.LiveSmokeGuardTests' \
   --filter 'HeedCoreTests.LiveGitHubContractTests' \
-  --filter 'HeedCoreTests.LiveBrowseE2ETests'
+  --filter 'HeedCoreTests.LiveBrowseE2ETests' \
+  --filter 'HeedCoreTests.LiveSandboxBrowseTests'

@@ -20,6 +20,14 @@ struct ZmxCheckTests {
         #expect(ZmxCheck.parseVersion("something else") == nil)
     }
 
+    /// What `zmx version` printed, byte for byte, with zmx 0.8.1: the name and the number are apart by two tabs.
+    @Test func theRealVersionOutputUsesTabs() {
+        let real = "zmx\t\t0.8.1\nghostty_vt\tghostty-1.3.2-dev-5UdBC4FtYAV-PdFOt-gceWieTHLri0H4ztHtd6Tr4dGj\n"
+            + "socket_dir\t/var/folders/zb/x/T/zmx-501\nlog_dir\t\t/Users/me/.local/state/zmx/logs\n"
+        #expect(ZmxCheck.parseVersion(real) == "0.8.1")
+        #expect(ZmxCheck.parseVersion("zmx\t0.9.0") == "0.9.0")
+    }
+
     @Test func autoIsTheDefault() {
         #expect(HeedConfig.default.work.persist == .auto)
         #expect(ConfigLoader.decode("[sessions]\npersist = \"zmx\"").config?.work.persist == .zmx)

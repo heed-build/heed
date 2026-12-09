@@ -549,10 +549,12 @@ public enum GitHub {
         }
     }
 
-    /// The orgs the signed-in account belongs to (`gh api user/orgs`, read only); empty when gh cannot say.
+    /// The orgs the signed-in account belongs to (`gh api user/orgs --paginate`: GitHub answers 30 a page; read only);
+    /// empty when gh cannot say.
     public static func orgs(caller: String) async -> [String] {
         guard let result = try? await gh(
-            ["api", "user/orgs", "--jq", ".[].login"], operation: "user orgs", timeout: .seconds(20), caller: caller
+            ["api", "user/orgs", "--paginate", "--jq", ".[].login"], operation: "user orgs", timeout: .seconds(40),
+            caller: caller
         ), result.succeeded else { return [] }
         return result.stdout.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }

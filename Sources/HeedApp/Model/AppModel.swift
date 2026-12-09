@@ -621,8 +621,9 @@ final class AppModel {
                 : view == .browse && pickedIDs(.browse).count >= 2 ? "browsebulk"
                 : sideScope ?? panelPopoverScope ?? helperScope ?? view.rawValue)
         let adjusted = scope == "goals" && goals.focus == .goals && pageShows ? "goalpage" : scope
-        // Browse shows no terminal: switching to it from INSERT (the menu, a command) must not leave the keys there.
-        if engine.scopeChanged(to: adjusted) { modeChanged(from: .insert) }
+        // Only Sessions shows a terminal: switching to another view from INSERT (the menu, a command) must not leave
+        // the keys there.
+        if engine.scopeChanged(to: adjusted, view: view.rawValue) { modeChanged(from: .insert) }
     }
 
     // Diff overlay

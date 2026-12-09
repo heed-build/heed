@@ -1,3 +1,4 @@
+import Foundation
 @testable import HeedCore
 import Testing
 
@@ -462,5 +463,56 @@ struct BrowseHoldsNoInsertTests {
         let left = engine.scopeChanged(to: "sessions")
         #expect(!left)
         #expect(engine.mode == .insert)
+    }
+}
+
+/// INSERT only exists where a terminal is drawn: every view of the app that is not Sessions leaves it on entry.
+struct NoInsertWithoutATerminalTests {
+    /// The cases of `AppView`, read from its source (the type is the app's): `case a, b` lines and `case x = "y"`.
+    private func appViews() throws -> [(name: String, raw: String)] {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let text = try String(contentsOf: root.appendingPathComponent("Sources/HeedApp/Model/AppModel.swift"), encoding: .utf8)
+        let start = try #require(text.range(of: "enum AppView: String, CaseIterable, Identifiable {"))
+        var views: [(String, String)] = []
+        for line in text[start.upperBound...].split(separator: "\n") {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            // The enum's cases end where its first member that is not a case begins.
+            if trimmed.hasPrefix("var ") || trimmed.hasPrefix("static ") { break }
+            guard trimmed.hasPrefix("case ") else { continue }
+            for part in trimmed.dropFirst(5).split(separator: ",") {
+                let pieces = part.split(separator: "=").map { $0.trimmingCharacters(in: .whitespaces) }
+                let name = pieces[0]
+                let raw = pieces.count > 1 ? pieces[1].trimmingCharacters(in: CharacterSet(charactersIn: "\"")) : name
+                views.append((name, raw))
+            }
+        }
+        return views
+    }
+
+    @Test func everyViewButSessionsLeavesInsertOnEntry() throws {
+        let views = try appViews()
+        #expect(views.count >= 20 && views.contains { $0.raw == "sessions" } && views.contains { $0.raw == "browse" })
+        let built = Keymaps.build()
+        for view in views {
+            var engine = ModeEngine(keymaps: built.keymaps, scoped: built.scoped)
+            engine.enter(.insert)
+            let left = engine.scopeChanged(to: view.raw, view: view.raw)
+            let expectsTerminal = view.raw == "sessions"
+            #expect(left == !expectsTerminal, "\(view.name)")
+            #expect(engine.mode == (expectsTerminal ? .insert : .normal), "\(view.name)")
+        }
+    }
+
+    @Test func aModalOverAViewDoesNotChangeWhetherItHasATerminal() {
+        let built = Keymaps.build()
+        var inSessions = ModeEngine(keymaps: built.keymaps, scoped: built.scoped)
+        inSessions.enter(.insert)
+        let stayed = inSessions.scopeChanged(to: "diff", view: "sessions")
+        #expect(!stayed && inSessions.mode == .insert)
+        var inBrowse = ModeEngine(keymaps: built.keymaps, scoped: built.scoped)
+        inBrowse.enter(.insert)
+        let left = inBrowse.scopeChanged(to: "diff", view: "browse")
+        #expect(left && inBrowse.mode == .normal)
     }
 }

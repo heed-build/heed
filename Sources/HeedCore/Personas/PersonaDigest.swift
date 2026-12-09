@@ -186,7 +186,10 @@ public struct PersonaDigest: Hashable, Sendable {
         case .checks:
             return "\(Set(reads.flatMap { $0.requiredChecks + $0.workflows }).count)"
         case .merges:
-            let people = Set(reads.flatMap { $0.merges.flatMap { [$0.mergedBy, $0.author] } }.filter { !$0.isEmpty })
+            let people = Set(
+                reads.flatMap { $0.merges.flatMap { [$0.mergedBy, $0.author] } }
+                    .filter { !$0.isEmpty && !GateCheck.isBot($0) }.map(GateCheck.normalize)
+            )
             return "\(people.count) people"
         }
     }

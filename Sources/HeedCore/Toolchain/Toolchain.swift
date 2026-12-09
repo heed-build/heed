@@ -346,6 +346,20 @@ public struct ToolchainPlan: Equatable, Sendable {
         return external.map(plan.heldBack(by:)) ?? plan
     }
 
+    /// The strip over a session that came back (a reopen, a worktree made again). A session of your own work gets none,
+    /// as before: its agent resumes where it was. One that started from an external contributor's work gets the same
+    /// held-back plan its first start showed, so Run anyway… is there to choose; nil when there is nothing to hold.
+    public static func reopened(
+        facts: ToolchainFacts, record: ToolchainRecord, offerTrust: Bool, install: Bool, origin: SessionOrigin?
+    ) -> ToolchainPlan? {
+        guard let origin else { return nil }
+        let plan = make(
+            facts: facts, record: record, offerTrust: offerTrust, install: install, switches: nil,
+            external: origin.work
+        )
+        return plan.isEmpty ? nil : plan
+    }
+
     private static func make(
         facts: ToolchainFacts, record: ToolchainRecord, offerTrust: Bool, install: Bool, switches: ToolchainSwitches?
     ) -> ToolchainPlan {

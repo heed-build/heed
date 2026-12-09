@@ -76,12 +76,12 @@ extension BrowseModel {
             return
         }
         Task { [weak self] in
-            let loaded = await BrowseFetch.orgRepos(owner: owner)
+            let answer = await BrowseFetch.orgReposAnswer(owner: owner)
             guard let self, orgBuilder?.owner == owner else { return }
-            if let loaded {
+            if let loaded = answer.repos {
                 orgBuilder?.loaded(loaded)
             } else {
-                orgBuilder?.problem = "gh could not list \(owner)'s repos"
+                orgBuilder?.problem = answer.problem
                 orgBuilder?.loaded([])
             }
         }

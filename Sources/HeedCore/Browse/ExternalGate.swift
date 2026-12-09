@@ -28,6 +28,8 @@ public enum ExternalGate {
         case goalFromPicks
         /// A goal's swarm worker starting on a task whose items are someone else's.
         case goalWorker
+        /// A goal's reviewer making a worktree on one of the goal's branches.
+        case goalReviewer
         /// Autopilot's runs and helpers on a pull request.
         case autopilotAction
         /// The Evaluations friction fix, and the goal's items it starts from.
@@ -56,6 +58,7 @@ public enum ExternalGate {
             case .startWorkLinks: "Linked work"
             case .goalFromPicks: "The work in these picks"
             case .goalWorker: "The task's work"
+            case .goalReviewer: "The goal's work"
             case .autopilotAction: "The pull request"
             case .evaluationFix: "The goal's work"
             case .evaluationWalk: "The walk's pull request"
@@ -138,14 +141,8 @@ public enum ExternalGate {
         /// A pull request with what `GitHub.pullAuthorship` said (nil: not asked yet).
         public static func pull(_ ref: PullRef, authorship: PullAuthorship?) -> Subject {
             guard let authorship else { return Subject(.pull(ref)) }
-            let item = BrowseItem(
-                repo: ref.repo, number: ref.number, kind: .pull,
-                title: ExternalText("", source: .pullTitle, author: authorship.by),
-                author: authorship.author, authorIsBot: authorship.isBot, authorAssociation: authorship.association,
-                fromFork: authorship.crossRepository
-            )
             // A member's permission, when it was asked: settles it as `BrowseOrigin` reads it.
-            return Subject(.pull(ref), facts: item, memberCanWrite: authorship.canWrite)
+            return Subject(.pull(ref), facts: authorship.browseItem(ref), memberCanWrite: authorship.canWrite)
         }
 
         /// An issue with its author as `GitHub.issueInfo` said (nil: not asked yet, or it has no author).
@@ -164,6 +161,15 @@ public enum ExternalGate {
 
         /// A place with nothing known about it.
         public static func place(_ text: String) -> Subject { Subject(.place(text)) }
+
+        /// `org/repo#12` as a repo and a number; nil for anything else.
+        public static func parsePlace(_ text: String) -> (Repo, Int)? {
+            let parts = text.split(separator: "#", omittingEmptySubsequences: false)
+            guard parts.count == 2, let number = Int(parts[1]) else { return nil }
+            let slug = parts[0].split(separator: "/", omittingEmptySubsequences: false)
+            guard slug.count == 2, !slug[0].isEmpty, !slug[1].isEmpty else { return nil }
+            return (Repo(org: String(slug[0]), name: String(slug[1])), number)
+        }
 
         /// What a goal item links to (`org/repo#12`, a pull request or an issue), ready to be read; a link that is
         /// neither stays a bare place, which is unknown.
@@ -279,6 +285,31 @@ public enum ExternalGate {
         }
     }
 
+    /// A Browse run's verdict, from the one rule: trusted exactly when `BrowseOrigin` (as an acting use reads it) says
+    /// so, in the words its run header and feed use. What only a run needs rides along: whether the pull request's
+    /// branch is this repo's own (`canPush`) and the head the worktree is made from.
+    public static func browseVerdict(
+        for item: BrowseItem, viewer: String?, trustedAuthors: [String], memberCanWrite: Bool?, canPush: Bool = true,
+        headSHA: String? = nil
+    ) -> BrowseTrust.Verdict {
+        let context = Context(viewer: viewer, trustedAuthors: { _ in trustedAuthors }, memberCanWrite: { _, _ in
+            memberCanWrite
+        })
+        switch origin(item, context: context, use: .acting) {
+        case .trusted:
+            let mine = item.author
+                .map { login in viewer.map { login.caseInsensitiveCompare($0) == .orderedSame } ?? false
+                } ?? false
+            return BrowseTrust.Verdict(
+                trusted: true,
+                text: mine ? "opened by you" : "opened by @\(item.author ?? "someone"), whom heed trusts",
+                canPush: canPush, headSHA: headSHA
+            )
+        case let .external(info):
+            return BrowseTrust.Verdict(trusted: false, text: info.why, canPush: canPush, headSHA: headSHA)
+        }
+    }
+
     /// The origin of one item, for a row (`use: .listing`) or for what acts (`.acting`): the one call every caller
     /// makes, so `BrowseOrigin` is never called with a different trusted list or permission lookup somewhere else.
     public static func origin(
@@ -377,7 +408,17 @@ public enum ExternalGate {
                     }
                 case let .issue(ref):
                     if let author = try? await source.issueAuthor(ref) { subject = .issue(ref, author: author) }
-                case .place: break
+                case let .place(text):
+                    // `org/repo#12` with no word on its kind: a pull request, else an issue. Anything else stays
+                    // unknown.
+                    if let (repo, number) = Subject.parsePlace(text) {
+                        let ref = PullRef(repo: repo, number: number)
+                        if let authorship = try? await source.pullAuthorship(ref) {
+                            subject = .pull(ref, authorship: authorship)
+                        } else if let author = try? await source.issueAuthor(IssueRef(repo: repo, number: number)) {
+                            subject = .issue(IssueRef(repo: repo, number: number), author: author)
+                        }
+                    }
                 }
             }
             if let item = subject.facts, needsPermission(item, context: context), let login = item.author {

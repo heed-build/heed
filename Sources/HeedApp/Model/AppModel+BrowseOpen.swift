@@ -88,6 +88,9 @@ extension AppModel {
     func browseRefreshCount() {
         guard let saved = browseRailQuery
         else { return say("run a saved query first: \(keyText(for: "browse.query.next", in: "browse"))") }
+        guard saved.query.localTokens.isEmpty
+        else { return say("“\(saved.name)” filters on this Mac as well, so its count is not GitHub's to give") }
+        guard !isFixtureWorld else { return say("fixture: no IO, so “\(saved.name)” keeps the count it has") }
         say("asking GitHub how many “\(saved.name)” has…")
         // The answer replaces the line, and a failure is the count's tooltip as well: not a line that says nothing.
         browse.refreshCount(of: saved) { [weak self] text in self?.say(text) }

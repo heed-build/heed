@@ -471,6 +471,8 @@ This page is generated from the code (`mise run shots`).
 | `items.start` | `s` (issue) | start one session from the picked items |
 | `items.add` | `a` (issue) | add the picked items to the current session |
 | `browse.open` | `<CR>` (browse), `<CR>` (browsebulk) | Browse: load the item under the cursor into the reader now |
+| `browse.reader.down` | `<C-e>` (browse), `<C-e>` (browsebulk) | Browse: scroll the reader down (a count scrolls that many times) |
+| `browse.reader.up` | `<C-y>` (browse), `<C-y>` (browsebulk) | Browse: scroll the reader up (a count scrolls that many times) |
 | `browse.scope` | `<D-k>` (browse), `gj` (browse), `<D-k>` (browsebulk), `gj` (browsebulk) | Browse: jump to an org or a repo (type to find it) |
 | `browse.scope.next` | `]o` (browse), `]o` (browsebulk), `]o` (notes), `]o` (repos) | Browse: the next scope in the rail |
 | `browse.scope.prev` | `[o` (browse), `[o` (browsebulk), `[o` (notes), `[o` (repos) | Browse: the previous scope in the rail |

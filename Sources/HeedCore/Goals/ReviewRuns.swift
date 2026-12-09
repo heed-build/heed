@@ -151,6 +151,21 @@ public enum ReviewPlanner {
 
 /// What a reviewer run is told, and how it is kept from changing anything.
 public enum ReviewRun {
+    /// A reviewer's worktree: at the PR's head as GitHub has it when it reviews a PR (a fork's too), else at the
+    /// branch. `foreign`: the goal has an external contributor's work on it (`ExternalGate`), or heed could not read
+    /// who wrote it, so whatever git does with the tree runs with no hooks, no file system monitor, no LFS and links
+    /// written as plain files (`Git.foreignTreeConfig`), on a goal's own branch as on a pull request's head.
+    public static func worktree(
+        _ record: RepoRecord, path: String, branch: String, pull: PullRef?, runBranch: String, foreign: Bool
+    ) async throws -> String {
+        if let pull {
+            return try await Git.addPullWorktree(
+                record, path: path, number: pull.number, runBranch: runBranch, untrusted: foreign
+            )
+        }
+        return try await Git.addRunWorktree(record, path: path, branch: branch, runBranch: runBranch, foreign: foreign)
+    }
+
     /// Its branch: `heed/review/<goal>-<reviewer>`; the sweep removes it like other run branches.
     public static func branch(goal: String, reviewer: String) -> String { "\(Runs.prefix)review/\(goal)-\(reviewer)" }
 

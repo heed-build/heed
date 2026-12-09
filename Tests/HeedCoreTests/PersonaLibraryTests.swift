@@ -240,6 +240,17 @@ struct PersonaProposalTests {
 }
 
 struct PersonaDigestTests {
+    @Test func aBotIsNotAPersonHoweverGitHubSpellsIt() {
+        let digest = PersonaDigest(reads: [RepoReads(repo: "globex/api", merges: [
+            .init(mergedBy: "Ann", author: "app/dependabot"), .init(mergedBy: "ann", author: "renovate[bot]"),
+            .init(mergedBy: "bo", author: "ann"),
+        ])])
+        #expect(digest.count(.merges, now: now) == "2 people")
+        #expect(GateCheck.normalize("app/Dependabot") == "dependabot")
+        #expect(GateCheck.normalize("dependabot[bot]") == GateCheck.normalize("app/dependabot"))
+        #expect(GateCheck.isBot("app/dependabot") && GateCheck.isBot("x[bot]") && !GateCheck.isBot("dependabot"))
+    }
+
     @Test func countsWhatItRead() {
         let digest = PersonaLibraryFixtures.digest(now: now)
         #expect(digest.count(.docs, now: now) == "3 repos")

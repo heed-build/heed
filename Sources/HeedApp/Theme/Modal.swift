@@ -177,7 +177,7 @@ struct ModalCard<Trailing: View, Content: View, Actions: View>: View {
             }
         }
         .frame(height: fillsHeight ? maxHeight : nil)
-        .island(radius: Self.radius)
+        .island(radius: Self.radius, material: .thick)
         .shadow(color: Theme.shadow(0.5), radius: 30)
         // A click on the card where nothing answers it stays in the card: it never reaches the scrim.
         .contentShape(Rectangle())

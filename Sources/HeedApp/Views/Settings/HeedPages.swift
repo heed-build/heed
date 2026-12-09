@@ -15,6 +15,24 @@ struct GeneralPage: View {
                     options: Appearance.allCases.map { ($0, $0.rawValue.capitalized) }, name: \.rawValue
                 )
             }
+            SettingRow("ui.light_style") {
+                SegmentedChoice(
+                    path: ["ui", "light_style"], value: model.config.lightStyle,
+                    options: LightStyle.allCases.map { ($0, $0.rawValue.capitalized) }, name: \.rawValue
+                )
+            }
+            if model.config.lightStyle == .frosted {
+                SettingRow("ui.frosted_tint") {
+                    SegmentedChoice(
+                        path: ["ui", "frosted_tint"], value: model.config.frostedTint,
+                        options: FrostedTint.allCases.map { (
+                            $0,
+                            $0 == .auto ? "Auto" : "\($0.rawValue.capitalized) desktop"
+                        ) },
+                        name: \.rawValue
+                    )
+                }
+            }
             SettingRow("ui.dark_terminal") {
                 ConfigSwitch(path: ["ui", "dark_terminal"], isOn: model.config.darkTerminal)
             }

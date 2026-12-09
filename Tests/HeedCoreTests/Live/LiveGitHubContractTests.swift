@@ -584,6 +584,110 @@ struct LiveGitHubContractTests {
         }
     }
 
+    /// What a token's own limits do to answers: an org it may not read, a permission it may not see, lists that span
+    /// pages, and the gh and zmx that heed asks.
+    @Test(.timeLimit(.minutes(5))) func accessAndPaging() async throws {
+        await Self.header()
+
+        await Smoke.step("Contract", "A SAML org the token is not authorised for is named, not shown empty") { step in
+            // The audit's P1: `org:elastic` answers issueCount 0, no errors, exit 0 while `gh repo list elastic` says
+            // "Resource protected by organization SAML enforcement". Only an account with such an org can show it.
+            let probe = try await ProcessRunner.run(
+                SmokeGH.executable(), ["repo", "list", "elastic", "--limit", "1"], timeout: .seconds(30),
+                caller: "live.smoke.read"
+            )
+            guard probe.status != 0, let expected = BrowseNotice.saml(in: probe.stderr, org: "elastic") else {
+                step.note("this token reads elastic (or has no such org): the SAML probe cannot be observed here")
+                return
+            }
+            if case let .samlRequired(_, url) = expected {
+                step.expect(
+                    url?.hasPrefix("https://github.com/orgs/elastic/sso") == true,
+                    "no authorize address in gh's message: \(probe.stderr)"
+                )
+            }
+            let result = try await BrowseFetch.search(
+                Self.query(.org("elastic"), [.state(.open)]), maxAgeDays: 0, now: Date(),
+                checkouts: Self.checkouts("elastic/elasticsearch"), probe: BrowseSAMLProbe()
+            )
+            // Each ask of gh mints its own authorisation request, so the address differs between calls: the org and the
+            // address's shape are what is compared.
+            func isSaml(_ notice: BrowseNotice?) -> Bool {
+                guard case let .samlRequired(org, url)? = notice else { return false }
+                return org == "elastic" && url?.hasPrefix("https://github.com/orgs/elastic/sso") == true
+            }
+            step.expect(
+                result.items.isEmpty && result.notices.contains(where: { isSaml($0) }),
+                "an empty answer for a SAML org came with notices \(result.notices)"
+            )
+            let view = await BrowseFetch.orgReposAnswer(owner: "elastic")
+            step.expect(
+                isSaml(view.notice) && view.problem == view.notice?.text,
+                "the org view said: \(view.problem ?? "nothing")"
+            )
+        }
+
+        await Smoke.step("Contract", "collaborators/{login}/permission without push access is unknown, once") { step in
+            let repo = Self.cli
+            do {
+                let can = try await GitHub.canWrite(repo, login: "octocat", caller: "live.contract.permission")
+                step.note("this token can read permissions on cli/cli (answered \(can)); the 403 cannot be observed")
+            } catch is WriteAccessUnknown {
+                let book = WriteAccessBook()
+                for _ in 0 ..< 2 {
+                    _ = await book.resolve(repo, "octocat") { repo, login in
+                        try await GitHub.canWrite(repo, login: login, caller: "live.contract.permission")
+                    }
+                }
+                step.expect(book.isUnknown(repo, "octocat"), "a 403 for want of push access was not kept as unknown")
+            } catch {
+                step.expect(false, "canWrite threw \(error) instead of WriteAccessUnknown")
+            }
+        }
+
+        await Smoke.step("Contract", "user/orgs and user/teams are read in full") { step in
+            let orgs = await GitHub.orgs(caller: "live.contract.orgs")
+            let teams = await GitHub.viewerTeams(caller: "live.contract.teams")
+            step.expect(!orgs.isEmpty, "the account belongs to orgs, gh answered none")
+            step.expect(Set(orgs).count == orgs.count, "an org twice: --paginate joined pages badly")
+            step.expect(teams.allSatisfy { $0.contains("/") && $0 == $0.lowercased() }, "a malformed team in \(teams)")
+            step.note("orgs \(orgs.count), teams \(teams.count)")
+        }
+
+        await Smoke.step("Contract", "Team review requests come back as org/team") { step in
+            let result = try await BrowseFetch.search(
+                Self.query(nil, [.type(.pulls), .raw("review-requested:@me"), .state(.open)]), maxAgeDays: 0, cap: 100,
+                now: Date(), checkouts: Self.checkouts("cli/cli", LiveSmoke.slug)
+            )
+            let teams = result.items.flatMap { $0.requestedReviewers ?? [] }.filter { $0.contains("/") }
+            step.expect(
+                result.items.allSatisfy { $0.requestedReviewers != nil },
+                "a pull request without its review-request list"
+            )
+            step.note("items \(result.items.count), team requests \(teams.count): \(Set(teams).sorted().prefix(5))")
+        }
+
+        await Smoke.step("Contract", "gh's version, Copilot's page and rate limit") { step in
+            let version = await GHVersion().current()
+            step.expect(
+                version.map { $0 >= ToolVersion(2, 40, 0) } == true,
+                "gh version \(String(describing: version))"
+            )
+            let copilot = try await GitHub.copilotAvailable(Self.cli, caller: "live.contract.copilot")
+            step.note("gh \(version.map(String.init(describing:)) ?? "?"), Copilot assignable on cli/cli: \(copilot)")
+        }
+
+        await Smoke.step("Contract", "zmx's version output parses") { step in
+            guard let zmx = await ToolLocator.shared.executable("zmx").path,
+                  let out = try? await ProcessRunner.output(zmx, ["version"], caller: "live.contract.zmx")
+            else {
+                step.note("zmx is not installed here")
+                return
+            }
+            step.expect(ZmxCheck.parseVersion(out) != nil, "zmx version printed \(out.debugDescription)")
+        }
+    }
+
     // MARK: Plumbing
 
     struct Log { let log: CallLog }

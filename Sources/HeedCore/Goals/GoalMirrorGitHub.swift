@@ -148,29 +148,52 @@ public struct GitHubMirror: MirrorGitHub {
         )
     }
 
+    /// The most pages one read follows (of 100): a tracker with more changes than this in one poll is read newest
+    /// first up to here, and the call log says so.
+    static let pageCap = 10
+    static let pageSize = 100
+
     public func updated(repo: String, since: Date) async throws -> [RemoteIssue] {
-        let result = try await GitHub.gh(
-            [
-                "api", "-X", "GET", "repos/\(repo)/issues", "-f", "state=all", "-f", "since=\(Self.iso(since))",
-                "-f", "sort=updated", "-f", "direction=desc", "-f", "per_page=100",
-            ],
-            operation: "GET issues", timeout: .seconds(30), caller: caller,
-            items: { Self.parseIssues(Data($0.utf8), key: nil)?.count }
+        let pages = try await paged(
+            "repos/\(repo)/issues",
+            ["-f", "state=all", "-f", "since=\(Self.iso(since))", "-f", "sort=updated", "-f", "direction=desc"],
+            operation: "GET issues"
         )
-        guard result.succeeded else { throw GitHub.Failure(description: GitHub.explain(result)) }
-        return Self.parseIssues(Data(result.stdout.utf8), key: nil) ?? []
+        return pages.flatMap { Self.parseIssues($0, key: nil) ?? [] }
     }
 
     public func comments(repo: String, number: Int, since: Date?) async throws -> [RemoteComment] {
-        let result = try await GitHub.gh(
-            ["api", "-X", "GET", "repos/\(repo)/issues/\(number)/comments", "-f", "per_page=100"]
-                + (since.map { ["-f", "since=\(Self.iso($0))"] } ?? []),
-            operation: "GET issues/comments", timeout: .seconds(30), caller: caller,
-            items: { Self.parseComments(Data($0.utf8)).count }
+        let pages = try await paged(
+            "repos/\(repo)/issues/\(number)/comments", since.map { ["-f", "since=\(Self.iso($0))"] } ?? [],
+            operation: "GET issues/comments"
         )
-        guard result.succeeded else { throw GitHub.Failure(description: GitHub.explain(result)) }
-        return Self.parseComments(Data(result.stdout.utf8))
+        return pages.flatMap { Self.parseComments($0) }
     }
+
+    /// A REST list read page by page (`page=N`, a version of gh that has no `--slurp` can still do it) until a page
+    /// comes back short, or `pageCap` pages are in: then a row in the call log says the rest was not read.
+    func paged(_ path: String, _ fields: [String], operation: String) async throws -> [Data] {
+        var pages: [Data] = []
+        for page in 1 ... Self.pageCap {
+            let result = try await GitHub.gh(
+                ["api", "-X", "GET", path] + fields + ["-f", "per_page=\(Self.pageSize)", "-f", "page=\(page)"],
+                operation: operation, timeout: .seconds(30), caller: caller,
+                items: { Self.rawCount(Data($0.utf8)) }
+            )
+            guard result.succeeded else { throw GitHub.Failure(description: GitHub.explain(result)) }
+            let data = Data(result.stdout.utf8)
+            pages.append(data)
+            if Self.rawCount(data) ?? 0 < Self.pageSize { return pages }
+        }
+        CallLog.record(LoggedCall(
+            at: Date(), kind: .github, caller: caller, command: "gh api \(path)", duration: 0, failed: true,
+            stderr: "capped: read \(Self.pageCap) pages of \(Self.pageSize) and stopped; there may be more",
+            operation: operation + " (capped)"
+        ))
+        return pages
+    }
+
+    static func rawCount(_ data: Data) -> Int? { ((try? JSONSerialization.jsonObject(with: data)) as? [Any])?.count }
 
     private func write(_ arguments: [String], shown: [String], operation: String) async throws {
         let result = try await GitHub.gh(

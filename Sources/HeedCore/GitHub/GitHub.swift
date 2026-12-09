@@ -279,7 +279,8 @@ public enum GitHub {
     ///
     /// `note` is kept with the call beside the variables (`CallRetry`: the page size, and which retry it was).
     static func graphql(
-        _ query: String, operation: String, variables: [String: String], caller: String, note: [String: String] = [:]
+        _ query: String, operation: String, variables: [String: String], caller: String, note: [String: String] = [:],
+        rateLimit: GitHubRateLimit = .shared
     ) async throws -> Data {
         var fields: [String] = []
         for (key, value) in variables.sorted(by: { $0.key < $1.key }) {
@@ -293,6 +294,7 @@ public enum GitHub {
             timeout: .seconds(45), caller: caller, counts: graphqlCounts
         )
         let data = Data(result.stdout.utf8)
+        await rateLimit.saw(remaining: graphqlCounts(result.stdout).rateRemaining)
         // `"data": null` is no answer either: GitHub puts a timeout there, with the error beside it.
         if !result.succeeded,
            !((try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["data"] is [String: Any])
@@ -356,6 +358,8 @@ public enum GitHub {
             return result
         } catch let error as ProcessError {
             record(error.result, error.reason)
+            // gh itself could not be run: a person's words, not the process error's.
+            if error.result == nil, let missing = notInstalled(error.reason) { throw Failure(description: missing) }
             throw error
         } catch {
             record(nil, "\(error)")
@@ -366,12 +370,29 @@ public enum GitHub {
     /// The gh to run: `gh`, found as every tool is; tests point it at a stand-in.
     @TaskLocal static var executable = "gh"
 
+    /// What a gh that answers "gh auth login" means for an app: a token that lives only in the shell's startup files
+    /// (`GH_TOKEN` in `.zshrc`) is not there when heed is opened from Finder or the Dock. Said only when heed's own
+    /// environment has no token either.
+    static var signedOut: String {
+        let environment = ProcessInfo.processInfo.environment
+        let hasToken = ["GH_TOKEN", "GITHUB_TOKEN"].contains { environment[$0]?.isEmpty == false }
+        return "gh is not signed in (gh auth login)" + (hasToken ? "" : ". If your token is only set in your shell's "
+            + "startup files, heed was launched without your shell environment: gh auth login keeps it in the "
+            + "keychain, where heed can read it")
+    }
+
+    /// The words for gh that cannot be run: it was not found (the message `ProcessRunner` gives for a tool that is on
+    /// no path, `gh not found (set [tools] gh in config.toml)`) or the system would not start it.
+    static func notInstalled(_ text: String) -> String? {
+        guard text.contains("could not start") || text.contains("not found (set [tools]") else { return nil }
+        return "gh is not installed (brew install gh), or its place is not set: [tools] gh in config.toml"
+    }
+
     public static func explain(_ result: ProcessResult) -> String {
         let text = (result.stderr.isEmpty ? result.stdout : result.stderr)
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        if text.contains("gh auth login") || text
-            .contains("not logged") { return "gh is not signed in (gh auth login)" }
-        if text.contains("could not start") { return "gh is not installed" }
+        if text.contains("gh auth login") || text.contains("not logged") { return signedOut }
+        if let missing = notInstalled(text) { return missing }
         // A 502 or a timeout is never shown as the HTML or JSON GitHub answered with.
         if case let .transient(code) = BrowseFetchPolicy.classify(text) {
             return "GitHub did not answer" + (code.map { " (HTTP \($0))" } ?? " in time")
@@ -405,7 +426,10 @@ public enum GitHub {
             ["run", "view", "--job", job, "--log-failed", "-R", repo.slug], operation: "run view --log-failed",
             timeout: .seconds(60), caller: caller
         )
-        guard result.succeeded else { throw Failure(description: Self.explain(result)) }
+        guard result.succeeded else {
+            throw await Failure(description: GHVersion.shared.explainFailure(of: ["run", "view", "--log-failed"])
+                ?? Self.explain(result))
+        }
         return result.stdout.split(separator: "\n", omittingEmptySubsequences: false).suffix(lines)
             .map { cleanLogLine(String($0)) }.joined(separator: "\n")
     }
@@ -430,16 +454,34 @@ public enum GitHub {
         try await pr(["update-branch", "\(ref.number)", "-R", ref.repo.slug], caller: caller)
     }
 
-    /// Whether GitHub's Copilot coding agent can be assigned in a repo: it is among the repo's suggested actors.
+    /// Whether GitHub's Copilot coding agent can be assigned in a repo: it is among the repo's suggested actors. They
+    /// come 100 a page, and Copilot is not always on the first: pages are read until it is found or `copilotPages` are.
     public static func copilotAvailable(_ repo: Repo, caller: String) async throws -> Bool {
         let query = """
-        query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) {
-          suggestedActors(capabilities: [CAN_BE_ASSIGNED], first: 100) { nodes { login } } } }
+        query($owner: String!, $name: String!, $after: String) { repository(owner: $owner, name: $name) {
+          suggestedActors(capabilities: [CAN_BE_ASSIGNED], first: 100, after: $after) {
+            pageInfo { hasNextPage endCursor } nodes { login } } } }
         """
-        let data = try await graphql(
-            query, operation: "suggestedActors", variables: ["owner": repo.org, "name": repo.name], caller: caller
-        )
-        return parseCopilotAvailable(data)
+        var after: String?
+        for _ in 0 ..< copilotPages {
+            var variables = ["owner": repo.org, "name": repo.name]
+            if let after { variables["after"] = after }
+            let data = try await graphql(query, operation: "suggestedActors", variables: variables, caller: caller)
+            if parseCopilotAvailable(data) { return true }
+            guard let next = copilotNextPage(data) else { return false }
+            after = next
+        }
+        return false
+    }
+
+    static let copilotPages = 5
+
+    static func copilotNextPage(_ data: Data) -> String? {
+        let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let actors = ((json?["data"] as? [String: Any])?["repository"] as? [String: Any])?["suggestedActors"]
+            as? [String: Any]
+        let info = actors?["pageInfo"] as? [String: Any]
+        return info?["hasNextPage"] as? Bool == true ? info?["endCursor"] as? String : nil
     }
 
     static func parseCopilotAvailable(_ data: Data) -> Bool {
@@ -549,13 +591,26 @@ public enum GitHub {
         }
     }
 
-    /// The orgs the signed-in account belongs to (`gh api user/orgs`, read only); empty when gh cannot say.
+    /// The orgs the signed-in account belongs to (`gh api user/orgs --paginate`: GitHub answers 30 a page; read only);
+    /// empty when gh cannot say.
     public static func orgs(caller: String) async -> [String] {
         guard let result = try? await gh(
-            ["api", "user/orgs", "--jq", ".[].login"], operation: "user orgs", timeout: .seconds(20), caller: caller
+            ["api", "user/orgs", "--paginate", "--jq", ".[].login"], operation: "user orgs", timeout: .seconds(40),
+            caller: caller
         ), result.succeeded else { return [] }
         return result.stdout.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
+    }
+
+    /// The teams the signed-in account is in, as lowercased `org/team` (`gh api user/teams --paginate`, which needs
+    /// `read:org`); empty when gh cannot say.
+    public static func viewerTeams(caller: String) async -> Set<String> {
+        guard let result = try? await gh(
+            ["api", "user/teams", "--paginate", "--jq", #".[] | "\(.organization.login)/\(.slug)""#],
+            operation: "user teams", timeout: .seconds(40), caller: caller
+        ), result.succeeded else { return [] }
+        return Set(result.stdout.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+            .filter { $0.contains("/") })
     }
 
     static func lookup(_ result: ProcessResult?) -> RepoEntry.Lookup {
@@ -572,7 +627,11 @@ public enum GitHub {
             ["pr"] + arguments, operation: "pr \(arguments.first ?? "")", write: true, timeout: .seconds(60),
             caller: caller
         )
-        guard result.succeeded else { throw Failure(description: Self.explain(result)) }
+        guard result.succeeded else {
+            // A flag an old gh lacks fails in ways nobody can read: say which gh it is and what to do.
+            throw await Failure(description: GHVersion.shared.explainFailure(of: ["pr"] + arguments)
+                ?? Self.explain(result))
+        }
     }
 
     /// `build<TAB>Run tests<TAB>2026-10-13T18:44:48.5Z text` → `Run tests: text`.
@@ -707,11 +766,20 @@ public enum GitHub {
         return Repo(org: String(parts[0]), name: String(parts[1]))
     }
 
-    /// Counts the SAML-withheld entries in a GraphQL answer.
+    /// Counts the entries GitHub withheld from a GraphQL answer: an organisation's SAML enforcement
+    /// (`saml_failure`) or its IP allow list (`ip_allow_list_failure`).
     static func hiddenCount(_ json: [String: Any]) -> Int {
-        (json["errors"] as? [[String: Any]])?.count {
-            (($0["extensions"] as? [String: Any])?["saml_failure"] as? Bool) == true
-        } ?? 0
+        let kinds = withheldKinds(json)
+        return kinds.saml + kinds.ipAllowList
+    }
+
+    /// The same count by why GitHub withheld the entry.
+    static func withheldKinds(_ json: [String: Any]) -> (saml: Int, ipAllowList: Int) {
+        let extensions = (json["errors"] as? [[String: Any]])?.map { $0["extensions"] as? [String: Any] } ?? []
+        return (
+            extensions.count { ($0?["saml_failure"] as? Bool) == true },
+            extensions.count { ($0?["ip_allow_list_failure"] as? Bool) == true }
+        )
     }
 
     static func parsePullSearch(_ data: Data) -> ([PullRequest], Int) {

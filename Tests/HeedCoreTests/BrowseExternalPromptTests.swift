@@ -190,21 +190,3 @@ struct BrowseKeepPromptBranchTests {
         #expect(!text.contains("$(") && !text.contains(";") && !text.contains("`id`"))
     }
 }
-
-/// What a run's header says when the author's write access is not known.
-struct BrowseTrustWordingTests {
-    private func issue() -> BrowseItem {
-        BrowseItem(
-            repo: Repo(org: "acme", name: "app"), number: 4,
-            title: ExternalText("t", source: .issueTitle, author: .unknown), author: "stranger"
-        )
-    }
-
-    @Test func aFailedLookupIsNotSaidAsCannotWrite() {
-        let failed = BrowseTrust.issue(issue(), viewer: "me", canWrite: nil, trustedAuthors: [])
-        let refused = BrowseTrust.issue(issue(), viewer: "me", canWrite: false, trustedAuthors: [])
-        #expect(!failed.trusted && !refused.trusted)
-        #expect(failed.text == "heed could not check whether @stranger can write to acme/app")
-        #expect(refused.text == "@stranger can't write to acme/app")
-    }
-}

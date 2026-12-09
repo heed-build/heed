@@ -24,9 +24,17 @@ struct BrowseBulkFormTests {
         guard case let .confirm(plan) = form.stage else { Issue.record("no confirm step"); return }
         #expect(plan.writes.map(\.itemID) == [item(1).id, item(2).id])
         // Typing nothing more reaches the run: only ↩ or y does.
-        #expect(form.handle(KeyStroke("q")) == .none)
+        #expect(form.handle(KeyStroke("w")) == .none)
         #expect(form.handle(KeyStroke("CR")) == .run(plan))
         #expect(form.stage == .running)
+    }
+
+    @Test func qLeavesAConfirmStepAsEveryConfirmationDoes() {
+        var form = BrowseBulkForm(typing: .label, items: [item(1)], viewer: "me")
+        type(&form, "bug")
+        #expect(form.handle(KeyStroke("CR")) == .changed)
+        guard case .confirm = form.stage else { Issue.record("no confirm step"); return }
+        #expect(form.handle(KeyStroke("q")) == .close)
     }
 
     @Test func anEmptyLabelStaysOnTheStepAndSaysWhy() {

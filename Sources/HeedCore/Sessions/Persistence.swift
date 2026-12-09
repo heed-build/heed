@@ -61,10 +61,12 @@ public enum ZmxCheck {
         return ZmxHealth(path: zmx, version: number)
     }
 
-    /// `zmx 0.8.1 ...` → `0.8.1`.
+    /// `zmx 0.8.1 ...` → `0.8.1`. zmx 0.8.1 itself prints the name and the number apart by tabs, so any run of
+    /// whitespace
+    /// splits them.
     public static func parseVersion(_ output: String) -> String? {
         output.split(whereSeparator: \.isNewline).lazy.compactMap { line -> String? in
-            let words = line.split(separator: " ")
+            let words = line.split(whereSeparator: \.isWhitespace)
             return words.first == "zmx" && words.count > 1 ? String(words[1]) : nil
         }.first
     }

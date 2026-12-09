@@ -96,51 +96,97 @@ struct BrowseOriginTests {
         #expect(fork.banner(.pull)[1] == "Its branch is checked out with hooks, symlinks and LFS off.")
     }
 
-    /// The notion is the one a run is decided by: for every combination, the same answer as `BrowseTrust`.
-    @Test func itAgreesWithBrowseTrustForEveryCombination() {
-        let associations: [String?] = ["OWNER", "MEMBER", "COLLABORATOR", "CONTRIBUTOR", "FIRST_TIMER", "NONE", nil]
-        let authors = ["mara", "you", "dependabot[bot]"]
-        for association in associations {
-            for author in authors {
-                for write in [nil, true, false] as [Bool?] {
-                    for trusted in [[], ["mara"], ["dependabot[bot]"]] as [[String]] {
-                        let bot = author.hasSuffix("[bot]")
-                        let issue = item(.issue, author: author, association: association, bot: bot)
-                        // The run asks gh about everyone who is not you or a bot, so an issue's answer is always there
-                        // (a failed ask counts as no write access).
-                        let canWrite = author == "you" || bot ? nil : write ?? false
-                        let verdict = BrowseTrust.issue(
-                            issue,
-                            viewer: "you",
-                            canWrite: canWrite,
-                            trustedAuthors: trusted
-                        )
-                        #expect(
-                            BrowseOrigin.of(
-                                issue, viewer: "you", trustedAuthors: trusted, memberCanWrite: canWrite
-                            ).isExternal == !verdict.trusted,
-                            "issue \(author) \(association ?? "nil") write \(String(describing: write)) \(trusted)"
-                        )
-                        for fork in [false, true] {
-                            let pull = item(.pull, author: author, association: association, bot: bot, fork: fork)
-                            let authorship = PullAuthorship(
-                                author: author, association: association, crossRepository: fork, isBot: bot,
-                                canWrite: association == "MEMBER" ? write : nil
+    /// Every input the rule reads, in every combination: an author (you, in another case, a person, a bot, a bot's
+    /// name on a human, nobody), each association GitHub has and none, a bot flag, a permission `gh` may or may not
+    /// have
+    /// given, a `trusted_authors` list of each shape, a viewer or none, and a fork, not a fork or not known.
+    private static let authors: [String?] = ["mara", "you", "YOU", "dependabot[bot]", "dependabot", nil]
+    private static let associations: [String?] = [
+        "OWNER", "MEMBER", "COLLABORATOR", "CONTRIBUTOR", "FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER", "NONE", "MANNEQUIN",
+        nil,
+    ]
+    private static let lists: [[String]] = [
+        [], ["mara"], ["MARA"], ["dependabot[bot]"], ["dependabot"], ["mara", "dependabot[bot]"],
+    ]
+    private static let permissions: [Bool?] = [nil, true, false]
+    private static let viewers: [String?] = ["you", nil]
+
+    /// A run's verdict is the one rule: for every combination, `BrowseTrust` (what decides a run), `ExternalGate` (what
+    /// every other entry point asks) and `BrowseOrigin` say the same, and for a pull request so does `PullTrust` (the
+    /// pilot's, in the Watch view).
+    @Test func oneDefinitionOfExternalAcrossRunGateAndPilotForEveryCombination() {
+        var checked = 0
+        for association in Self.associations {
+            for author in Self.authors {
+                for write in Self.permissions {
+                    for trusted in Self.lists {
+                        for viewer in Self.viewers {
+                            let bot = author?.hasSuffix("[bot]") == true
+                            let context = ExternalGate.Context(
+                                viewer: viewer, trustedAuthors: { _ in trusted }, memberCanWrite: { _, _ in write }
                             )
-                            let pulled = BrowseTrust.pull(authorship, viewer: "you", trustedAuthors: trusted)
-                            let answer = BrowseOrigin.of(
-                                pull, viewer: "you", trustedAuthors: trusted,
-                                memberCanWrite: association == "MEMBER" ? write : nil
+                            // An issue.
+                            let issue = item(.issue, author: author, association: association, bot: bot)
+                            let verdict = BrowseTrust.issue(
+                                issue,
+                                viewer: viewer,
+                                canWrite: write,
+                                trustedAuthors: trusted
                             )
-                            #expect(
-                                answer.isExternal == !pulled.trusted,
-                                "pull \(author) \(association ?? "nil") fork \(fork) write \(String(describing: write)) \(trusted)"
+                            let outcome = ExternalGate.decide([.item(issue)], entry: .browseStart, context: context)
+                            // A run's failed or missing ask counts as no write access: compare what the gate says of
+                            // that.
+                            let asked = ExternalGate.Context(
+                                viewer: viewer, trustedAuthors: { _ in trusted },
+                                memberCanWrite: { _, _ in write ?? false }
                             )
-                            #expect(BrowseOrigin.of(pulled, item: pull).isExternal == !pulled.trusted)
+                            let askedOutcome = ExternalGate.decide([.item(issue)], entry: .browseStart, context: asked)
+                            let label = "issue \(author ?? "nil") \(association ?? "nil") write \(String(describing: write)) \(trusted) viewer \(viewer ?? "nil")"
+                            #expect(askedOutcome.holdsBack == !verdict.trusted, "\(label)")
+                            #expect(outcome.kind != .unknown, "\(label)")
+                            checked += 1
+                            for fork in [false, true, nil] as [Bool?] {
+                                let pull = item(.pull, author: author, association: association, bot: bot, fork: fork)
+                                let pullOutcome = ExternalGate.decide(
+                                    [.item(pull)],
+                                    entry: .browseStart,
+                                    context: context
+                                )
+                                let pullLabel = "pull \(author ?? "nil") \(association ?? "nil") fork \(String(describing: fork)) write \(String(describing: write)) \(trusted) viewer \(viewer ?? "nil")"
+                                // `PullTrust` is the pilot's rule over the same facts.
+                                let pilot = PullTrust.author(
+                                    login: author, trust: .from(association: association, isBot: bot), fork: fork,
+                                    viewer: viewer, canWrite: write, trustedAuthors: trusted
+                                )
+                                // (An author nobody can name is external here, and by `PullTrust` only through its
+                                // association: the one place the two read differently, and the safer one is this.)
+                                if author != nil {
+                                    #expect(pullOutcome.holdsBack == !pilot.trusted, "\(pullLabel)")
+                                    #expect(BrowseOrigin.of(
+                                        pull, viewer: viewer, trustedAuthors: trusted, memberCanWrite: write
+                                    ).isExternal == !pilot.trusted, "\(pullLabel)")
+                                } else {
+                                    #expect(pullOutcome.holdsBack, "\(pullLabel)")
+                                }
+                                // And the run's own verdict, for a pull request whose fork is known.
+                                if let fork {
+                                    let authorship = PullAuthorship(
+                                        author: author, association: association, crossRepository: fork, isBot: bot,
+                                        canWrite: write, headSHA: "abc"
+                                    )
+                                    let run = BrowseTrust.pull(authorship, viewer: viewer, trustedAuthors: trusted)
+                                    #expect(run.trusted == !pullOutcome.holdsBack, "\(pullLabel)")
+                                    #expect(run.canPush == !fork, "\(pullLabel)")
+                                    #expect(run.headSHA == "abc", "\(pullLabel)")
+                                    #expect(!run.text.isEmpty, "\(pullLabel)")
+                                }
+                                checked += 1
+                            }
                         }
                     }
                 }
             }
         }
+        #expect(checked == Self.associations.count * Self.authors.count * 3 * Self.lists.count * 2 * 4)
     }
 }

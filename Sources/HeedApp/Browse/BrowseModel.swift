@@ -34,6 +34,12 @@ final class BrowseModel {
     /// Why a saved query's count could not be had, by query id: its tooltip says so until it can.
     var countProblems: [String: String] = [:]
     @ObservationIgnored var counts = BrowseCountLedger()
+    /// The teams you are in (`org/team`), read once, the first time a review is asked of a team.
+    private(set) var viewerTeams: Set<String> = []
+    private var teamsAsked = false
+    /// The notices of the answer to the query on screen: another query's are not shown.
+    var notices: [BrowseNotice] { noticed?.query == query ? noticed?.list ?? [] : [] }
+    private var noticed: (query: BrowseQuery, list: [BrowseNotice])?
     /// The agent runs on items (Fix, Implement, Chat, Review).
     let runs = BrowseRunsModel()
     var items: [BrowseItem] = []
@@ -108,6 +114,10 @@ final class BrowseModel {
     var reading = false
     /// Third width: the scope chip's jump sheet (queries and scopes).
     var jumpSheet = false
+    /// Third width: the row the keys are on in the jump sheet (queries first, then scopes).
+    var jumpCursor = 0
+    /// The last key press that scrolled the reader (ctrl-e, ctrl-y): the reader scrolls when `seq` changes.
+    var readerScroll = ReaderScrollRequest()
     /// When each saved query's count was last asked of GitHub, so the rail's refresh is slow.
     @ObservationIgnored var countsTask: Task<Void, Never>?
     @ObservationIgnored var forYouTask: Task<Void, Never>?
@@ -732,6 +742,16 @@ final class BrowseModel {
 
     /// The ids GitHub listed for the query on screen, from its last answer.
     private var listedIDs: [BrowseQuery: Set<String>] = [:]
+    /// A review asked of a team is yours only when you are in it: the teams are read the first time one shows up.
+    private func loadTeams(whenAskedOf items: [BrowseItem]) {
+        guard !teamsAsked, !fixture,
+              items.contains(where: { $0.requestedReviewers?.contains { $0.contains("/") } == true }) else { return }
+        teamsAsked = true
+        Task { [weak self] in
+            let teams = await GitHub.viewerTeams(caller: "browse.teams")
+            self?.viewerTeams = teams
+        }
+    }
 
     private func land(_ result: BrowseFetch.Result, for asked: BrowseQuery, _ landing: Landing) {
         guard asked == query else { return }
@@ -742,6 +762,8 @@ final class BrowseModel {
         answered[asked] = result.fetchedAt
         // What GitHub listed is its judgement, on bodies and labels heed does not hold: the list keeps all of it.
         listedIDs = [asked: Set(result.items.map(\.id))]
+        noticed = (asked, result.notices)
+        loadTeams(whenAskedOf: result.items)
         failures = 0
         failedAt = nil
         if let scope = asked.scope, asked.tokens == [.state(.open)] { scopeTotals[scope.id] = result.total }
@@ -891,4 +913,11 @@ struct BrowseEachSession: Equatable {
     var prompt: String
     /// The session's work is an external contributor's: it gets no setup (`StartWorkPlan.external`).
     var external: ExternalWork?
+}
+
+/// One press of a reader scroll key: a new `seq` is a new press, `direction` is +1 (down) or -1 (up).
+struct ReaderScrollRequest: Equatable {
+    var seq = 0
+    var direction = 1
+    var count = 1
 }

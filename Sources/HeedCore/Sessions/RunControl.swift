@@ -13,12 +13,14 @@ public enum RunControl {
         case failed(task: String, age: String)
         /// Ended without an exit code (Stop).
         case stopped(task: String, age: String)
+        /// The session started from an external contributor's work: tasks are off (`TaskGate`).
+        case held
 
         /// The task the second click runs again; nil while there is none to run again or it is running.
         public var rerunnable: String? {
             switch self {
             case let .passed(task, _), let .failed(task, _), let .stopped(task, _): task
-            case .none, .idle, .running: nil
+            case .none, .idle, .running, .held: nil
             }
         }
     }
@@ -29,7 +31,7 @@ public enum RunControl {
         switch state {
         case .passed, .stopped: "task.rerun"
         case .failed, .running: "task.show"
-        case .none, .idle: nil
+        case .none, .idle, .held: nil
         }
     }
 

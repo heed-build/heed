@@ -106,6 +106,15 @@ public struct PullAuthorship: Hashable, Sendable {
         self.canWrite = canWrite
     }
 
+    /// The pull request as a Browse item with only its author known: what `ExternalGate` and `BrowseOrigin` read.
+    public func browseItem(_ ref: PullRef) -> BrowseItem {
+        BrowseItem(
+            repo: ref.repo, number: ref.number, kind: .pull,
+            title: ExternalText("", source: .pullTitle, author: by),
+            author: author, authorIsBot: isBot, authorAssociation: association, fromFork: crossRepository
+        )
+    }
+
     /// What a fetched PR says about its author, as `gh pr view` would.
     public init(_ detail: PullDetail) {
         let trust = detail.authorTrust

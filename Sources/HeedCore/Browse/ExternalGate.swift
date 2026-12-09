@@ -138,14 +138,8 @@ public enum ExternalGate {
         /// A pull request with what `GitHub.pullAuthorship` said (nil: not asked yet).
         public static func pull(_ ref: PullRef, authorship: PullAuthorship?) -> Subject {
             guard let authorship else { return Subject(.pull(ref)) }
-            let item = BrowseItem(
-                repo: ref.repo, number: ref.number, kind: .pull,
-                title: ExternalText("", source: .pullTitle, author: authorship.by),
-                author: authorship.author, authorIsBot: authorship.isBot, authorAssociation: authorship.association,
-                fromFork: authorship.crossRepository
-            )
             // A member's permission, when it was asked: settles it as `BrowseOrigin` reads it.
-            return Subject(.pull(ref), facts: item, memberCanWrite: authorship.canWrite)
+            return Subject(.pull(ref), facts: authorship.browseItem(ref), memberCanWrite: authorship.canWrite)
         }
 
         /// An issue with its author as `GitHub.issueInfo` said (nil: not asked yet, or it has no author).
@@ -276,6 +270,31 @@ public enum ExternalGate {
         switch origin {
         case let .external(logins):
             return Outcome(kind: .external, externals: [:], unresolved: [], recorded: ExternalWork(logins: logins))
+        }
+    }
+
+    /// A Browse run's verdict, from the one rule: trusted exactly when `BrowseOrigin` (as an acting use reads it) says
+    /// so, in the words its run header and feed use. What only a run needs rides along: whether the pull request's
+    /// branch is this repo's own (`canPush`) and the head the worktree is made from.
+    public static func browseVerdict(
+        for item: BrowseItem, viewer: String?, trustedAuthors: [String], memberCanWrite: Bool?, canPush: Bool = true,
+        headSHA: String? = nil
+    ) -> BrowseTrust.Verdict {
+        let context = Context(viewer: viewer, trustedAuthors: { _ in trustedAuthors }, memberCanWrite: { _, _ in
+            memberCanWrite
+        })
+        switch origin(item, context: context, use: .acting) {
+        case .trusted:
+            let mine = item.author
+                .map { login in viewer.map { login.caseInsensitiveCompare($0) == .orderedSame } ?? false
+                } ?? false
+            return BrowseTrust.Verdict(
+                trusted: true,
+                text: mine ? "opened by you" : "opened by @\(item.author ?? "someone"), whom heed trusts",
+                canPush: canPush, headSHA: headSHA
+            )
+        case let .external(info):
+            return BrowseTrust.Verdict(trusted: false, text: info.why, canPush: canPush, headSHA: headSHA)
         }
     }
 

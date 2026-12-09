@@ -218,10 +218,11 @@ extension AppModel {
     /// The row under the cursor changed: the thread loads once the cursor rests on it.
     func browseSelectionChanged() {
         updateScope()
-        guard view == .browse, !isFixture, let item = browseSelected else { return }
-        Task {
+        guard view == .browse, !isFixture, let item = browseSelected else { return browseThreadLoad.cancel() }
+        // One wait at a time: a cursor that moves on cancels the one before, so a row passed over loads nothing.
+        browseThreadLoad.run { [weak self] in
             try? await Task.sleep(for: .milliseconds(500))
-            guard view == .browse, browseSelected?.id == item.id else { return }
+            guard !Task.isCancelled, let self, view == .browse, browseSelected?.id == item.id else { return }
             loadConversation(item.repo, item.number, updatedAt: item.updatedAt)
             browseReadOnOpen(item)
             // Reading a thread in For you is looking at it: it is not new until something changes (not by you).

@@ -369,12 +369,6 @@ extension AppModel {
         // Closed while the thread was read: its agent goes with it.
         guard runs.run(id) != nil else { return await bail(nil) }
         runBrowseTurn(id, BrowseRunPrompt.start(run, item: item, place: place, thread: thread))
-        let timeout = pilotSettings(for: PullRef(repo: item.repo, number: item.number)).runTimeout
-        Task { [weak self] in
-            try? await Task.sleep(for: .seconds(timeout))
-            guard let self, let live = browse.runs.run(id), live.phase == .working else { return }
-            stopBrowseRun(id, why: "ran \(PilotDuration.text(timeout)), its run_timeout")
-        }
     }
 
     // MARK: Turns
@@ -384,6 +378,23 @@ extension AppModel {
         guard let client = runs.clients[id], let session = runs.sessionIDs[id] else { return }
         guard runs.apply(id, .turnStarted, at: Clock.now) != nil else { return }
         auditPrompt(text, pane: "browse:\(id)", session: nil)
+        // `run_timeout` is the time one turn may take: each turn, a steered one too, starts its own timer, and an
+        // earlier turn's timer does nothing once a later turn began.
+        let turn = (runs.turnNumbers[id] ?? 0) + 1
+        runs.turnNumbers[id] = turn
+        if let run = runs.run(id) {
+            let timeout = pilotSettings(for: PullRef(repo: run.repo, number: run.number)).runTimeout
+            runs.timers[id]?.cancel()
+            runs.timers[id] = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(timeout))
+                guard !Task.isCancelled, let self, let live = browse.runs.run(id),
+                      BrowseTurnTimeout.shouldStop(
+                          started: turn, current: browse.runs.turnNumbers[id] ?? 0, phase: live.phase
+                      )
+                else { return }
+                stopBrowseRun(id, why: "ran \(PilotDuration.text(timeout)) in one turn, its run_timeout")
+            }
+        }
         runs.turns[id] = Task { [weak self] in
             do {
                 let stop = try await client.prompt(sessionID: session, text: text)

@@ -71,3 +71,21 @@ struct BrowseKeepFailureTests {
         #expect(run.phase == .closed("closed"))
     }
 }
+
+/// The timeout is per turn.
+struct BrowseTurnTimeoutTests {
+    @Test func onlyTheTimerOfTheTurnThatIsStillWorkingStopsTheRun() {
+        let table: [(Int, Int, BrowseRun.Phase, Bool)] = [
+            (1, 1, .working, true),
+            // A steered turn started a new timer: the first turn's timer finds a later turn.
+            (1, 2, .working, false),
+            (2, 2, .working, true),
+            (1, 1, .done(.endTurn), false),
+            (1, 1, .failed("x"), false),
+            (1, 1, .closed("closed"), false),
+        ]
+        for (started, current, phase, stops) in table {
+            #expect(BrowseTurnTimeout.shouldStop(started: started, current: current, phase: phase) == stops)
+        }
+    }
+}

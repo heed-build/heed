@@ -35,3 +35,13 @@ public enum BrowsePrepare {
         unpushed > 0 ? .keep(unpushed: unpushed) : .remove
     }
 }
+
+/// `[pilot] run_timeout` is the time one turn may take, not the whole run: a turn you steer into gets the full time
+/// again, and a timer that belongs to an earlier turn does nothing.
+public enum BrowseTurnTimeout {
+    /// Whether a timer started for turn `started` stops the run now: the run is still on that turn, working.
+    public static func shouldStop(started: Int, current: Int, phase: BrowseRun.Phase) -> Bool {
+        guard started == current, case .working = phase else { return false }
+        return true
+    }
+}

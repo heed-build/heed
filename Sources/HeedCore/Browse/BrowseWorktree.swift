@@ -65,6 +65,8 @@ public enum BrowseWorktree {
         public var branch: String
         public var path: String
         public var start: Start
+        /// The repo a pull request is in: where its head is fetched from, when the checkout's `origin` is a fork.
+        public var pullRepo: Repo?
     }
 
     public static func plan(
@@ -73,7 +75,8 @@ public enum BrowseWorktree {
         let name = name(item.kind, number: item.number, suffix: suffix)
         return Plan(
             name: name, branch: branch(named: name), path: path(root: root, repo: item.repo, name: name),
-            start: item.kind == .pull ? .pullHead(item.number) : .defaultBranch(defaultBranch)
+            start: item.kind == .pull ? .pullHead(item.number) : .defaultBranch(defaultBranch),
+            pullRepo: item.kind == .pull ? item.repo : nil
         )
     }
 
@@ -90,7 +93,7 @@ public enum BrowseWorktree {
         case let .pullHead(number):
             try await Git.addPullWorktree(
                 record, path: plan.path, number: number, runBranch: plan.branch, untrusted: untrusted,
-                pinnedHead: pinnedHead
+                pinnedHead: pinnedHead, pullRepo: plan.pullRepo
             )
         }
     }

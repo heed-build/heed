@@ -418,18 +418,83 @@ To turn the write verbs on, set `runs = "full"` in `[browse]` (or Settings › G
 runs = "full"
 ```
 
-heed's permission policy is a best-effort filter over the commands and paths an agent asks for, not a sandbox. It
-reads the text of a command, so a determined or prompt-injected agent can find ways round it, and a run's tests execute
-whatever the repo's code does. `"full"` is for repos and authors you would let an agent work on unsupervised. Until the
-policy is hardened, that is why Chat is the default.
+heed's permission policy is a best-effort filter over the commands and paths an agent asks for. It reads the text of a
+command, so a determined or prompt-injected agent can find ways round it, and a run's tests execute whatever the repo's
+code does. What holds when the text lies is the OS sandbox below, which covers every Chat and every run on an external
+contributor's item by default. `"full"` is for repos and authors you would let an agent work on unsupervised.
 
 **What the agent may and may not do** (with `runs = "full"`). Fix and Implement edit files and run commands inside the worktree, commit, push
 a branch of this repo, open and update PRs, and comment and label, all without asking. Chat reads only and changes
 nothing. Review also builds and tests, but edits, commits, pushes and writes nothing to GitHub. For every verb, heed
 refuses a path outside the worktree, secrets and credential files, another repo, force-pushes, any push to the default
 branch, changes to the repo's settings, download-and-run, and fetches from anywhere but GitHub. The feed shows each
-refusal. This is a guard on what an agent asks to run, not a sandbox: a test suite the agent runs executes whatever the
-repo's code does.
+refusal. The policy is a guard on what an agent asks to run: a test suite the agent runs executes whatever the repo's
+code does, which is what the sandbox below is for.
+
+### The sandbox
+
+heed starts the agent of a run inside a macOS sandbox (`sandbox-exec`) with a profile it writes for that one run, deny by
+default. The policy reads what the agent asks; the sandbox holds when the policy cannot see: `cat` and the Read tool
+inside the working folder never ask at all, a link in the checkout can point at `~/.ssh`, `awk` and `git grep -O` run
+programs, and `npm test` runs the repo's code. The sandbox does not look at commands. It decides what the process and
+everything it starts can touch.
+
+![A run's header with its sandboxed chip, and a command the sandbox blocked in the feed](../images/shots/github/browse-sandboxed.png)
+
+**Which runs.** `[browse] sandbox` picks them:
+
+| `sandbox =` | Chat | A run on an external contributor's item | A trusted Review | A trusted Fix or Implement |
+|---|---|---|---|---|
+| `"on"` | sandboxed | sandboxed | sandboxed | sandboxed |
+| `"chat-and-external"` (default) | sandboxed | sandboxed | no | no |
+| `"off"` | no | sandboxed | no | no |
+
+An external contributor's item is held to the sandbox whatever the setting. `"off"` is unsafe: a Chat then has your whole
+file system, your home folder and the network, which is what the policy cannot see. It is for a Mac where
+`sandbox-exec` does not work.
+
+**What a sandboxed run may do.**
+
+| | Chat, and anything on an external item | Trusted Review | Trusted Fix, Implement |
+|---|---|---|---|
+| Read the worktree | yes | yes | yes |
+| Read the repo's git folder (history, branches, no hooks run) | yes | yes | yes |
+| Write the worktree | no | yes (builds and tests write there) | yes |
+| Write git | no | no | its own branch, the objects it makes, its worktree's admin folder; never hooks or config |
+| Run a program from the worktree | no | yes | yes |
+| Run system tools, `git`, the tools on `PATH` | yes (system and Homebrew folders only) | yes, all of `PATH` | yes, all of `PATH` |
+| Write build caches (`~/.nuget`, `~/.npm`, `~/.cache`, `~/Library/Caches`, …) | no | yes | yes |
+| Your `gh` login and git config | no | `gh` yes | `gh`, git config, the ssh agent for signing and pushing |
+| `~/.ssh` private keys, `~/.aws`, `~/.config`, `~/.gnupg`, browsers, `~/Library`, other worktrees, the repo's own checkout | no | no | no (the public signing key and `known_hosts` are read to sign and push) |
+| Reach | the model's API | the model, GitHub, package registries | the model, GitHub, package registries |
+
+What every run keeps is the agent's own home: it reads and writes `~/.claude` (except other sessions' transcripts and
+the prompt history, which stay closed) and `~/.claude.json`, and it asks your login keychain for its own sign-in.
+
+**The network.** Seatbelt cannot filter by host name: its network rules take an address and a port, and a host only as `*` or
+`localhost`. So the profile allows one thing, a loopback port, where heed runs a small proxy that tunnels only the hosts the
+run may reach (the model API; for a trusted run also GitHub and the package registries). DNS is not reachable from
+inside, so a name cannot carry data out, and a program that ignores `HTTPS_PROXY` has no route. Each refusal shows in the
+feed as *Blocked by the sandbox: host is not on this run's list of hosts*. The proxy cannot see inside a tunnel, so a
+host it allows is open for anything: GitHub, for a trusted run that writes, takes writes.
+
+**When the sandbox blocks something,** the feed says *Blocked by the sandbox:* and what the run tried, with the line the
+tool printed. A run that needs the sandbox and cannot have it (`/usr/bin/sandbox-exec` is gone, macOS did not accept the
+profile, the proxy did not start, the agent is not claude, the adapter is started with `npx`) **does not start**: the card
+says why, and heed never starts that run without it. Install the adapter once
+(`npm install -g @agentclientprotocol/claude-agent-acp`) rather than starting it with `npx`.
+
+**What the sandbox does not defend.**
+
+- Whatever the agent's own process needs, its commands can use: your Claude login in the keychain
+  (`security find-generic-password`), the files under `~/.claude` and `~/.claude.json`, the model API. Keep secrets out of
+  those.
+- A host on the run's list is open to anything, and the model API takes whatever the run sends it.
+- Apple has deprecated `sandbox-exec` (it still ships, and Chromium, Bazel and Nix use it). If a macOS release removes
+  it, a run that needs it stops starting, which is the safe direction.
+- It is claude only. Another agent keeps its login elsewhere, so a run that needs the sandbox with `agent = "codex"` does
+  not start; set `[browse] agent = "claude"`.
+- A Chat that heed does not start from Browse (a helper, a session, Autopilot) is not in this sandbox.
 
 **Review drafts need your Post.** A review is public speech on someone else's PR, so the agent's review is a draft with
 a verdict (approve, comment or request changes): **Post** (`P`), **Edit** (`E`, the agent changes it) or **Discard**
@@ -512,8 +577,9 @@ no setup and no tests.
 
 **What this does not protect.**
 
-- It is a filter over text and a set of defaults, not a sandbox. Reading is allowed, so a hostile file can still try to
+- The policy is a filter over text and a set of defaults. Reading is allowed, so a hostile file can still try to
   steer the agent (the notes and the fenced text are what stand in the way), and an agent can be talked into a mistake.
+  What it reads and can reach is held by [the sandbox](#the-sandbox), which a run on external work always has.
 - A session you start from external work is a full session once it runs: it has the agent's own tools, and heed's
   policy does not hold it. What stops it installing is that nothing was installed, what it was told, and you.
 - **Run anyway…** and anything you type in the pane run what you ask, with your logins.
@@ -678,6 +744,7 @@ In VISUAL (`v`) the range becomes picks. `o` opens the picks on GitHub, and `y` 
 | `auto_refresh` | `true` | Coming back to Browse asks GitHub again. `false` leaves it to `r` (entering Browse still asks) |
 | `refresh_after` | `60` | Seconds an answer stays fresh before coming back asks again (5 to 3600) |
 | `runs` | `"chat"` | `"chat"`: Chat is the only agent action. `"full"` turns Fix, Implement, Review and Get it green on |
+| `sandbox` | `"chat-and-external"` | Which runs start in the OS sandbox: `"on"` (all), `"chat-and-external"` (Chat, and any run on an external contributor's item), `"off"` (only the external contributor's). A run that needs it and cannot have it does not start |
 | `agent` | unset | The agent Browse's runs use: `claude`, `codex`, `opencode` or `gemini`. Unset, it is `[helpers] agent` |
 
 Reads follow `[llm]`: its switch, its daily limits and its back-off. See [Model calls](../agents/model-calls.md) and
@@ -708,7 +775,7 @@ the [configuration reference](../configuration/reference.md).
 - **Words need the model.** With model calls off, a sentence is searched as text.
 - **Agent actions take one item,** and an agent never starts on an item whose Fix, Implement or Review does not fit
   it: the button says why.
-- **A run is not a sandbox,** and it is not free: it spends against `[helpers] spend_cap`.
+- **A run costs money,** and spends against `[helpers] spend_cap`. Chat and runs on external items are sandboxed ([above](#the-sandbox)); a trusted Fix or Implement is not unless `sandbox = "on"`.
 - **Quitting stops the runs.** With a run live, ⌘Q asks first (also when sessions persist through zmx, which keeps sessions but not Browse's agents), names the runs, and closes their agents on the way out. A worktree stays where it is; the next launch's sweep removes only the ones holding nothing.
 - **A crash can leave a run's worktree behind.** heed removes it when you close the run, not on its own at startup (the next launch's sweep removes the ones with nothing unpushed or uncommitted in them).
 

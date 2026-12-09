@@ -89,6 +89,17 @@ extension SettingsCatalog {
             since: "0.46.0", example: "appearance = \"system\""
         ) { .text($0.appearance.rawValue) },
         global(
+            "ui.light_style", .general, "Appearance", "Light style",
+            "Frosted draws the light theme as glass over your desktop; Classic is the flat light theme from before. "
+                + "Dark is the same either way.",
+            since: "0.55.0", example: "light_style = \"frosted\""
+        ) { .text($0.lightStyle.rawValue) },
+        global(
+            "ui.frosted_tint", .general, "Appearance", "Frosted tint over the desktop",
+            "Auto and Light desktop use the light tint. Dark desktop adds more white, for a dark or saturated wallpaper.",
+            since: "0.55.0", example: "frosted_tint = \"auto\""
+        ) { .text($0.frostedTint.rawValue) },
+        global(
             "ui.dark_terminal", .general, "Appearance", "Always dark terminals",
             "Terminal panes stay dark when heed is light, as most terminal programs expect.",
             since: "0.46.0"

@@ -8,8 +8,8 @@ import SwiftUI
 extension View {
     /// A rounded section on the canvas: the section fill, a hairline edge and nothing else (no divider, no shadow).
     /// `focused` draws the one quiet focus ring; `ring` colours it (INSERT's green).
-    func section(focused: Bool = false, ring: Color = Theme.fg4) -> some View {
-        modifier(SectionSurface(focused: focused, ring: ring))
+    func section(focused: Bool = false, ring: Color = Theme.fg4, material: CalmMaterial = .regular) -> some View {
+        modifier(SectionSurface(focused: focused, ring: ring, material: material))
     }
 
     /// A well sunk into a section: darker than it, with an inner shadow, for what is a list of cards (a session's PRs).
@@ -85,10 +85,26 @@ struct PaneShape: InsettableShape {
 private struct SectionSurface: ViewModifier {
     let focused: Bool
     let ring: Color
+    /// The glass this section is in Frosted light; dark and the old light ignore it.
+    var material: CalmMaterial = .regular
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.frostedTick) private var tick
 
+    @ViewBuilder
     func body(content: Content) -> some View {
+        if FrostedLive.isActive(scheme) {
+            let shape = RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous)
+            content.glassSurface(material: material, radius: Theme.Radius.section, mode: FrostedLive.state.mode)
+                .overlay { if focused { shape.strokeBorder(ring, lineWidth: 1.5) } }
+                .allowsHitTesting(true)
+        } else {
+            legacy(content)
+        }
+    }
+
+    private func legacy(_ content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous)
-        content
+        return content
             .background(Theme.section)
             .clipShape(shape)
             .overlay(shape.strokeBorder(focused ? ring : Theme.hairline, lineWidth: focused ? 1.5 : 1))

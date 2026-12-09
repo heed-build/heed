@@ -22,7 +22,17 @@ extension Theme {
     static let wellFill = Color(CalmPalette.well)
     static let cardTop = Color(CalmPalette.cardTop)
     static let cardBottom = Color(CalmPalette.cardBottom)
-    static let dockTop = Color(CalmPalette.dockTop)
+    /// The dock's top colour: also the tab's fill. Frosted light has no opaque body to match, so the tab takes the plum
+    /// over the regular solid.
+    static let dockTop = Color.frosted(
+        dark: NSColor(hex: CalmPalette.dockTop.dark), light: NSColor(hex: CalmPalette.dockTop.light)
+    ) { _ in
+        NSColor(hex: Contrast.blend(
+            FrostedLight.dockTop.hex, over: FrostedLight.spec(FrostedLight.dockMaterial).solid,
+            alpha: FrostedLight.dockTop.alpha
+        ))
+    }
+
     static let dockBottom = Color(CalmPalette.dockBottom)
     /// The dock's inset top highlight, and the shadow it throws upward.
     static let dockLight = Color(nsColor: NSColor(name: nil) { appearance in
@@ -61,13 +71,13 @@ extension Theme {
 
 extension View {
     /// An island: a pane or chrome, lighter at the top and fading to the canvas, with a hairline edge and a lit top.
-    func island(radius: CGFloat = Theme.Radius.section) -> some View {
-        modifier(IslandSurface(radius: radius, flat: false))
+    func island(radius: CGFloat = Theme.Radius.section, material: CalmMaterial = .regular) -> some View {
+        modifier(IslandSurface(radius: radius, flat: false, material: material))
     }
 
     /// A flat island, for Sessions only: its tone holds over the first three quarters and tapers over the last.
-    func flatIsland(radius: CGFloat = Theme.Radius.section) -> some View {
-        modifier(IslandSurface(radius: radius, flat: true))
+    func flatIsland(radius: CGFloat = Theme.Radius.section, material: CalmMaterial = .regular) -> some View {
+        modifier(IslandSurface(radius: radius, flat: true, material: material))
     }
 
     /// The actions island: a plum body with an inset highlight and a shadow thrown upward, radius 16. `tabbed` squares
@@ -95,8 +105,21 @@ extension View {
 private struct IslandSurface: ViewModifier {
     let radius: CGFloat
     let flat: Bool
+    /// The glass this island is in Frosted light (`FrostedLight`); dark and the old light ignore it.
+    var material: CalmMaterial = .regular
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.frostedTick) private var tick
 
+    @ViewBuilder
     func body(content: Content) -> some View {
+        if FrostedLive.isActive(scheme) {
+            content.glassSurface(material: material, radius: radius, mode: FrostedLive.state.mode)
+        } else {
+            legacy(content)
+        }
+    }
+
+    private func legacy(_ content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         let gradient = flat
             ? LinearGradient(
@@ -111,7 +134,7 @@ private struct IslandSurface: ViewModifier {
                     .init(color: Theme.canvas, location: 1),
                 ], startPoint: .top, endPoint: .bottom
             )
-        content
+        return content
             .background(gradient)
             .clipShape(shape)
             .overlay(shape.strokeBorder(Theme.hairline, lineWidth: 1))
@@ -138,14 +161,74 @@ private struct LitTop: View {
 
 private struct DockSurface: ViewModifier {
     let tabbed: Bool
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.frostedTick) private var tick
 
+    @ViewBuilder
     func body(content: Content) -> some View {
+        if FrostedLive.isActive(scheme) {
+            frosted(content)
+        } else {
+            legacy(content)
+        }
+    }
+
+    /// The plum glass: regular glass, a plum gradient over it, the plum hairline, the shadow thrown down. Reduce
+    /// Transparency draws the plum solid; Increase Contrast a flat plum with one strong outline.
+    private func frosted(_ content: Content) -> some View {
         let radius = ActionsDockLayout.radius
         let shape = UnevenRoundedRectangle(
             topLeadingRadius: radius, bottomLeadingRadius: radius, bottomTrailingRadius: radius,
             topTrailingRadius: tabbed ? 0 : radius, style: .continuous
         )
-        content
+        let mode = FrostedLive.state.mode
+        let spec = FrostedLight.spec(FrostedLight.dockMaterial)
+        let plum = LinearGradient(
+            colors: mode == .glass
+                ? [
+                    Color(hex: FrostedLight.dockTop.hex, opacity: FrostedLight.dockTop.alpha),
+                    Color(hex: FrostedLight.dockBottom.hex, opacity: FrostedLight.dockBottom.alpha),
+                ]
+                : [
+                    Color(hex: mode == .increaseContrast ? FrostedLight.dockSolidIncreaseContrast : FrostedLight
+                        .dockSolidTop),
+                    Color(hex: mode == .increaseContrast ? FrostedLight.dockSolidIncreaseContrast : FrostedLight
+                        .dockSolidBottom),
+                ],
+            startPoint: .top, endPoint: .bottom
+        )
+        let radii = (CGFloat(radius), tabbed ? 0 : CGFloat(radius), CGFloat(radius), CGFloat(radius))
+        return content
+            .clipShape(shape)
+            .background {
+                ZStack {
+                    if mode == .glass {
+                        GlassFill(spec: spec, mode: mode, shape: shape, radii: radii)
+                    }
+                    shape.fill(plum)
+                }
+            }
+            .background {
+                GlassShadows(
+                    shadows: mode == .increaseContrast ? [] : [GlassShadow(y: 10, blur: 26, alpha: 0.16)],
+                    shape: shape, ink: 0x462882
+                )
+            }
+            .overlay {
+                GlassEdges(
+                    spec: spec, mode: mode, shape: shape, radius: radius, hairline: Color(hex: 0x462882),
+                    hairlineAlpha: mode == .increaseContrast ? 0.75 : (mode == .glass ? 0.30 : 0.34)
+                )
+            }
+    }
+
+    private func legacy(_ content: Content) -> some View {
+        let radius = ActionsDockLayout.radius
+        let shape = UnevenRoundedRectangle(
+            topLeadingRadius: radius, bottomLeadingRadius: radius, bottomTrailingRadius: radius,
+            topTrailingRadius: tabbed ? 0 : radius, style: .continuous
+        )
+        return content
             .background(shape.fill(LinearGradient(
                 colors: [Theme.dockTop, Theme.dockBottom], startPoint: .top, endPoint: .bottom
             )))
@@ -198,8 +281,10 @@ struct SelFill: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        shape.fill(LinearGradient(colors: [Theme.liftTop, Theme.liftBottom], startPoint: .top, endPoint: .bottom))
+        shape.fill(LinearGradient(colors: [Theme.selFillTop, Theme.selFillBottom], startPoint: .top, endPoint: .bottom))
             .overlay(alignment: .top) { LitTop(radius: radius) }
+            // Frosted light: the accent's 1 pt ring (clear in dark and in the old light).
+            .overlay(shape.strokeBorder(Theme.selRing, lineWidth: Theme.selRingWidth))
             .shadow(color: Theme.shadow(0.45), radius: 1.5, y: 1)
     }
 }

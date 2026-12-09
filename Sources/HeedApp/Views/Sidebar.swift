@@ -423,6 +423,13 @@ struct SessionRow: View {
             if showsTitle, !session.titleSeen {
                 Circle().fill(Theme.busy).frame(width: 6, height: 6).help("heed gave it this name just now")
             }
+            // Started from work by someone heed does not trust: its setup was held back, and a reopen holds it back
+            // too.
+            if let origin = session.origin {
+                ExternalMark(
+                    help: "Started from work by \(origin.work.who), an external contributor: no installs or setup ran."
+                )
+            }
             Spacer(minLength: 4)
             if session.pinned {
                 Image(systemName: "pin").font(.system(size: 10)).foregroundStyle(Theme.fg3)

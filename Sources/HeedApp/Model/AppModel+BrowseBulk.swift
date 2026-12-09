@@ -134,6 +134,24 @@ extension AppModel {
             clearPicks()
             return say("fixture: no IO (a goal “\(draft.title)” would be made, each item on it)")
         }
+        // Work from an external contributor gets an agent with write access in the goal's worktrees: ask first
+        // (`ExternalGate.goalFromPicks`), naming whose it is and what heed will not run.
+        withBrowseOrigins(items) { [self] externals in
+            guard let work = ExternalWork(Array(externals.values)) else { return makeGoal(from: items, draft) }
+            ask(Confirmation(
+                title: "Make a goal from work by \(work.who)?",
+                lines: [
+                    "An agent will work on code from \(work.who). heed will not run its installs or builds.",
+                    "Its worktrees get no setup and no copied files, and its prompts carry heed's notes about it.",
+                    "Continue?",
+                ],
+                accept: "Make the goal", cancel: "Cancel", destructive: false,
+                action: { [weak self] in self?.makeGoal(from: items, draft) }
+            ))
+        }
+    }
+
+    private func makeGoal(from items: [BrowseItem], _ draft: (title: String, statement: String)) {
         let now = Clock.now
         clearPicks()
         goals.run { ops in

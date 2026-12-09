@@ -194,18 +194,23 @@ extension AppModel {
         let path = carriesOn ? previous.map(\.worktree).flatMap { $0.isEmpty ? nil : $0 }
             ?? SwarmWork.worktreePath(root: root, repo: record.repo, goal: goal.id, slug: task.slug)
             : SwarmWork.worktreePath(root: root, repo: record.repo, goal: goal.id, slug: task.slug)
+        // A task whose items are an external contributor's (or whose author heed cannot read) gets none of the repo's
+        // setup and no copied files, and its prompt says so (`ExternalGate.goalWorker`).
+        let linked = goals.snapshot.items(of: goal.id).first { $0.id == task.id }.map(gateSubjects(of:)) ?? []
+        let external = linked.isEmpty ? ExternalGate.Outcome.trusted : await gate(linked, entry: .goalWorker)
         // A task resumed or handed over carries on in the worktree it left; a new one starts from its base.
         let made: (path: String, reused: Bool, base: String)
         do {
             made = try await SwarmWorktree.make(
-                record, path: path, branch: branch, base: start.base, keptBase: previous?.base, hostFiles: hostFiles
+                record, path: path, branch: branch, base: start.base, keptBase: previous?.base, hostFiles: hostFiles,
+                copyIncludes: !external.holdsBack
             )
         } catch {
             return await fail("could not make its worktree on \(SwarmPlace.label(location)): \(error)")
         }
         let (worktree, reuse, base) = made
         let stackedOn = reuse ? previous?.stackedOn : start.stackedOn
-        let setup = reuse ? [] : settings.setup.commands(for: record.repo) ?? []
+        let setup = reuse || external.holdsBack ? [] : settings.setup.commands(for: record.repo) ?? []
         // Cursor reads hooks only from the worktree's .cursor/hooks.json, as for a session's worktree: here only.
         if agent.name == "cursor", location.isLocal {
             try? AgentIntegration.installCursorHooks(worktree: worktree, heed: integration.heedBinary)
@@ -218,7 +223,7 @@ extension AppModel {
                 agent: agent.name, signOff: nil, pointer: pointer, plugin: location.isLocal ? integration.plugin : nil
             )
             : []
-        let prompt = back.map { back in
+        var prompt = back.map { back in
             Handoff.swarmReturn(
                 task: task, number: number, swarm: swarm, pr: back.ref, branch: branch, base: base, items: back.items,
                 instructions: pilotSettings(for: back.ref).greenInstructions
@@ -229,6 +234,13 @@ extension AppModel {
             stackedOn: stackedOn.map { id in (numbers[id] ?? "", tasks.first { $0.id == id }?.title ?? id) },
             numbers: numbers, handoff: handoff
         ))
+        if let work = external.work {
+            prompt = prompt + "\n\n" + BrowseOrigin.notes(about: linked.map(\.place)) + "\n\n" + BrowseOrigin
+                .noSetupNote
+            say(
+                "swarm \(swarm.number): \(number) \(task.title) is about work by \(work.who): no setup, no copied files"
+            )
+        }
         if asHelper {
             return await startWorkerHelper(
                 swarm: swarm, goal: goal, task: task, number: number, owner: owner, record: record, branch: branch,

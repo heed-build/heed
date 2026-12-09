@@ -2620,6 +2620,13 @@ final class AppModel {
     private(set) var issueInfo: [IssueRef: IssueInfo] = [:]
     /// PRs and issues Start work has asked GitHub about (`lookUpStartWorkLinks`), so each is fetched once.
     var linkLookups: Set<String> = []
+    /// What the gate has read of the authors of the PRs and issues Start work links, by `Subject.id`
+    /// (`ExternalGate`): kept so a start does not ask again for what the form already did.
+    var linkFacts: [String: ExternalGate.Subject] = [:]
+    /// The links `lookUpStartWorkLinks` has asked the gate about (`Subject.id`).
+    var authorLookups: Set<String> = []
+    /// The PRs Autopilot is reading the author of before it acts (`heldForExternal`).
+    var gatingPulls: Set<String> = []
     private var issueInfoFetchedAt: [IssueRef: Date] = [:]
 
     private func openHostsPicker() {
@@ -3510,7 +3517,12 @@ final class AppModel {
         case "agent.resume.copy": copyResumeCommand(command.target)
         case "session.reconnect": reconnect(command.target)
         case "agent.resume.dismiss": dismissResumeBanner(command.target)
-        case "work.again": openStartWork(prompt: currentSession?.prompt ?? "", chat: currentSession?.isChat == true)
+        case "work.again":
+            // Again from a session that started from external work: the new one holds its setup back too.
+            openStartWork(
+                prompt: currentSession?.prompt ?? "", chat: currentSession?.isChat == true,
+                external: currentSession?.origin?.work, externalEntry: .reopen
+            )
         case "chat.promote": promoteChat()
         case "chat.new": openStartWork(prompt: command.arguments.joined(separator: " "), fromCursor: false, chat: true)
         case "worktree.new":
@@ -3963,7 +3975,10 @@ final class AppModel {
         case "pr.session": jumpToPullSession()
         case "history.reopen": reopenSelected()
         case "history.again":
-            openStartWork(prompt: selectedHistory?.session.prompt ?? "", chat: selectedHistory?.session.isChat == true)
+            openStartWork(
+                prompt: selectedHistory?.session.prompt ?? "", chat: selectedHistory?.session.isChat == true,
+                external: selectedHistory?.session.origin?.work, externalEntry: .reopen
+            )
         case "history.outcome": cycleOutcome(named: command.arguments)
         // :q in the tutor leaves the tutor, as its banner says; it never quits the app from there.
         case "app.quit": if tutor != nil { onTutorRequest?(.exit) } else { NSApp.terminate(nil) }
@@ -5737,7 +5752,13 @@ final class AppModel {
                 commit(changes)
                 view = .sessions
                 select(sessionID: entry.id)
+                // Work from an external contributor: a worktree made again is not set up, as when it first started.
+                let held = ExternalGate.decide(recorded: entry.session.origin, entry: .reopen)
                 flash = "reopened \(entry.session.title)"
+                    +
+                    (held
+                        .holdsBack ?
+                        ": it started from work by \(held.work?.who ?? "someone"), so heed runs no setup for it" : "")
             } catch {
                 flash = "reopen failed: \(error)"
             }
@@ -6364,7 +6385,19 @@ final class AppModel {
         }
         reader = nil
         overlay = nil
-        openStartWork(prompt: prompt.text)
+        // Whose pull request it is decides what heed sets up for the session (`ExternalGate.prReaderStart`): read
+        // before the form opens, so its notice is there before anything starts.
+        guard !(isFixture || tutor != nil) else { return openStartWork(prompt: prompt.text) }
+        let known = PullTrustBook.shared.authorship(ref)
+        if known == nil { flash = "reading who wrote #\(ref.number)…" }
+        let context = externalGateContext
+        Task {
+            let subjects = await ExternalGate.resolve([.pull(ref, authorship: known)], context: context)
+            let outcome = ExternalGate.decide(subjects, entry: .prReaderStart, context: context)
+            var text = prompt
+            if outcome.holdsBack { text += "\n\n" + BrowseOrigin.notes() }
+            openStartWork(prompt: text.text, external: outcome.work, externalEntry: .prReaderStart)
+        }
     }
 
     /// PRs whose detail is being fetched now, and those whose last fetch failed: a card says "reading it" or "no
@@ -6885,9 +6918,18 @@ final class AppModel {
 
     /// What heed would do next for a PR (`PilotPlan`): the PR card's `next` line.
     func pilotPlan(for ref: PullRef) -> PilotPlan.Step {
-        PilotPlan.next(
+        let step = PilotPlan.next(
             settings: pilotSettings(for: ref), pipeline: feedback[ref.description], status: pilotStatus(for: ref),
             sessionAgent: sessionAgent(for: ref), helperAgent: helperAgentName, now: Clock.now
+        )
+        // A pull request from an external contributor is only watched (`AutopilotExternal`).
+        guard let authorship = PullTrustBook.shared.authorship(ref) else { return step }
+        return AutopilotExternal.step(
+            step,
+            outcome: ExternalGate.decide(
+                [.pull(ref, authorship: authorship)], entry: .autopilotAction, context: externalGateContext
+            ),
+            policy: pilotSettings(for: ref).external
         )
     }
 
@@ -7006,7 +7048,8 @@ final class AppModel {
         if HelperSetup.steps(trusted: trusted, commands: []).copyIncludes {
             await WorktreeInclude.copy(from: checkout, to: worktree, on: record.location)
         }
-        let setup = settings.setup.commands(for: ref.repo) ?? []
+        // The repo's setup runs only for a PR heed trusts (`HelperSetup`): on anyone else's it would run their code.
+        let setup = HelperSetup.steps(trusted: trusted, commands: settings.setup.commands(for: ref.repo) ?? []).commands
         guard var layout = layouts[session.id] else { return fail("the session is gone") }
         let files: IntegrationFiles? = if let host = session.host {
             hostAgentFiles(host)?.integration
@@ -7431,7 +7474,9 @@ final class AppModel {
         case .helper:
             // An agent over ACP in its own worktree, drawn in heed. It needs no session; the one that tracks the PR is
             // told, never typed into.
-            deliverToHelper(ref, prompt: prompt, explicit: explicit)
+            heldForExternal(ref, explicit: explicit) { [self] in
+                deliverToHelper(ref, prompt: prompt, explicit: explicit)
+            }
         case .noSession:
             if explicit { flash = "no session tracks #\(ref.number)" }
         case let .fixture(tutor):
@@ -7461,19 +7506,60 @@ final class AppModel {
             logPilot(ref, .waiting, "\(pipeline.queued.count) queued, held: \(why)")
         case let .startRun(handback):
             guard let session else { return }
-            if let handback, let swarmPull { noteHandbackToPilot(swarmPull, items: pipeline.queued, why: handback) }
-            startingRuns.insert(ref.description)
-            let items = pipeline.queued.count
-            let sessionID = session.id
-            Task {
-                defer { startingRuns.remove(ref.description) }
-                guard let target = await startRun(ref, prompt: prompt, items: items, sessionID: sessionID),
-                      var pipeline = feedback[ref.description],
-                      var session = sessions.first(where: { $0.id == sessionID })
-                else { return }
-                markSent(ref, pipeline: &pipeline, session: &session, to: target, byYou: explicit)
+            heldForExternal(ref, explicit: explicit) { [self] in
+                if let handback, let swarmPull { noteHandbackToPilot(swarmPull, items: pipeline.queued, why: handback) }
+                startingRuns.insert(ref.description)
+                let items = pipeline.queued.count
+                let sessionID = session.id
+                Task {
+                    defer { startingRuns.remove(ref.description) }
+                    guard let target = await startRun(ref, prompt: prompt, items: items, sessionID: sessionID),
+                          var pipeline = feedback[ref.description],
+                          var session = sessions.first(where: { $0.id == sessionID })
+                    else { return }
+                    markSent(ref, pipeline: &pipeline, session: &session, to: target, byYou: explicit)
+                }
             }
         }
+    }
+
+    /// Autopilot on a pull request from an external contributor (`AutopilotExternal`): by default it only watches, and
+    /// not even your button starts a run or helper on it; `[pilot] external = "ask"` asks first, naming what runs.
+    /// `proceed` is the run or helper that was about to start.
+    private func heldForExternal(_ ref: PullRef, explicit: Bool, then proceed: @escaping @MainActor () -> Void) {
+        guard !(isFixture || tutor != nil) else { return proceed() }
+        guard gatingPulls.insert(ref.description).inserted else { return }
+        let policy = pilotSettings(for: ref).external
+        Task {
+            defer { gatingPulls.remove(ref.description) }
+            let outcome = await gate(
+                [.pull(ref, authorship: PullTrustBook.shared.authorship(ref))], entry: .autopilotAction
+            )
+            switch AutopilotExternal.decide(.sendFeedback, outcome: outcome, policy: policy, explicit: explicit) {
+            case .go:
+                proceed()
+            case let .refuse(why):
+                pendingDelivery.remove(ref)
+                logPilot(ref, .waiting, why)
+                if explicit { flash = "#\(ref.number): \(why)" }
+            case let .confirm(title, lines):
+                pendingDelivery.remove(ref)
+                ask(Confirmation(
+                    title: title, lines: lines, accept: "Send it", cancel: "Not now", destructive: false,
+                    action: { proceed() }
+                ))
+            }
+        }
+    }
+
+    /// Who an external contributor's PR is from, when Autopilot only watches it: what the Watch row and the card say.
+    /// Read from what heed already knows (nothing is asked here).
+    func externalWatch(_ ref: PullRef) -> ExternalWork? {
+        guard let authorship = PullTrustBook.shared.authorship(ref) else { return nil }
+        let outcome = ExternalGate.decide(
+            [.pull(ref, authorship: authorship)], entry: .autopilotAction, context: externalGateContext
+        )
+        return outcome.work
     }
 
     /// `run_in = "helper"`: one helper per PR at a time; the next round waits for it to be closed out.
@@ -8846,7 +8932,8 @@ final class AppModel {
 
     func openStartWork(
         prompt: String, fromCursor: Bool = true, chat: Bool = false, promotion: Promotion? = nil,
-        context given: StartContext? = nil, repos chosen: [String] = [], external: ExternalWork? = nil
+        context given: StartContext? = nil, repos chosen: [String] = [], external: ExternalWork? = nil,
+        externalEntry: ExternalGate.Entry = .browseStart
     ) {
         startWorkSession?.clearFailure()
         let context = given ?? (fromCursor ? startContext : nil)
@@ -8866,6 +8953,7 @@ final class AppModel {
         form.knownSlugs = knownRepoSlugs
         form.cloneRoot = cloneRoot(.local)
         form.external = external
+        form.externalEntry = externalEntry
         // Several repos for one session (Browse): the first is primary, the form keeps them all.
         if !chosen.isEmpty { form.choose(repos: chosen) }
         startWork = form
@@ -8993,9 +9081,37 @@ final class AppModel {
 
     /// Starts the dialog's plan: the typed repos cloned first, if any.
     func proceed(_ plan: StartWorkPlan) {
-        // A repo that is not on this Mac is no reason to wait: the session starts at once and clones it as its first
-        // step.
-        begin(plan)
+        // The PRs and issues the prompt links hold the setup back when someone heed does not trust wrote them, or
+        // heed cannot tell (`ExternalGate.startWorkLinks`): the form said so already when it had read them; what it had
+        // not is read now, for a few seconds at most.
+        let links = PromptLink.links(in: plan.prompt)
+        guard !links.isEmpty, plan.chat == nil, !isFixture, tutor == nil else { return begin(plan) }
+        let context = externalGateContext
+        let subjects = ExternalGate.subjects(for: links, known: linkFacts)
+        guard subjects.contains(where: { $0.facts == nil }) else { return begin(linked(plan, subjects, context)) }
+        flash = "reading who wrote the linked work…"
+        Task {
+            let resolved = await ExternalGate.resolve(subjects, context: context)
+            for subject in resolved where subject.facts != nil {
+                linkFacts[subject.id] = subject
+            }
+            begin(linked(plan, resolved, context))
+        }
+    }
+
+    /// The plan with what its links hold back: the work they name, and heed's notes in its prompt for the agent.
+    private func linked(
+        _ plan: StartWorkPlan, _ subjects: [ExternalGate.Subject], _ context: ExternalGate.Context
+    ) -> StartWorkPlan {
+        let outcome = ExternalGate.decide(subjects, entry: .startWorkLinks, context: context)
+        guard outcome.holdsBack else { return plan }
+        var plan = plan
+        if plan.external == nil {
+            let places = subjects.filter { outcome.externals[$0.id] != nil }.map(\.place) + outcome.unresolved
+            plan.prompt += "\n\n" + BrowseOrigin.notes(about: places).text
+        }
+        plan.external = ExternalWork.merged(plan.external, outcome.work)
+        return plan
     }
 
     /// A repo typed into Start work's search that heed does not know: asked of GitHub (or looked at on disk) once

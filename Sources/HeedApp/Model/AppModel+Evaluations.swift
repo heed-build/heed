@@ -134,8 +134,19 @@ extension AppModel {
         }
         lines.append("After it merges, heed walks again in a fresh clone to see whether it helped.")
         let marker = ReviewEvidence.marker(reviewer: evaluator.id, objection: row.id)
-        goals.startingItem = goals.snapshot.items(of: subject.goal.id).first { $0.reason?.hasSuffix(marker) == true }
-        openStartWork(prompt: lines.joined(separator: "\n"))
+        let item = goals.snapshot.items(of: subject.goal.id).first { $0.reason?.hasSuffix(marker) == true }
+        goals.startingItem = item
+        let prompt = lines.joined(separator: "\n")
+        // The goal's work the fix is about may be an external contributor's: its session holds the setup back too.
+        guard let item, !(isFixture || tutor != nil), !gateSubjects(of: item).isEmpty else {
+            return openStartWork(prompt: prompt)
+        }
+        let subjects = gateSubjects(of: item)
+        Task {
+            let outcome = await gate(subjects, entry: .evaluationFix)
+            let text = outcome.holdsBack ? prompt + "\n\n" + BrowseOrigin.notes().text : prompt
+            openStartWork(prompt: text, external: outcome.work, externalEntry: .evaluationFix)
+        }
     }
 
     /// `eval.rewalk [lens]`: the picked lens's evaluator (or the one named) walks again now; a lens with no evaluator
@@ -204,12 +215,30 @@ extension AppModel {
 
     /// An evaluator's walk: its steps (drafted once per GOAL.md version), a fresh shallow clone in a temp folder, its
     /// agent headless there, its walk read and recorded as its review, the folder removed.
-    func launchWalk(goal: HeedGoal, state: ReviewerState, trigger: ReviewTrigger, basis: ReviewBasis) {
+    /// `held` is what the gate said of the goal's open PRs (`ExternalGate.evaluationWalk`): the walk builds and runs
+    /// what it clones, so an external contributor's PR is never its source. Nil asks first.
+    func launchWalk(
+        goal: HeedGoal, state: ReviewerState, trigger: ReviewTrigger, basis: ReviewBasis, held: Set<String>? = nil
+    ) {
         guard let lens = state.config.walk else { return }
         let pulls = goalPulls(goal).map { pull in
             ReviewRun.Pull(ref: pull.ref, headBranch: github.pull(pull.ref)?.headBranch, open: pull.state == "open")
         }
-        guard let source = EvaluationRun.source(pulls: pulls, repos: walkRepos(goal)) else {
+        let open = pulls.filter(\.open)
+        guard let held = held ?? (open.isEmpty || isFixture || tutor != nil ? [] : nil) else {
+            Task {
+                let outcome = await gate(
+                    open.map { .pull($0.ref, authorship: PullTrustBook.shared.authorship($0.ref)) },
+                    entry: .evaluationWalk
+                )
+                launchWalk(
+                    goal: goal, state: state, trigger: trigger, basis: basis,
+                    held: Set(outcome.externals.keys).union(outcome.unresolved.map { $0.lowercased() })
+                )
+            }
+            return
+        }
+        guard let source = EvaluationRun.source(pulls: pulls, repos: walkRepos(goal), held: held) else {
             if trigger == .manual { say("nothing to walk yet: \(goal.title) has no PR and no repo") }
             return
         }

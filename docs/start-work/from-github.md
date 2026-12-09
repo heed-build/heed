@@ -25,6 +25,32 @@ checks that are not resolved yet.
 A PR or issue URL in the Start work prompt shows as a chip with its title. heed names the branch from that title, and
 the new session tracks the PRs and lists the issues. See [Start work](index.md).
 
+## From someone heed does not trust
+
+The pull request or issue may be an [external contributor's](../github/browse.md#external-contributors): someone who
+cannot write to the repo, a pull request from a fork, an author heed cannot read. Wherever it comes from (Browse, the PR
+reader, a link in the prompt), the new session runs none of heed's setup, and the form says so before you start:
+
+![The Start work form under a prompt that links a first-time contributor's pull request](../images/shots/start-work/external-linked.png)
+
+The notice follows the links in the prompt as you type. Once the session runs, the card over its agent lists what was
+skipped, with **Run anyway…** (it asks first). A link heed has not read the author of yet is read when you start, for a few
+seconds at most; if GitHub does not answer it counts as external.
+
+### What heed checks out for a pull request
+
+A Start work session is made from the repo's **default branch** (or the base you chose), in a new worktree on a new
+branch. heed does not check out the pull request's head: the prompt names the pull request, and the agent brings it in
+itself (`gh pr checkout`, a fetch of `refs/pull/<n>/head`). So:
+
+- For an external pull request, heed never puts the contributor's head in a worktree it sets up. Its own setup is skipped
+  all the same, because the agent is about to bring the head in, and what heed installed first would be installed for it.
+- heed cannot police the agent in your own session. The prompt carries heed's notes about external work, and nothing was
+  installed, but the agent can still run whatever you let it. A run in Browse is different: its agent is held to Chat and
+  refused the commands that run repo code.
+- A session that has the contributor's branch checked out, and is closed, would make a worktree from that branch when you
+  reopen it. heed remembers where the session started and does not run the setup then either.
+
 ## Onto a running session
 
 - `gU` tracks a PR by URL in the current session. See [Tracking PRs](../github/tracking-prs.md).

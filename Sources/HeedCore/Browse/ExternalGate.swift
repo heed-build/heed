@@ -20,8 +20,6 @@ public enum ExternalGate {
         case browseStart
         /// The bulk panel's session verbs.
         case browseBulk
-        /// `F`, `I`, `C`, `R` and the helpers on a Browse item.
-        case browseRun
         /// The PR reader's `S`: continue the pull request in a new session.
         case prReaderStart
         /// The issues and pull requests a Start work prompt links (its chips).
@@ -54,7 +52,6 @@ public enum ExternalGate {
             switch self {
             case .browseStart: "Work picked in Browse"
             case .browseBulk: "Work picked in the bulk panel"
-            case .browseRun: "The item"
             case .prReaderStart: "The pull request"
             case .startWorkLinks: "Linked work"
             case .goalFromPicks: "The work in these picks"

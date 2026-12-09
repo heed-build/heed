@@ -24,6 +24,11 @@ Pinned a pin. Click a header, or fold with `za`.
 | **Chats** | [Chats](chats.md): sessions with no repo or worktree. One that asks or is blocked is in Needs you instead. |
 | **Parked** | Sessions you set aside with `zz`, and finished ones. |
 
+A session that started from work by an [external contributor](../github/browse.md#external-contributors) says `external`
+after its title, and its inspector says what heed did: it ran none of the setup, and a reopen runs none either.
+
+![A session started from an external contributor's work](../images/shots/sessions/external-origin.png)
+
 A session whose agent is working shows three short bars, green, blue and violet, that draw left to right one after
 another and start over, the last with a cursor at its end: the same glyph is on the agent's tab, in the inspector's
 events line and on a helper's line. With reduced motion on, the bars stand still at about four fifths. Heed uses three

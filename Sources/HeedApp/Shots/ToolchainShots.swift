@@ -45,7 +45,7 @@ extension Shots {
         Shot(
             id: "goals/external-item", goal: "anchors-survive-page-moves", keys: "S",
             prepare: { model in
-                let ref = PullRef(repo: Repo(org: "acme", name: "docs-toolkit"), number: 2836)
+                let ref = PullRef(repo: Repo(org: "acme", name: "docs-toolkit"), number: 2860)
                 let subject = ExternalGate.Subject.pull(ref, authorship: PullAuthorship(
                     author: "new-contributor", association: "FIRST_TIME_CONTRIBUTOR", crossRepository: true
                 ))
@@ -55,8 +55,8 @@ extension Shots {
         // Autopilot on a pull request from an external contributor: its row says heed only watches it.
         Shot(
             id: "autopilot/external-watch", keys: "gwN",
-            prepare: { model in
-                guard let ref = model.allPilotRows.first?.ref else { return }
+            prepare: { _ in
+                let ref = PullRef(repo: Repo(org: "acme", name: "docs-toolkit"), number: 2841)
                 PullTrustBook.shared.record(
                     PullAuthorship(
                         author: "new-contributor",

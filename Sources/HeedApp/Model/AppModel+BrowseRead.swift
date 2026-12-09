@@ -25,22 +25,25 @@ extension AppModel {
 
     /// The items among `items` that are from an external contributor, by id: what a session or a prompt started from
     /// them holds back from (as an acting use reads it: a member counts once `gh` has said they can write).
-    func browseExternals(_ items: [BrowseItem]) -> [String: BrowseOrigin.External] {
-        ExternalGate.decide(items.map(ExternalGate.Subject.item), entry: .browseStart, context: externalGateContext)
+    func browseExternals(
+        _ items: [BrowseItem], entry: ExternalGate.Entry = .browseStart
+    ) -> [String: BrowseOrigin.External] {
+        ExternalGate.decide(items.map(ExternalGate.Subject.item), entry: entry, context: externalGateContext)
             .externals
     }
 
     /// Asks `gh` what it has not said yet about the authors' permission on their repos (kept for ten minutes, so this
     /// is a few calls at most), then hands `body` which of `items` are external. Nothing is asked in the fake world.
     func withBrowseOrigins(
-        _ items: [BrowseItem], _ body: @escaping @MainActor ([String: BrowseOrigin.External]) -> Void
+        _ items: [BrowseItem], entry: ExternalGate.Entry = .browseStart,
+        _ body: @escaping @MainActor ([String: BrowseOrigin.External]) -> Void
     ) {
         let context = externalGateContext
         let ask = items.filter { ExternalGate.needsPermission($0, context: context) }
-        guard !ask.isEmpty, !isFixture, tutor == nil else { return body(browseExternals(items)) }
+        guard !ask.isEmpty, !isFixture, tutor == nil else { return body(browseExternals(items, entry: entry)) }
         Task {
             _ = await ExternalGate.resolve(ask.map(ExternalGate.Subject.item), context: context)
-            body(browseExternals(items))
+            body(browseExternals(items, entry: entry))
         }
     }
 

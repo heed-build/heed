@@ -80,7 +80,7 @@ extension AppModel {
     }
 
     private func startEach(_ items: [BrowseItem]) {
-        withBrowseOrigins(items) { [self] externals in
+        withBrowseOrigins(items, entry: .browseBulk) { [self] externals in
             let groups = BrowseBulk.byRepo(items)
             let prompts = groups.map { group in
                 BrowseWorkPrompts.together(
@@ -136,7 +136,7 @@ extension AppModel {
         }
         // Work from an external contributor gets an agent with write access in the goal's worktrees: ask first
         // (`ExternalGate.goalFromPicks`), naming whose it is and what heed will not run.
-        withBrowseOrigins(items) { [self] externals in
+        withBrowseOrigins(items, entry: .goalFromPicks) { [self] externals in
             guard let work = ExternalWork(Array(externals.values)) else { return makeGoal(from: items, draft) }
             ask(Confirmation(
                 title: "Make a goal from work by \(work.who)?",

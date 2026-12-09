@@ -45,7 +45,9 @@ once per `GOAL.md` version (with no model call, `[llm]` off or the goal's daily 
 steps). The evaluator is told the steps, never the `GOAL.md`: a stranger knows only the task.
 
 A walk runs headless (claude `-p`, codex `exec`) in a fresh shallow clone of the repo, never in your clone or a
-worktree of yours: the goal's open PR at its head, else the repo the goal's work is in at its default branch. The clone
+worktree of yours: the goal's open PR at its head, else the repo the goal's work is in at its default branch. A PR from
+an [external contributor](../github/browse.md#external-contributors) (or whose author heed cannot read) is never cloned:
+a walk builds and runs what it clones, so it walks the default branch instead, and the walk says what it cloned. The clone
 lives in a temp folder of its own, its push URL points nowhere, the agent may not push or commit, and the folder is
 removed when the walk ends. A walk still going after 45 minutes is stopped. An agent with no headless mode cannot walk;
 set `[goals] reviewer_agent` to one that has.

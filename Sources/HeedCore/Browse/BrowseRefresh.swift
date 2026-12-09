@@ -161,3 +161,18 @@ public enum BrowseCheckoutsChange {
         return inFront ? .refilterAndFetch : .refilterAndMarkStale
     }
 }
+
+/// When each saved query was last run (for the jump's order), kept in UserDefaults: bounded, so a query made and
+/// deleted a thousand times does not leave a thousand entries.
+public enum BrowseQueryUsed {
+    public static let cap = 200
+
+    /// `used` with the entries of queries that no longer exist dropped (when `alive` is given), then the `cap` most
+    /// recent kept.
+    public static func capped(_ used: [String: Date], alive: Set<String>? = nil, cap: Int = cap) -> [String: Date] {
+        let live = used.filter { alive?.contains($0.key) ?? true }
+        guard live.count > cap else { return live }
+        let newest = live.sorted { ($0.value, $1.key) > ($1.value, $0.key) }.prefix(cap)
+        return Dictionary(uniqueKeysWithValues: newest.map { ($0.key, $0.value) })
+    }
+}

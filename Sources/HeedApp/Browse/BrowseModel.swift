@@ -146,7 +146,7 @@ final class BrowseModel {
     init(fixture: Bool) {
         self.fixture = fixture
         if !fixture, let saved = UserDefaults.standard.dictionary(forKey: "browseQueryUsed") as? [String: Double] {
-            queryUsed = saved.mapValues { Date(timeIntervalSince1970: $0) }
+            queryUsed = BrowseQueryUsed.capped(saved.mapValues { Date(timeIntervalSince1970: $0) })
         }
         if !fixture {
             let defaults = UserDefaults.standard
@@ -604,6 +604,7 @@ final class BrowseModel {
         activeQuery = saved.id
         queryUsed[saved.id] = Clock.now
         if !fixture {
+            queryUsed = BrowseQueryUsed.capped(queryUsed, alive: queries.isEmpty ? nil : Set(queries.map(\.id)))
             UserDefaults.standard.set(queryUsed.mapValues(\.timeIntervalSince1970), forKey: "browseQueryUsed")
         }
         newQueries.remove(saved.id)

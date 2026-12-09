@@ -221,3 +221,34 @@ struct BrowseCheckoutsChangeTests {
         #expect(BrowseCheckoutsChange.plan(started: true, inFront: false) == .refilterAndMarkStale)
     }
 }
+
+struct BrowseQueryUsedTests {
+    private let now = Date(timeIntervalSince1970: 2_000_000_000)
+
+    @Test func onlyTheMostRecentTwoHundredAreKept() {
+        let used = Dictionary(uniqueKeysWithValues: (0 ..< 500).map { ("q\($0)", now.addingTimeInterval(Double($0))) })
+        let kept = BrowseQueryUsed.capped(used)
+        #expect(kept.count == BrowseQueryUsed.cap)
+        #expect(kept["q499"] != nil && kept["q300"] != nil && kept["q299"] == nil && kept["q0"] == nil)
+        #expect(BrowseQueryUsed.capped(["a": now]) == ["a": now])
+    }
+
+    @Test func queriesThatNoLongerExistAreDropped() {
+        let used = ["gone": now, "here": now.addingTimeInterval(5)]
+        #expect(BrowseQueryUsed.capped(used, alive: ["here", "other"]) == ["here": now.addingTimeInterval(5)])
+    }
+
+    /// Owners left out of a search by `maxGroups` were never asked: nothing of what is shown is judged gone.
+    @Test func anAnswerThatLeftOwnersOutVouchesForNothing() {
+        let qualifiers = (0 ..< 400).map { "org:organisation-number-\($0)" }
+        let plan = BrowseDefaultScope.plan(qualifiers, rest: "is:open")
+        #expect(plan.omitted)
+        let shown = [BrowseItem(
+            repo: Repo(org: "organisation-number-399", name: "app"), number: 1,
+            title: ExternalText("t", source: .issueTitle, author: .unknown), updatedAt: now
+        )]
+        let gone = BrowseRefreshApply.gone(shown: shown, fetched: [], capped: false, partial: plan.omitted)
+        #expect(gone.isEmpty)
+        #expect(BrowseRefreshApply.gone(shown: shown, fetched: [], capped: false, partial: false) == [shown[0].id])
+    }
+}

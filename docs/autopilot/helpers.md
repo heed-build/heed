@@ -170,3 +170,9 @@ session's agent how to merge the branch in.
 - push, reply or post a review before you approve (or the repo's Always);
 - run past their spend cap or `run_timeout`;
 - show progress the agent did not report: an adapter that sends no plan, no usage or no diffs shows none.
+
+## Branches from someone heed does not trust
+
+A helper or run on a pull request's branch checks the branch out with git's hooks, file system monitor and LFS switched
+off, and links written as plain files, when its author is not someone heed trusts (or heed cannot tell who it is). Your
+own and your collaborators' branches are checked out as before, with the repo's hooks.

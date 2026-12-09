@@ -7028,11 +7028,18 @@ final class AppModel {
         let root = Runs.worktreeRoot(local: settings.worktreeRoot, host: session.host, hosts: config.hosts)
         let branch = Runs.branch(goal, prBranch: prBranch)
         let startSHA = await Git.remoteSHA(record, branch: prBranch)
+        // Whose branch it is decides how git checks it out (`ExternalGate`: unknown is foreign) and what is set up in
+        // it.
+        let viewer = github.viewer
+        let trustedAuthors = pilotSettings(for: ref).trustedAuthors
+        let trusted = await PullTrustBook.shared.resolveOnGitHub(
+            ref, viewer: viewer, trustedAuthors: trustedAuthors, caller: "pilot.author"
+        )
         let worktree: String
         do {
             worktree = try await Git.addRunWorktree(
                 record, path: Runs.worktreePath(root: root, repo: ref.repo, goal: goal, prBranch: prBranch),
-                branch: prBranch, runBranch: branch
+                branch: prBranch, runBranch: branch, foreign: !trusted
             )
         } catch {
             return fail("could not make its worktree: \(error)")
@@ -7040,11 +7047,6 @@ final class AppModel {
         // Set up like any new worktree: `.worktreeinclude` files from the main checkout (not for a PR from someone
         // outside the repo), the approved setup in its pane.
         let checkout = repos.first { $0.repo == ref.repo && $0.location == record.location }?.path ?? record.path
-        let viewer = github.viewer
-        let trustedAuthors = pilotSettings(for: ref).trustedAuthors
-        let trusted = await PullTrustBook.shared.resolveOnGitHub(
-            ref, viewer: viewer, trustedAuthors: trustedAuthors, caller: "pilot.author"
-        )
         if HelperSetup.steps(trusted: trusted, commands: []).copyIncludes {
             await WorktreeInclude.copy(from: checkout, to: worktree, on: record.location)
         }

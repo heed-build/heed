@@ -236,3 +236,45 @@ struct ExternalOriginTests {
         #expect(FileManager.default.fileExists(atPath: normal.path + "/.env"))
     }
 }
+
+/// A branch someone heed does not trust wrote is checked out with no hooks; a trusted one keeps git's behaviour.
+struct RunWorktreeHookTests {
+    private func world(marker: String) async throws -> (RepoRecord, String) {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("heed-rwh-\(UUID().uuidString)").path
+        let remote = base + "/remote.git", clone = base + "/clone"
+        func git(_ args: [String]) async throws {
+            _ = try await ProcessRunner.output("git", args, caller: "test")
+        }
+        try FileManager.default.createDirectory(atPath: base, withIntermediateDirectories: true)
+        try await git(["init", "-q", "--bare", "-b", "main", remote])
+        try await git(["clone", "-q", remote, clone])
+        for args in [
+            ["config", "user.email", "t@t"], ["config", "user.name", "t"], ["commit", "-q", "--allow-empty", "-m", "a"],
+            ["push", "-q", "origin", "main"], ["branch", "pr"], ["push", "-q", "origin", "pr"],
+        ] {
+            try await git(["-C", clone] + args)
+        }
+        let hook = clone + "/.git/hooks/post-checkout"
+        try "#!/bin/sh\ntouch \"\(marker)\"\n".write(toFile: hook, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: hook)
+        return (RepoRecord(repo: Repo(org: "o", name: "r"), path: clone), base)
+    }
+
+    @Test func anUntrustedAuthorsBranchRunsNoHookAndATrustedOneKeepsNormalBehaviour() async throws {
+        let marker = NSTemporaryDirectory() + "heed-hook-\(UUID().uuidString)"
+        defer { try? FileManager.default.removeItem(atPath: marker) }
+        let (record, base) = try await world(marker: marker)
+        defer { try? FileManager.default.removeItem(atPath: base) }
+
+        let foreign = try await Git.addRunWorktree(
+            record, path: base + "/wt-foreign", branch: "pr", runBranch: "heed/foreign", foreign: true
+        )
+        #expect(FileManager.default.fileExists(atPath: foreign + "/.git"), "the tree is made and checked out")
+        #expect(!FileManager.default.fileExists(atPath: marker), "no hook for a branch heed does not trust")
+
+        _ = try await Git.addRunWorktree(
+            record, path: base + "/wt-own", branch: "pr", runBranch: "heed/own", foreign: false
+        )
+        #expect(FileManager.default.fileExists(atPath: marker), "a trusted branch is checked out as before")
+    }
+}

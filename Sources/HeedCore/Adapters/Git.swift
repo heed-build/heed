@@ -247,12 +247,18 @@ public enum Git {
     /// A run's worktree, on its own branch `runBranch` (`heed/get-it-green/<branch>`: git checks a branch out once,
     /// and the PR's is in the session's worktree), started at the remote's tip of `branch` and tracking it. The run
     /// pushes to the PR's branch with `git push origin HEAD:<branch>`. Returns its real path.
+    /// `foreign`: the branch was written by someone heed does not trust (`ExternalGate`), so everything git does with
+    /// it
+    /// runs under `foreignTreeConfig` (no hooks, no file system monitor, no LFS) with links written as plain files, and
+    /// the tree is made with `--no-checkout` and checked out after, as `addPullWorktree` does. A trusted branch keeps
+    /// git's normal behaviour.
     public static func addRunWorktree(
-        _ record: RepoRecord, path: String, branch: String, runBranch: String
+        _ record: RepoRecord, path: String, branch: String, runBranch: String, foreign: Bool = false
     ) async throws -> String {
         let location = record.location
+        let safe = foreign ? foreignTreeConfig + ["-c", "core.symlinks=false"] : []
         _ = try? await ProcessRunner.run(
-            on: location, "git", ["-C", record.path, "fetch", "origin", branch], timeout: .seconds(30),
+            on: location, "git", safe + ["-C", record.path, "fetch", "origin", branch], timeout: .seconds(30),
             caller: "git.addRunWorktree"
         )
         let hasRemote = await (try? ProcessRunner.run(
@@ -268,9 +274,16 @@ public enum Git {
         _ = try await ProcessRunner.output(
             on: location, "git",
             // -B: a branch left behind by an earlier helper starts over.
-            ["-C", record.path, "worktree", "add", "-B", runBranch, path, hasRemote ? "origin/\(branch)" : branch],
+            safe + ["-C", record.path, "worktree", "add"] + (foreign ? ["--no-checkout"] : [])
+                + ["-B", runBranch, path, hasRemote ? "origin/\(branch)" : branch],
             caller: "git.addRunWorktree"
         )
+        if foreign {
+            _ = try await ProcessRunner.output(
+                on: location, "git", safe + ["-C", path, "checkout", "--quiet", "--force", "HEAD"],
+                timeout: .seconds(120), caller: "git.addRunWorktree"
+            )
+        }
         if hasRemote {
             _ = try? await ProcessRunner.run(
                 on: location, "git", ["-C", path, "branch", "--set-upstream-to", "origin/\(branch)"],

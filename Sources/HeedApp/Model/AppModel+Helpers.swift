@@ -338,8 +338,12 @@ extension AppModel {
         do {
             // A review reads the PR's code as GitHub has it (a fork's too); other helpers push to its branch.
             worktree = kind == .review
-                ? try await Git.addPullWorktree(record, path: path, number: ref.number, runBranch: branch)
-                : try await Git.addRunWorktree(record, path: path, branch: prBranch, runBranch: branch)
+                ? try await Git.addPullWorktree(
+                    record, path: path, number: ref.number, runBranch: branch, untrusted: !trusted
+                )
+                : try await Git.addRunWorktree(
+                    record, path: path, branch: prBranch, runBranch: branch, foreign: !trusted
+                )
         } catch {
             return fail("could not make its worktree: \(error)")
         }

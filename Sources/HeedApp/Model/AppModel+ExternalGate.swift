@@ -17,7 +17,12 @@ extension AppModel {
 
     /// The pull requests and issues a goal item is about (its links), ready for the gate.
     func gateSubjects(of item: GoalItem) -> [ExternalGate.Subject] {
-        item.links.filter { $0.kind == .pr || $0.kind == .issue }.map { ExternalGate.Subject.link($0.kind, $0.target) }
+        let linked = item.links.filter { $0.kind == .pr || $0.kind == .issue }
+            .map { ExternalGate.Subject.link($0.kind, $0.target) }
+        // An item typed in by hand may name a pull request or issue only in its words (a URL in its title or reason).
+        let named = PromptLink.links(in: item.title + " " + (item.reason ?? "")).map(ExternalGate.Subject.link)
+        var seen = Set(linked.map(\.id))
+        return linked + named.filter { seen.insert($0.id).inserted }
     }
 
     /// Whether a goal item is about work from an external contributor, as far as heed has read it (nothing is asked

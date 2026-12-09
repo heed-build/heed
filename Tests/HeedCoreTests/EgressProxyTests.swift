@@ -18,6 +18,7 @@ struct EgressProxyTests {
     @Test(arguments: [
         ("CONNECT api.anthropic.com:443 HTTP/1.1\r\nHost: api.anthropic.com:443", EgressProxy.Request.connect(host: "api.anthropic.com", port: 443)),
         ("CONNECT [::1]:8080 HTTP/1.1", .connect(host: "::1", port: 8080)),
+        ("CONNECT github.com:22 HTTP/1.0", .connect(host: "github.com", port: 22, version: "1.0")),
         ("GET http://example.com/ HTTP/1.1", .other("GET http://example.com/ HTTP/1.1")),
         ("CONNECT nohost HTTP/1.1", .other("CONNECT nohost HTTP/1.1")),
         ("CONNECT a:0 HTTP/1.1", .other("CONNECT a:0 HTTP/1.1")),
@@ -79,7 +80,7 @@ struct EgressProxyTests {
             }
             guard let chunk else { break }
             reply.append(chunk)
-            if !sentFollow, String(decoding: reply, as: UTF8.self).contains("200 Connection Established") {
+            if !sentFollow, String(decoding: reply, as: UTF8.self).contains("200 Connection established") {
                 sentFollow = true
                 connection.send(content: Data((follow ?? "").utf8), completion: .contentProcessed { _ in })
             }
@@ -99,9 +100,14 @@ struct EgressProxyTests {
         let ok = try await Self.exchange(
             port: proxy.port, send: "CONNECT 127.0.0.1:\(origin.port) HTTP/1.1\r\nHost: x\r\n\r\n", then: "ping"
         )
-        #expect(ok.contains("200 Connection Established"), "\(ok)")
+        // nc's HTTP/1.0 gets an HTTP/1.0 answer.
+        let old = try await Self.exchange(
+            port: proxy.port, send: "CONNECT 127.0.0.1:\(origin.port) HTTP/1.0\r\n\r\n", then: "ping"
+        )
+        #expect(old.hasPrefix("HTTP/1.0 200 Connection established"), "\(old)")
+        #expect(ok.contains("200 Connection established"), "\(ok)")
         #expect(ok.contains("origin got ping"), "\(ok)")
-        #expect(proxy.tunnels == 1)
+        #expect(proxy.tunnels == 2)
 
         let refused = try await Self.exchange(port: proxy.port, send: "CONNECT evil.example.com:443 HTTP/1.1\r\n\r\n")
         #expect(refused.contains("403 Forbidden"), "\(refused)")
@@ -111,7 +117,7 @@ struct EgressProxyTests {
         let plain = try await Self.exchange(port: proxy.port, send: "GET http://127.0.0.1:\(origin.port)/ HTTP/1.1\r\n\r\n")
         #expect(plain.contains("405"), "\(plain)")
         #expect(blocked.value == ["evil.example.com:443", "127.0.0.1:1", "GET http://127.0.0.1:\(origin.port)/ HTTP/1.1"])
-        #expect(proxy.tunnels == 1, "a refused request opens no tunnel")
+        #expect(proxy.tunnels == 2, "a refused request opens no tunnel")
     }
 
     @Test(.timeLimit(.minutes(1))) func stoppingClosesThePort() async throws {

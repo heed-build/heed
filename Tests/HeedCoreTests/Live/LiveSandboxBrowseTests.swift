@@ -395,6 +395,51 @@ struct LiveSandboxBrowseTests {
         #expect(!FileManager.default.fileExists(atPath: repo + "/.git/hooks/pre-commit"))
     }
 
+    /// A trusted Fix pushes its branch over ssh and `gh` reaches GitHub, both through the sandbox's one door (no model).
+    @Test(.timeLimit(.minutes(4))) func aWriteRunPushesOverSshAndGhReachesGitHubThroughTheProxy() async throws {
+        let scratch = try Live.scratch("sbx-push")
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let repo = scratch.appendingPathComponent("repo").path
+        _ = try await ProcessRunner.output(
+            "/usr/bin/git", ["clone", "-q", "git@github.com:\(LiveSmoke.slug).git", repo], timeout: .seconds(90),
+            caller: "live.sandbox"
+        )
+        let id = "sbxpush" + String(UUID().uuidString.prefix(4)).lowercased()
+        let branch = "heed/browse/issue-1-\(id.suffix(6))"
+        let worktree = scratch.appendingPathComponent("wt/\(id)").path
+        _ = try await ProcessRunner.output(
+            "/usr/bin/git", ["-C", repo, "worktree", "add", "-q", "-b", branch, worktree], caller: "live.sandbox"
+        )
+        let folder = RunFolder.path(run: "heed-browse-\(id)", root: BrowseSandbox.realPath(NSTemporaryDirectory()))
+        try RunFolder.prepare(folder)
+        let environment = BrowseRunEnvironment.make(
+            ProcessInfo.processInfo.environment, agent: "claude", folder: folder, trusted: true, verb: .fix,
+            path: ProcessInfo.processInfo.environment["PATH"]
+        )
+        let script = "echo probe > sandbox-probe.txt && git add sandbox-probe.txt && git commit -q -m 'sandbox probe' && "
+            + "git push -u origin HEAD 2>&1; echo \"push exit $?\"; gh api repos/\(LiveSmoke.slug) --jq .full_name 2>&1; "
+            + "echo \"gh exit $?\"; curl -sS --max-time 8 https://example.com 2>&1 | head -2; ssh -o BatchMode=yes -T git@example.com 2>&1 | head -2"
+        let launch = try await BrowseSandbox.prepare(BrowseSandbox.Run(
+            id: id, agent: "claude", executable: "/bin/sh", arguments: ["-c", script], worktree: worktree,
+            branch: branch, verb: .fix, trusted: true, environment: environment, folder: folder
+        ))
+        defer { launch.finish() }
+        let result = try await Self.runExactly(launch.executable, launch.arguments, environment: launch.environment, in: launch.worktree)
+        print("push under the sandbox: exit \(result.status)\n\(result.stdout)\n\(result.stderr)")
+        // Whatever happens, the branch this probe pushed does not stay on heed-smoke.
+        let remote = try? await ProcessRunner.output(
+            "/usr/bin/git", ["-C", repo, "ls-remote", "--heads", "origin", branch], timeout: .seconds(60), caller: "live.sandbox"
+        )
+        _ = try? await ProcessRunner.run(
+            "/usr/bin/git", ["-C", repo, "push", "-q", "origin", "--delete", branch], timeout: .seconds(60), caller: "live.sandbox"
+        )
+        #expect(result.stdout.contains("push exit 0"), "git push through the proxy: \(result.stdout) \(result.stderr)")
+        #expect(remote?.contains("refs/heads/\(branch)") == true, "the branch reached GitHub")
+        #expect(result.stdout.contains("gh exit 0") && result.stdout.contains(LiveSmoke.slug), "gh through the proxy: \(result.stdout)")
+        #expect(!result.stdout.contains("Example Domain"), "a host off the list is not reachable")
+        #expect(launch.proxy.tunnels >= 2)
+    }
+
     // MARK: (d) An external contributor's item: no install, no build, no way out
 
     @Test(.timeLimit(.minutes(8))) func aRunOnAnExternalItemCannotInstallOrBuildEvenIfThePolicyWereBypassed() async throws {

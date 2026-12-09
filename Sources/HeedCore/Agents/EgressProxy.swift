@@ -29,7 +29,7 @@ public final class EgressProxy: @unchecked Sendable {
 
     /// The first line of a request, read as a proxy reads it.
     public enum Request: Equatable, Sendable {
-        case connect(host: String, port: Int)
+        case connect(host: String, port: Int, version: String = "1.1")
         /// Anything but `CONNECT host:port HTTP/1.x`.
         case other(String)
 
@@ -40,6 +40,7 @@ public final class EgressProxy: @unchecked Sendable {
             guard words.count == 3, words[0] == "CONNECT", words[2].hasPrefix("HTTP/1.") else {
                 return .other(String(line.prefix(120)))
             }
+            let version = words[2] == "HTTP/1.0" ? "1.0" : "1.1"
             let target = words[1]
             // `[::1]:443` or `host:443`.
             if target.hasPrefix("[") {
@@ -48,7 +49,7 @@ public final class EgressProxy: @unchecked Sendable {
                 let rest = target[target.index(after: close)...]
                 guard rest.hasPrefix(":"), let port = Int(rest.dropFirst()), (1 ... 65535).contains(port)
                 else { return .other(String(line.prefix(120))) }
-                return .connect(host: host, port: port)
+                return .connect(host: host, port: port, version: version)
             }
             guard let colon = target.lastIndex(of: ":"), let port = Int(target[target.index(after: colon)...]),
                   (1 ... 65535).contains(port)
@@ -57,7 +58,7 @@ public final class EgressProxy: @unchecked Sendable {
             guard !host.isEmpty, host.unicodeScalars.allSatisfy({ $0.value > 0x20 && $0.value < 0x7F }) else {
                 return .other(String(line.prefix(120)))
             }
-            return .connect(host: host, port: port)
+            return .connect(host: host, port: port, version: version)
         }
     }
 
@@ -192,7 +193,7 @@ public final class EgressProxy: @unchecked Sendable {
         switch Request.parse(head) {
         case let .other(line):
             block(client, what: line.isEmpty ? "a request that is not CONNECT" : line, status: "405 Method Not Allowed")
-        case let .connect(host, port):
+        case let .connect(host, port, version):
             guard allowlist.permits(host: host, port: port) else { return block(client, what: "\(host):\(port)") }
             guard let nwPort = NWEndpoint.Port(rawValue: UInt16(port)) else { return block(client, what: "\(host):\(port)") }
             let upstream = NWConnection(host: NWEndpoint.Host(host), port: nwPort, using: .tcp)
@@ -202,8 +203,10 @@ public final class EgressProxy: @unchecked Sendable {
                 switch state {
                 case .ready:
                     lock.withLock { _tunnels += 1 }
+                    // The version matters: macOS's `nc -X connect` (what ssh pushes through) asks with HTTP/1.0 and
+                    // refuses an HTTP/1.1 answer; the words are the ones a Squid uses.
                     client.send(
-                        content: Data("HTTP/1.1 200 Connection Established\r\n\r\n".utf8),
+                        content: Data("HTTP/\(version) 200 Connection established\r\n\r\n".utf8),
                         completion: .contentProcessed { [weak self] error in
                             guard let self else { return }
                             if error != nil { forget(client); forget(upstream); return }

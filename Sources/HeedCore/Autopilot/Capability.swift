@@ -183,12 +183,15 @@ public enum Capability: String, CaseIterable, Hashable, Sendable, Identifiable {
                 "sends for a paused, merged or closed PR",
                 "goes past max_rounds without a new approval (zr gives one more)",
                 "runs two rounds for one PR at once",
+                "starts a run or helper on a PR from an external contributor: it only watches it (\"external\" = "
+                    + "\"ask\" asks first)",
             ]
         case .merge: [
                 "merges a PR your sessions do not track",
                 "merges a paused PR, or one that fails a green rule (it turns auto-merge off then)",
                 "with heed: merges a head commit it did not check, or a PR with a hold label",
                 "retries with --admin unless admin_merge is set for the repo",
+                "merges a PR from an external contributor: merge it by hand (zM) once you have read it",
             ]
         case .copilot: [
                 "asks twice for the same conflict or comment",

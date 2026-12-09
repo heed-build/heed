@@ -972,6 +972,13 @@ extension SettingsCatalog {
                 since: "0.14.0"
             ) { .text($0.forceMerge.rawValue) },
             entry(
+                "external", "External contributors",
+                "What Autopilot does on a PR from someone who cannot write to the repo, or from a fork: only reports on "
+                    + "it and starts nothing (the default), or acts on it when you press the button, after a question "
+                    + "that names what runs. heed's own installs and setup never run for it.",
+                since: "0.55.0", example: "external = \"ask\""
+            ) { .text($0.external.rawValue) },
+            entry(
                 "reviewers", "Reviewers",
                 "Asked to review each PR once it is open and ready: logins, org/team, or copilot. Comma separated.",
                 since: "0.2.0", example: "reviewers = [\"copilot\"]"
@@ -1121,7 +1128,7 @@ extension SettingsCatalog {
             "merge_model": "0.9.6", "merge_effort": "0.32.0", "run_in": "0.9.6", "merge_now": "0.14.0",
             "force_merge": "0.14.0", "green_instructions": "0.9.5", "review_instructions": "0.9.5",
             "start_instructions": "0.9.5", "summary_instructions": "0.11.4", "summary_sign_off": "0.12.0",
-            "trusted_authors": "0.45.0",
+            "trusted_authors": "0.45.0", "external": "0.55.0",
         ]
         let examples: [String: String] = [
             "color": "color = \"teal\"", "setup": "setup = [\"pnpm install\"]",
@@ -1136,7 +1143,7 @@ extension SettingsCatalog {
             "review_instructions": "review_instructions = \"Flag any change to the public API.\"",
             "start_instructions": "start_instructions = \"Open a draft PR early.\"",
             "summary_instructions": "summary_instructions = \"Name the issue it closes.\"",
-            "admin_merge": "admin_merge = true",
+            "admin_merge": "admin_merge = true", "external": "external = \"ask\"",
         ]
         var entries = Overrides.keys.map { key -> SettingsEntry in
             let group = Overrides.groups.first { $0.keys.contains(key.id) }

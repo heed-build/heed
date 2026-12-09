@@ -432,6 +432,14 @@ public enum Overrides {
             { $0.forceMerge.map { .text($0.rawValue) } },
             { .text($0.forceMerge.rawValue) }
         ),
+        pilot(
+            "external",
+            "External contributors",
+            "A PR from someone who cannot write to the repo: Autopilot only reports on it, or acts when you press the button.",
+            .choice(AutopilotExternal.Policy.allCases.map(\.rawValue)),
+            { $0.external.map { .text($0.rawValue) } },
+            { .text($0.external.rawValue) }
+        ),
     ]
 
     private static func pilot(
@@ -464,6 +472,7 @@ public enum Overrides {
         ("Merging by hand", .merged, ["merge_now", "force_merge"]),
         ("Reviewers", .reviews, ["reviewers", "trusted_reviewers", "trusted_authors", "self_review"]),
         ("Copilot", .reviews, ["copilot_comments", "copilot_conflicts"]),
+        ("External contributors", .reviews, ["external"]),
         ("Extra instructions", .instructions, [
             "green_instructions", "review_instructions", "start_instructions", "summary_instructions",
             "summary_sign_off",

@@ -159,6 +159,15 @@ public enum ExternalGate {
         /// A place with nothing known about it.
         public static func place(_ text: String) -> Subject { Subject(.place(text)) }
 
+        /// `org/repo#12` as a repo and a number; nil for anything else.
+        public static func parsePlace(_ text: String) -> (Repo, Int)? {
+            let parts = text.split(separator: "#", omittingEmptySubsequences: false)
+            guard parts.count == 2, let number = Int(parts[1]) else { return nil }
+            let slug = parts[0].split(separator: "/", omittingEmptySubsequences: false)
+            guard slug.count == 2, !slug[0].isEmpty, !slug[1].isEmpty else { return nil }
+            return (Repo(org: String(slug[0]), name: String(slug[1])), number)
+        }
+
         /// What a goal item links to (`org/repo#12`, a pull request or an issue), ready to be read; a link that is
         /// neither stays a bare place, which is unknown.
         public static func link(_ kind: GoalItem.Link.Kind, _ target: String) -> Subject {
@@ -396,7 +405,17 @@ public enum ExternalGate {
                     }
                 case let .issue(ref):
                     if let author = try? await source.issueAuthor(ref) { subject = .issue(ref, author: author) }
-                case .place: break
+                case let .place(text):
+                    // `org/repo#12` with no word on its kind: a pull request, else an issue. Anything else stays
+                    // unknown.
+                    if let (repo, number) = Subject.parsePlace(text) {
+                        let ref = PullRef(repo: repo, number: number)
+                        if let authorship = try? await source.pullAuthorship(ref) {
+                            subject = .pull(ref, authorship: authorship)
+                        } else if let author = try? await source.issueAuthor(IssueRef(repo: repo, number: number)) {
+                            subject = .issue(IssueRef(repo: repo, number: number), author: author)
+                        }
+                    }
                 }
             }
             if let item = subject.facts, needsPermission(item, context: context), let login = item.author {

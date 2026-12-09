@@ -27,6 +27,9 @@ public struct BrowseSettings: Equatable, Sendable {
     public var maxRuns: Int
     /// `runs`: Chat only (the default) or Full.
     public var runs: Runs
+    /// `sandbox`: which runs start in the OS sandbox (`BrowseSandbox`): "on" (all), "chat-and-external" (Chat, and any run
+    /// on an external contributor's item; the default) or "off" (only the external contributor's).
+    public var sandbox: BrowseSandbox.Setting
     /// `agent`: the agent Browse's runs use instead of `[helpers] agent`; nil: the helpers' choice.
     public var agent: String?
     /// `auto_refresh`: coming back to Browse (the view, the app, the window) asks GitHub for the view you are on again.
@@ -37,7 +40,8 @@ public struct BrowseSettings: Equatable, Sendable {
     public init(
         maxAgeDays: Int = BrowseSettings.defaultMaxAgeDays, manyRepos: Int = BrowseGuidance.defaultThreshold,
         reads: AttentionSummaryMode = .ahead, readAhead: Int = BrowseSettings.defaultReadAhead,
-        maxRuns: Int = BrowseSettings.defaultMaxRuns, runs: Runs = .chat, agent: String? = nil,
+        maxRuns: Int = BrowseSettings.defaultMaxRuns, runs: Runs = .chat, sandbox: BrowseSandbox.Setting = .standard,
+        agent: String? = nil,
         autoRefresh: Bool = true,
         refreshAfter: Int = BrowseSettings.defaultRefreshAfter
     ) {
@@ -45,6 +49,7 @@ public struct BrowseSettings: Equatable, Sendable {
         self.refreshAfter = refreshAfter
         self.maxRuns = maxRuns
         self.runs = runs
+        self.sandbox = sandbox
         self.agent = agent
         self.maxAgeDays = maxAgeDays
         self.manyRepos = manyRepos

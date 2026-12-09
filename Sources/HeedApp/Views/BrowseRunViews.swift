@@ -82,7 +82,7 @@ struct BrowseRunPanel: View {
             if let access = run.sandbox {
                 HStack(spacing: 4) {
                     Image(systemName: "lock.shield").font(.system(size: 10, weight: .semibold))
-                    Text("sandboxed").font(Theme.ui(11.5, weight: .medium))
+                    Text("sandboxed").font(Theme.ui(11.5, weight: .medium)).lineLimit(1).fixedSize()
                 }
                 .foregroundStyle(Theme.done).padding(.horizontal, 8).padding(.vertical, 2)
                 .background(RoundedRectangle(cornerRadius: 5).fill(Theme.bg3))

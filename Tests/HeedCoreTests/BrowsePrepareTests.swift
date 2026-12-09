@@ -91,4 +91,49 @@ struct BrowseTurnTimeoutTests {
             #expect(BrowseTurnTimeout.shouldStop(started: started, current: current, phase: phase) == stops)
         }
     }
+
+    // MARK: The sandbox made during a start
+
+    /// The proxy and private profile file a start made are released by `finish()`, which every way out of the start
+    /// calls (`bail`, and the transport once the agent ends): once, twice, or after the run was closed mid-preparation.
+    @Test(.enabled(
+        if: SandboxProbe.works,
+        "sandbox-exec does not work here"
+    )) func aStartsSandboxIsReleasedByFinishAndOnlyOnce() async throws {
+        let base = BrowseSandbox.realPath(NSTemporaryDirectory()) + "/heed-prep-\(UUID().uuidString.prefix(8))"
+        let worktree = base + "/wt"
+        let folder = base + "/run"
+        try FileManager.default.createDirectory(atPath: worktree, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(atPath: base) }
+        try RunFolder.prepare(folder)
+        let launch = try await BrowseSandbox.prepare(BrowseSandbox.Run(
+            id: "prep" + String(UUID().uuidString.prefix(6)).lowercased(), agent: "claude", executable: "/bin/sh",
+            arguments: [], worktree: worktree, branch: "heed/browse/issue-9-4f9c2e", verb: .chat, trusted: false,
+            environment: ["PATH": "/usr/bin:/bin"], folder: folder
+        ))
+        let profile = launch.profilePath
+        let port = launch.proxy.port
+        #expect(FileManager.default.fileExists(atPath: profile), "the profile is on disk while the start goes on")
+        #expect(await (try? EgressProxyTests.exchange(port: port, send: "x\r\n\r\n")) != nil, "the proxy listens")
+        launch.finish()
+        launch.finish()
+        #expect(!FileManager.default.fileExists(atPath: profile), "the private profile file is deleted")
+        try await Task.sleep(for: .milliseconds(200))
+        await #expect(throws: (any Error).self) {
+            _ = try await EgressProxyTests.exchange(port: port, send: "x\r\n\r\n")
+        }
+    }
+
+    @Test func aSandboxThatCannotStartFailsTheStartWithItsReason() async {
+        let run = BrowseSandbox.Run(
+            id: "x", agent: "codex", executable: "/bin/sh", arguments: [], worktree: "/tmp", branch: "b", verb: .chat,
+            trusted: false, environment: [:], folder: "/tmp/none"
+        )
+        do {
+            _ = try await BrowseSandbox.prepare(run)
+            Issue.record("started without the sandbox")
+        } catch let error as BrowseSandbox.Unavailable {
+            #expect(error.description.hasPrefix("the sandbox could not start: "))
+        } catch { Issue.record("\(error)") }
+    }
 }

@@ -422,7 +422,7 @@ struct LiveBrowseE2ETests {
         _ step: SmokeStep, _ state: State, _ record: RepoRecord, _ item: BrowseItem,
         extraEnvironment: [String: String], label: String
     ) async throws -> FixOutcome {
-        let run = LiveBrowseRun(verb: .fix, item: item, record: record)
+        let run = LiveBrowseRun(verb: .fix, item: item, record: record, sandboxSetting: .on)
         do {
             try await run.go(
                 worktreeRoot: state.scratch.appendingPathComponent("wt").path,
@@ -548,7 +548,7 @@ struct LiveBrowseE2ETests {
     func review(_ state: State, _ record: RepoRecord, _ seeded: LiveSmokeWorld.Seeded) async {
         await Smoke.step("E2E 5", "Review run on the seeded PR drafts a review; nothing is posted until Post") { step in
             guard let item = state.pull else { return step.expect(false, "no pull item") }
-            let run = LiveBrowseRun(verb: .review, item: item, record: record)
+            let run = LiveBrowseRun(verb: .review, item: item, record: record, sandboxSetting: .on)
             do {
                 try await run.go(
                     worktreeRoot: state.scratch.appendingPathComponent("wt").path,

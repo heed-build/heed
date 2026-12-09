@@ -12,6 +12,24 @@ enum Live {
     /// The model every live check runs on.
     static let model = "haiku"
 
+    /// The adapter the live Browse runs start: `HEED_LIVE_ACP`, else `claude-agent-acp` when it is installed, else one
+    /// installed once into `~/.cache/heed/live-acp` (the OS sandbox does not start an adapter through `npx`, which
+    /// downloads and writes where a sandbox cannot let it).
+    static func acpCommand() async throws -> String {
+        if let set = ProcessInfo.processInfo.environment["HEED_LIVE_ACP"], !set.isEmpty { return set }
+        if await ToolLocator.shared.executable("claude-agent-acp").path != nil { return "claude-agent-acp" }
+        let prefix = NSHomeDirectory() + "/.cache/heed/live-acp"
+        let binary = prefix + "/node_modules/.bin/claude-agent-acp"
+        if !FileManager.default.isExecutableFile(atPath: binary) {
+            try FileManager.default.createDirectory(atPath: prefix, withIntermediateDirectories: true)
+            _ = try await ProcessRunner.output(
+                "npm", ["install", "--prefix", prefix, "@agentclientprotocol/claude-agent-acp"],
+                timeout: .seconds(300), caller: "live.acp.install"
+            )
+        }
+        return binary
+    }
+
     static var capture: URL {
         let path = ProcessInfo.processInfo.environment["HEED_LIVE_CAPTURE"].flatMap { $0.isEmpty ? nil : $0 }
             ?? (NSTemporaryDirectory() as NSString).appendingPathComponent("heed-live/capture")

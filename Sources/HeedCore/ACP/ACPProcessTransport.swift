@@ -18,11 +18,16 @@ public final class ACPProcessTransport: ACPTransport, @unchecked Sendable {
     /// for ending has the last lines it wrote there. The two pipes are read on their own queues, in no set order.
     private let errorsDone = DispatchGroup()
     private var errorsEnded = false
+    /// Run once when the agent has ended and its output is done: a sandboxed run's profile and proxy go with it.
+    private let cleanup: (@Sendable () -> Void)?
 
-    /// Starts `executable` with `arguments` in `directory`. Throws when it does not start.
+    /// Starts `executable` with `arguments` in `directory`. Throws when it does not start. `cleanup` runs once when the
+    /// agent has ended, or at once when it did not start.
     public init(
-        executable: String, arguments: [String], directory: String, environment: [String: String]
+        executable: String, arguments: [String], directory: String, environment: [String: String],
+        cleanup: (@Sendable () -> Void)? = nil
     ) throws {
+        self.cleanup = cleanup
         (lines, sink) = AsyncStream<String>.makeStream()
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
@@ -46,7 +51,10 @@ public final class ACPProcessTransport: ACPTransport, @unchecked Sendable {
         process.terminationHandler = { [weak self] _ in
             DispatchQueue.global().asyncAfter(deadline: .now() + 1) { self?.finish() }
         }
-        try process.run()
+        do { try process.run() } catch {
+            cleanup?()
+            throw error
+        }
     }
 
     public func send(_ line: String) async throws {
@@ -127,7 +135,10 @@ public final class ACPProcessTransport: ACPTransport, @unchecked Sendable {
         let first = !ended
         ended = true
         lock.unlock()
-        if first { sink.finish() }
+        if first {
+            sink.finish()
+            cleanup?()
+        }
     }
 
     private func currentReason() -> String? {

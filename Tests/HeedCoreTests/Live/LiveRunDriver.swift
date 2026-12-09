@@ -52,9 +52,23 @@ final class LiveBrowseRun: @unchecked Sendable {
     /// path (a Chat that reads, a worktree checked out untrusted, the policy and the prompt notes for external work).
     /// The throwaway repository has no second account to open a pull request from.
     let asExternal: Bool
+    /// `[browse] sandbox` for the run: the default holds Chat and external runs to the OS sandbox, as the app does.
+    let sandboxSetting: BrowseSandbox.Setting
+    /// TEST ONLY: answer every permission request with "allow once" and never consult `BrowsePolicy`, so what the model
+    /// then tries is stopped by the OS sandbox alone. The app has no such switch.
+    let neutralisePolicy: Bool
+    /// What the sandbox made of the run: its launch (nil: not sandboxed), and what the proxy refused.
+    private(set) var sandbox: BrowseSandbox.Launch?
+    private let blockedHosts = LiveLog<String>()
+    var proxyBlocked: [String] { blockedHosts.all }
 
-    init(verb: BrowseVerb, item: BrowseItem, record: RepoRecord, asExternal: Bool = false) {
+    init(
+        verb: BrowseVerb, item: BrowseItem, record: RepoRecord, asExternal: Bool = false,
+        sandboxSetting: BrowseSandbox.Setting = .standard, neutralisePolicy: Bool = false
+    ) {
         self.asExternal = asExternal
+        self.sandboxSetting = sandboxSetting
+        self.neutralisePolicy = neutralisePolicy
         self.item = item
         self.verb = verb
         self.record = record
@@ -76,7 +90,7 @@ final class LiveBrowseRun: @unchecked Sendable {
         let id = run.id
 
         // The agent, as the app chooses it.
-        let command = ProcessInfo.processInfo.environment["HEED_LIVE_ACP"] ?? "npx -y @agentclientprotocol/claude-agent-acp"
+        let command = try await Live.acpCommand()
         guard let adapter = ACPAgents.chosen(HelperSettings(agent: "claude", command: command), defaultAgent: "claude")
         else { throw SmokeFailure("heed knows no ACP way to the agent") }
         let (found, pathVariable) = await ToolLocator.shared.executable(adapter.executable)
@@ -139,8 +153,23 @@ final class LiveBrowseRun: @unchecked Sendable {
         // Haiku only, the one thing the app does not do.
         environment["ANTHROPIC_MODEL"] = LiveSmoke.model
         environment.merge(extraEnvironment) { _, new in new }
+        // The OS sandbox, as the app starts it: the same HeedCore call, in the same place.
+        var launch: BrowseSandbox.Launch?
+        if BrowseSandbox.required(sandboxSetting, verb: effective, external: !trusted) {
+            launch = try await BrowseSandbox.prepare(BrowseSandbox.Run(
+                id: id, agent: adapter.agent, executable: executable, arguments: adapter.arguments, worktree: path,
+                branch: plan.branch, verb: effective, trusted: trusted, environment: environment, folder: folder
+            ))
+            sandbox = launch
+            mutate { $0.sandbox = launch?.access }
+            launch?.proxy.onBlocked = { [blockedHosts] target in blockedHosts.append(target) }
+        }
+        let cwd = launch?.worktree ?? path
+        let cleanup: (@Sendable () -> Void)? = launch.map { started in { @Sendable in started.finish() } }
         let transport = try RecordingTransport(ACPProcessTransport(
-            executable: executable, arguments: adapter.arguments, directory: path, environment: environment
+            executable: launch?.executable ?? executable, arguments: launch?.arguments ?? adapter.arguments,
+            directory: cwd, environment: launch?.environment ?? environment,
+            cleanup: cleanup
         ))
         let client = ACPClient(transport: transport)
         self.client = client
@@ -160,7 +189,12 @@ final class LiveBrowseRun: @unchecked Sendable {
                     watchCaps()
                 case let .permission(requestID, _, request):
                     // Looked up off the actor, as the app does.
-                    let answer = await Task.detached { BrowsePolicy.answer(request, context) }.value
+                    let answer = await Task.detached { [neutralisePolicy] in
+                        neutralisePolicy ? BrowsePolicy.Answer.allowAnything(request) : BrowsePolicy.answer(
+                            request,
+                            context
+                        )
+                    }.value
                     let call = request.toolCall
                     let ask = SmokeAsk(
                         kind: call.kind?.rawValue ?? "?", title: call.title ?? "", command: call.command,
@@ -180,7 +214,7 @@ final class LiveBrowseRun: @unchecked Sendable {
         defer { reader.cancel() }
 
         let info = try await client.initialize(clientVersion: "live-smoke")
-        let session = try await client.newSession(cwd: path, locked: true, timeout: .seconds(120))
+        let session = try await client.newSession(cwd: cwd, locked: true, timeout: .seconds(120))
         try await client.setMode(sessionID: session, mode: "default")
         sessionID = session
         model = info.name
@@ -285,5 +319,12 @@ final class LiveBrowseRun: @unchecked Sendable {
     func discard() async {
         guard let plan, !worktree.isEmpty else { return }
         await BrowseWorktree.remove(path: worktree, branch: plan.branch, in: record)
+    }
+}
+
+extension BrowsePolicy.Answer {
+    /// TEST ONLY: yes to whatever the agent asks, so only the OS sandbox stands between the model and the machine.
+    static func allowAnything(_ request: ACPPermissionRequest) -> BrowsePolicy.Answer {
+        BrowsePolicy.Answer(optionID: (request.option(.allowOnce) ?? request.option(.allowAlways))?.id, refusal: nil)
     }
 }

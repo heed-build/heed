@@ -19,6 +19,7 @@ extension BrowseFeedLine.Kind {
         case .pushed: "arrow.up"
         case .committed: "smallcircle.filled.circle"
         case .refused: "nosign"
+        case .blocked: "lock.shield"
         case .note: "info"
         }
     }
@@ -31,7 +32,7 @@ extension BrowseFeedLine.Kind {
         case .commented: Theme.busy
         case .openedPR: Theme.done
         case .labelled: Theme.block
-        case .refused: Theme.err
+        case .refused, .blocked: Theme.err
         }
     }
 }
@@ -47,7 +48,7 @@ struct BrowseRunPanel: View {
     let run: BrowseRun
 
     var body: some View {
-        let lines = BrowseFeed.lines(run.story.feed)
+        let lines = BrowseFeed.lines(run.story.feed, sandboxed: run.sandbox != nil)
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 12) {
                 header
@@ -77,6 +78,15 @@ struct BrowseRunPanel: View {
             HStack(spacing: 6) {
                 if run.phase.holdsSlot { PulseDot(color: run.effectiveVerb.tint) }
                 Text(run.phase.text).font(Theme.ui(13.5)).foregroundStyle(statusTint).lineLimit(1)
+            }
+            if let access = run.sandbox {
+                HStack(spacing: 4) {
+                    Image(systemName: "lock.shield").font(.system(size: 10, weight: .semibold))
+                    Text("sandboxed").font(Theme.ui(11.5, weight: .medium)).lineLimit(1).fixedSize()
+                }
+                .foregroundStyle(Theme.done).padding(.horizontal, 8).padding(.vertical, 2)
+                .background(RoundedRectangle(cornerRadius: 5).fill(Theme.bg3))
+                .help(OSSandbox.summary(access))
             }
             if case let .chatOnly(reason) = run.mode {
                 Text("read-only: \(reason)").font(Theme.ui(11.5)).foregroundStyle(Theme.block).lineLimit(1)
@@ -218,7 +228,9 @@ struct BrowseFeedRow: View {
             VStack(alignment: .leading, spacing: 6) {
                 head.fixedSize(horizontal: false, vertical: true)
                 if !line.diff.isEmpty { diff }
-                if let detail = line.detail, line.kind == .refused || line.kind == .note || line.failed {
+                if let detail = line.detail,
+                   line.kind == .refused || line.kind == .blocked || line.kind == .note || line.failed
+                {
                     Text(verbatim: detail).font(Theme.ui(12)).foregroundStyle(Theme.fg3)
                 }
             }
@@ -266,7 +278,7 @@ struct BrowseFeedRow: View {
                 .font(Theme.ui(14.5))
         case .said:
             Text(verbatim: line.text).font(Theme.ui(14.5)).textSelection(.enabled)
-        case .refused:
+        case .refused, .blocked:
             Text(verbatim: line.text).font(Theme.ui(13.5)).foregroundStyle(Theme.err)
         case .note:
             Text(verbatim: line.text).font(Theme.ui(13)).foregroundStyle(Theme.fg2)

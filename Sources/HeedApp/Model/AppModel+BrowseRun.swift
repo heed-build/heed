@@ -130,9 +130,12 @@ extension AppModel {
         // A worktree this start made, and the agent it started: what is cleaned up when the start cannot go on.
         var created: (path: String, branch: String, record: RepoRecord)?
         var started: ACPClient?
+        // The sandbox's proxy and private profile file, once made: stopped and deleted on every way out of the start.
+        var sandbox: BrowseSandbox.Launch?
         /// The start cannot go on (`why`), or its run is gone (nil): the agent is closed, a worktree no agent worked in
         /// is removed (one that holds commits no remote has stays, and the run says so), and the run says why.
         func bail(_ why: String?) async {
+            sandbox?.finish()
             if let started {
                 if let session = runs.sessionIDs[id] { await started.cancel(sessionID: session) }
                 await started.close()
@@ -293,6 +296,7 @@ extension AppModel {
 
         // Its agent.
         guard await alive() else { return }
+        var sandboxCwd: String?
         do {
             // Every run, trusted or not, starts with what `RunSandbox.kept` keeps and nothing else: no tokens, no
             // GIT_*, proxy or loader variables. An untrusted run's gh also has no login.
@@ -302,8 +306,48 @@ extension AppModel {
                 ProcessInfo.processInfo.environment, agent: adapter.agent, folder: folder, trusted: trusted,
                 verb: runs.run(id)?.effectiveVerb ?? .chat, path: pathVariable
             )
+            // The OS sandbox, for the runs `[browse] sandbox` holds to it: Chat, and anything on an external
+            // contributor's item. One that needs it and cannot have it does not start, and is never started without.
+            let effective = runs.run(id)?.effectiveVerb ?? .chat
+            if BrowseSandbox.required(config.browse.sandbox, verb: effective, external: !trusted) {
+                do {
+                    sandbox = try await BrowseSandbox.prepare(BrowseSandbox.Run(
+                        id: id, agent: adapter.agent, executable: executable, arguments: adapter.arguments,
+                        worktree: worktree, branch: plan.branch, verb: effective, trusted: trusted,
+                        environment: environment, folder: folder
+                    ))
+                } catch {
+                    return await bail(
+                        "\(error). heed does not start this run without its sandbox"
+                            + (trusted ? " ([browse] sandbox = \"off\" starts trusted work without one: unsafe)" : "")
+                    )
+                }
+                // The run may have been closed while the sandbox was made: `bail` then stops its proxy and deletes
+                // its profile file.
+                guard await alive() else { return }
+            }
+            if let launch = sandbox {
+                runs.update(id) {
+                    $0.sandbox = launch.access
+                    $0.note(launch.summary, at: Clock.now)
+                }
+                launch.proxy.onBlocked = { [weak self] target in
+                    Task { @MainActor in
+                        self?.browse.runs.update(id) {
+                            $0.note(
+                                BrowseFeed.blockedPrefix + "\(target) is not on this run's list of hosts",
+                                at: Clock.now
+                            )
+                        }
+                    }
+                }
+            }
+            sandboxCwd = sandbox?.worktree
+            let cleanup: (@Sendable () -> Void)? = sandbox.map { launch in { @Sendable in launch.finish() } }
             started = try ACPClient(transport: ACPProcessTransport(
-                executable: executable, arguments: adapter.arguments, directory: worktree, environment: environment
+                executable: sandbox?.executable ?? executable, arguments: sandbox?.arguments ?? adapter.arguments,
+                directory: sandbox?.worktree ?? worktree, environment: sandbox?.environment ?? environment,
+                cleanup: cleanup
             ))
         } catch {
             return await bail("\(adapter.executable) did not start: \(error)")
@@ -321,7 +365,7 @@ extension AppModel {
             guard await alive() else { return }
             // Locked: no setting sources, no hooks, no allow rules, no bypass (claude-agent-acp). Then the mode is set
             // to default: the adapter starts in `auto`, or in what the repo's settings name, otherwise.
-            let session = try await client.newSession(cwd: worktree, locked: true)
+            let session = try await client.newSession(cwd: sandboxCwd ?? worktree, locked: true)
             guard await alive() else { return }
             do {
                 try await client.setMode(sessionID: session, mode: "default")

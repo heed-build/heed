@@ -98,6 +98,8 @@ public struct BrowseRun: Identifiable, Sendable {
     /// What you asked for.
     public let verb: BrowseVerb
     public var mode: Mode
+    /// What the OS sandbox lets the run do (`OSSandbox`), or nil when it started without one.
+    public var sandbox: OSSandbox.Access?
     public var agent: String
     public var adapter: String
     /// `issue-2830-4f9c2e`.

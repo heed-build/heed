@@ -257,6 +257,7 @@ extension AppModel {
 
         // Its agent.
         let client: ACPClient
+        var sandboxCwd: String?
         do {
             // Every run, trusted or not, starts with what `RunSandbox.kept` keeps and nothing else: no tokens, no
             // GIT_*, proxy or loader variables. An untrusted run's gh also has no login.
@@ -266,8 +267,46 @@ extension AppModel {
                 ProcessInfo.processInfo.environment, agent: adapter.agent, folder: folder, trusted: trusted,
                 verb: runs.run(id)?.effectiveVerb ?? .chat, path: pathVariable
             )
+            // The OS sandbox, for the runs `[browse] sandbox` holds to it: Chat, and anything on an external
+            // contributor's item. One that needs it and cannot have it does not start, and is never started without.
+            let effective = runs.run(id)?.effectiveVerb ?? .chat
+            var launch: BrowseSandbox.Launch?
+            if BrowseSandbox.required(self.config.browse.sandbox, verb: effective, external: !trusted) {
+                do {
+                    launch = try await BrowseSandbox.prepare(BrowseSandbox.Run(
+                        id: id, agent: adapter.agent, executable: executable, arguments: adapter.arguments,
+                        worktree: worktree, branch: plan.branch, verb: effective, trusted: trusted,
+                        environment: environment, folder: folder
+                    ))
+                } catch {
+                    return fail(
+                        "\(error). heed does not start this run without its sandbox"
+                            + (trusted ? " ([browse] sandbox = \"off\" starts trusted work without one: unsafe)" : "")
+                    )
+                }
+            }
+            if let launch {
+                runs.update(id) {
+                    $0.sandbox = launch.access
+                    $0.note(launch.summary, at: Clock.now)
+                }
+                launch.proxy.onBlocked = { [weak self] target in
+                    Task { @MainActor in
+                        self?.browse.runs.update(id) {
+                            $0.note(
+                                BrowseFeed.blockedPrefix + "\(target) is not on this run's list of hosts",
+                                at: Clock.now
+                            )
+                        }
+                    }
+                }
+            }
+            sandboxCwd = launch?.worktree
+            let cleanup: (@Sendable () -> Void)? = launch.map { started in { @Sendable in started.finish() } }
             client = try ACPClient(transport: ACPProcessTransport(
-                executable: executable, arguments: adapter.arguments, directory: worktree, environment: environment
+                executable: launch?.executable ?? executable, arguments: launch?.arguments ?? adapter.arguments,
+                directory: launch?.worktree ?? worktree, environment: launch?.environment ?? environment,
+                cleanup: cleanup
             ))
         } catch {
             return fail("\(adapter.executable) did not start: \(error)")
@@ -283,7 +322,7 @@ extension AppModel {
             let info = try await client.initialize(clientVersion: appVersion)
             // Locked: no setting sources, no hooks, no allow rules, no bypass (claude-agent-acp). Then the mode is set
             // to default: the adapter starts in `auto`, or in what the repo's settings name, otherwise.
-            let session = try await client.newSession(cwd: worktree, locked: true)
+            let session = try await client.newSession(cwd: sandboxCwd ?? worktree, locked: true)
             do {
                 try await client.setMode(sessionID: session, mode: "default")
             } catch where adapter.agent == "claude" {

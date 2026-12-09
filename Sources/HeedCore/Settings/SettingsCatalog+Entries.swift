@@ -760,6 +760,14 @@ extension SettingsCatalog {
             since: "0.52.0"
         ) { .text($0.browse.runs.rawValue) },
         global(
+            "browse.sandbox", .github, "Browse", "Browse: sandbox",
+            "Which agent runs start inside a macOS sandbox that denies everything but the run's worktree and the model "
+                + "API. Chat and external contributors' items (the default); On: every run, Fix and Implement too; "
+                + "Off: only external contributors' items, and a Chat then has your whole file system and network. A run "
+                + "that needs the sandbox and cannot have it does not start.",
+            since: "0.55.0", example: "sandbox = \"chat-and-external\""
+        ) { .text($0.browse.sandbox.rawValue) },
+        global(
             "browse.auto_refresh", .github, "Browse", "Browse: refresh when you come back",
             "Coming back to Browse (switching to it, the app coming forward, the window regaining focus) asks GitHub "
                 + "for the view you are on again. Changes to rows you can see land at once; new, gone and reordered "

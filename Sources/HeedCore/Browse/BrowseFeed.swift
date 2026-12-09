@@ -5,7 +5,7 @@ import Foundation
 /// (`HelperEntry`); nothing is invented.
 public struct BrowseFeedLine: Identifiable, Equatable, Sendable {
     public enum Kind: String, Equatable, Sendable {
-        case you, read, said, edited, tested, ran, commented, openedPR, labelled, pushed, committed, refused, note
+        case you, read, said, edited, tested, ran, commented, openedPR, labelled, pushed, committed, refused, blocked, note
     }
 
     public var id: String
@@ -26,17 +26,19 @@ public struct BrowseFeedLine: Identifiable, Equatable, Sendable {
     public var labels: [String] = []
 
     /// Whether the glyph is a warning, not the glyph of what it tried: a tool that failed (a refusal has its own).
-    public var warns: Bool { failed && kind != .refused }
+    public var warns: Bool { failed && kind != .refused && kind != .blocked }
 }
 
 public enum BrowseFeed {
     /// How many lines of an edit's diff the feed keeps.
     public static let diffLines = 6
 
-    public static func lines(_ feed: [HelperEntry]) -> [BrowseFeedLine] {
+    /// `sandboxed`: the run is in the OS sandbox (`OSSandbox`), so a tool that failed the way the sandbox makes things
+    /// fail is "Blocked by the sandbox: …" rather than a command that failed.
+    public static func lines(_ feed: [HelperEntry], sandboxed: Bool = false) -> [BrowseFeedLine] {
         var out: [BrowseFeedLine] = []
         for entry in feed {
-            guard let line = line(entry) else { continue }
+            guard let line = line(entry, sandboxed: sandboxed) else { continue }
             // Consecutive file reads are one line: "Read 3 files".
             if line.reads > 0, var last = out.last, last.reads > 0 {
                 last.reads += line.reads
@@ -55,7 +57,10 @@ public enum BrowseFeed {
         return out
     }
 
-    static func line(_ entry: HelperEntry) -> BrowseFeedLine? {
+    /// What the line of a note that heed wrote about the sandbox starts with: the proxy refusing a host.
+    public static let blockedPrefix = "Blocked by the sandbox: "
+
+    static func line(_ entry: HelperEntry, sandboxed: Bool = false) -> BrowseFeedLine? {
         switch entry.body {
         case let .steer(text):
             return BrowseFeedLine(id: entry.id, kind: .you, text: text)
@@ -67,7 +72,7 @@ public enum BrowseFeed {
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             return shown.isEmpty ? nil : BrowseFeedLine(id: entry.id, kind: .said, text: shown)
         case let .note(text):
-            return BrowseFeedLine(id: entry.id, kind: .note, text: text)
+            return BrowseFeedLine(id: entry.id, kind: text.hasPrefix(blockedPrefix) ? .blocked : .note, text: text)
         case let .permission(title, answer):
             guard let answer, answer.hasPrefix("refused: ") else { return nil }
             return BrowseFeedLine(
@@ -75,8 +80,22 @@ public enum BrowseFeed {
                 detail: String(answer.dropFirst("refused: ".count))
             )
         case let .tool(tool):
+            if sandboxed, let blocked = blocked(tool, id: entry.id) { return blocked }
             return line(tool, id: entry.id)
         }
+    }
+
+    /// A tool that failed because the OS sandbox said no: what it tried, and the line it printed.
+    static func blocked(_ tool: HelperTool, id: String) -> BrowseFeedLine? {
+        guard tool.status == .failed, let output = tool.output, OSSandbox.looksBlocked(output),
+              !output.localizedCaseInsensitiveContains("refused permission")
+        else { return nil }
+        let what = tool.command ?? tool.paths.first ?? tool.title
+        var line = BrowseFeedLine(
+            id: id, kind: .blocked, text: blockedPrefix + String(what.prefix(100)), detail: firstLine(output)
+        )
+        line.failed = true
+        return line
     }
 
     static func line(_ tool: HelperTool, id: String) -> BrowseFeedLine? {

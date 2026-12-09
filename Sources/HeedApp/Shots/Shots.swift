@@ -1035,6 +1035,27 @@ enum Shots {
             )
             model.browse.runs.runs = [run]
         }),
+        // A Chat in the OS sandbox: the chip in its header, and what the sandbox refused in the feed.
+        Shot(id: "github/browse-sandboxed", keys: "gb", highlight: [.browseRun], prepare: { model in
+            var run = browseRun(2830, .chat)
+            run.sandbox = .readOnly
+            run.note(OSSandbox.summary(.readOnly), at: Clock.now)
+            run.apply(
+                .toolCall(ACPToolCall(
+                    id: "b1", title: "cat ~/.ssh/config", kind: .execute, status: .inProgress,
+                    command: "cat ~/.ssh/config"
+                )),
+                at: Clock.now
+            )
+            run.apply(
+                .toolCallUpdate(ACPToolCall(
+                    id: "b1", status: .failed, content: [.text("cat: /Users/you/.ssh/config: Operation not permitted")]
+                )),
+                at: Clock.now
+            )
+            run.note(BrowseFeed.blockedPrefix + "registry.npmjs.org:443 is not on this run's list of hosts", at: Clock.now)
+            model.browse.runs.runs = [run]
+        }),
         // browse.sqlite could not be opened (a build with a newer schema wrote it): Browse works from memory and says
         // so.
         Shot(id: "github/browse-cache-notice", keys: "gb", prepare: { model in

@@ -839,6 +839,15 @@ public enum ConfigLoader {
                 problems.append(ConfigProblem(path: "browse.runs", message: "expected \"chat\" or \"full\""))
             }
         }
+        if let text = string(["browse", "sandbox"]) {
+            if let setting = BrowseSandbox.Setting(text) {
+                config.browse.sandbox = setting
+            } else {
+                problems.append(ConfigProblem(
+                    path: "browse.sandbox", message: "expected \"on\", \"chat-and-external\" or \"off\""
+                ))
+            }
+        }
         if let flag = bool(["browse", "auto_refresh"]) { config.browse.autoRefresh = flag }
         if let seconds = integer(["browse", "refresh_after"], range: 5 ... 3600) { config.browse.refreshAfter = seconds
         }
@@ -1392,6 +1401,12 @@ public enum ConfigLoader {
     # branches and comment through gh. Browse's permission policy is a best-effort filter over what the agent asks
     # for, not a sandbox: turn "full" on only for repos and authors you would let an agent work on unsupervised.
     runs = "chat"
+    # Which agent runs start inside a macOS sandbox (sandbox-exec) that denies everything but the run's worktree and the
+    # model API: "chat-and-external" (the default) holds Chat and every run on an external contributor's item to it;
+    # "on" holds every run to it, Fix and Implement included; "off" holds only the external contributor's. A run that
+    # needs the sandbox and cannot have it does not start. "off" is unsafe: a Chat then has your whole file system and
+    # network. See docs/github/browse.md, "The sandbox".
+    sandbox = "chat-and-external"
     # Coming back to Browse (switching to it, the app coming forward, the window regaining focus) asks GitHub for the
     # view you are on again, when the last answer is older than refresh_after seconds. Changes to rows you can see
     # land at once; new, gone and reordered rows wait behind a banner while an item is selected (r applies it).

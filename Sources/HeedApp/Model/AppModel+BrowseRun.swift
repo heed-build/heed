@@ -326,7 +326,7 @@ extension AppModel {
             do {
                 try await client.setMode(sessionID: session, mode: "default")
             } catch where adapter.agent == "claude" {
-                return await bail("could not set \(adapter.title)'s permission mode to default: \(error)")
+                await bail("could not set \(adapter.title)'s permission mode to default: \(error)")
             } catch {
                 runs.update(id) { $0.note(
                     "\(adapter.title) has no permission mode to set; heed answers its asks",
@@ -614,7 +614,8 @@ extension AppModel {
             switch BrowseCloseDecision.decide(unpushed: unpushed, dirty: dirty) {
             case .remove:
                 if let problem = await BrowseWorktree.remove(path: worktree, branch: branch, in: record) {
-                    // Not gone: the run stays, closed, and says so (never "closed" over a worktree that is still there).
+                    // Not gone: the run stays, closed, and says so (never "closed" over a worktree that is still
+                    // there).
                     guard runs.run(id) != nil else { return }
                     let kept = BrowseKept(unpushed: 0, dirty: 0, path: worktree, removalProblem: problem)
                     runs.update(id) { $0.kept = kept }

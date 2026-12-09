@@ -66,7 +66,9 @@ public extension BrowseOpen {
         var urls: [URL] = []
         var skipped: [String] = []
         for item in items {
-            if let url = URL(string: item.url), url.scheme == "https" || url.scheme == "http" { urls.append(url) } else {
+            if let url = URL(string: item.url),
+               url.scheme == "https" || url.scheme == "http" { urls.append(url) } else
+            {
                 skipped.append(item.place)
             }
         }

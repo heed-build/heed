@@ -1360,7 +1360,8 @@ struct BrowsePaletteView: View {
                 )
                 .font(Theme.ui(13)).foregroundStyle(Theme.block)
             } else {
-                Text(org.checkedOut ? detail(org) : (org.hostReason ?? "not checked out: clone a repo first")).font(Theme.ui(13))
+                Text(org.checkedOut ? detail(org) : (org.hostReason ?? "not checked out: clone a repo first"))
+                    .font(Theme.ui(13))
                     .foregroundStyle(Theme.fg2)
             }
             Spacer()

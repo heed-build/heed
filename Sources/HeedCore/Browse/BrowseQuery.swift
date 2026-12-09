@@ -229,14 +229,17 @@ public struct BrowseQuery: Hashable, Sendable, Codable {
         var out: [String] = []
         let spaced = String(text.map { $0.isWhitespace ? " " : $0 })
         for element in split(spaced) {
-            let quotes = element.filter { $0 == "\"" }.count
+            let quotes = element.count(where: { $0 == "\"" })
             if element.count >= 2, element.hasPrefix("\""), element.hasSuffix("\""), quotes == 2 {
                 out.append(element)
                 continue
             }
             for word in element.replacingOccurrences(of: "\"", with: "").split(separator: " ") {
                 let text = String(word)
-                out.append(text.contains(":") || text.hasPrefix("-") ? "\"" + text.replacingOccurrences(of: "\\", with: "\\\\") + "\"" : text)
+                out.append(text.contains(":") || text.hasPrefix("-") ? "\"" + text.replacingOccurrences(
+                    of: "\\",
+                    with: "\\\\"
+                ) + "\"" : text)
             }
         }
         return out

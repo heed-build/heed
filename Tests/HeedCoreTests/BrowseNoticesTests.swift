@@ -9,7 +9,8 @@ struct BrowseNoticesTests {
     @Test func theFirstFailedWriteIsSaidAndTheRestAreOnlyLogged() {
         var notice = BrowseWriteNotice()
         let first = notice.failed(what: "the saved query “Bugs”", reason: "disk I/O error.")
-        #expect(first == "Browse could not save the saved query “Bugs”: disk I/O error. It will be gone when heed restarts.")
+        #expect(first ==
+            "Browse could not save the saved query “Bugs”: disk I/O error. It will be gone when heed restarts.")
         #expect(notice.failed(what: "a pinned scope", reason: "disk I/O error") == nil)
         #expect(notice.reported)
     }
@@ -39,7 +40,11 @@ struct BrowseNoticesTests {
     }
 
     @Test func aLinkThatIsNotAUrlIsSaidNotDroppedBeforeSayingOpened() {
-        let items = [item("https://github.com/acme/app/issues/1", 1), item("not a url", 2), item("file:///etc/passwd", 3)]
+        let items = [
+            item("https://github.com/acme/app/issues/1", 1),
+            item("not a url", 2),
+            item("file:///etc/passwd", 3),
+        ]
         let resolved = BrowseOpen.resolve(items)
         #expect(resolved.urls.map(\.absoluteString) == ["https://github.com/acme/app/issues/1"])
         #expect(resolved.skipped == ["acme/app#2", "acme/app#3"])
@@ -58,7 +63,12 @@ struct BrowseNoticesTests {
     }
 
     @Test func aWorktreeThatWillNotGoIsSaidOnItsCard() {
-        let kept = BrowseKept(unpushed: 0, dirty: 0, path: "/wt/x", removalProblem: "cannot remove a locked working tree.\n")
+        let kept = BrowseKept(
+            unpushed: 0,
+            dirty: 0,
+            path: "/wt/x",
+            removalProblem: "cannot remove a locked working tree.\n"
+        )
         #expect(kept.message == "Could not remove the worktree: cannot remove a locked working tree. "
             + "It is still at /wt/x; close the run again to retry, or remove it yourself.")
         #expect(BrowseKept(unpushed: 1, dirty: 0, path: "/wt/y").message.hasPrefix("1 commit is not pushed"))

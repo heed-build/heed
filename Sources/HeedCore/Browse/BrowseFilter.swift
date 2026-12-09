@@ -55,7 +55,8 @@ public struct BrowseFilter: Hashable, Sendable {
         case let .type(type): return item.kind == (type == .issues ? .issue : .pull)
         case let .state(state):
             // GitHub's `is:closed` lists merged pull requests too.
-            return listed.contains(item.id) || (state == .closed ? item.state != .open : item.state.rawValue == state.rawValue)
+            return listed
+                .contains(item.id) || (state == .closed ? item.state != .open : item.state.rawValue == state.rawValue)
         case let .label(mode, names):
             let labels = Set(item.labels.map { $0.lowercased() })
             let wanted = names.map { $0.lowercased() }

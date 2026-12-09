@@ -468,7 +468,7 @@ extension AppModel {
                 for owner in stale {
                     group.addTask {
                         await gate.run(key: "list:" + owner.lowercased()) {
-                            (owner, await GitHub.listRepos(owner: owner, caller: "browse.scope"))
+                            await (owner, GitHub.listRepos(owner: owner, caller: "browse.scope"))
                         }
                     }
                 }

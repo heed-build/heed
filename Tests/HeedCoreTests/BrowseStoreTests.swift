@@ -52,7 +52,16 @@ import Testing
         )
         for key in keys {
             // Optional fields are absent from the JSON when nil: only the others prove the key was a field.
-            let optional: Set = ["requestedReviewers", "lastActor", "authorAssociation", "fromFork", "checks", "review", "agent", "model"]
+            let optional: Set = [
+                "requestedReviewers",
+                "lastActor",
+                "authorAssociation",
+                "fromFork",
+                "checks",
+                "review",
+                "agent",
+                "model",
+            ]
             #expect(object[key] != nil || optional.contains(key), "\(key) is not a field")
             object[key] = nil
         }

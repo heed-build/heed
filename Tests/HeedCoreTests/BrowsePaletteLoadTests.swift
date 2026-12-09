@@ -16,7 +16,9 @@ struct BrowsePaletteLoadTests {
                 }
             }
             var all: [Int?] = []
-            for await value in group { all.append(value) }
+            for await value in group {
+                all.append(value)
+            }
             return all
         }
         #expect(results.compactMap(\.self).count == 10)

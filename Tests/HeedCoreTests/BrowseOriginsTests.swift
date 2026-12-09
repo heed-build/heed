@@ -74,9 +74,15 @@ struct BrowseOriginsDiffTests {
 
     @Test func theSameLinksBuildEqualOriginsAndAChangedOneDoesNot() {
         let same = [BrowseOrigins.SessionRefs(id: "s1", issues: [IssueRef(repo: docs, number: 3)], pulls: [])]
-        #expect(BrowseOrigins.build(sessions: same, goalItems: []) == BrowseOrigins.build(sessions: same, goalItems: []))
+        #expect(BrowseOrigins.build(sessions: same, goalItems: []) == BrowseOrigins.build(
+            sessions: same,
+            goalItems: []
+        ))
         let moved = [BrowseOrigins.SessionRefs(id: "s1", issues: [IssueRef(repo: docs, number: 4)], pulls: [])]
-        #expect(BrowseOrigins.build(sessions: same, goalItems: []) != BrowseOrigins.build(sessions: moved, goalItems: []))
+        #expect(BrowseOrigins.build(sessions: same, goalItems: []) != BrowseOrigins.build(
+            sessions: moved,
+            goalItems: []
+        ))
         #expect(BrowseOrigins.build(sessions: same, goalItems: []) != BrowseOrigins.empty)
     }
 }

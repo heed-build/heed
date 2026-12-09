@@ -19,7 +19,8 @@ public enum BrowseTrust {
         PullTrust.listed(entry, login: login, isBot: isBot)
     }
 
-    /// An issue: `canWrite` is what `gh` said about the author's permission on the repo (false: they cannot; nil: the lookup failed or was not asked).
+    /// An issue: `canWrite` is what `gh` said about the author's permission on the repo (false: they cannot; nil: the
+    /// lookup failed or was not asked).
     public static func issue(
         _ item: BrowseItem, viewer: String?, canWrite: Bool?, trustedAuthors: [String]
     ) -> Verdict {

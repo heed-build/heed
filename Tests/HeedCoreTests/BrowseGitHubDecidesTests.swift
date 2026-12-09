@@ -86,7 +86,10 @@ struct BrowseGitHubDecidesTests {
         ]}}}
         """
         let page = try BrowseFetch.parse(Data(answer.utf8))
-        let asked = BrowseQuery(tokens: [.state(.closed), .label(.any, ["eleventh"]), .text("body words")], showOlder: true)
+        let asked = BrowseQuery(
+            tokens: [.state(.closed), .label(.any, ["eleventh"]), .text("body words")],
+            showOlder: true
+        )
         // As GitHub listed them: closed (merged too), labelled with the 11th, matching words in the body.
         var filter = BrowseFilter(query: asked)
         filter.listed = Set(page.items.map(\.id))

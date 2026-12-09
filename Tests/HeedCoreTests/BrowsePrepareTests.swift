@@ -31,7 +31,10 @@ struct BrowsePrepareTests {
             (run(.done(.endTurn)), true, .notPreparing),
         ]
         for (run, known, expected) in table {
-            #expect(BrowsePrepare.checkpoint(run: run, itemKnown: known) == expected, "\(String(describing: run?.phase))")
+            #expect(
+                BrowsePrepare.checkpoint(run: run, itemKnown: known) == expected,
+                "\(String(describing: run?.phase))"
+            )
         }
     }
 

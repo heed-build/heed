@@ -145,7 +145,10 @@ struct BrowseWorktreeTests {
         let problem = await BrowseWorktree.remove(path: path, branch: plan.branch, in: record)
         #expect(problem?.isEmpty == false)
         #expect(FileManager.default.fileExists(atPath: path))
-        #expect(try await branches(record).contains(plan.branch), "its branch is not deleted under a worktree that stays")
+        #expect(
+            try await branches(record).contains(plan.branch),
+            "its branch is not deleted under a worktree that stays"
+        )
         _ = try await git(record.path, ["worktree", "unlock", path])
         #expect(await BrowseWorktree.remove(path: path, branch: plan.branch, in: record) == nil)
         #expect(await BrowseWorktree.remove(path: path, branch: plan.branch, in: record) == nil)

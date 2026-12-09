@@ -11,7 +11,10 @@ public enum Git {
     }
 
     /// The repo behind a checkout, and the host of its `origin` when that is not github.com (`BrowseHost`).
-    public static func repoAndHost(at path: String, on location: Location = .local) async -> (repo: Repo, otherHost: String?) {
+    public static func repoAndHost(
+        at path: String,
+        on location: Location = .local
+    ) async -> (repo: Repo, otherHost: String?) {
         let url = try? await ProcessRunner.output(
             on: location, "git",
             ["-C", path, "remote", "get-url", "origin"],

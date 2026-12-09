@@ -60,6 +60,7 @@ public struct BrowseCheckouts: Hashable, Sendable {
         guard !contains(org: owner) else { return nil }
         return excluded.first { $0.repo.org.lowercased() == owner.lowercased() }?.reason
     }
+
     public var orgNames: [String] { orgs.map(\.name) }
 
     public func org(_ name: String) -> Org? { orgs.first { $0.id == name.lowercased() } }

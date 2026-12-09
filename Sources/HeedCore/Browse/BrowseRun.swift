@@ -70,7 +70,8 @@ public struct BrowseRun: Identifiable, Sendable {
         case turnFailed(String)
         case agentExited(String)
         case couldNotStart(String)
-        /// `s` could not make the run a session: its worktree is where it was, and the run says so until it is dealt with.
+        /// `s` could not make the run a session: its worktree is where it was, and the run says so until it is dealt
+        /// with.
         case keepFailed(String)
         case closed(String)
     }

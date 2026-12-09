@@ -472,7 +472,10 @@ struct NoInsertWithoutATerminalTests {
     private func appViews() throws -> [(name: String, raw: String)] {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent()
-        let text = try String(contentsOf: root.appendingPathComponent("Sources/HeedApp/Model/AppModel.swift"), encoding: .utf8)
+        let text = try String(
+            contentsOf: root.appendingPathComponent("Sources/HeedApp/Model/AppModel.swift"),
+            encoding: .utf8
+        )
         let start = try #require(text.range(of: "enum AppView: String, CaseIterable, Identifiable {"))
         var views: [(String, String)] = []
         for line in text[start.upperBound...].split(separator: "\n") {

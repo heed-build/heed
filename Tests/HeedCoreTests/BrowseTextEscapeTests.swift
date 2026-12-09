@@ -38,7 +38,15 @@ struct BrowseTextEscapeTests {
     }
 
     @Test func everyQualifierShapeIsQuotedAsText() throws {
-        for typed in ["repo:other/x", "user:someone", "-org:acme", "is:closed", "-label:bug", "ORG:other", "project:x/1"] {
+        for typed in [
+            "repo:other/x",
+            "user:someone",
+            "-org:acme",
+            "is:closed",
+            "-label:bug",
+            "ORG:other",
+            "project:x/1",
+        ] {
             let sent = try #require(texts(typed).first)
             #expect(qualifiers(sent) == ["org:acme"], "\(typed) → \(sent)")
         }
@@ -48,7 +56,7 @@ struct BrowseTextEscapeTests {
         for typed in ["\"unbalanced org:other", "a\"b org:other\"", "\" \"org:other"] {
             let sent = try #require(texts(typed).first)
             #expect(qualifiers(sent) == ["org:acme"], "\(typed) → \(sent)")
-            #expect(sent.filter { $0 == "\"" }.count % 2 == 0, "\(typed) → \(sent)")
+            #expect(sent.count(where: { $0 == "\"" }) % 2 == 0, "\(typed) → \(sent)")
         }
     }
 

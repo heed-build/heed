@@ -17,6 +17,9 @@ public struct BrowseFilter: Hashable, Sendable {
     public var checkouts: BrowseCheckouts?
     /// `trusted_authors`, for the `external` filter (`BrowseOrigin`).
     public var trustedAuthors: [String]
+    /// The ids GitHub listed for exactly this query (its last answer). What GitHub judged on a projection heed does not
+    /// have (words in a body, a label past the tenth, merged under `is:closed`) is not judged again for these.
+    public var listed: Set<String> = []
 
     public init(
         query: BrowseQuery, viewer: String? = nil, maxAgeDays: Int = 90, reads: BrowseReads = [:],
@@ -51,17 +54,23 @@ public struct BrowseFilter: Hashable, Sendable {
         let labels = Set(item.labels.map { $0.lowercased() })
         switch token {
         case let .type(type): return item.kind == (type == .issues ? .issue : .pull)
-        case let .state(state): return item.state.rawValue == state.rawValue
+        case let .state(state):
+            // GitHub's `is:closed` lists merged pull requests too.
+            return listed.contains(item.id) || (state == .closed ? item.state != .open : item.state.rawValue == state.rawValue)
         case let .label(mode, names):
             let wanted = names.map { $0.lowercased() }
+            // Only the first labels are asked for: a full list may be missing the one GitHub matched.
+            let truncated = listed.contains(item.id) || item.labels.count >= BrowseFetch.labelLimit
             switch mode {
-            case .any: return wanted.isEmpty || wanted.contains { labels.contains($0) }
-            case .all: return wanted.allSatisfy { labels.contains($0) }
+            case .any: return wanted.isEmpty || wanted.contains { labels.contains($0) } || truncated
+            case .all: return wanted.allSatisfy { labels.contains($0) } || truncated
             case .none: return !wanted.contains { labels.contains($0) }
             }
         case let .repo(value): return item.repo.slug.lowercased() == value.lowercased()
         case let .org(value): return item.repo.org.lowercased() == value.lowercased()
-        case let .assignee(value): return item.assignees.contains { $0.lowercased() == login(value) }
+        case let .assignee(value):
+            return item.assignees.contains { $0.lowercased() == login(value) } || listed.contains(item.id)
+                || item.assignees.count >= BrowseFetch.assigneeLimit
         case let .author(value): return item.author?.lowercased() == login(value)
         case let .milestone(value): return item.milestone?.lowercased() == value.lowercased()
         // heed does not read an item's Projects (that needs a token scope its default lacks), so it cannot judge this:
@@ -71,7 +80,8 @@ public struct BrowseFilter: Hashable, Sendable {
         case let .activity(span): return within(item.updatedAt, span)
         case let .linkedPull(linked): return item.hasLinkedPull == linked
         case let .text(text):
-            return text.split(separator: " ")
+            // GitHub also searched the body, which heed does not hold: what it listed stays.
+            return listed.contains(item.id) || text.split(separator: " ")
                 .allSatisfy { item.title.contains(String($0)) || item.place.localizedCaseInsensitiveContains($0) }
         // What an item does not say (its repo's language, whether it is archived) is GitHub's to judge, as with `raw`.
         case .raw, .language, .archived: return true

@@ -420,11 +420,12 @@ final class BrowseModel {
     private func narrowed(
         _ query: BrowseQuery, now: Date, from pool: [BrowseItem]? = nil, searching: Bool = true
     ) -> [BrowseItem] {
-        let kept = BrowseFilter(
+        var filter = BrowseFilter(
             query: query, viewer: viewer, maxAgeDays: settings.maxAgeDays, reads: reads, checkouts: checkouts,
             trustedAuthors: trustedAuthors
         )
-        .apply(to: pool ?? visible(query), sort: sort, now: now)
+        filter.listed = listedIDs[query] ?? []
+        let kept = filter.apply(to: pool ?? visible(query), sort: sort, now: now)
         guard searching else { return kept }
         let typed = FilterScope.browse.query(search.trimmingCharacters(in: .whitespaces))
         guard !typed.isEmpty else { return kept }
@@ -689,6 +690,9 @@ final class BrowseModel {
         return state
     }
 
+    /// The ids GitHub listed for the query on screen, from its last answer.
+    private var listedIDs: [BrowseQuery: Set<String>] = [:]
+
     private func land(_ result: BrowseFetch.Result, for asked: BrowseQuery, _ landing: Landing) {
         guard asked == query else { return }
         meta = Meta(
@@ -696,6 +700,8 @@ final class BrowseModel {
             hidden: result.hidden, fetchedAt: result.fetchedAt
         )
         answered[asked] = result.fetchedAt
+        // What GitHub listed is its judgement, on bodies and labels heed does not hold: the list keeps all of it.
+        listedIDs = [asked: Set(result.items.map(\.id))]
         failures = 0
         failedAt = nil
         if let scope = asked.scope, asked.tokens == [.state(.open)] { scopeTotals[scope.id] = result.total }

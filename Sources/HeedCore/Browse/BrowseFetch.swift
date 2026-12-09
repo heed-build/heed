@@ -84,12 +84,16 @@ public enum BrowseFetch {
         return merged
     }
 
+    /// How many labels and assignees a search asks for: a thread with that many may have more.
+    static let labelLimit = 10
+    static let assigneeLimit = 5
+
     static let fields = """
     number title url state createdAt updatedAt authorAssociation
     repository { nameWithOwner }
     author { login __typename }
-    labels(first: 10) { nodes { name } }
-    assignees(first: 5) { nodes { login } }
+    labels(first: \(labelLimit)) { nodes { name } }
+    assignees(first: \(assigneeLimit)) { nodes { login } }
     milestone { title }
     comments(last: 1) { totalCount nodes { author { login } createdAt } }
     """

@@ -372,17 +372,26 @@ public enum Git {
 
     /// Removes a worktree heed made for itself (a run's), changes and all, and its branch. Nothing is archived
     /// (`Archive`): a run's work is on the pull request's branch, and `RunCleanup` keeps a leftover that has any other.
-    public static func removeWorktree(_ record: RepoRecord, path: String, branch: String? = nil) async {
-        _ = try? await ProcessRunner.run(
+    /// Returns why the worktree could not be removed, or nil when it is gone (a missing path counts as gone).
+    @discardableResult
+    public static func removeWorktree(_ record: RepoRecord, path: String, branch: String? = nil) async -> String? {
+        let result = try? await ProcessRunner.run(
             on: record.location, "git", ["-C", record.path, "worktree", "remove", "--force", path],
             timeout: .seconds(30), caller: "git.removeWorktree"
         )
-        if let branch {
+        var problem: String?
+        if result?.succeeded != true, !record.location.isLocal || FileManager.default.fileExists(atPath: path) {
+            let said = result.map { $0.stderr.trimmingCharacters(in: .whitespacesAndNewlines) } ?? ""
+            problem = said.isEmpty ? "git did not remove it" : said
+        }
+        // A worktree that is still there keeps its branch checked out: deleting the branch would only fail.
+        if problem == nil, let branch {
             _ = try? await ProcessRunner.run(
                 on: record.location, "git", ["-C", record.path, "branch", "-D", branch], timeout: .seconds(10),
                 caller: "git.removeWorktree"
             )
         }
+        return problem
     }
 
     /// The remote's commit for `branch`, fetched fresh; nil when it has none.

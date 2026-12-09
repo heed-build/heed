@@ -433,7 +433,8 @@ struct BrowseRail: View {
             title: saved.name, glyph: saved.glyph.symbol,
             countText: browse.count(of: saved).map(BrowseNumber.compact) ?? "–",
             news: browse.newQueries.contains(saved.id), selected: browse.activeQuery == saved.id,
-            help: browse.count(of: saved).map(BrowseNumber.exact) ?? "not searched", axName: "query-\(saved.id)"
+            help: browse.countProblems[saved.id] ?? browse.count(of: saved).map(BrowseNumber.exact) ?? "not searched",
+            axName: "query-\(saved.id)"
         ) { model.browse.run(saved); model.browseOpenedQuery(query: true) }
             .rightClickMenu { model.rightClickBrowseRail() } _: { model.browseQueryMenu(saved) }
     }
@@ -881,6 +882,15 @@ struct BrowseRefreshBanner: View {
     var body: some View {
         VStack(spacing: 0) {
             if let problem = model.browse.cacheProblem {
+                line {
+                    Image(systemName: "externaldrive.badge.xmark").font(.system(size: 10.5))
+                        .foregroundStyle(Theme.block)
+                    Text(problem).font(Theme.ui(12)).foregroundStyle(Theme.fg2).lineLimit(1)
+                        .help(problem)
+                    Spacer(minLength: 0)
+                }
+            }
+            if let problem = model.browse.writeProblem {
                 line {
                     Image(systemName: "externaldrive.badge.xmark").font(.system(size: 10.5))
                         .foregroundStyle(Theme.block)

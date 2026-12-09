@@ -28,6 +28,12 @@ final class BrowseModel {
     private(set) var store: BrowseStore?
     /// Set when `browse.sqlite` could not be opened: the list's notice, kept for as long as Browse works without it.
     private(set) var cacheProblem: String?
+    /// Set when a write to `browse.sqlite` failed, once per session: the list's notice, which stays.
+    private(set) var writeProblem: String?
+    @ObservationIgnored private var writeNotice = BrowseWriteNotice()
+    /// Why a saved query's count could not be had, by query id: its tooltip says so until it can.
+    var countProblems: [String: String] = [:]
+    @ObservationIgnored var counts = BrowseCountLedger()
     /// The agent runs on items (Fix, Implement, Chat, Review).
     let runs = BrowseRunsModel()
     var items: [BrowseItem] = []
@@ -103,7 +109,6 @@ final class BrowseModel {
     /// Third width: the scope chip's jump sheet (queries and scopes).
     var jumpSheet = false
     /// When each saved query's count was last asked of GitHub, so the rail's refresh is slow.
-    @ObservationIgnored var countedAt: [String: Date] = [:]
     @ObservationIgnored var countsTask: Task<Void, Never>?
     @ObservationIgnored var forYouTask: Task<Void, Never>?
     @ObservationIgnored var forYouCountedAt: [BrowseForYou.Kind: Date] = [:]
@@ -247,8 +252,7 @@ final class BrowseModel {
         }
         if hold { lookedThisVisit.formUnion(ids) } else { lookedThisVisit.subtract(ids) }
         refilter()
-        let store = store
-        Task { try? await store?.markSeen(ids, at: time) }
+        persist("what you have looked at") { try await $0.markSeen(ids, at: time) }
     }
 
     /// `x all done`: everything new in the list is looked at.
@@ -274,7 +278,8 @@ final class BrowseModel {
         schedulePrune()
         guard started else { return }
         refilter()
-        countedAt = [:]
+        counts.reset()
+        countProblems = [:]
         fetch()
     }
 
@@ -368,6 +373,23 @@ final class BrowseModel {
         started = true
         refilter()
         schedulePrune()
+    }
+
+    /// Writes `work` to `browse.sqlite` off the main actor. A failure is logged every time and said once per session
+    /// (`writeProblem`): what could not be kept is gone at the next start, which the person should know.
+    func persist(_ what: String, _ work: @escaping @Sendable (BrowseStore) async throws -> Void) {
+        guard let store else { return }
+        Task { [weak self] in
+            do { try await work(store) } catch {
+                let reason = BrowseCacheNotice.reason(for: error)
+                NSLog("heed: Browse could not save \(what): \(reason)")
+                self?.writeFailed(what, reason)
+            }
+        }
+    }
+
+    private func writeFailed(_ what: String, _ reason: String) {
+        if let text = writeNotice.failed(what: what, reason: reason) { writeProblem = text }
     }
 
     /// The fake world's: the notice as it reads for `reason`, for the shots.
@@ -469,8 +491,7 @@ final class BrowseModel {
         reads[read.itemID] = read
         readFailures[read.itemID] = nil
         refilter()
-        let store = store
-        Task { try? await store?.save(read) }
+        persist("heed's read of \(read.itemID)") { try await $0.save(read) }
     }
 
     /// Items changed on GitHub by a bulk action: replaced in the cache and the list, and kept on disk.
@@ -479,8 +500,7 @@ final class BrowseModel {
         let byID = Dictionary(changed.map { ($0.id, $0) }) { _, last in last }
         items = items.map { byID[$0.id] ?? $0 }
         refilter()
-        let store = store
-        Task { try? await store?.record(changed, now: Date()) }
+        persist("the items you changed") { try await $0.record(changed, now: Date()) }
     }
 
     func setSearch(_ text: String) {
@@ -558,16 +578,14 @@ final class BrowseModel {
            checkouts.allows(BrowsePlace(owner: scope.owner))
         {
             scopes.append(scope)
-            let store = store
-            Task { try? await store?.pin(scope) }
+            persist("the scope \(scope.title)") { try await $0.pin(scope) }
         }
         changed()
     }
 
     func unpin(_ scope: BrowseScope) {
         scopes.removeAll { $0 == scope }
-        let store = store
-        Task { try? await store?.unpin(scope) }
+        persist("that the scope \(scope.title) is unpinned") { try await $0.unpin(scope) }
     }
 
     /// Runs a saved query, within the scope you are in when it names none (see `effective`).
@@ -608,11 +626,10 @@ final class BrowseModel {
     }
 
     private func remember() {
-        guard let store else { return }
         var last = query
         last.scope = nil
         let record = BrowseLast(scope: query.scope, query: last)
-        Task { try? await store.setLast(record) }
+        persist("where you were") { try await $0.setLast(record) }
     }
 
     // MARK: Asking GitHub
@@ -672,8 +689,7 @@ final class BrowseModel {
         }
         items = Array(byID.values)
         keepForYou(kind, listed)
-        let store = store
-        Task { try? await store?.record(listed, now: Date()) }
+        persist("the items GitHub listed") { try await $0.record(listed, now: Date()) }
         // The list on screen keeps its rows while an item is held: only a list that is not this entry's is redrawn.
         if forYou != kind { refilter() }
     }
@@ -682,8 +698,7 @@ final class BrowseModel {
     private func keepForYou(_ kind: BrowseForYou.Kind, _ listed: [BrowseItem]) {
         let ids = listed.map(\.id)
         forYouIDs[kind] = ids
-        let store = store
-        Task { try? await store?.setForYouIDs(ids, for: kind) }
+        persist("what \(kind.title) listed") { try await $0.setForYouIDs(ids, for: kind) }
     }
 
     /// What the refresh policy reads of this model: how old the last answer for this scope and query is, whether a
@@ -718,7 +733,8 @@ final class BrowseModel {
         if let scope = asked.scope, asked.tokens == [.state(.open)] { scopeTotals[scope.id] = result.total }
         if let id = activeQuery, asked.localTokens.isEmpty {
             queryTotals[id] = result.total
-            countedAt[id] = Date()
+            counts.succeeded(id, at: Date())
+            countProblems[id] = nil
         }
         load = .idle
         silent = false
@@ -726,9 +742,8 @@ final class BrowseModel {
         let gone = BrowseRefreshApply.gone(
             shown: allRows, fetched: result.items, capped: result.capped, partial: result.groups < result.groupsTotal
         )
-        let store = store
         let kept = result.items
-        Task { try? await store?.record(kept, now: Date()) }
+        persist("the items GitHub listed") { try await $0.record(kept, now: Date()) }
         let holding = landing == .refresh && (holdState?().holds ?? false)
         if holding {
             hold(result.items, gone: gone)
@@ -835,8 +850,8 @@ final class BrowseModel {
     /// Drops rows GitHub no longer lists from the cache, so a restart does not bring them back.
     private func forget(_ ids: Set<String>) {
         guard !ids.isEmpty else { return }
-        let store = store
-        Task { try? await store?.forget(ids: Array(ids)) }
+        let gone = Array(ids)
+        persist("which items are gone") { try await $0.forget(ids: gone) }
     }
 
     /// The palette's calls to gh (an org's repos, its repo count) run through this: three at a time, one per key.

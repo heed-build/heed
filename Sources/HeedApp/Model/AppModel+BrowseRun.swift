@@ -142,7 +142,10 @@ extension AppModel {
             if let created {
                 let unpushed = await Git.unpushedSinceCreation(created.record, branch: created.branch)
                 switch BrowsePrepare.cleanup(unpushed: unpushed) {
-                case .remove: await BrowseWorktree.remove(path: created.path, branch: created.branch, in: created.record)
+                case .remove:
+                    if let problem = await BrowseWorktree.remove(
+                        path: created.path, branch: created.branch, in: created.record
+                    ) { kept = BrowseKept(unpushed: 0, dirty: 0, path: created.path, removalProblem: problem) }
                 case let .keep(unpushed): kept = BrowseKept(unpushed: unpushed, dirty: 0, path: created.path)
                 }
             }
@@ -492,7 +495,8 @@ extension AppModel {
 
     func steerBrowseRun(_ id: String, _ text: String) {
         let runs = browse.runs
-        guard let run = runs.run(id), run.canSteer else { return }
+        guard let run = runs.run(id) else { return say("that run is gone: nothing to steer") }
+        guard run.canSteer else { return say("the run is \(run.phase.text): steer it once it is working") }
         if let why = BrowseVerbs.refusal(run.verb, runs: config.browse.runs) { return say("\(run.verb.title): \(why)") }
         let max = config.browse.maxRuns
         if case .done = run.phase, max > 0, BrowseRuns.working(runs.runs) >= max {
@@ -598,8 +602,15 @@ extension AppModel {
             runs.closing.remove(id)
             switch BrowseCloseDecision.decide(unpushed: unpushed, dirty: dirty) {
             case .remove:
-                await BrowseWorktree.remove(path: worktree, branch: branch, in: record)
-                runs.remove(id)
+                if let problem = await BrowseWorktree.remove(path: worktree, branch: branch, in: record) {
+                    // Not gone: the run stays, closed, and says so (never "closed" over a worktree that is still there).
+                    guard runs.run(id) != nil else { return }
+                    let kept = BrowseKept(unpushed: 0, dirty: 0, path: worktree, removalProblem: problem)
+                    runs.update(id) { $0.kept = kept }
+                    say(kept.message)
+                } else {
+                    runs.remove(id)
+                }
             case let .keep(unpushed, dirty):
                 let kept = BrowseKept(unpushed: unpushed, dirty: dirty, path: worktree)
                 guard runs.run(id) != nil else { return }
@@ -623,10 +634,19 @@ extension AppModel {
         let id = run.id
         let record = runs.records[id]
         let branch = run.branch
-        runs.remove(id)
-        guard !(isFixture || tutor != nil) else { return true }
+        guard !(isFixture || tutor != nil) else {
+            runs.remove(id)
+            return true
+        }
+        // The card stays until the worktree is gone: a failed removal is read on it, not in a line that goes.
         Task {
-            if let record { await BrowseWorktree.remove(path: kept.path, branch: branch, in: record) }
+            if let record, let problem = await BrowseWorktree.remove(path: kept.path, branch: branch, in: record) {
+                var failed = kept
+                failed.removalProblem = problem
+                runs.update(id) { $0.kept = failed }
+                return say(failed.message)
+            }
+            runs.remove(id)
             say("discarded the worktree at \(kept.path)")
         }
         return true

@@ -23,7 +23,7 @@ extension AppModel {
     }
 
     func openOnGitHub(_ items: [BrowseItem]) {
-        let urls = BrowseOpen.urls(items).compactMap(URL.init(string:))
+        let (urls, skipped) = BrowseOpen.resolve(items)
         // The fake world and the tutor open nothing: a snapshot must not raise a browser.
         guard !isFixture, tutor == nil else {
             return say("fixture: would open \(items.count == 1 ? items[0].place : "\(items.count) items") on GitHub")
@@ -31,7 +31,7 @@ extension AppModel {
         for url in urls {
             NSWorkspace.shared.open(url)
         }
-        say(items.count == 1 ? "opened \(items[0].place) on GitHub" : "opened \(items.count) items on GitHub")
+        say(BrowseOpen.openedMessage(items, opened: urls.count, skipped: skipped))
     }
 
     /// `y` (the link) and `Y` (org/repo#number): of every picked item, a line each.
@@ -69,9 +69,9 @@ extension AppModel {
     func browseOpenOrgOnGitHub() {
         guard let org = browseRailOrg
         else { return say("pick an org first: \(keyText(for: "browse.scope", in: "browse"))") }
-        guard !isFixture, tutor == nil, let url = URL(string: "https://github.com/\(org)") else {
-            return say("fixture: would open \(org) on GitHub")
-        }
+        // The fake world opens nothing; a live Mac says so when the org is no name GitHub could have.
+        guard !isFixture, tutor == nil else { return say("fixture: would open \(org) on GitHub") }
+        guard let url = BrowseOpen.orgURL(org) else { return say("\(org) is not a GitHub org name: nothing opened") }
         NSWorkspace.shared.open(url)
         say("opened \(org) on GitHub")
     }
@@ -88,8 +88,9 @@ extension AppModel {
     func browseRefreshCount() {
         guard let saved = browseRailQuery
         else { return say("run a saved query first: \(keyText(for: "browse.query.next", in: "browse"))") }
-        browse.refreshCount(of: saved)
-        say("asking GitHub how many “\(saved.name)” has")
+        say("asking GitHub how many “\(saved.name)” has…")
+        // The answer replaces the line, and a failure is the count's tooltip as well: not a line that says nothing.
+        browse.refreshCount(of: saved) { [weak self] text in self?.say(text) }
     }
 
     // MARK: Menus

@@ -96,7 +96,9 @@ public enum BrowseWorktree {
     }
 
     /// Removes the worktree and its local branch; a branch the run pushed stays on its remote.
-    public static func remove(path: String, branch: String, in record: RepoRecord) async {
+    /// Returns why it could not be removed, or nil when it is gone.
+    @discardableResult
+    public static func remove(path: String, branch: String, in record: RepoRecord) async -> String? {
         await Git.removeWorktree(record, path: path, branch: branch)
     }
 

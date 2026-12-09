@@ -58,9 +58,10 @@ struct MainWindow: View {
                         switch model.view {
                         case .sessions:
                             if model.railShown {
-                                SessionRail().flatIsland().shotRegion(.rail)
+                                SessionRail().flatIsland(material: .thin).shotRegion(.rail)
                             } else {
-                                Sidebar(width: geometry.size.width < 1000 ? 260 : 330).flatIsland().shotRegion(.sidebar)
+                                Sidebar(width: geometry.size.width < 1000 ? 260 : 330).flatIsland(material: .thin)
+                                    .shotRegion(.sidebar)
                             }
                             if let ask = model.askSelected {
                                 AskDetail(ask: ask).frame(maxWidth: .infinity).shotRegion(.center).section()
@@ -92,7 +93,7 @@ struct MainWindow: View {
         }
         .padding(.horizontal, Theme.gap)
         .padding(.bottom, Theme.gap)
-        .background(Theme.canvas)
+        .background(WindowBackdrop())
         .overlay {
             if model.overlay == .diff { DiffOverlayView().shotRegion(.diffBody).padding(.top, 44).padding(.bottom, 28) }
         }

@@ -147,6 +147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // No NSApp.activate(): Heed never takes focus, it only asks for attention.
         NSApp.setActivationPolicy(.regular)
+        FrostedState.shared.start()
         router.start()
         MainMenu.shared.install(host: host)
         if !model.isFixture {
@@ -185,6 +186,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.titlebarAppearsTransparent = true
         window.isMovableByWindowBackground = false
         TitleBarButtons.shared.attach(window)
+        FrostedState.shared.syncWindows()
         Snapshot.runIfRequested(window: window, host: host)
     }
 
@@ -225,6 +227,6 @@ struct HostedMainWindow: View {
     let host: ModelHost
 
     var body: some View {
-        MainWindow().environment(host.current)
+        MainWindow().environment(host.current).environment(\.frostedTick, FrostedState.shared.tick)
     }
 }

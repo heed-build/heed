@@ -6,9 +6,12 @@ public enum BrowseFetchError: Error, Equatable, Sendable, CustomStringConvertibl
     case unbounded
     /// The query names an org or repo with no checkout.
     case notCheckedOut(String)
+    /// The org or repo is cloned, but from another host than github.com: the reason, as `BrowseCheckouts` words it.
+    case otherHost(name: String, reason: String)
 
     public var description: String {
         switch self {
+        case let .otherHost(_, reason): reason
         case .unbounded: "Check out a repo first. Browse searches the orgs and repos you have checked out."
         case let .notCheckedOut(name):
             "\(name) isn't checked out. Browse searches orgs and repos you have checked out. "
@@ -45,8 +48,16 @@ public enum BrowseFetch {
     /// Why `query` would not be asked, or nil: a place that is not checked out, or no place with nothing checked out.
     public static func refusal(for query: BrowseQuery, checkouts: BrowseCheckouts) -> BrowseFetchError? {
         let places = query.places
-        if let missing = places.first(where: { !checkouts.allows($0) }) { return .notCheckedOut(missing.name) }
-        return places.isEmpty && checkouts.isEmpty ? .unbounded : nil
+        if let missing = places.first(where: { !checkouts.allows($0) }) {
+            if let reason = checkouts.excludedReason(owner: missing.owner) {
+                return .otherHost(name: missing.name, reason: reason)
+            }
+            return .notCheckedOut(missing.name)
+        }
+        guard places.isEmpty, checkouts.isEmpty else { return nil }
+        // Everything cloned is on another host: say so instead of "check out a repo".
+        if let other = checkouts.excluded.first { return .otherHost(name: other.repo.slug, reason: other.reason) }
+        return .unbounded
     }
 
     /// The one gate every search passes, and what it asks. A query that names places (a scope, `org:`, `repo:`…) is one
@@ -98,12 +109,16 @@ public enum BrowseFetch {
         return merged
     }
 
+    /// How many labels and assignees a search asks for: a thread with that many may have more.
+    static let labelLimit = 10
+    static let assigneeLimit = 5
+
     static let fields = """
     number title url state createdAt updatedAt authorAssociation
     repository { nameWithOwner }
     author { login __typename }
-    labels(first: 10) { nodes { name } }
-    assignees(first: 5) { nodes { login } }
+    labels(first: \(labelLimit)) { nodes { name } }
+    assignees(first: \(assigneeLimit)) { nodes { login } }
     milestone { title }
     comments(last: 1) { totalCount nodes { author { login } createdAt } }
     """

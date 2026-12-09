@@ -29,35 +29,32 @@ extension BrowseModel {
     func keep(_ keep: BrowseBuilder.Keep) {
         var kept = keep.query
         kept.scope = nil
-        let store = store
         if let id = keep.id, let index = queries.firstIndex(where: { $0.id == id }) {
             queries[index].name = keep.name
             queries[index].glyph = keep.glyph
             queries[index].tint = keep.tint
             let saved = queries[index]
-            Task { try? await store?.save(saved) }
+            persist("the saved query “\(saved.name)”") { try await $0.save(saved) }
             return
         }
         let id = "q\(Int(Date().timeIntervalSince1970))-\(queries.count)"
         let saved = SavedQuery(id: id, name: keep.name, glyph: keep.glyph, tint: keep.tint, query: kept)
         queries.append(saved)
         activeQuery = id
-        Task { try? await store?.save(saved) }
+        persist("the saved query “\(saved.name)”") { try await $0.save(saved) }
     }
 
     func removeQuery(_ id: String) {
         queries.removeAll { $0.id == id }
         queryTotals[id] = nil
         if activeQuery == id { activeQuery = nil }
-        let store = store
-        Task { try? await store?.removeQuery(id: id) }
+        persist("that a saved query is removed") { try await $0.removeQuery(id: id) }
     }
 
     func moveQuery(_ id: String, by step: Int) {
         queries = SavedQuery.moved(queries, id: id, by: step)
         let order = queries.map(\.id)
-        let store = store
-        Task { try? await store?.reorderQueries(order) }
+        persist("the order of the saved queries") { try await $0.reorderQueries(order) }
     }
 
     /// Keeps the query you are on, with the glyph its filter picks (what `S` did before the popover had a step).
@@ -120,16 +117,10 @@ extension BrowseModel {
                 let now = Date()
                 // GitHub cannot count heed's own filters: those queries count what is cached and read.
                 let due = queries.filter { $0.query.localTokens.isEmpty }
-                    .filter { now.timeIntervalSince(countedAt[$0.id] ?? .distantPast) > stale }
-                    .min { (countedAt[$0.id] ?? .distantPast) < (countedAt[$1.id] ?? .distantPast) }
+                    .filter { counts.isDue($0.id, now: now, stale: stale) }
+                    .min { (counts.countedAt[$0.id] ?? .distantPast) < (counts.countedAt[$1.id] ?? .distantPast) }
                 guard let saved = due else { continue }
-                countedAt[saved.id] = now
-                let asked = effective(saved)
-                if let total = try? await BrowseFetch.count(
-                    asked, maxAgeDays: settings.maxAgeDays, checkouts: checkouts
-                ) {
-                    queryTotals[saved.id] = total
-                }
+                await count(saved)
             }
             self?.countsTask = nil
         }
@@ -168,16 +159,28 @@ extension BrowseModel {
 
     /// Asks GitHub for one saved query's count now (the rail's menu), whatever its age. Queries with heed's own filters
     /// count what is cached and read, so there is nothing to ask; the fake world asks nothing.
-    func refreshCount(of saved: SavedQuery) {
+    func refreshCount(of saved: SavedQuery, report: (@MainActor (String) -> Void)? = nil) {
         guard !fixture, saved.query.localTokens.isEmpty else { return }
-        countedAt[saved.id] = Date()
+        Task { [weak self] in await self?.count(saved, report: report) }
+    }
+
+    /// One saved query's count, from GitHub. It counts as asked only when GitHub answers; a failure is kept with its
+    /// reason (the rail's tooltip) and the query is asked again after a pause.
+    private func count(_ saved: SavedQuery, report: (@MainActor (String) -> Void)? = nil) async {
         let asked = effective(saved)
-        let ages = settings.maxAgeDays
-        let places = checkouts
-        Task { [weak self] in
-            if let total = try? await BrowseFetch.count(asked, maxAgeDays: ages, checkouts: places) {
-                self?.queryTotals[saved.id] = total
-            }
+        do {
+            let total = try await BrowseFetch.count(asked, maxAgeDays: settings.maxAgeDays, checkouts: checkouts)
+            queryTotals[saved.id] = total
+            counts.succeeded(saved.id, at: Date())
+            countProblems[saved.id] = nil
+            report?("“\(saved.name)” has \(BrowseNumber.exact(total))")
+        } catch is CancellationError {
+            return
+        } catch {
+            let reason = BrowseCacheNotice.reason(for: error)
+            counts.failed(saved.id, reason: reason, at: Date())
+            countProblems[saved.id] = BrowseCountLedger.unavailable(reason)
+            report?("could not count “\(saved.name)”: \(reason)")
         }
     }
 }

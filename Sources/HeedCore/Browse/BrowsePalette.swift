@@ -17,11 +17,14 @@ public struct BrowsePalette: Sendable {
         public var checkedOut: Bool
         /// How many of its repos are checked out: the "only my N repos" row of an org that has some.
         public var ownRepos: Int
+        /// Why it is not checked out though a repo of it is cloned: that one is on another host than github.com.
+        public var hostReason: String?
 
         public init(
             name: String, repoCount: Int? = nil, openCount: Int? = nil, personal: Bool = false, checkedOut: Bool = true,
-            ownRepos: Int = 0
+            ownRepos: Int = 0, hostReason: String? = nil
         ) {
+            self.hostReason = hostReason
             self.ownRepos = ownRepos
             self.name = name
             self.repoCount = repoCount
@@ -78,6 +81,9 @@ public struct BrowsePalette: Sendable {
     /// The saved queries, newest used first (`byRecency`), and what each counts.
     public var queries: [QueryRow]
     public private(set) var cursor = 0
+    /// Lists gh could not give, by owner ("" for the orgs you belong to): said as rows, not left as an empty list that
+    /// reads as "that repo does not exist".
+    public private(set) var problems: [String: String] = [:]
 
     /// The most repos listed for what was typed.
     public static let repoLimit = 6
@@ -135,6 +141,36 @@ public struct BrowsePalette: Sendable {
     public var guidance: BrowseGuidance? {
         guard case let .org(org)? = rows[safe: cursor], org.checkedOut else { return nil }
         return org.repoCount.map { BrowseGuidance.advice(repoCount: $0, threshold: threshold) }
+    }
+
+    /// An org gh listed: added once, whatever number of times the palette was opened and asked. An org that is
+    /// already there (any case) keeps its row, and learns what the new one knows.
+    public mutating func addOrg(_ org: Org) {
+        guard let index = orgs.firstIndex(where: { $0.name.lowercased() == org.name.lowercased() }) else {
+            orgs.append(org)
+            return
+        }
+        if orgs[index].repoCount == nil { orgs[index].repoCount = org.repoCount }
+    }
+
+    /// Repos gh listed: those the palette does not hold yet.
+    public mutating func addListings(_ new: [RepoListing]) {
+        var known = Set(listings.map { $0.repo.slug.lowercased() })
+        for listing in new where known.insert(listing.repo.slug.lowercased()).inserted {
+            listings.append(listing)
+        }
+    }
+
+    /// gh could not list `owner`'s repos (or, with `nil`, your orgs): `reason` is shown until it works.
+    public mutating func failed(owner: String?, reason: String) { problems[owner ?? ""] = reason }
+
+    public mutating func recovered(owner: String?) { problems[owner ?? ""] = nil }
+
+    /// One line per list that could not be had.
+    public var problemLines: [String] {
+        problems.sorted { $0.key.lowercased() < $1.key.lowercased() }.map { owner, reason in
+            owner.isEmpty ? "could not list your orgs: \(reason)" : "could not list \(owner)'s repos: \(reason)"
+        }
     }
 
     /// Learns how many repos an org has, once GitHub says.

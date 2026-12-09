@@ -172,3 +172,21 @@ struct ExternalHelperTests {
             .contains("notes"))
     }
 }
+
+/// A pull request's branch name is a name in the kept session's prompt, never raw text.
+struct BrowseKeepPromptBranchTests {
+    @Test func aBranchWithShellCharactersIsKeptToNameCharacters() {
+        let item = BrowseItem(
+            repo: Repo(org: "acme", name: "app"), number: 4, kind: .pull,
+            title: ExternalText("t", source: .pullTitle, author: .unknown), author: "me"
+        )
+        var run = BrowseRun(
+            item: item, verb: .fix, agent: "claude", adapter: "a", name: "n", branch: "b", worktree: "/w",
+            prBranch: "fix$(touch x);`id`", phase: .working, startedAt: Date(), cap: 1
+        )
+        run.mode = .full
+        let text = BrowseKeep.prompt(run, item: item)
+        #expect(text.contains("git push origin HEAD:fix(touch x)id`."))
+        #expect(!text.contains("$(") && !text.contains(";") && !text.contains("`id`"))
+    }
+}

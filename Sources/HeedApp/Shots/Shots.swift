@@ -994,6 +994,30 @@ enum Shots {
             model.browse.setCheckouts(BrowseCheckouts(records: []))
             model.browse.refilter()
         }),
+        // The only checkout is on GitHub Enterprise: Browse says why it searches nothing, not "check out a repo".
+        Shot(id: "github/browse-other-host", keys: "", prepare: { model in
+            model.view = .browse
+            model.browse.scopes = []
+            model.browse.query = BrowseQuery(tokens: [.state(.open)])
+            model.browse.activeQuery = nil
+            model.browse.setCheckouts(BrowseCheckouts(records: [
+                RepoRecord(repo: Repo(org: "acme", name: "app"), path: "/Users/you/code/app", otherHost: "ghe.corp"),
+            ]))
+            model.browse.refilter()
+        }),
+        // A write to browse.sqlite failed: said once on the list, and what could not be kept is gone at the next start.
+        Shot(id: "github/browse-write-notice", keys: "gb", prepare: { model in
+            model.browse.showWriteProblem("the saved query “Bugs”", "disk I/O error")
+        }),
+        // A worktree git would not remove: the closed run's card says so, with git's words.
+        Shot(id: "github/browse-close-stuck", keys: "gb", highlight: [.browseRun], prepare: { model in
+            var run = browseRun(2830, .fix, phase: .working)
+            _ = run.apply(.closed("closed"), at: Clock.now)
+            run.kept = BrowseKept(
+                unpushed: 0, dirty: 0, path: run.worktree, removalProblem: "cannot remove a locked working tree"
+            )
+            model.browse.runs.runs = [run]
+        }),
         // heed's read of the item under the cursor, and the four verbs with the suggested one outlined (design 8).
         Shot(
             id: "github/browse-read",

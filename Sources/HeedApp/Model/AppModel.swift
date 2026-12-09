@@ -165,7 +165,7 @@ final class AppModel {
             trackedRefs = Set(sessions.flatMap(\.trackedPRs))
             if sessionsBefore == nil { sessionsBefore = oldValue }
             listRebuild.request()
-            refreshBrowseOrigins()
+            scheduleBrowseOrigins()
         }
     }
 
@@ -444,7 +444,7 @@ final class AppModel {
     private(set) var pickedOrg: String?
     /// VISUAL selection in the Repos table: worktree ids toggled with space, plus the range from the anchor.
     private(set) var toggledRows: Set<String> = []
-    private var visualAnchor: Int?
+    private var visualAnchor: VisualAnchor?
     /// VISUAL on the Sessions list: the sessions picked, by id (HeedCore's `SessionSelection`).
     var sessionSelection = SessionSelection()
 
@@ -465,6 +465,10 @@ final class AppModel {
             noteSessionShown()
             updateScope()
             if view != oldValue { viewChangedForSync() }
+            // A range begun in one list is not read from another's cursor: VISUAL ends with the view.
+            if view != oldValue, mode == .visual, VisualAnchor.endsOnEntering(view.rawValue, anchor: visualAnchor) {
+                leaveVisual()
+            }
             if view == .browse, oldValue != .browse { enteredBrowse() }
             if view == .log, oldValue != .log { callLog.opened() }
             if oldValue == .log, view != .log { callLog.closed() }
@@ -621,8 +625,9 @@ final class AppModel {
                 : view == .browse && pickedIDs(.browse).count >= 2 ? "browsebulk"
                 : sideScope ?? panelPopoverScope ?? helperScope ?? view.rawValue)
         let adjusted = scope == "goals" && goals.focus == .goals && pageShows ? "goalpage" : scope
-        // Browse shows no terminal: switching to it from INSERT (the menu, a command) must not leave the keys there.
-        if engine.scopeChanged(to: adjusted) { modeChanged(from: .insert) }
+        // Only Sessions shows a terminal: switching to another view from INSERT (the menu, a command) must not leave
+        // the keys there.
+        if engine.scopeChanged(to: adjusted, view: view.rawValue) { modeChanged(from: .insert) }
     }
 
     // Diff overlay
@@ -2269,6 +2274,8 @@ final class AppModel {
         else { return }
         lastCommits = outcome.lastCommits
         statusReadAt.merge(outcome.statusReadAt) { _, new in new }
+        // The checkouts are now what the disk says, not what was cached: Browse may drop what is outside them.
+        browse.reposSettled = true
     }
 
     /// Asks the hosts now unless that is already going; what they answer lands when it does.
@@ -3043,7 +3050,7 @@ final class AppModel {
     var selectedRows: Set<String> {
         let rows = worktreeRows
         var selected = toggledRows
-        if mode == .visual, let anchor = visualAnchor, !rows.isEmpty {
+        if mode == .visual, let anchor = visualAnchor?.index(in: AppView.repos.rawValue), !rows.isEmpty {
             let range = min(anchor, repoCursor) ... max(anchor, repoCursor)
             for index in range where rows.indices.contains(index) {
                 selected.insert(rows[index].id)
@@ -3328,7 +3335,7 @@ final class AppModel {
         if previous == .hint { hintText = "" }
         if previous == .visual {
             // Browse keeps the range as picks, so the bulk keys have something to act on once VISUAL is left.
-            if view == .browse, let anchor = visualAnchor {
+            if view == .browse, let anchor = visualAnchor?.index(in: view.rawValue) {
                 let ids = itemIDs(.browse)
                 let current = cursor(in: .browse)
                 for index in min(anchor, current) ... max(anchor, current) where ids.indices.contains(index) {
@@ -3345,12 +3352,13 @@ final class AppModel {
             sessionSelection.begin(on: currentSession?.id)
         }
         if mode == .visual {
-            visualAnchor = switch view {
+            let index: Int? = switch view {
             case .repos: repoCursor
             case .notes: howWeWork.cursor
             case .browse, .prs, .watch: itemCursor[view] ?? 0
             default: nil
             }
+            visualAnchor = index.map { VisualAnchor(view: view.rawValue, index: $0) }
         }
         if mode == .insert {
             terminalFocusRequest += 1
@@ -5274,6 +5282,12 @@ final class AppModel {
     @ObservationIgnored var addRepoFieldTask: Task<Void, Never>?
     /// What `gh repo list` last answered, loaded from the caches folder on first use.
     @ObservationIgnored var repoListCache: RepoListCache?
+    /// The palette is asking gh for its lists: opening it again meanwhile asks nothing more.
+    @ObservationIgnored var paletteListsLoading = false
+    /// A rebuild of Browse's origins is waiting its turn (`scheduleBrowseOrigins`).
+    @ObservationIgnored var browseOriginsTask: Task<Void, Never>?
+    /// The 500 ms wait before the thread under the cursor loads (`browseSelectionChanged`).
+    @ObservationIgnored let browseThreadLoad = LatestTask()
     /// Shots only: the lists the fake world's Add or clone dialog opens on, instead of the usual fixture's.
     @ObservationIgnored var shotRepoLists: RepoListCache?
     /// Shots only: a narrower Add or clone dialog.
@@ -5957,7 +5971,7 @@ final class AppModel {
     /// Picked ids in a list: toggled ones plus the VISUAL range.
     func pickedIDs(_ view: AppView) -> Set<String> {
         var result = picked[view] ?? []
-        if mode == .visual, self.view == view, let anchor = visualAnchor {
+        if mode == .visual, self.view == view, let anchor = visualAnchor?.index(in: view.rawValue) {
             let ids = itemIDs(view)
             let current = cursor(in: view)
             for index in min(anchor, current) ... max(anchor, current) where ids.indices.contains(index) {

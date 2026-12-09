@@ -11,15 +11,21 @@ public struct RepoRecord: Identifiable, Hashable, Sendable, Codable {
     /// `main`, `master`, ... from `origin/HEAD`; nil until known.
     public var defaultBranch: String?
     public var location: Location
+    /// The host `origin` is on when it is not github.com (GitHub Enterprise, GitLab…); nil for github.com and for
+    /// records stored before it was kept. Browse searches github.com only, so such a repo is not one of its checkouts.
+    public var otherHost: String?
 
-    public init(repo: Repo, path: String, defaultBranch: String? = nil, location: Location = .local) {
+    public init(
+        repo: Repo, path: String, defaultBranch: String? = nil, location: Location = .local, otherHost: String? = nil
+    ) {
+        self.otherHost = otherHost
         self.repo = repo
         self.path = path
         self.defaultBranch = defaultBranch
         self.location = location
     }
 
-    private enum CodingKeys: String, CodingKey { case repo, path, defaultBranch, location }
+    private enum CodingKeys: String, CodingKey { case repo, path, defaultBranch, location, otherHost }
 
     /// Records cached before hosts are local ones.
     public init(from decoder: Decoder) throws {
@@ -28,6 +34,7 @@ public struct RepoRecord: Identifiable, Hashable, Sendable, Codable {
         path = try container.decode(String.self, forKey: .path)
         defaultBranch = try container.decodeIfPresent(String.self, forKey: .defaultBranch)
         location = try container.decodeIfPresent(Location.self, forKey: .location) ?? .local
+        otherHost = try container.decodeIfPresent(String.self, forKey: .otherHost)
     }
 }
 

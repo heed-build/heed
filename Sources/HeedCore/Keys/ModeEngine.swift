@@ -33,14 +33,12 @@ public struct ModeEngine: Sendable {
     /// The view whose scoped bindings apply, e.g. `repos`.
     public var scope: String?
 
-    /// Views that show no terminal: INSERT there sends every key, ⌘K among them, to nothing.
-    public static let scopesWithoutTerminal: Set<String> = ["browse", "browsebulk"]
-
-    /// The view changed to `scope`. A view without a terminal (Browse) cannot hold INSERT, which a session you were
-    /// typing into leaves behind when the menu or a command switches views: returns true when it went back to NORMAL.
-    public mutating func scopeChanged(to scope: String?) -> Bool {
+    /// The view changed to `scope` (inside `view`, which a modal over it does not change). A view without a terminal
+    /// (every view but Sessions: `TerminalViews`) cannot hold INSERT, which a session you were typing into leaves
+    /// behind when the menu or a command switches views: returns true when it went back to NORMAL.
+    public mutating func scopeChanged(to scope: String?, view: String? = nil) -> Bool {
         self.scope = scope
-        guard mode == .insert, let scope, Self.scopesWithoutTerminal.contains(scope) else { return false }
+        guard mode == .insert, !TerminalViews.hasTerminal(view ?? scope) else { return false }
         enter(.normal)
         return true
     }
@@ -190,5 +188,15 @@ public struct CommandInvocation: Equatable, Sendable {
         }
         if !current.isEmpty { words.append(current) }
         return words
+    }
+}
+
+/// Which views draw a terminal. INSERT sends every key to a terminal, so in a view without one it sends them to
+/// nothing (⌘K and every key included): a view that shows none is never left in INSERT.
+public enum TerminalViews {
+    /// Only Sessions has terminals; `nil` (no view known) is left alone.
+    public static func hasTerminal(_ view: String?) -> Bool {
+        guard let view else { return true }
+        return view == "sessions" || view.hasPrefix("sessions")
     }
 }

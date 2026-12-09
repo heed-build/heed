@@ -193,6 +193,15 @@ struct BrowseRefusalView: View {
                 Text("Browse searches the orgs and repos you have checked out.")
                     .font(Theme.ui(13)).foregroundStyle(Theme.fg2)
                 button("Add or clone") { model.perform(CommandInvocation(name: "repo.add")) }
+            case let .otherHost(_, reason):
+                Text("Browse only searches github.com").font(Theme.ui(15, weight: .semibold))
+                Text(reason).font(Theme.ui(13)).foregroundStyle(Theme.fg2).multilineTextAlignment(.center)
+                HStack(spacing: 6) {
+                    KeyCap(text: model.keyText(for: "browse.scope", in: "browse"))
+                    Text("picks an org you have checked out").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+                }
+                .contentShape(Rectangle())
+                .tap { model.perform(CommandInvocation(name: "browse.scope")) }
             case let .notCheckedOut(name):
                 Text("\(name) isn't checked out").font(Theme.ui(15, weight: .semibold))
                 Text(
@@ -470,7 +479,8 @@ struct BrowseRail: View {
             title: saved.name, glyph: saved.glyph.symbol,
             countText: browse.count(of: saved).map(BrowseNumber.compact) ?? "–",
             news: browse.newQueries.contains(saved.id), selected: browse.activeQuery == saved.id,
-            help: browse.count(of: saved).map(BrowseNumber.exact) ?? "not searched", axName: "query-\(saved.id)"
+            help: browse.countProblems[saved.id] ?? browse.count(of: saved).map(BrowseNumber.exact) ?? "not searched",
+            axName: "query-\(saved.id)"
         ) { model.browse.run(saved); model.browseOpenedQuery(query: true) }
             .rightClickMenu { model.rightClickBrowseRail() } _: { model.browseQueryMenu(saved) }
     }
@@ -529,7 +539,8 @@ struct BrowseRail: View {
                 Spacer(minLength: 4)
                 Text(verbatim: browse.count(of: scope).map(BrowseNumber.compact) ?? "–").font(Theme.ui(12))
                     .foregroundStyle(active ? Theme.fg3 : Theme.fg4)
-                    .help(browse.count(of: scope).map(BrowseNumber.exact) ?? "not checked out")
+                    .help(browse.count(of: scope).map(BrowseNumber.exact)
+                        ?? browse.checkouts.excludedReason(owner: scope.owner) ?? "not checked out")
             }
         }
         .padding(.horizontal, shut ? 0 : 12)
@@ -917,6 +928,15 @@ struct BrowseRefreshBanner: View {
     var body: some View {
         VStack(spacing: 0) {
             if let problem = model.browse.cacheProblem {
+                line {
+                    Image(systemName: "externaldrive.badge.xmark").font(.system(size: 10.5))
+                        .foregroundStyle(Theme.block)
+                    Text(problem).font(Theme.ui(12)).foregroundStyle(Theme.fg2).lineLimit(1)
+                        .help(problem)
+                    Spacer(minLength: 0)
+                }
+            }
+            if let problem = model.browse.writeProblem {
                 line {
                     Image(systemName: "externaldrive.badge.xmark").font(.system(size: 10.5))
                         .foregroundStyle(Theme.block)
@@ -1327,6 +1347,10 @@ struct BrowsePaletteView: View {
                 }
             }
             orgRows(rows, checkedOut: false)
+            ForEach(palette.problemLines, id: \.self) { line in
+                Label(line, systemImage: "exclamationmark.triangle").font(Theme.ui(12.5)).foregroundStyle(Theme.block)
+                    .padding(.horizontal, 18).padding(.top, 8)
+            }
             ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                 if case let .search(text) = row {
                     searchRow(text, selected: index == palette.cursor).id(index)
@@ -1397,7 +1421,8 @@ struct BrowsePaletteView: View {
                 )
                 .font(Theme.ui(13)).foregroundStyle(Theme.block)
             } else {
-                Text(org.checkedOut ? detail(org) : "not checked out: clone a repo first").font(Theme.ui(13))
+                Text(org.checkedOut ? detail(org) : (org.hostReason ?? "not checked out: clone a repo first"))
+                    .font(Theme.ui(13))
                     .foregroundStyle(Theme.fg2)
             }
             Spacer()

@@ -519,8 +519,24 @@ no setup and no tests.
 - **Run anyway…** and anything you type in the pane run what you ask, with your logins.
 - The marker is as good as what GitHub says: `authorAssociation` can say a user who was once a collaborator is
   still one, and a fork that heed has not learned about yet is treated as a fork only once it is fetched.
-- Starting work from a pull request somewhere other than Browse (Autopilot, the PR reader's `s`, goals made from picks)
-  is not marked: those paths are not Browse's.
+- The rule is the same everywhere heed starts something, but it can only hold back what heed itself sets up. See
+  below for the other places it applies.
+
+**Everywhere else.** The question "is this an external contributor's work" has one answer in heed, and every place that
+sets something up asks it the same way (an author heed cannot read counts as external, and any external item holds the
+whole run back):
+
+| Where | What it does for external work |
+|---|---|
+| The PR reader's `S` (continue the pull request) | The same skipped setup and notes as `s` in Browse. |
+| A Start work prompt that links an issue or pull request | The form says so before anything starts: *Linked work from an external contributor (@x): installs and setup will be skipped.* A link heed could not read yet is treated the same way, and the start waits a few seconds to read it. |
+| `G`, a goal from picks | Asks first: *An agent will work on code from @x. heed will not run its installs or builds. Continue?* The goal's workers on those items get no setup and no copied files, and their prompts carry heed's notes. The goal's tasks say `external`. |
+| Autopilot | Only watches it, and starts nothing, even when you press the button. `[pilot] external = "ask"` asks first, naming what runs. See [Get it green and merged](../autopilot/green-and-merged.md#pull-requests-from-external-contributors). |
+| The Evaluations friction fix | The session it starts gets the same hold-back for the goal's external items. A walk never clones an external pull request: it walks the repo's default branch instead. |
+| Reopening a session, and a worktree made again | The session remembers where it started. A reopened session's worktree is not set up either, and `mise tasks` and `make` are not read for its task list. |
+
+These are heed's own steps. The agent in your own session can still run whatever you let it: see
+[From GitHub](../start-work/from-github.md#what-heed-checks-out-for-a-pull-request).
 
 ## Selecting several items
 

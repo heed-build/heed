@@ -66,6 +66,28 @@ Continue?*), and the default is skipped. Yes runs the steps as above, in the sam
 `.worktreeinclude` files; the agent is not told again, so say so if it matters. This is per session: it does not change
 what heed remembers about the repo's trust, and the next session started from external work is skipped again.
 
+### Wherever the work comes from
+
+The rule is not Browse's alone. Whatever starts a session, [one check](../github/browse.md#external-contributors) decides
+whether its work is an external contributor's, and the setup above is skipped the same way: from Browse, from the PR
+reader's `S`, from a link in the Start work prompt (the form says so before you start), from a goal's worker on an
+external task, and from the Evaluations friction fix. An author heed cannot read counts as external.
+
+heed keeps where a session started with it (the row in the rail says `external`, and its inspector says so). A
+**reopened** session whose worktree is made again is not set up either, the timeline says why, and its task list does not
+read `mise tasks` or `make` (reading them runs the repo's own files). A session with no such record behaves as it always
+did.
+
+**Skipped** here means everything heed's bootstrap would run in the worktree: trusting the config, installing tools,
+installing packages, the repo's own `setup` commands, copying `.worktreeinclude` files, and the two task lists that
+evaluate the repo (`mise tasks ls`, `make -pRrq`). Reading `package.json` scripts, a Justfile or a Taskfile only reads
+text, and is unchanged.
+
+heed's Start work worktree is made from the repo's default branch, not from the pull request's head, so its own setup
+would run the maintainers' code. It is skipped all the same: the agent in the session is about to bring the pull
+request in (`gh pr checkout`, a fetch), and installing for it first is how a contributor's code gets run. See
+[From GitHub](../start-work/from-github.md#what-heed-checks-out-for-a-pull-request).
+
 ## A repo that is not cloned yet
 
 Start work on a repo that is not on this Mac does not wait for a clone in the dialog. The session opens at once, in a

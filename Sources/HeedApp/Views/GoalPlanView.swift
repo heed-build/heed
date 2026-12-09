@@ -212,6 +212,8 @@ private struct PlanOutline: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .well(radius: 12)
+        // Whose work its tasks are, read once so a row can say external (`ExternalGate.goalWorker`).
+        .task { model.readGoalItemAuthors(swarm.goal) }
     }
 
     /// A task's row, at `row` of the tasks shown: click, double-click, right-click and hints as everywhere.
@@ -281,6 +283,7 @@ private struct PlanBadge: View {
 }
 
 private struct TaskRow: View {
+    @Environment(AppModel.self) private var model
     let task: SwarmTask
     let number: String
     let numbers: [String: String]
@@ -299,7 +302,15 @@ private struct TaskRow: View {
         HStack(alignment: .top, spacing: 10) {
             Text(number).font(Theme.mono(11.5)).foregroundStyle(Theme.fg3).frame(width: 28, alignment: .leading)
             VStack(alignment: .leading, spacing: 3) {
-                Text(task.title).font(Theme.ui(13, weight: .semibold)).foregroundStyle(Theme.fg).lineLimit(1)
+                HStack(spacing: 8) {
+                    Text(task.title).font(Theme.ui(13, weight: .semibold)).foregroundStyle(Theme.fg).lineLimit(1)
+                    if let work = model.goalTaskExternal(task.id) {
+                        ExternalMark(
+                            help: "The work of \(work.who), an external contributor: its worker gets no setup, no "
+                                + "copied files, and heed's notes in its prompt."
+                        )
+                    }
+                }
                 if let status {
                     TaskState(status: status, task: task, worker: worker, numbers: numbers)
                 }

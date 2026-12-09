@@ -43,6 +43,7 @@ extension AppModel {
 
     /// Titles for the prompt's links that heed does not have yet: from the PRs it knows, else one fetch each kind.
     func lookUpStartWorkLinks() {
+        if let form = startWork { lookUpStartWorkAuthors(form) }
         guard let form = startWork, !isFixture else { return }
         var titles = form.linkTitles
         var pulls: [PullRef] = []
@@ -88,6 +89,37 @@ extension AppModel {
             }
             form.setLinkTitles(titles)
             startWork = form
+        }
+    }
+
+    /// Who wrote the PRs and issues the prompt links, so the form says before the start that their setup is held back
+    /// (`ExternalGate.startWorkLinks`). Each is asked once (kept in `linkFacts`, or left unknown when gh could not
+    /// say, which the start asks again).
+    private func lookUpStartWorkAuthors(_ form: StartWorkForm) {
+        let links = form.links
+        guard !links.isEmpty else {
+            if form.linkGate != nil { startWork?.linkGate = nil }
+            return
+        }
+        let context = externalGateContext
+        let subjects = ExternalGate.subjects(for: links, known: linkFacts)
+        let known = subjects.allSatisfy { $0.facts != nil }
+        startWork?.linkGate = known ? ExternalGate.decide(subjects, entry: .startWorkLinks, context: context) : nil
+        guard !known, tutor == nil, !isFixture else { return }
+        let ask = subjects.filter { $0.facts == nil }.map(\.id)
+        guard !authorLookups.isSuperset(of: ask) else { return }
+        authorLookups.formUnion(ask)
+        Task { [weak self] in
+            let resolved = await ExternalGate.resolve(subjects, context: context)
+            guard let self else { return }
+            for subject in resolved where subject.facts != nil {
+                linkFacts[subject.id] = subject
+            }
+            guard let current = startWork else { return }
+            let now = ExternalGate.subjects(for: current.links, known: linkFacts)
+            startWork?.linkGate = current.links.isEmpty ? nil : ExternalGate.decide(
+                now, entry: .startWorkLinks, context: context
+            )
         }
     }
 }

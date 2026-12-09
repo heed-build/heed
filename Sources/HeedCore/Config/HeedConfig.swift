@@ -445,6 +445,15 @@ public enum ConfigLoader {
                     ))
                 }
             }
+            if let text = string(base + ["external"]) {
+                if let value = AutopilotExternal.Policy.named(text) {
+                    overrides.external = value
+                } else {
+                    problems.append(ConfigProblem(
+                        path: (base + ["external"]).joined(separator: "."), message: "expected watch or ask"
+                    ))
+                }
+            }
             for removed in ["send_after_idle", "send_to"] where root.value(at: base + [removed]) != nil {
                 problems.append(ConfigProblem(
                     path: (base + [removed]).joined(separator: "."),
@@ -507,6 +516,7 @@ public enum ConfigLoader {
         if let flag = pilotDefaults.summarySignOff { config.pilot.defaults.summarySignOff = flag }
         if let value = pilotDefaults.mergeNow { config.pilot.defaults.mergeNow = value }
         if let value = pilotDefaults.forceMerge { config.pilot.defaults.forceMerge = value }
+        if let value = pilotDefaults.external { config.pilot.defaults.external = value }
         if let text = string(["pilot", "run_timeout"]) {
             if case let .seconds(seconds) = PilotDuration.parse(text), seconds >= 60 {
                 config.pilot.defaults.runTimeout = seconds
@@ -1311,6 +1321,12 @@ public enum ConfigLoader {
     # are an admin of the repo. off never offers it; ask lists exactly what is bypassed first; auto does not ask. Per
     # org and per repo too.
     force_merge = "ask"
+    # What Autopilot does on a PR from an external contributor (someone who cannot write to the repo, or a fork; the
+    # rule Browse marks as external): watch only reports on it and starts nothing, not even when you press the button
+    # (get it green's runs and helpers would work in a worktree of their branch and push to it); ask acts on it only
+    # when you press the button, after a question that names what runs. Either way heed runs none of its installs or
+    # setup for it, and merges it only by hand (zM). Per org and per repo too.
+    external = "watch"
     # Extra instructions heed adds to its prompts, per org and per repo too (a repo's "" clears its org's): after get it
     # green's feedback items, to the self-review's criteria, after the issue text Start work begins from, and to what
     # heed asks its model calls ([llm]) for in a summary. They add to what heed sends, and the agent still reads the

@@ -19,18 +19,38 @@ public enum TaskDiscovery {
     /// The pinned tasks first, then what the worktree at `path` offers: mise, make, package.json, then the other
     /// sources,
     /// then built-in commands for a toolchain the repo defines no task for.
+    ///
+    /// `external`: the worktree holds work from an external contributor (`ExternalGate`). `mise tasks ls` and
+    /// `make -pRrq` evaluate the repo's own files (templates and `$(shell …)` run while they are read), so neither is
+    /// asked; the other sources are only read as text.
     public static func discover(
-        at path: String, on location: Location = .local, pinned: [TaskSpec] = []
+        at path: String, on location: Location = .local, pinned: [TaskSpec] = [], external: Bool = false
     ) async -> Result {
         let files = await Set(SetupDetection.files(at: path, on: location))
-        async let mise = miseTasks(at: path, on: location, files: files)
-        async let make = makeTargets(at: path, on: location, files: files)
+        async let mise = external ? skipped(
+            "mise",
+            "mise tasks ls",
+            files: files,
+            among: SetupDetection.miseFiles + miseTaskDirectories
+        )
+            : miseTasks(at: path, on: location, files: files)
+        async let make = external ? skipped("make", "make -pRrq", files: files, among: makefiles)
+            : makeTargets(at: path, on: location, files: files)
         async let scripts = packageScripts(at: path, on: location, files: files)
         async let other = otherSources(at: path, on: location, files: files)
         let found = await [mise, make, scripts, other]
         let defined = pinned + found.flatMap(\.tasks)
         return Result(
             tasks: defined + builtInTasks(files: files, defined: defined), notes: found.flatMap(\.notes)
+        )
+    }
+
+    /// What a source that would evaluate the repo's files offers for external work: nothing, and a note when the repo
+    /// has any of `among`.
+    static func skipped(_ name: String, _ command: String, files: Set<String>, among: [String]) -> Result {
+        guard among.contains(where: files.contains) else { return Result() }
+        return Result(
+            notes: ["\(name): not read, \(command) would run the repo's own files (from an external contributor)"]
         )
     }
 

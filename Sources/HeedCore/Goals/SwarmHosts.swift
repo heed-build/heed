@@ -111,14 +111,15 @@ public enum SwarmWorktree {
     /// was there already, and the base it is on.
     public static func make(
         _ record: RepoRecord, path: String, branch: String, base: String, keptBase: String? = nil,
-        hostFiles: [String: String] = [:]
+        hostFiles: [String: String] = [:], copyIncludes: Bool = true
     ) async throws -> (path: String, reused: Bool, base: String) {
         if let host = record.location.hostName {
             try await HostSetup.install(on: host, files: hostFiles)
         }
         if let kept = await existing(path, on: record.location) { return (kept, true, keptBase ?? base) }
         let made = try await Git.addRunWorktree(record, path: path, branch: base, runBranch: branch)
-        await WorktreeInclude.copy(from: record.path, to: made, on: record.location)
+        // Not for work from an external contributor (`ExternalGate.goalWorker`): nothing of yours is copied in.
+        if copyIncludes { await WorktreeInclude.copy(from: record.path, to: made, on: record.location) }
         return (made, false, base)
     }
 }

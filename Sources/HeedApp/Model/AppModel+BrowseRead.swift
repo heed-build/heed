@@ -11,48 +11,39 @@ extension AppModel {
     /// Who you are, as the verbs and the rows read it (the fake world's viewer is `you`).
     var browseViewer: String? { github.viewer ?? (isFixture ? "you" : nil) }
 
-    /// Whose work an item is (`BrowseOrigin`): what a row and the reader say. `trusted_authors` is the repo's, and a
-    /// member's permission is what `gh` has already said (`WriteAccessBook`), never asked for here.
+    /// What the gate reads of the world (`ExternalGate`): who you are, a repo's `trusted_authors`, and what `gh` has
+    /// already said of a member's permission (`WriteAccessBook`), never asked for here.
+    var externalGateContext: ExternalGate.Context {
+        let pilot = config.pilot
+        return ExternalGate.Context(viewer: browseViewer, trustedAuthors: { pilot.resolve($0).trustedAuthors })
+    }
+
+    /// Whose work an item is (`BrowseOrigin`): what a row and the reader say.
     func browseOrigin(_ item: BrowseItem, use: BrowseOrigin.Use = .listing) -> BrowseOrigin {
-        BrowseOrigin.of(
-            item, viewer: browseViewer, trustedAuthors: config.pilot.resolve(item.repo).trustedAuthors,
-            memberCanWrite: item.author.flatMap { WriteAccessBook.shared.canWrite(item.repo, $0) }, use: use
-        )
+        ExternalGate.origin(item, context: externalGateContext, use: use)
     }
 
     /// The items among `items` that are from an external contributor, by id: what a session or a prompt started from
-    /// them holds back from (`BrowseOrigin`, as an acting use reads it: a member counts once `gh` has said they can
-    /// write).
-    func browseExternals(_ items: [BrowseItem]) -> [String: BrowseOrigin.External] {
-        var found: [String: BrowseOrigin.External] = [:]
-        for item in items {
-            if let info = browseOrigin(item, use: .acting).external { found[item.id] = info }
-        }
-        return found
+    /// them holds back from (as an acting use reads it: a member counts once `gh` has said they can write).
+    func browseExternals(
+        _ items: [BrowseItem], entry: ExternalGate.Entry = .browseStart
+    ) -> [String: BrowseOrigin.External] {
+        ExternalGate.decide(items.map(ExternalGate.Subject.item), entry: entry, context: externalGateContext)
+            .externals
     }
 
     /// Asks `gh` what it has not said yet about the authors' permission on their repos (kept for ten minutes, so this
     /// is a few calls at most), then hands `body` which of `items` are external. Nothing is asked in the fake world.
     func withBrowseOrigins(
-        _ items: [BrowseItem], _ body: @escaping @MainActor ([String: BrowseOrigin.External]) -> Void
+        _ items: [BrowseItem], entry: ExternalGate.Entry = .browseStart,
+        _ body: @escaping @MainActor ([String: BrowseOrigin.External]) -> Void
     ) {
-        let viewer = browseViewer
-        let ask = items.filter { item in
-            guard let login = item.author, !item.authorIsBot,
-                  login.caseInsensitiveCompare(viewer ?? "") != .orderedSame,
-                  WriteAccessBook.shared.canWrite(item.repo, login) == nil
-            else { return false }
-            return item.kind == .issue || BrowseOrigin.trust(item) == .member
-        }
-        guard !ask.isEmpty, !isFixture, tutor == nil else { return body(browseExternals(items)) }
+        let context = externalGateContext
+        let ask = items.filter { ExternalGate.needsPermission($0, context: context) }
+        guard !ask.isEmpty, !isFixture, tutor == nil else { return body(browseExternals(items, entry: entry)) }
         Task {
-            for item in ask {
-                guard let login = item.author else { continue }
-                _ = await WriteAccessBook.shared.resolve(item.repo, login) { repo, login in
-                    try await GitHub.canWrite(repo, login: login, caller: "browse.start")
-                }
-            }
-            body(browseExternals(items))
+            _ = await ExternalGate.resolve(ask.map(ExternalGate.Subject.item), context: context)
+            body(browseExternals(items, entry: entry))
         }
     }
 

@@ -328,6 +328,14 @@ private struct PilotReviews: View {
     let pilot: PilotSettings
 
     var body: some View {
+        SettingsCard(title: "External contributors") {
+            SettingRow("pilot.external") {
+                SegmentedChoice(
+                    path: ["pilot", "external"], value: pilot.external,
+                    options: AutopilotExternal.Policy.allCases.map { ($0, $0.rawValue) }, name: \.rawValue, width: 140
+                )
+            }
+        }
         SettingsCard(title: "Reviewers") {
             SettingRow("pilot.reviewers") {
                 ListField(path: ["pilot", "reviewers"], values: pilot.reviewers)

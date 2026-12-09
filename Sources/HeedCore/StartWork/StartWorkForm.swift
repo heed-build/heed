@@ -108,6 +108,22 @@ public struct StartWorkForm: Sendable {
     /// The work being started comes from an external contributor (Browse): the plan carries it, and the new session
     /// runs none of the repo's setup (`StartWorkPlan.external`).
     public var external: ExternalWork?
+    /// Where `external` came from, as the notice names it.
+    public var externalEntry: ExternalGate.Entry = .browseStart
+    /// What the gate said of the issues and pull requests the prompt links (`ExternalGate`, `startWorkLinks`): the app
+    /// fills it in as it reads their authors. An external or unreadable link holds the setup back like any external
+    /// work.
+    public var linkGate: ExternalGate.Outcome?
+
+    /// Everything that holds the setup back: the work the form was opened for and the work its links name.
+    public var externalWork: ExternalWork? { ExternalWork.merged(external, linkGate?.work) }
+
+    /// The notice the form shows before anything starts, when something holds the setup back.
+    public var externalNotice: String? {
+        if let linkGate, let notice = linkGate.notice(.startWorkLinks), external == nil { return notice }
+        guard let work = externalWork else { return nil }
+        return ExternalGate.notice(work, externalEntry)
+    }
 
     /// A chat's folder and where it runs. The Folder field (in place of Worktree) holds the scratch folder's name in
     /// `name`, or the picked folder's path in `path`.
@@ -370,7 +386,7 @@ public struct StartWorkForm: Sendable {
             integration: records.first?.location.hostName.map { hostIntegrations[$0] } ?? integration
         )
         plan.clones = clones
-        plan.external = external
+        plan.external = externalWork
         plan.autostart = autostart && agent != nil
         plan.planFirst = planFirst
         plan.shellSplit = shellSplit

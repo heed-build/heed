@@ -395,6 +395,25 @@ the PRs view's **Watch** column, and by the PR number on the Worktrees tab.
 
 ![The inspector's PR cards, each with what the pilot is doing for it](../images/shots/watch/inspector.png)
 
+## Pull requests from external contributors
+
+A pull request from someone who cannot write to the repo, or from a fork, is [external](../github/browse.md#external-contributors).
+A run or helper on it would make a worktree of the contributor's branch, work in it and push to it, so by default
+Autopilot **only watches it**: it reads its checks and reviews and reports them, and starts nothing, not even when you
+press the button. The Watch row says why, and so does the card's next line:
+
+![An external contributor's pull request in Now: heed only watches this one](../images/shots/autopilot/external-watch.png)
+
+| `[pilot] external` | What it does on such a pull request |
+|---|---|
+| `"watch"` (default) | Starts no run and no helper, and merges nothing, whoever presses what. The refusal says *external contributor: heed only watches this one*. |
+| `"ask"` | Starts a run or helper only when you press the button, after a question that names what runs: a worktree of its branch, an agent that works in it and pushes. Still nothing on its own. |
+
+Either way heed runs none of its installs or setup for it (before this, a run on a pull request from outside the repo
+could run the repo's setup in its worktree: it does not now), and heed merges it only by hand (`zM`): merging is
+GitHub's, and runs nothing here. The setting is per org and per repo too. A pull request heed cannot read the author of
+counts as external.
+
 ## Settings
 
 The settings live in `[pilot]` (the pilot is what does the watching and the merging). `[pilot]` sets the
@@ -430,6 +449,7 @@ hold_labels = ["hold", "do-not-merge", "wip"]
 # merge_method = "squash"  # unset: the first of squash, merge, rebase the repo allows
 merge_now = "ask"          # zM: ask first, or auto (merge at once)
 force_merge = "ask"        # merging now past required reviews/checks with --admin, as an admin: off, ask, auto
+external = "watch"         # a PR from an external contributor: watch (only report on it) or ask (act when you press the button)
 # Extra instructions, added to what heed sends (see below)
 # green_instructions = "Resolve the review threads your changes addressed, and any that no longer apply."
 # review_instructions = ""

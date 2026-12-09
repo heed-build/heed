@@ -32,6 +32,7 @@ struct Inspector: View {
             RailSummaryCard(session: session) { crumb(session) }
             ListScroll {
                 VStack(alignment: .leading, spacing: Theme.gap) {
+                    if let origin = session.origin { ExternalOriginNote(origin: origin) }
                     if let flag = model.undoes.flag(for: session.id) {
                         UndoesCard(flag: flag, opened: model.undoes.opened.contains(session.id))
                     }

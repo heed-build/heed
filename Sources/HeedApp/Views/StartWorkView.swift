@@ -104,6 +104,7 @@ struct StartWorkView: View {
                 .lineSpacing(4)
                 .frame(maxWidth: .infinity, minHeight: form.attachments.isEmpty ? 64 : 24, alignment: .topLeading)
                 if !form.links.isEmpty || !form.attachments.isEmpty { promptChips(form) }
+                if let notice = form.externalNotice { StartWorkExternalNotice(text: notice) }
             }
             .padding(16)
         }

@@ -218,6 +218,16 @@ struct PilotRowView: View {
                 }
                 .font(Theme.mono(11))
                 if let swarm = model.swarmPulls[row.ref.description] { SwarmPullLine(pull: swarm) }
+                // From an external contributor: Autopilot reads it and starts nothing (`AutopilotExternal`).
+                if let work = model.externalWatch(row.ref) {
+                    HStack(spacing: 6) {
+                        ExternalMark(help: "\(work.who) cannot write to the repo, or opened it from a fork.")
+                        Text(model.pilotSettings(for: row.ref).external == .watch
+                            ? AutopilotExternal.watchReason : "external contributor: heed acts on it only when you ask")
+                            .foregroundStyle(Theme.fg3)
+                    }
+                    .font(Theme.ui(11.5))
+                }
                 // Stalled says why, and the way out.
                 if section == .stalled {
                     HStack(spacing: 6) {

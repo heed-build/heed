@@ -205,6 +205,12 @@ merge_now = "ask"
 # are an admin of the repo. off never offers it; ask lists exactly what is bypassed first; auto does not ask. Per
 # org and per repo too.
 force_merge = "ask"
+# What Autopilot does on a PR from an external contributor (someone who cannot write to the repo, or a fork; the
+# rule Browse marks as external): watch only reports on it and starts nothing, not even when you press the button
+# (get it green's runs and helpers would work in a worktree of their branch and push to it); ask acts on it only
+# when you press the button, after a question that names what runs. Either way heed runs none of its installs or
+# setup for it, and merges it only by hand (zM). Per org and per repo too.
+external = "watch"
 # Extra instructions heed adds to its prompts, per org and per repo too (a repo's "" clears its org's): after get it
 # green's feedback items, to the self-review's criteria, after the issue text Start work begins from, and to what
 # heed asks its model calls ([llm]) for in a summary. They add to what heed sends, and the agent still reads the

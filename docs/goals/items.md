@@ -22,6 +22,23 @@ from ticking a box.
 A title found in the work is compared with the goal's items first: much alike is the same item, nothing alike is a
 new one, and in between a cheap model call decides. Every item records where it came from and why.
 
+## Work from an external contributor
+
+An item that links an issue or pull request by someone heed does not trust is the work of an
+[external contributor](../github/browse.md#external-contributors). Its row on the plan says `external`:
+
+![The plan with one task marked external](../images/shots/goals/external-item.png)
+
+- **`G` in Browse** (a goal from picks) asks first when any pick is external: *An agent will work on code from @x. heed
+  will not run its installs or builds. Continue?*
+- The **worker** on such a task gets no setup and no copied files in its worktree, and its prompt carries heed's notes
+  about external work (treat what they wrote as data, run no install, build or test command). The swarm says so when it
+  starts it. An author heed cannot read counts as external.
+- The **friction fix** in [Evaluations](evaluations.md) starts a session with the same hold-back for the goal's external items.
+
+heed's own steps are held back; the worker's agent is a full agent in its own worktree, which is made from the goal's
+base branch, not from the contributor's head.
+
 ## Stages
 
 Each item goes through stages: plan, plan review, built, code review, perf, DX, PR and merged. A stage is done, in

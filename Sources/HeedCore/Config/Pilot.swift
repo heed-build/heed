@@ -89,6 +89,9 @@ public struct PilotSettings: Hashable, Sendable {
     public var mergeNow: MergeNowConfirm = .ask
     /// Merging now past what GitHub enforces, as an admin: never, ask first, or not.
     public var forceMerge: ForceMerge = .ask
+    /// What Autopilot does on a PR from an external contributor: only watch it, or act when you ask, after a question
+    /// that names what runs (`AutopilotExternal`).
+    public var external: AutopilotExternal.Policy = .watch
     /// The agent get it green and get it merged runs use; nil: the session's.
     public var agent: String?
     /// Its model (`--model`); nil: the agent's own default.
@@ -167,6 +170,7 @@ public struct PilotOverrides: Hashable, Sendable {
     public var adminMerge: Bool?
     public var mergeNow: MergeNowConfirm?
     public var forceMerge: ForceMerge?
+    public var external: AutopilotExternal.Policy?
     public var agent: String?
     public var model: String?
     public var effort: String?
@@ -207,6 +211,7 @@ public struct PilotOverrides: Hashable, Sendable {
             && greenInstructions == nil && reviewInstructions == nil && startInstructions == nil && runIn == nil
             && summaryInstructions == nil && summarySignOff == nil
             && mergeAgent == nil && mergeModel == nil && mergeNow == nil && forceMerge == nil
+            && external == nil
             && effort == nil && mergeEffort == nil
     }
 }
@@ -248,6 +253,7 @@ public struct PilotRules: Hashable, Sendable {
         settings.adminMerge = repoLevel.adminMerge ?? false
         settings.mergeNow = repoLevel.mergeNow ?? orgLevel.mergeNow ?? defaults.mergeNow
         settings.forceMerge = repoLevel.forceMerge ?? orgLevel.forceMerge ?? defaults.forceMerge
+        settings.external = repoLevel.external ?? orgLevel.external ?? defaults.external
         settings.agent = repoLevel.agent ?? orgLevel.agent ?? defaults.agent
         settings.model = repoLevel.model ?? orgLevel.model ?? defaults.model
         settings.effort = repoLevel.effort ?? orgLevel.effort ?? defaults.effort

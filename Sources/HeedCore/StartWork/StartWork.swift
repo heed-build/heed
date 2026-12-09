@@ -602,6 +602,9 @@ public enum StartWork {
         )
         let panes = built.tabs.flatMap(\.tree.panes).count
         session.record("started · \(plan.agent?.name ?? "shell") · \(panes) pane\(panes == 1 ? "" : "s")", at: now)
+        if let work = plan.external {
+            session.record("from work by \(work.who): no setup, installs or copied files", at: now)
+        }
         if let promotion = plan.promotion {
             session.record(
                 "promoted from chat “\(promotion.chatTitle)”"
@@ -631,6 +634,8 @@ public enum StartWork {
         )
         session.host = plan.location.hostName
         session.kind = plan.kind
+        // Where it started, kept: a reopen or a recreated worktree holds back the same setup (`ExternalGate`).
+        session.origin = SessionOrigin(plan.external)
         return session
     }
 
@@ -803,6 +808,9 @@ public enum Reopen {
             if chat.kind == .scratch { paths = [chat.path] }
         }
         var recreated = false
+        // What it was started from: a worktree made again for work from an external contributor is not set up
+        // either, whatever the repo's settings say (the same rule its first start followed).
+        let held = ExternalGate.decide(recorded: session.origin, entry: .recreateWorktree)
         // A chat runs where its folder is, a session where its worktrees are: here, or on its host. Its archive refs
         // are in the host's clone too.
         let location = session.location
@@ -817,7 +825,9 @@ public enum Reopen {
                 paths.append(existing.path)
             } else {
                 let path = StartWork.worktreePath(for: record, name: session.branch, settings: settings, hosts: hosts)
-                let restored = try await Git.restoreWorktree(record, path: path, branch: session.branch)
+                let restored = try await Git.restoreWorktree(
+                    record, path: path, branch: session.branch, foreign: held.holdsBack
+                )
                 paths.append(restored.worktree.path)
                 session.record("worktree recreated from \(restored.archive ?? session.branch)", at: now)
                 if restored.changes { session.record("uncommitted changes put back from the archive", at: now) }
@@ -866,7 +876,11 @@ public enum Reopen {
         session.parked = false
         session.lastActivity = now
         // A worktree made again is a new checkout: it gets the repo's setup first, as a new session's does.
-        let setup = recreated ? session.repos.first.flatMap { settings.setup.commands(for: $0) } ?? [] : []
+        let setup = recreated && !held.holdsBack ? session.repos.first
+            .flatMap { settings.setup.commands(for: $0) } ?? [] : []
+        if recreated, let work = held.work {
+            session.record("setup not run: the session started from work by \(work.who)", at: now)
+        }
         let agentPane = PaneSpec(
             role: command == nil ? .shell : .agent, title: command == nil ? "zsh" : session.agent,
             directory: directory, command: WorktreeSetup.paneCommand(setup: setup, then: command), location: location

@@ -143,9 +143,16 @@ public enum EvaluationRun {
     public static let timeout: TimeInterval = 45 * 60
 
     /// What a goal's walk clones: its first open PR, else the first repo its work is in, at its default branch.
-    public static func source(pulls: [ReviewRun.Pull], repos: [Repo]) -> WalkSource? {
-        if let pull = pulls.first(where: \.open) { return .pull(pull.ref) }
-        return repos.first.map(WalkSource.defaultBranch)
+    /// `held`: the PRs (`org/repo#12`, lowercased, as `ExternalGate.Subject.id` names them) from an external
+    /// contributor
+    /// or whose author heed could not read. A walk builds and runs what it clones, so it never clones one of those:
+    /// the repo's default branch is walked instead (what a stranger would meet), or the repo of the held PR itself
+    /// when it is all the goal has.
+    public static func source(pulls: [ReviewRun.Pull], repos: [Repo], held: Set<String> = []) -> WalkSource? {
+        func place(_ ref: PullRef) -> String { "\(ref.repo.slug)#\(ref.number)".lowercased() }
+        if let pull = pulls.first(where: { $0.open && !held.contains(place($0.ref)) }) { return .pull(pull.ref) }
+        if let repo = repos.first { return .defaultBranch(repo) }
+        return pulls.first { $0.open && held.contains(place($0.ref)) }.map { .defaultBranch($0.ref.repo) }
     }
 
     /// The walk's folder: `<temp>/heed-walk-<goal>-<reviewer>-<run>`, new for every run.

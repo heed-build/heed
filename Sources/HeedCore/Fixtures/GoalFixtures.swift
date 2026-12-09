@@ -145,7 +145,10 @@ public enum GoalFixtures {
                 reason: plan,
                 hours: 119.7
             ),
-            item("assembly-redirects", "Redirects for moved assemblies", .planner, reason: plan, hours: 119.6),
+            item(
+                "assembly-redirects", "Redirects for moved assemblies", .planner,
+                links: [GoalItem.Link(.pr, "acme/docs-toolkit#2860")], reason: plan, hours: 119.6
+            ),
             item("sample-site", "Sample site with moved pages", .swarm, reason: "a swarm's plan", hours: 100),
             item(
                 "heading-ids",

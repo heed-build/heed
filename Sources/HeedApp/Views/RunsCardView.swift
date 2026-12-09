@@ -200,7 +200,7 @@ struct CenterColumn: View {
                 // The helper's pane splits the session's tab: the terminal on the left, the pane on the right.
                 if !zoomed {
                     HStack(spacing: Theme.gap) {
-                        CenterArea().shotRegion(.center).section()
+                        CenterArea().shotRegion(.center).section(material: .thick)
                         if let pane = model.sideHelper.pane, model.sidePaneOpen {
                             SidePane(pane: pane)
                                 .frame(width: min(max(geometry.size.width * 0.44, 380), 560))

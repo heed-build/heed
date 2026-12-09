@@ -17,6 +17,10 @@ public struct HeedConfig: Equatable, Sendable {
     public var appearance = Appearance.system
     /// `[ui] dark_terminal`: terminal panes stay dark when the rest of heed is light.
     public var darkTerminal = false
+    /// `[ui] light_style`: which light theme heed draws: frosted glass, or the classic flat one.
+    public var lightStyle = LightStyle.frosted
+    /// `[ui] frosted_tint`: how much white the frosted glass carries over the desktop behind the window.
+    public var frostedTint = FrostedTint.auto
     /// `[notifications]`: a macOS notification when a session starts needing you.
     public var notifications = NotificationSettings()
     /// `[approvals]`: how long an agent's permission hook waits for your answer in heed.
@@ -117,6 +121,8 @@ public struct HeedConfig: Equatable, Sendable {
             lhs.showDockState == rhs.showDockState,
             lhs.appearance == rhs.appearance,
             lhs.darkTerminal == rhs.darkTerminal,
+            lhs.lightStyle == rhs.lightStyle,
+            lhs.frostedTint == rhs.frostedTint,
             lhs.notifications == rhs.notifications,
             lhs.approvals == rhs.approvals,
             lhs.attention == rhs.attention,
@@ -750,6 +756,20 @@ public enum ConfigLoader {
                 config.appearance = appearance
             } else {
                 problems.append(ConfigProblem(path: "ui.appearance", message: "expected system, light or dark"))
+            }
+        }
+        if let text = string(["ui", "light_style"]) {
+            if let style = LightStyle(rawValue: text.lowercased()) {
+                config.lightStyle = style
+            } else {
+                problems.append(ConfigProblem(path: "ui.light_style", message: "expected frosted or classic"))
+            }
+        }
+        if let text = string(["ui", "frosted_tint"]) {
+            if let tint = FrostedTint(rawValue: text.lowercased()) {
+                config.frostedTint = tint
+            } else {
+                problems.append(ConfigProblem(path: "ui.frosted_tint", message: "expected auto, light or dark"))
             }
         }
         // [notifications]
@@ -1723,6 +1743,18 @@ public enum ConfigLoader {
 /// `[ui] appearance`: which colours heed draws in.
 public enum Appearance: String, CaseIterable, Sendable {
     case system, light, dark
+}
+
+/// `[ui] light_style`: the light theme. Dark is the same either way.
+public enum LightStyle: String, CaseIterable, Sendable {
+    case frosted, classic
+}
+
+/// `[ui] frosted_tint`: the white tint of the frosted glass. `auto` uses the light tint: heed cannot see the desktop
+/// behind its window, so `dark` is for a dark or saturated wallpaper, where the glass needs more white to stay
+/// readable.
+public enum FrostedTint: String, CaseIterable, Sendable {
+    case auto, light, dark
 }
 
 /// `[updates]`.

@@ -44,13 +44,13 @@ enum Theme {
     static let bg2 = section
     static let bg3 = raised
     static let line = Color(dark: 0x23272C, light: 0xD5D9DE)
-    static let fg = Color(CalmPalette.fg)
-    static let fg2 = Color(CalmPalette.fg2)
-    static let fg3 = Color(CalmPalette.fg3)
+    static let fg = Color.frosted(CalmPalette.fg, ink: { $0.fg })
+    static let fg2 = Color.frosted(CalmPalette.fg2, ink: { $0.fg2 })
+    static let fg3 = Color.frosted(CalmPalette.fg3, ink: { $0.fg3 })
     /// A session's id: secondary ink, a step above `fg2`.
-    static let idInk = Color(CalmPalette.idInk)
+    static let idInk = Color.frosted(CalmPalette.idInk, hue: { $0.idInk })
     /// The faintest text: ages, counts and other things you only read when you look for them.
-    static let fg4 = Color(CalmPalette.fg4)
+    static let fg4 = Color.frosted(CalmPalette.fg4, ink: { $0.fg4 })
     static let dim = Color(dark: 0x7B828A, light: 0x6A717A)
     static let pane = Color(dark: 0x0C0D0F, light: 0xFFFFFF)
     static let paneHeader = Color(dark: 0x121316, light: 0xF1F2F4)
@@ -112,11 +112,11 @@ enum Theme {
     })
 
     // State hues. Org colors never use these.
-    static let busy = Color(CalmPalette.busy)
-    static let block = Color(CalmPalette.block)
-    static let ask = Color(CalmPalette.ask)
-    static let done = Color(CalmPalette.done)
-    static let err = Color(CalmPalette.err)
+    static let busy = Color.frosted(CalmPalette.busy, hue: { $0.busy })
+    static let block = Color.frosted(CalmPalette.block, hue: { $0.block })
+    static let ask = Color.frosted(CalmPalette.ask, hue: { $0.ask })
+    static let done = Color.frosted(CalmPalette.done, hue: { $0.done })
+    static let err = Color.frosted(CalmPalette.err, hue: { $0.err })
 
     /// A kind of work's hue: its badge and its Start work chip. Drawn as text on a tint, never as a state dot.
     static func kind(_ kind: WorkKind) -> Color {
@@ -161,7 +161,7 @@ enum Theme {
     static let zoom = Color.adaptive(0x9AA4FF)
 
     /// HINT's teal: jump labels and the keys it reveals.
-    static let hint = Color(CalmPalette.hint)
+    static let hint = Color.frosted(CalmPalette.hint, hue: { $0.hint })
     /// What the FILTER mode's field and pill draw in.
     static let filter = busy
 

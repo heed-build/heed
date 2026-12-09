@@ -261,6 +261,12 @@ final class BrowseModel {
     /// Why the query is not asked, or nil: its org is not checked out, or nothing is.
     var refusal: BrowseFetchError? { BrowseFetch.refusal(for: query, checkouts: checkouts) }
 
+    /// The first scan of the repos is done: before it, an empty or partial list of checkouts is not a Mac with fewer
+    /// repos, and nothing is pruned.
+    var reposSettled = false {
+        didSet { if reposSettled, !oldValue { schedulePrune() } }
+    }
+
     /// The checkouts changed (a clone, a removal, repos loaded): the list and the counts follow.
     func setCheckouts(_ new: BrowseCheckouts) {
         guard new != checkouts else { return }
@@ -277,12 +283,17 @@ final class BrowseModel {
     /// the fake world, and never with nothing checked out (`BrowseStore.prune` does nothing for no orgs).
     func schedulePrune(after delay: Duration = .seconds(20)) {
         pruneTask?.cancel()
-        guard !fixture, let store, !checkouts.isEmpty else { return }
-        let orgs = checkouts.orgNames
+        guard !fixture, let store, BrowsePrune.mayRun(reposSettled: reposSettled, orgs: checkouts.orgNames) else {
+            return
+        }
+        // The orgs are read again before every batch: a prune already past its sleep never works from a stale list.
+        let current: @Sendable () async -> [String] = { [weak self] in
+            await MainActor.run { self?.checkouts.orgNames ?? [] }
+        }
         pruneTask = Task.detached(priority: .utility) {
             try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
-            if let removed = try? await store.prune(keepingOrgs: orgs), removed > 0 {
+            if let removed = try? await store.prune(currentOrgs: current), removed > 0 {
                 NSLog("heed: Browse's cache dropped \(removed) items outside what is checked out")
             }
         }

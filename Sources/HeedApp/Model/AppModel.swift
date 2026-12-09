@@ -2265,6 +2265,8 @@ final class AppModel {
         else { return }
         lastCommits = outcome.lastCommits
         statusReadAt.merge(outcome.statusReadAt) { _, new in new }
+        // The checkouts are now what the disk says, not what was cached: Browse may drop what is outside them.
+        browse.reposSettled = true
     }
 
     /// Asks the hosts now unless that is already going; what they answer lands when it does.

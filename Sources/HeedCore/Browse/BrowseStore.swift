@@ -321,42 +321,62 @@ public actor BrowseStore {
     /// The most rows one transaction deletes, so a big cache never holds the file for long.
     public static let pruneBatch = 500
 
-    /// Drops what Browse cached outside what is checked out: items (and heed's reads of them) whose org is not in
-    /// `orgs`, compared without case. Only `browse.sqlite`: saved queries and pinned scopes stay (a pinned scope for an
-    /// org with no checkout shows the check-out-first state). With no orgs it does nothing: an empty list is more
-    /// likely a repo list not loaded yet than a Mac with nothing checked out, and the list shows nothing for it anyway.
+    /// Drops the cached items of orgs that are not checked out. Only items: heed's reads of them cost model calls and
+    /// leave on their own schedule (`readRetention`), so a repo removed or a volume unmounted for a while never costs
+    /// them. See `prune(currentOrgs:)`.
+    @discardableResult
+    public func prune(keepingOrgs orgs: [String]) async throws -> Int {
+        try await prune(currentOrgs: { orgs })
+    }
+
+    /// Drops what Browse cached outside what is checked out: items whose org is not in the orgs `currentOrgs` says,
+    /// compared without case. Only `browse.sqlite`: saved queries, pinned scopes and heed's reads stay (a pinned scope
+    /// for an org with no checkout shows the check-out-first state). The orgs are asked again before every batch, so
+    /// an org cloned while this runs keeps the rows recorded for it, and the run stops when it is cancelled or the
+    /// answer is empty (a repo list that is loading is more likely than a Mac with nothing checked out).
     /// Deletes in batches of `pruneBatch`, each its own transaction, yielding between them; safe to run twice, and a
     /// stop in the middle leaves the rows that were not reached, all consistent. Returns the items removed.
     @discardableResult
-    public func prune(keepingOrgs orgs: [String]) async throws -> Int {
-        let keep = Set(orgs.map { $0.lowercased() }.filter { !$0.isEmpty })
-        guard !keep.isEmpty else { return 0 }
-        func outside(_ id: String) -> Bool {
+    public func prune(currentOrgs: @Sendable () async -> [String]) async throws -> Int {
+        func keeping(_ orgs: [String]) -> Set<String> { Set(orgs.map { $0.lowercased() }.filter { !$0.isEmpty }) }
+        func outside(_ id: String, _ keep: Set<String>) -> Bool {
             // `org/repo#12`: the id's org; one without a slash is not Browse's and is left alone.
             guard let slash = id.firstIndex(of: "/") else { return false }
             return !keep.contains(id[..<slash].lowercased())
         }
-        let items = try database.query("SELECT id FROM items") { $0[0].text }.compactMap(\.self).filter(outside)
-        let reads = try database.query("SELECT id FROM reads") { $0[0].text }.compactMap(\.self).filter(outside)
+        let first = await keeping(currentOrgs())
+        guard !first.isEmpty else { return 0 }
+        let ids = try database.query("SELECT id FROM items") { $0[0].text }.compactMap(\.self)
+            .filter { outside($0, first) }
         var removed = 0
-        for (table, ids) in [("items", items), ("reads", reads)] {
-            for start in stride(from: 0, to: ids.count, by: Self.pruneBatch) {
-                let batch = ids[start ..< min(start + Self.pruneBatch, ids.count)]
-                try database.transaction {
-                    let delete = try database.prepare("DELETE FROM \(table) WHERE id = ?1")
-                    for id in batch {
-                        try delete.bind([.text(id)])
-                        try delete.run()
-                    }
+        for start in stride(from: 0, to: ids.count, by: Self.pruneBatch) {
+            try Task.checkCancellation()
+            let keep = await keeping(currentOrgs())
+            guard !keep.isEmpty else { break }
+            let batch = ids[start ..< min(start + Self.pruneBatch, ids.count)].filter { outside($0, keep) }
+            try database.transaction {
+                let delete = try database.prepare("DELETE FROM items WHERE id = ?1")
+                for id in batch {
+                    try delete.bind([.text(id)])
+                    try delete.run()
                 }
-                if table == "items" { removed += batch.count }
-                await Task.yield()
             }
+            removed += batch.count
+            await Task.yield()
         }
         return removed
     }
 
     private static func json(_ value: some Encodable) throws -> String {
         try String(decoding: JSONEncoder.heed.encode(value), as: UTF8.self)
+    }
+}
+
+/// When the cache may be pruned of orgs that are not checked out.
+public enum BrowsePrune {
+    /// Only once the repos have been scanned (a list still loading looks like a Mac with nothing checked out), and
+    /// with at least one org to keep.
+    public static func mayRun(reposSettled: Bool, orgs: [String]) -> Bool {
+        reposSettled && orgs.contains { !$0.isEmpty }
     }
 }

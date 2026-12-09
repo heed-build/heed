@@ -70,6 +70,8 @@ public struct BrowseRun: Identifiable, Sendable {
         case turnFailed(String)
         case agentExited(String)
         case couldNotStart(String)
+        /// `s` could not make the run a session: its worktree is where it was, and the run says so until it is dealt with.
+        case keepFailed(String)
         case closed(String)
     }
 
@@ -237,6 +239,13 @@ public struct BrowseRun: Identifiable, Sendable {
         case let .turnFailed(why), let .couldNotStart(why):
             guard phase.holdsSlot else { return nil }
             return fail(why, at: time)
+        case let .keepFailed(why):
+            // Whatever it was doing, it is over and says why; a run already closed is gone from the user's mind.
+            guard case .closed = phase else {
+                if case .failed = phase { story.append(.note(why), at: time); phase = .failed(why); return [] }
+                return fail(why, at: time)
+            }
+            return nil
         case let .agentExited(why):
             if case .done = phase {
                 note(why, at: time)

@@ -39,11 +39,21 @@ public struct GateCheck: Hashable, Sendable {
         return base.isEmpty ? [Self.defaultApp] : base
     }
 
-    /// A login or an app's slug as heed compares them: lowercase, without GitHub's `[bot]` suffix (GraphQL names a
-    /// bot `dependabot`, REST `dependabot[bot]`).
+    /// A login or an app's slug as heed compares them, the one place a bot's name is made the same wherever it was
+    /// read:
+    /// lowercase, without GitHub's `[bot]` suffix (REST says `dependabot[bot]`) or `app/` prefix (`gh --json` says
+    /// `app/dependabot`); GraphQL says `dependabot` with `__typename` Bot.
     public static func normalize(_ login: String) -> String {
-        let lower = login.lowercased()
+        var lower = login.lowercased()
+        if lower.hasPrefix("app/") { lower.removeFirst(4) }
         return lower.hasSuffix("[bot]") ? String(lower.dropLast(5)) : lower
+    }
+
+    /// Whether the login itself says it is a bot (`app/x`, `x[bot]`); a bare GraphQL login says so only through its
+    /// `__typename`.
+    public static func isBot(_ login: String) -> Bool {
+        let lower = login.lowercased()
+        return lower.hasPrefix("app/") || lower.hasSuffix("[bot]")
     }
 
     public enum State: Hashable, Sendable {

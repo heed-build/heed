@@ -104,9 +104,12 @@ struct SessionListLayoutTests {
 
     @Test func theSelectedRowHasItsOwnRefinedFillWithAHairlineAndASoftEdge() throws {
         let fill = try source("Sources/HeedApp/Theme/SessionSelection.swift")
-        for part in ["selFillTop", "selFillBottom", "Theme.hairline2", "Theme.selRing", ".shadow("] {
+        for part in ["shape.fill(Theme.selFillTop)", "Theme.hairline2", "Theme.selRing", ".shadow("] {
             #expect(fill.contains(part), "\(part)")
         }
+        // Calm: a flat fill, no vertical colour gradient and no sheen over it.
+        #expect(!fill.contains("selFillBottom") && !fill.contains("sheen"))
+        #expect(fill.components(separatedBy: "LinearGradient(").count == 2, "only the inner highlight is a gradient")
     }
 
     @Test func theSpaceAboveAGroupIsASpacerOutsideTheHitArea() throws {

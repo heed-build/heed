@@ -51,12 +51,31 @@ struct PilotMergeLine: View {
 
     var body: some View {
         if model.readyToMerge(ref) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text("✓ Ready to merge").foregroundStyle(Theme.done).fixedSize()
-                Text("·").foregroundStyle(Theme.fg3)
-                link("set up merging", "pilot.merge.setup")
-                Spacer(minLength: 4)
-                action("merge now", "pilot.merge.now")
+            // Every part is fixed-size so it never truncates, which makes the one-line row as wide as all of them:
+            // wider than a narrow card with the keys shown. It takes the width the card has or wraps, and never asks
+            // for more.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    ready
+                    Text("·").foregroundStyle(Theme.fg3)
+                    link("set up merging", "pilot.merge.setup")
+                    Spacer(minLength: 4)
+                    action("merge now", "pilot.merge.now")
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        ready
+                        Text("·").foregroundStyle(Theme.fg3)
+                        link("set up merging", "pilot.merge.setup")
+                    }
+                    action("merge now", "pilot.merge.now")
+                }
+                // Narrower than even that: the parts wrap one by one.
+                FlowLayout(spacing: 6, lineSpacing: 4) {
+                    ready
+                    link("set up merging", "pilot.merge.setup")
+                    action("merge now", "pilot.merge.now")
+                }
             }
             .font(Theme.mono(11))
         } else if let line = model.mergeReadiness(for: ref).line {
@@ -68,6 +87,8 @@ struct PilotMergeLine: View {
             .font(Theme.mono(11))
         }
     }
+
+    private var ready: some View { Text("✓ Ready to merge").foregroundStyle(Theme.done).fixedSize() }
 
     private func link(_ label: String, _ command: String) -> some View {
         Text(label).foregroundStyle(Theme.fg2).underline().fixedSize()

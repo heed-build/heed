@@ -31,7 +31,7 @@ extension AppModel {
     /// `inference.setup`: Settings, on the pane.
     func openInferenceSetup() {
         settingsPage = .modelCalls
-        openSettings?()
+        showSettings()
         guard !isFixture else { return }
         localModel = LocalModels.availability
         Task { await refreshLLMStatuses() }

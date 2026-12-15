@@ -8,14 +8,15 @@ extension SettingsCatalog {
     static func global(
         _ key: String, _ page: SettingsPage, _ section: String, tab: SettingsTab? = nil, _ label: String,
         _ detail: String, level: SettingLevel = .basic, impact: SettingImpact = .none, since: String,
-        example: String? = nil, table: Bool = false, _ read: @escaping @Sendable (HeedConfig) -> SettingValue?
+        example: String? = nil, table: Bool = false, traits: SettingTraits = [],
+        _ read: @escaping @Sendable (HeedConfig) -> SettingValue?
     ) -> SettingsEntry {
         let path = key.split(separator: ".").map(String.init)
         return SettingsEntry(
             id: key, page: page, section: section, tab: tab, label: label, detail: detail, scope: .global, key: path,
             isTable: table, level: level, impact: impact, since: since,
             example: example ?? "\(TOMLValue.key(path.last ?? key)) = \(read(.default)?.toml.literal ?? "\"\"")",
-            read: { config, _ in read(config) }
+            traits: traits, read: { config, _ in read(config) }
         )
     }
 
@@ -232,7 +233,7 @@ extension SettingsCatalog {
             "llm.agent", .modelCalls, "Model calls", "Agent",
             "Taking turns: every agent you are logged in to, round-robin. One agent: that one alone. Each with a "
                 + "cheap model. Unset: not set up yet, and the title bar reminds you.",
-            impact: .high, since: "0.21.0", example: "agent = \"auto\""
+            impact: .high, since: "0.21.0", example: "agent = \"auto\"", traits: .nudgeable
         ) { $0.llm.agent.map(SettingValue.text) },
         global(
             "llm.timeout_seconds", .modelCalls, "Limits", "Timeout",

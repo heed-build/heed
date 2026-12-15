@@ -30,6 +30,30 @@ public struct SettingsGap: Identifiable, Sendable {
     public var id: String { entry.id }
 }
 
+/// The one thing a gap's card does when its main button is pressed.
+public enum GapPrimary: Equatable, Sendable {
+    /// Model calls' Set up & test.
+    case setUpModelCalls
+    /// zmx: look for it again after installing it.
+    case checkZmxAgain
+    /// A switch that is off: turn it on.
+    case turnOn
+    /// Nothing the card can do for it: Settings, on its row.
+    case openInSettings
+}
+
+public extension SettingsGap {
+    /// What the card's main button does. `canSetUp`: an agent is logged in to set model calls up with; without one
+    /// the card can only take you to the row.
+    func primary(canSetUp: Bool = true) -> GapPrimary {
+        switch action {
+        case .setUpModelCalls?: canSetUp ? .setUpModelCalls : .openInSettings
+        case .installZmx?: .checkZmxAgain
+        case nil: entry.defaultValue == .bool(false) ? .turnOn : .openInSettings
+        }
+    }
+}
+
 public extension SettingsCatalog {
     /// The gaps, ranked as `gaps(in:chosen:)` ranks them, each with the action it needs on this Mac.
     static func gaps(in config: HeedConfig, chosen: ChosenSettings, facts: GapFacts) -> [SettingsGap] {

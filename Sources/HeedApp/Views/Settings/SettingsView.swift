@@ -1,9 +1,11 @@
 import HeedCore
 import SwiftUI
 
-/// Settings (⌘,): a view of config.toml that writes single values back into it, comments and layout kept. The
-/// sidebar is the catalog's tree (group ▸ page ▸ the page's sections); every row carries the catalog's modified and
-/// refused marks, and the counts roll up to the tree. Key bindings are shown but edited only in the file.
+/// Settings (⌘,, the cog in the title bar): a view of config.toml that writes single values back into it, comments
+/// and layout kept. It fills the main window in place of the view you were in: the search across the top, the
+/// catalog's tree (group ▸ page ▸ the page's sections) on the left, the page's entries on the right; every row
+/// carries the catalog's modified and refused marks, and the counts roll up to the tree. Key bindings are shown but
+/// edited only in the file.
 struct SettingsView: View {
     /// The names Settings had before its pages; `:settings.open` still takes them (`SettingsPage.named`).
     typealias Section = SettingsPage
@@ -27,14 +29,14 @@ struct SettingsView: View {
     /// The rows the page drew, and what their controls are, until both are known and the keys' list is made.
     @State private var rowMarks: [SettingsRowMark] = []
     @State private var rowControls: [String: SettingsRowControl] = [:]
-    /// The window, for the keys (read from the first key it gets, never from another window).
-    @State private var windowBox = WindowBox()
-    @State private var keyMonitor: Any?
+    /// Drawn inside the main window (which has the status card, the canvas and the gutters); the shots draw it alone.
+    private let embedded: Bool
 
     static let scrollSpace = "settingsPage"
 
     /// Opens on `section` (General; screenshots open others).
-    init(section: SettingsPage = .general) {
+    init(section: SettingsPage = .general, embedded: Bool = false) {
+        self.embedded = embedded
         _tree = State(initialValue: SettingsTree(page: section))
         _cursor = State(initialValue: .page(section))
     }
@@ -43,18 +45,18 @@ struct SettingsView: View {
         let counts = SettingsCatalog.counts(in: model.config, problems: model.configProblems)
         let search = currentSearch
         VStack(spacing: Theme.gap) {
+            SettingsTopBar(
+                focusRequest: searchFocusRequest, matches: search?.matches.count, gaps: model.settingsGaps.count
+            ) { key in
+                switch key {
+                case .up: moveResult(-1)
+                case .down: moveResult(1)
+                case .open: openResult()
+                case .clear: clearSearch()
+                }
+            }
             HStack(spacing: Theme.gap) {
                 VStack(spacing: 0) {
-                    SettingsSearchField(focusRequest: searchFocusRequest, matches: search?.matches.count) { key in
-                        switch key {
-                        case .up: moveResult(-1)
-                        case .down: moveResult(1)
-                        case .open: openResult()
-                        case .clear: clearSearch()
-                        }
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.top, 14)
                     SettingsSidebar(
                         tree: $tree, cursor: $cursor, focus: $focus, inView: inView, counts: counts, search: search,
                         pickMatch: { page in
@@ -177,30 +179,25 @@ struct SettingsView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .environment(\.settingsFocusedRow, model.settingsRows.focused)
             }
-            SettingsStatusBar(
-                card: SettingsStatus.card(
-                    page: tree.page, focus: model.settingsRows, query: model.settingsQuery,
-                    typing: model.settingsTyping, keysShown: model.settingsKeysShown
+            if !embedded {
+                SettingsStatusBar(
+                    card: SettingsStatus.card(
+                        page: tree.page, focus: model.settingsRows, query: model.settingsQuery,
+                        typing: model.settingsTyping, keysShown: model.settingsKeysShown
+                    )
                 )
-            )
+            }
         }
-        .padding(Theme.gap)
+        .padding(embedded ? 0 : Theme.gap)
         // Sized by the window, not by the page: the page scrolls inside it.
-        .frame(
-            minWidth: 820,
-            idealWidth: 1080,
-            maxWidth: .infinity,
-            minHeight: 520,
-            idealHeight: 760,
-            maxHeight: .infinity
-        )
-        .background(Theme.canvas)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(embedded ? Color.clear : Theme.canvas)
         .foregroundStyle(Theme.fg)
-        // Key caps stay out of the window until F shows them, as in the main window.
+        // Key caps stay out of the view until F shows them, as in the main window's own views.
         .environment(\.keyVisibility, model.settingsKeysShown ? .revealed : .hidden)
         // Shots never draw a scroller, which this Mac may show always and another never.
         .scrollIndicators(ShotMode.active ? .never : .automatic)
-        // ⌘F while the Settings window is key: the search field (the main window never sees Settings' keys).
+        // ⌘F: the search field.
         .background {
             Button("") { searchFocusRequest += 1 }
                 .keyboardShortcut("f", modifiers: .command)
@@ -219,10 +216,7 @@ struct SettingsView: View {
         }
         .onAppear {
             tree.folded = model.settingsFolded.subtracting([.group(tree.page.group)])
-            listen()
         }
-        .onDisappear(perform: stopListening)
-        .background(WindowReader { windowBox.window = $0 })
         .onChange(of: tree.page, initial: true) { model.settingsShownPage = tree.page }
         .onChange(of: tree.folded) { model.settingsFolded = tree.folded }
         // Only modified keeps the lines with a change; the page shown moves to one that has one.
@@ -249,9 +243,15 @@ struct SettingsView: View {
             if !ShotMode.active { searchFocusRequest += 1 }
         }
         // A breadcrumb: the first of its card's rows, on its page.
-        .onChange(of: model.settingsReveal) { _, asked in
+        .onChange(of: model.settingsReveal, initial: true) { _, asked in
             guard let asked else { return }
             model.settingsReveal = nil
+            // A nudge's Open in Settings: the entry's page, scrolled to its row, which flashes.
+            if let id = asked.entry, let entry = SettingsCatalog.entry(id) {
+                reveal(page: entry.page, entry: entry, target: .global)
+                flashed = SettingsSearchSpot.key(entry.id, .global)
+                return
+            }
             let spot = spots.first { spot in
                 spot.page == asked.page && (asked.card == nil || spot.card == asked.card)
                     && (asked.target == nil || spot.target == asked.target)
@@ -291,31 +291,6 @@ struct SettingsView: View {
         if ShotMode.active, let shot = model.settingsShotFocus, model.settingsRows.focused != shot {
             model.settingsRows.focus(shot)
         }
-    }
-
-    /// The Settings window's keys, from the `settings` scope; the main window never sees them. Only this window's.
-    private func listen() {
-        guard keyMonitor == nil, !ShotMode.active else { return }
-        let box = windowBox
-        model.closeSettings = { [weak box] in box?.window?.performClose(nil) }
-        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [model] event in
-            guard let eventWindow = event.window, eventWindow === box.window,
-                  let stroke = KeyStroke(event: event)
-            else { return event }
-            let responder = eventWindow.firstResponder as? NSTextView
-            let typing = responder != nil
-            let searchField = (responder?.delegate as? NSTextField)?.identifier?.rawValue == SettingsWindow.searchField
-            let used = MainActor.assumeIsolated {
-                if typing, stroke == .escape, !searchField { eventWindow.makeFirstResponder(nil) }
-                return model.settingsKey(stroke, typing: typing, searchField: searchField)
-            }
-            return used ? nil : event
-        }
-    }
-
-    private func stopListening() {
-        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
-        keyMonitor = nil
     }
 
     /// ↩: the row the cursor is on (the first when it has not moved), on its page.
@@ -399,10 +374,6 @@ struct SettingsSidebar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // Just under the search field, as wide as it.
-            ConfigureButton(gaps: model.settingsGaps.count)
-                .padding(.horizontal, 14)
-                .padding(.top, 10)
             ScrollView {
                 VStack(alignment: .leading, spacing: 1) {
                     ForEach(shown.visible, id: \.self) { node in
@@ -592,6 +563,25 @@ private struct ConfigureButton: View {
         }
         .buttonStyle(HoverButtonStyle())
         .help("A profile, then the settings still worth deciding, then the changes to apply (:settings.configure)")
+    }
+}
+
+/// The top of Settings, across the whole width: the search, and Configure… beside it.
+private struct SettingsTopBar: View {
+    let focusRequest: Int
+    let matches: Int?
+    let gaps: Int
+    let key: (SettingsSearchKey) -> Void
+
+    var body: some View {
+        HStack(spacing: 14) {
+            SettingsSearchField(focusRequest: focusRequest, matches: matches, key: key)
+            ConfigureButton(gaps: gaps).fixedSize()
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity)
+        .island(radius: 14)
     }
 }
 

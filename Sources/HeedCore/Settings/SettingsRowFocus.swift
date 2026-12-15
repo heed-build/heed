@@ -1,6 +1,6 @@
 import Foundation
 
-// The Settings window's keyboard: which row has the quiet ring, and what `h` `l` `space` do to it. The app reports
+// Settings' keyboard: which row has the quiet ring, and what `h` `l` `space` do to it. The app reports
 // the rows it drew (top to bottom) with the control each one holds; this decides the move and the value to write, so
 // the keys never need to know how a control looks.
 

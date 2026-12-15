@@ -269,6 +269,8 @@ public struct SettingsEntry: Identifiable, Sendable {
     public let since: String
     /// A line of config.toml it takes, shown with a refused value.
     public let example: String
+    /// What makes it fit for heed to nudge about (`SettingTraits`); none for nearly every setting.
+    public var traits: SettingTraits = []
     let read: @Sendable (HeedConfig, SettingTarget) -> SettingValue?
 
     /// The key as the docs and search write it: `notifications.grace_seconds`, `[orgs.<org>] watch` and
@@ -447,6 +449,33 @@ public enum SettingsTab: String, CaseIterable, Sendable {
 
 /// Basic settings show by default; advanced ones (tuning: timeouts, limits, retention, tool paths, command lines)
 /// only with Show advanced on, or when they are set.
+/// What a setting must be for heed to put it in front of you unasked (the settings-worth-a-look card and the title
+/// bar's pill). All three, or it is never nudged: a nudge about something already on, or that nothing would miss,
+/// is noise, and one that cannot be done from the card is a dead end. Tagged on the entry; `SettingTraitsTests`
+/// fails when an untagged entry is nudged or a tagged one is not what it claims.
+public struct SettingTraits: OptionSet, Sendable {
+    public let rawValue: Int
+
+    public init(rawValue: Int) {
+        self.rawValue = rawValue
+    }
+
+    /// Off, or unset, until you set it: heed's default does nothing for it.
+    public static let offByDefault = SettingTraits(rawValue: 1)
+    /// Turning it on is a step of its own (a login, a choice of agent), not a flip nothing else depends on.
+    public static let needsTurnOn = SettingTraits(rawValue: 2)
+    /// Turned on, it adds a lot (the entry's impact is high).
+    public static let highValue = SettingTraits(rawValue: 4)
+
+    /// The three together: the only settings that may be nudged.
+    public static let nudgeable: SettingTraits = [.offByDefault, .needsTurnOn, .highValue]
+}
+
+public extension SettingsEntry {
+    /// Heed may nudge about it: it is off by default, needs an explicit turn-on, and is worth it.
+    var isNudgeable: Bool { traits.isSuperset(of: .nudgeable) }
+}
+
 public enum SettingLevel: String, Sendable {
     case basic, advanced
 }

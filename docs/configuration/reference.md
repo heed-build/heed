@@ -12,7 +12,7 @@ This page is generated from the code (`mise run shots`).
 
 ```toml
 # Heed configuration. Saved changes apply right away; mistakes are reported in the status bar and the last good
-# config stays in use. Settings (⌘,) edits this file too, except key bindings, which live only here.
+# config stays in use. Settings (⌘, or the cog) edits this file too, except key bindings, which live only here.
 
 [worktrees]
 # Worktrees are created at <root>/<repo>/<name>.

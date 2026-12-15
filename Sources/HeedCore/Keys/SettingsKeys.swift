@@ -1,6 +1,6 @@
-/// The Settings window's commands and key scope. `Commands.all` and `DefaultKeys.scoped` take them in; the Settings
-/// window reads its keys from the `settings` scope (the main window never sees Settings' keys), and every key runs a
-/// command through `AppModel.perform` as any other does.
+/// Settings' commands and key scope. `Commands.all` and `DefaultKeys.scoped` take them in; Settings is a view of the
+/// main window (the cog in its title bar), which reads its keys from the `settings` scope while it shows, and every
+/// key runs a command through `AppModel.perform` as any other does.
 public enum SettingsKeys {
     public static let commands: [CommandSpec] = [
         .init(
@@ -26,7 +26,11 @@ public enum SettingsKeys {
         ),
         .init("settings.search", "Settings: type in the search field (FILTER); what it holds stays", .views),
         .init("settings.keys", "Settings: show the keys, or hide them again", .views),
-        .init("settings.close", "Settings: clear the search, or else close the window", .views),
+        .init(
+            "settings.close",
+            "Settings: clear the search, or else close Settings and go back to the view you were in",
+            .views
+        ),
     ]
 
     public static let scopes = ["settings"]
@@ -37,7 +41,10 @@ public enum SettingsKeys {
         "settings": [
             ("j", "settings.row 1"), ("k", "settings.row -1"), ("gg", "settings.row.edge first"),
             ("G", "settings.row.edge last"), ("h", "settings.change -1"), ("l", "settings.change 1"),
-            ("<CR>", "settings.toggle"), ("<Space>", "settings.toggle"), ("/", "settings.search"),
+            ("<CR>", "settings.toggle"), ("<Space>", "settings.toggle"), ("/", "settings.search"), (
+                "<D-f>",
+                "settings.search"
+            ),
             ("F", "settings.keys"), ("<Esc>", "settings.close"),
         ],
     ]

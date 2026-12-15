@@ -6,7 +6,7 @@ description: What heed shows after an update, how it points at settings worth a 
 # What's new and nudges
 
 heed has two nudges of its own. After an update, **New in heed X** lists what changed since the version you last
-opened. Every few days, **Settings worth a look** lists the high-impact settings that are still at heed's defaults.
+opened. Every few days, **Settings worth a look** offers a setting that is off until you set it up and adds a lot.
 Neither shows while you are busy, and neither brings heed to the front.
 
 ## New in heed X
@@ -20,7 +20,7 @@ The first time you open heed after an update, it lists:
 - the **new settings** from those versions, with their real controls. Changing one here is the same as changing it
   in Settings: it is written to `config.toml` and gets the same amber mark and ↺. Advanced settings, and settings set
   per agent, org or repo, are counted rather than shown. You find them on their pages in Settings.
-- **Also N settings worth a look · Configure…**, when there are high-impact settings you have not decided on yet.
+- **Also N settings worth a look · Configure…**, when there are settings worth a look that you have not decided on yet.
 
 **Done** (↩) closes it, and it does not show again for that version. **Not now** (⎋) closes it for now, and it comes
 back the next time you launch heed. **Don't show what's new** turns it off (`whats_new = false`).
@@ -33,17 +33,21 @@ later. A local build that is not a release (`0.1.0-dev`) never shows it on its o
 
 ## Settings worth a look
 
-![Three settings worth a look: two that need something done first, then the row for notifications](../images/shots/configuration/nudge-gaps.png)
+![A setting worth a look: model calls, with Open in Settings and Set up & test](../images/shots/configuration/nudge-gaps.png)
 
-These are the settings Configure… ranks as high impact that are still at heed's defaults and that you have not
-decided on: persistent panes, model calls, and notifications. Some need something done before there is a choice.
-Persistent panes needs zmx installed, so heed shows the install commands and **Check again**. heed never installs
-zmx. Model calls needs an agent you are logged in to, so heed shows **Set up & test**. That writes the agent and the
-decider that Settings › Model calls suggests, then tests both. Any other setting appears as its row.
+Only a setting that meets all three conditions is ever nudged: it is **off by default**, turning it on is **a step of
+its own** (a login, a choice), and it is **high value**. A setting that is already on (notifications) or that heed's
+default already handles (persistent panes use zmx when it is installed) is left to Configure…, which lists every
+setting worth deciding. Today that is model calls.
 
-**Configure…** goes through every setting worth deciding, with a profile first (see [Configure…](configure.md)).
-Deciding on a setting there, even with Keep default, stops heed from asking about it again. **Not now** (⎋) closes the
-nudge until the next one. **Don't remind me** turns this nudge off (`gaps = "off"`).
+Each setting is a card that says what it gives you, with two buttons. The filled one does the change right there:
+**Set up & test** writes the agent and the decider that Settings › Model calls suggests, then tests both (a switch
+that is off gets **Turn on**). **Open in Settings** takes you to that setting's row in Settings, scrolled to and
+flashed. When no agent is logged in yet, the card says so and only offers Open in Settings.
+
+**Configure…**, from the title bar pill or the top of Settings, goes through every setting worth deciding, with a
+profile first (see [Configure…](configure.md)). Deciding on a setting there, even with Keep default, stops heed from
+asking about it again. **Not now** (⎋) closes the nudge until the next one. **Don't remind me** turns this nudge off (`gaps = "off"`).
 
 ### The title bar pill
 

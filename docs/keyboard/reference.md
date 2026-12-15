@@ -245,9 +245,9 @@ This page is generated from the code (`mise run shots`).
 | `personas.open` |  | Settings › Personas: the people heed asks for a view, in one library |
 | `personas.sessions` | `s` (personas), `s` (personasessions), `<Esc>` (personasessions) | Settings › Personas: the library, or when personas look at sessions |
 | `helpers.loose` | `ge` | the loose-ends helper: a pane beside the terminal that reads what is left (follow-ups, open review threads, red CI, saved work, loose ends nobody tackled) and works through each with you; again: close it |
-| `settings.search` | `/` (settings) | Settings: type in the search field (FILTER); what it holds stays |
+| `settings.search` | `/` (settings), `<D-f>` (settings) | Settings: type in the search field (FILTER); what it holds stays |
 | `settings.keys` | `F` (settings) | Settings: show the keys, or hide them again |
-| `settings.close` | `<Esc>` (settings) | Settings: clear the search, or else close the window |
+| `settings.close` | `<Esc>` (settings) | Settings: clear the search, or else close Settings and go back to the view you were in |
 | `notices.log` | `gm`, `gm` (statuslog), `<Esc>` (statuslog) | the message log: everything the status card said this session, with its source and age (again: close it) |
 | `notices.details` | `gD` | the message log, open on the newest failure: what happened, why, the command, its output, what to do |
 | `worktree.menu` | `gp`, `gp` (statusworktree), `<Esc>` (statusworktree) | the status card's worktree menu: reveal, copy the path, a shell, the editor, update, push |

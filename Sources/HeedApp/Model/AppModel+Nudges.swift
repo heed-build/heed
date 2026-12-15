@@ -30,8 +30,11 @@ extension AppModel {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
     }
 
-    /// The high-impact settings still at their default and not decided in Configure…, with what each needs done.
-    var highImpactGaps: [SettingsGap] { settingsGaps.filter { $0.entry.impact == .high } }
+    /// The settings worth a nudge (`SettingTraits.nudgeable`) still at their default and not decided in Configure…,
+    /// with what each needs done. The one place a nudge's list is made.
+    var highImpactGaps: [SettingsGap] {
+        NudgePolicy.highImpactGaps(in: config, chosen: settingsChosen, facts: gapFacts)
+    }
 
     /// The pill's count; nil while it does not show. Screenshots show it only where a shot asks.
     var nudgePill: Int? {
@@ -174,6 +177,21 @@ extension AppModel {
         openConfigure()
     }
 
+    /// A gap's Open in Settings: the nudge closed as seen, then Settings on the entry's row.
+    func openSettingsFromNudge(_ entry: SettingsEntry) {
+        closeNudge(seen: true)
+        settingsPage = entry.page
+        settingsReveal = SettingsReveal(page: entry.page, card: nil, target: nil, entry: entry.id)
+        showSettings()
+    }
+
+    /// A gap's Turn on, for a switch that is off: written, and the card closes.
+    func turnOnFromNudge(_ entry: SettingsEntry) {
+        closeNudge(seen: true)
+        if !isFixture { setConfig(entry.key, .bool(true)) }
+        flash = "\(entry.label) is on"
+    }
+
     /// A gap's Set up & test, in the gap nudge: what Settings › Model calls' one click does, written and tested.
     func setUpModelCallsFromNudge() {
         closeNudge(seen: true)
@@ -189,7 +207,7 @@ extension AppModel {
         case let .setting(id):
             guard let entry = SettingsCatalog.entry(id) else { return }
             settingsPage = entry.page
-            openSettings?()
+            showSettings()
         }
     }
 

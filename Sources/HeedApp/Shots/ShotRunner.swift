@@ -27,7 +27,7 @@ struct Shot {
         case updatePrompt
         /// A notification banner.
         case banner(title: String, body: String, actions: [String])
-        /// The Settings window, open on a section.
+        /// The main window with Settings open on a section, in place of the view.
         case settings(SettingsView.Section = .general)
         /// The nudge the shot put up (`model.nudge`), alone: its rows are Settings' native controls, drawn through
         /// AppKit like Settings, at the dialog's own height.
@@ -150,17 +150,20 @@ enum ShotRunner {
         // Settings is all native controls, which ImageRenderer cannot draw: render it through AppKit instead, in a
         // window that is never shown.
         if case let .settings(section) = shot.subject {
+            model.settingsShownPage = section
+            model.settingsPage = section
+            model.settingsShown = true
             // Only a shot that crops or highlights needs the regions' frames; the others are drawn bare, as they were.
             guard shot.crop != nil || !shot.highlight.isEmpty else {
-                let bare = SettingsView(section: section).environment(model).environment(
+                let bare = WindowChrome { MainWindow() }.environment(model).environment(
                     \.colorScheme,
                     ShotMode.colorScheme
                 )
-                try await write(hostedImage(bare, size: shot.size, settle: false), shot: shot, into: directory)
+                try await write(hostedImage(bare, size: shot.size, settle: true), shot: shot, into: directory)
                 return
             }
             let frames = ShotFrames()
-            let view = ShotFrame(highlight: shot.highlight, frames: frames) { SettingsView(section: section) }
+            let view = ShotFrame(highlight: shot.highlight, frames: frames) { WindowChrome { MainWindow() } }
                 .environment(model).environment(\.colorScheme, ShotMode.colorScheme)
             var image = try await hostedImage(view, size: shot.size, settle: true)
             if let crop = shot.crop { image = try cropped(image, to: crop, frames: frames, shot: shot) }

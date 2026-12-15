@@ -133,84 +133,95 @@ private struct WhatsNewDialog: View {
     }
 }
 
-/// The settings that add the most and are still at their default: their rows, and for the two that need something
-/// done first (zmx installed, model calls set up) what to do, as Configure… has it.
+/// The settings worth a look: each off until you set it up, and each adds a lot. Every one is a card that says what
+/// it gives you and has its own main button, which does the change right there, beside Open in Settings, which
+/// takes you to its row.
 private struct GapNudgeDialog: View {
     @Environment(AppModel.self) private var model
     let gaps: [SettingsGap]
     let cap: CGFloat
 
     var body: some View {
-        let actions = gaps.filter { $0.action != nil }
-        let rows = gaps.filter { $0.action == nil }.map(\.entry)
         NudgeFrame(
-            title: "\(gaps.count) setting\(gaps.count == 1 ? "" : "s") worth a look",
-            subtitle: "Still at heed's defaults, and each adds a lot. Change one here, or go through them all."
+            title: gaps.count == 1 ? "A setting worth a look" : "\(gaps.count) settings worth a look",
+            subtitle: gaps.count == 1 ? "It is off until you set it up, and it adds a lot."
+                : "Each is off until you set it up, and each adds a lot."
         ) {
             CappedScroll(cap: cap) {
-                VStack(alignment: .leading, spacing: 12) {
-                    if !actions.isEmpty {
-                        VStack(alignment: .leading, spacing: 8) {
-                            SectionHeader(title: "Needs doing").padding(.leading, 2)
-                            VStack(spacing: 0) {
-                                ForEach(actions) { gap in
-                                    if gap.id != actions.first?.id { Theme.line.frame(height: 1) }
-                                    GapActionRow(gap: gap)
-                                }
-                            }
-                            .background(Theme.bg2)
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
-                        }
-                    }
-                    if !rows.isEmpty { NudgeRows(entries: rows) }
+                VStack(spacing: 10) {
+                    ForEach(gaps) { gap in GapCard(gap: gap) }
                 }
             }
         } footer: {
-            Button("Configure…") { model.configureFromNudge() }
-                .buttonStyle(.link)
-                .help("Go through every setting worth a look (:settings.configure)")
-            Spacer(minLength: 12)
             Button("Don't remind me") { model.turnOffGapNudge() }
                 .buttonStyle(.link)
                 .foregroundStyle(Theme.fg3)
-                .help("[nudges] gaps = \"off\"")
-            NudgeButton(title: "Not now", key: "⎋", primary: true, help: "Close") { model.closeNudge(seen: false) }
+                .help("[nudges] gaps = \"off\"; Configure… still lists them")
+            Spacer(minLength: 12)
+            NudgeButton(title: "Not now", key: "⎋", help: "Close; it comes back later") {
+                model.closeNudge(seen: false)
+            }
         }
         .font(Theme.ui(12.5))
     }
 }
 
-/// A gap that needs something done before it is a choice: what, and the button that does it.
-private struct GapActionRow: View {
+/// One setting worth a look: its name and what it gives, then Open in Settings and the main button.
+private struct GapCard: View {
     @Environment(AppModel.self) private var model
     let gap: SettingsGap
 
     var body: some View {
-        HStack(alignment: .center, spacing: 14) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(gap.action == .setUpModelCalls ? "Model calls" : gap.entry.label).font(Theme.ui(13))
-                Text(detail).font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
+        let primary = gap.primary(canSetUp: model.inferenceSetup.suggestedAgent != nil)
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(gap.action == .setUpModelCalls ? "Model calls" : gap.entry.label)
+                    .font(Theme.ui(14, weight: .semibold))
+                Text(detail).font(Theme.ui(12)).foregroundStyle(Theme.fg2)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            switch gap.action {
-            case .installZmx:
-                Button("Check again") { model.checkZmxAgain() }
-                    .buttonStyle(DialogButtonStyle())
-                    .help("Look for zmx and check it, as Settings › Tools does")
-            case .setUpModelCalls:
-                Button("Set up & test") { model.setUpModelCallsFromNudge() }
-                    .buttonStyle(DialogButtonStyle())
-                    .disabled(model.inferenceSetup.suggestedAgent == nil)
-                    .help("Writes [llm] agent and [decisions] decider from what is logged in, then tests both")
-            case nil:
-                EmptyView()
+            HStack(spacing: 8) {
+                Text("Settings › \(gap.entry.page.title)").font(Theme.ui(11.5)).foregroundStyle(Theme.fg4)
+                Spacer(minLength: 12)
+                if primary != .openInSettings {
+                    NudgeButton(title: "Open in Settings", help: "The \(gap.entry.label) row, in Settings") {
+                        model.openSettingsFromNudge(gap.entry)
+                    }
+                }
+                NudgeButton(title: title(primary), primary: true, help: help(primary)) { act(primary) }
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.bg3.opacity(0.45)))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.line))
+    }
+
+    private func title(_ primary: GapPrimary) -> String {
+        switch primary {
+        case .setUpModelCalls: "Set up & test"
+        case .checkZmxAgain: "Check again"
+        case .turnOn: "Turn on"
+        case .openInSettings: "Open in Settings"
+        }
+    }
+
+    private func help(_ primary: GapPrimary) -> String {
+        switch primary {
+        case .setUpModelCalls: "Writes [llm] agent and [decisions] decider from what is logged in, then tests both"
+        case .checkZmxAgain: "Look for zmx and check it, as Settings › Tools does"
+        case .turnOn: "Writes \(gap.entry.keyTexts.first ?? gap.entry.id) = true to config.toml"
+        case .openInSettings: "The \(gap.entry.label) row, in Settings"
+        }
+    }
+
+    private func act(_ primary: GapPrimary) {
+        switch primary {
+        case .setUpModelCalls: model.setUpModelCallsFromNudge()
+        case .checkZmxAgain: model.checkZmxAgain()
+        case .turnOn: model.turnOnFromNudge(gap.entry)
+        case .openInSettings: model.openSettingsFromNudge(gap.entry)
+        }
     }
 
     private var detail: String {
@@ -223,8 +234,9 @@ private struct GapActionRow: View {
             return "Agents keep running when heed quits or updates. zmx is not installed: "
                 + commands.joined(separator: "; ") + ", then Check again."
         case .setUpModelCalls:
-            let agent = model.inferenceSetup.suggestedAgent.map { "\($0) is logged in" } ?? "No agent is logged in yet"
-            return "Summaries, goal matching and decisions, through your agent's cheap model. \(agent)."
+            let agent = model.inferenceSetup.suggestedAgent.map { "\($0) is logged in, so heed can set it up now." }
+                ?? "No agent is logged in yet: log in to one (Settings › Agents), then set it up."
+            return "Summaries, goal matching and decisions, through your agent's cheap model. \(agent)"
         case nil:
             return gap.entry.detail
         }
@@ -323,7 +335,7 @@ private struct NudgeButton: View {
     }
 }
 
-/// The title bar's pill while high-impact settings are at their default: click for Configure…, × hides it until the
+/// The title bar's pill while settings worth a look are at their default: click for Configure…, × hides it until the
 /// next launch; right-click for good.
 struct NudgePillView: View {
     @Environment(AppModel.self) private var model

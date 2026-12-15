@@ -46,6 +46,8 @@ struct SettingsReveal: Equatable {
     let page: SettingsPage
     let card: String?
     let target: SettingTarget?
+    /// A setting to turn to and flash, by its id (a nudge's Open in Settings).
+    var entry: String?
 }
 
 extension View {
@@ -285,8 +287,9 @@ struct SettingsCardTitle: View {
         Button {
             if outside {
                 // Shown outside Settings (a nudge): Settings, on the page.
+                model.closeNudge(seen: true)
                 model.settingsPage = page
-                model.openSettings?()
+                model.showSettings()
             } else if let page {
                 model.settingsReveal = SettingsReveal(page: page, card: title, target: target)
             }

@@ -64,7 +64,7 @@ enum ShotRegion: String, CaseIterable {
          tldr
     case wizardSplit, splitBoard, splitWho, splitFold, splitDefine, goalPage, goalPageNext
     case wizardCareful, wizardGo, goWhatHappens
-    case settingsTabs, settingsSection, settingsRow
+    case settingsTabs, settingsSection, settingsRow, settingsCog
     case sessionRow, sessionFoot, prRow, inspectorPR, inspectorIssues, approvalRow
     case startWorkChips, startWorkPrompt, splitPart, pilotChecklist, diffNote
     case contextMenu, menuBarMenu, notificationBanner, hostStrip

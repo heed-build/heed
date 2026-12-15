@@ -5,7 +5,7 @@ description: config.toml, Settings, and how changes apply.
 
 # Configuration
 
-One file holds every setting, and the Settings window edits it for you.
+One file holds every setting, and Settings, a view of the main window, edits it for you.
 
 ![Settings: the window that edits config.toml](../images/shots/configuration/settings.png)
 
@@ -19,7 +19,7 @@ Heed writes it with comments the first time it opens, showing every key with its
 
 ![A config problem reported in the status bar](../images/shots/configuration/problem.png)
 
-- [Settings](settings.md): the Settings window, section by section.
+- [Settings](settings.md): Settings, section by section.
 - [Configure…](configure.md): set heed up in three steps: a profile, the gaps and a review.
 - [What's new and nudges](whats-new.md): what heed shows after an update, and how to turn it off.
 - [Inference & decisions](inference.md): which agent takes Heed's model calls, what answers its decisions, and the

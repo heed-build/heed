@@ -83,6 +83,8 @@ public enum GoalOpError: Error, Equatable, CustomStringConvertible {
     case source(String)
     /// Discarding would not do what was asked for (the goal gained or lost an attachment since): what it would do.
     case discardChanged(GoalDiscard.Outcome)
+    /// Only an archived goal is deleted: the goal's title.
+    case notArchived(String)
 
     public var description: String {
         switch self {
@@ -105,6 +107,7 @@ public enum GoalOpError: Error, Equatable, CustomStringConvertible {
         case let .source(why): why
         case let .discardChanged(outcome):
             "the goal changed since you were asked: discarding it now would \(outcome == .delete ? "delete" : "archive") it; ask again"
+        case let .notArchived(title): "\(title) is not archived: archive it first, then delete it"
         case let .unknownAddress(word):
             "no one called \(word): a task's number (2.1) or id, lead, or @all (heed goal plan show lists the tasks)"
         }

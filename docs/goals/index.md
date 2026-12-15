@@ -87,6 +87,24 @@ key), and a cell off its default is tinted. **Group** is Status, Repo or None; *
 **Filter** is All, Needs you or Running. The last cell switches between quiet rows (two lines) and dense rows (one).
 `za` folds the group under the cursor to its count; `/` filters by text.
 
+## A goal with no plan yet
+
+A goal that has not been planned shows its one next step: **Plan it**, with a sentence on what planning does, and beside it what `GOAL.md` says. What the goal could have and has not yet (sessions on it, item sources, a GitHub mirror) is one line each, with the action that adds it; a line becomes a panel once there is something to put in it.
+
+![A goal with no plan: plan it, and what GOAL.md says](../images/shots/goals/noplan.png)
+
+## Deleting a goal
+
+Deleting is the second step after archiving, and it cannot be undone. On a goal that is not archived, `D` says to archive it first. On an archived goal, `D` (also **Delete for good…** in the right-click menu, the Goals menu, and `:goal.delete`) asks first, naming the goal and what goes with it:
+
+- Sessions, chats and PRs that were on the goal come off it and stay as unassigned work.
+- `GOAL.md` with every version, the plan items and their evidence, the item sources, the swarm runs with their plan versions and the mirror's state are deleted, with the goal's folder.
+- GitHub issues the mirror made are never deleted: heed does not delete on GitHub. The dialog names the issue and its sub-issues; close them there if you want them gone.
+
+![An archived goal offers deleting it](../images/shots/goals/archived.png)
+
+![The confirmation that D asks](../images/shots/goals/delete.png)
+
 ![The list, dense: one line a goal](../images/shots/goals/rail-dense.png)
 
 ![One group folded to a count](../images/shots/goals/rail-folded.png)
@@ -104,6 +122,7 @@ The fold button at the top shuts the rail to its glyph column, with a `!` on a g
 | `E` | The goal's `GOAL.md` and its versions; again, the goal's page |
 | `e` | Edit `GOAL.md` in place |
 | `a` | Archive the goal; on an archived one, bring it back |
+| `D` | Delete an archived goal for good, after a dialog that lists what goes ([Deleting a goal](#deleting-a-goal)) |
 | `x` | Take the session or chat under the cursor off the goal |
 | `L` `B` `S` | The running goal's Lead, Board and Plan; `B` and `S` again, the Lead ([Swarms](running/index.md)) |
 | `w` | Ask a model to sharpen the goal; what it suggests waits in `GOAL.md` |

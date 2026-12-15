@@ -337,6 +337,7 @@ This page is generated from the code (`mise run shots`).
 | `goal.promote.dismiss` | `x` (sessionspromote) | not now: close Make it a goal's popover and set this session aside as a goal |
 | `goal.detach` | `x` (goaldoc), `x` (goalpage), `x` (goals) | take the session or chat off its goal |
 | `goal.archive` | `a` (goaldoc), `a` (goalpage), `a` (goals) | archive the goal (again: bring it back) |
+| `goal.delete` | `D` (goaldoc), `D` (goalpage), `D` (goals) | delete an archived goal for good: what was on it stays as unassigned work (archive it first) |
 | `goal.open` | `<CR>` (goaldoc), `<CR>` (goalevals), `<CR>` (goallead), `<CR>` (goalpersonas), `<CR>` (goalplan), `<CR>` (goals), `<CR>` (unassigned) | Goals: what belongs to the goal; on a session or chat, go to it |
 | `goal.focus` | `<Tab>` (goaldoc), `<S-Tab>` (goaldoc), `<Tab>` (goalevals), `<S-Tab>` (goalevals), `<Tab>` (goallead), `<S-Tab>` (goallead), `<Tab>` (goalpage), `<S-Tab>` (goalpage), `<Tab>` (goalpersonas), `<S-Tab>` (goalpersonas), `<Tab>` (goalplan), `<S-Tab>` (goalplan), `<Tab>` (goals), `<S-Tab>` (goals) | Goals: between the goals and what belongs to the goal |
 | `goal.edit` | `e` (goaldoc), `e` (goalpage), `e` (goals) | edit the goal's GOAL.md in place; each save is a new version |

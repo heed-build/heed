@@ -1744,6 +1744,19 @@ enum Shots {
     /// Goals (`gG`), on the fake world's goals (`GoalFixtures`).
     static let goals: [Shot] = wizard + [
         Shot(id: "goals/goals", keys: "gG"),
+        // Goals with no plan yet (nothing on it; sessions, a source and a tracker on it), an archived one that offers
+        // deleting it, the dialog that names what goes, and the rail with the archived goal selected.
+        Shot(id: "goals/noplan", prepare: { $0.loadGoalDeleteFixture(open: GoalsBrowser.emptyGoal) }),
+        Shot(id: "goals/noplan-busy", prepare: { $0.loadGoalDeleteFixture(open: GoalsBrowser.busyGoal) }),
+        Shot(id: "goals/archived", prepare: { $0.loadGoalDeleteFixture(open: GoalsBrowser.archivedGoal) }),
+        Shot(
+            id: "goals/delete", then: ["D", "", "", ""],
+            prepare: { $0.loadGoalDeleteFixture(open: GoalsBrowser.archivedGoal) }
+        ),
+        Shot(
+            id: "goals/delete-rail", crop: .goalsList, cropPadding: 0,
+            prepare: { $0.loadGoalDeleteFixture(open: GoalsBrowser.archivedGoal) }
+        ),
         // The list rail in all eight states: quiet, dense, one group folded, and the rail shut.
         Shot(
             id: "goals/rail",

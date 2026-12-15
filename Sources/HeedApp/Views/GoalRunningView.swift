@@ -260,41 +260,6 @@ private struct PartsList: View {
     }
 }
 
-// MARK: No plan
-
-/// A goal with no swarm and no plan: it is planned in the wizard, which this opens (its own pages are the wizard's).
-private struct NoPlanView: View {
-    @Environment(AppModel.self) private var model
-    let goal: HeedGoal
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(goal.title).font(Theme.ui(CalmType.pageTitle)).foregroundStyle(Theme.fg)
-                .fixedSize(horizontal: false, vertical: true)
-            Text("This goal has no plan yet. Planning it starts a short talk with the planner; once you start the "
-                + "work, the lead takes it from there.")
-                .font(Theme.prose(13)).foregroundStyle(Theme.fg2).fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 8) {
-                CommandChip(label: "Plan it", command: "goal.wizard", arguments: [goal.id], primary: true)
-                CommandChip(label: "GOAL.md", command: "goal.doc")
-            }
-            .padding(.bottom, 6)
-            // What a goal with no plan still has: the sessions and chats on it, where its items come from and its
-            // GitHub mirror.
-            let overview = model.goalOverview(goal)
-            OnTheGoal(rows: overview.rows)
-            let sources = model.goals.snapshot.sources(of: goal.id)
-            if !sources.sources.isEmpty || sources.proposal != nil {
-                GoalSourcesPanel(goal: goal).shotRegion(.goalSources)
-            }
-            GoalMirrorPanel(goal: goal).shotRegion(.goalMirror)
-        }
-        .padding(24).frame(maxWidth: 640, maxHeight: .infinity, alignment: .topLeading)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .shotRegion(.goalsOverview)
-    }
-}
-
 /// The sessions and chats on the goal, newest first: ⇥ moves the cursor here, ↩ goes to one.
 struct OnTheGoal: View {
     @Environment(AppModel.self) private var model

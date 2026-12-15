@@ -123,6 +123,8 @@ final class GoalsBrowser {
     var fixturePulls: [PullRequest] = []
     /// The fake world laid into the in-memory store; what is laid over it waits for this.
     @ObservationIgnored var fixtureLoad: Task<Void, Never>?
+    /// The shots' extra goals being laid into the store (`loadGoalDeleteFixture`).
+    @ObservationIgnored var adopting: Task<Void, Never>?
 
     private(set) var snapshot = GoalSnapshot.empty {
         didSet {

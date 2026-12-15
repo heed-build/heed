@@ -3679,6 +3679,7 @@ final class AppModel {
         case "goal.attach": attachGoal(command.arguments)
         case "goal.detach": detachGoal()
         case "goal.archive": archiveGoal()
+        case "goal.delete": deleteGoal()
         case "goal.open": openGoalRow()
         case "goal.focus": goals.toggleFocus()
         case "goal.edit": editGoal()

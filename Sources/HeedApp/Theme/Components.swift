@@ -115,6 +115,23 @@ extension EnvironmentValues {
     }
 }
 
+/// A HINT label with the keys typed so far: the typed letters fade and what is left reads in full. The one place that
+/// does it, for key caps, the badge on a row and a session's id.
+struct HintTypedText: View {
+    let label: String
+    let typed: String
+    /// The typed letters' colour: HINT's own, faded, unless the label sits on a HINT fill.
+    var faded: Color = Theme.hint.opacity(0.45)
+
+    var body: some View {
+        if !typed.isEmpty, label.hasPrefix(typed), label.count > typed.count {
+            Text(typed).foregroundColor(faded) + Text(String(label.dropFirst(typed.count))).bold()
+        } else {
+            Text(label)
+        }
+    }
+}
+
 /// A key cap: `gp`, `⌃w v`, `?`. Draws nothing while keys are hidden (`KeyVisibility`); `always` is for the few
 /// places that must show it whatever the window is doing (a tooltip-like legend, the keymap itself).
 struct KeyCap: View {
@@ -123,11 +140,7 @@ struct KeyCap: View {
     @Environment(\.keyVisibility) private var visibility
     @Environment(\.hintTyped) private var typed
 
-    /// While keys are typed in HINT the ones already typed fade and what is left reads in full.
-    private var revealed: Text {
-        guard !typed.isEmpty, text.hasPrefix(typed), text.count > typed.count else { return Text(text) }
-        return Text(typed).foregroundColor(Theme.hint.opacity(0.45)) + Text(String(text.dropFirst(typed.count))).bold()
-    }
+    private var revealed: some View { HintTypedText(label: text, typed: typed) }
 
     var body: some View {
         let shown = always ? KeyVisibility.always : visibility

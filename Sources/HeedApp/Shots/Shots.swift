@@ -343,6 +343,12 @@ enum Shots {
                 }
             }
         ),
+        // HINT on the rail with one letter typed: the ids that match read in full with the typed letter faded, the rest
+        // dim, and no relative row numbers.
+        Shot(
+            id: "sessions/by-repo-fmode", size: CGSize(width: 1440, height: 1000),
+            keys: typed(":sessions.group repo") + "<CR>fp", crop: .sidebar
+        ),
         Shot(
             id: "sessions/one-line", size: CGSize(width: 1440, height: 640),
             keys: typed(":sessions.sort idle") + "<CR>" + typed(":sessions.rows one") + "<CR>", crop: .sidebar

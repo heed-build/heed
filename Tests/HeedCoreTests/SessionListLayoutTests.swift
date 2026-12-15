@@ -81,8 +81,24 @@ struct SessionListLayoutTests {
         let start = try #require(calm.range(of: "private struct LitRow"))
         let end = try #require(calm.range(of: "/// The shape of a pane inside a section"))
         let body = String(calm[start.lowerBound ..< end.lowerBound])
-        #expect(body.contains("if selected { SelFill(radius: 10) }"))
+        #expect(body.contains("if selected { SessionSelFill(radius: 10) }"))
         #expect(!body.contains("Theme.block") && !body.contains("Theme.ask") && !body.contains("LinearGradient"))
+    }
+
+    @Test func hintLabelsShareOneTypedPrefixRule() throws {
+        let components = try source("Sources/HeedApp/Theme/Components.swift")
+        #expect(components.contains("struct HintTypedText"))
+        // Key caps, the badge on a row and a session's id all draw the typed letters through it.
+        #expect(components.contains("HintTypedText(label: text, typed: typed)"))
+        let sidebar = try source("Sources/HeedApp/Views/Sidebar.swift")
+        #expect(sidebar.contains("HintTypedText(label: label, typed: typed, faded:"))
+    }
+
+    @Test func theSelectedRowHasItsOwnRefinedFillWithAHairlineAndASoftEdge() throws {
+        let fill = try source("Sources/HeedApp/Theme/SessionSelection.swift")
+        for part in ["selFillTop", "selFillBottom", "Theme.hairline2", "Theme.selRing", ".shadow("] {
+            #expect(fill.contains(part), "\(part)")
+        }
     }
 
     @Test func theSpaceAboveAGroupIsASpacerOutsideTheHitArea() throws {
@@ -132,8 +148,10 @@ struct SessionListLayoutTests {
         #expect(body.contains("Theme.mono(SessionIDChip.fontSize, weight: .semibold)"))
         #expect(body.contains("Theme.idInk"))
         #expect(body.contains(".frame(width: SessionIDChip.columnWidth, alignment: .trailing)"))
-        // No box: no fill behind it.
-        #expect(!body.contains(".background("))
+        // A keycap: a quiet capsule with a hairline, and the typed letters in HINT go through the shared label.
+        #expect(body.contains(".background(Capsule()") && body.contains(".overlay(Capsule().strokeBorder("))
+        #expect(body.contains("HintTypedText(label: id, typed: typed)"))
+        #expect(body.contains("selected"))
         // After the age, in the title line, quiet and dense alike: one place, no overlay.
         let line = try #require(sidebar.range(of: "private var titleLine"))
         let title = String(sidebar[line.lowerBound...].prefix(2400))

@@ -33,7 +33,7 @@ private struct LitRow: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         content
             .background {
-                if selected { SelFill(radius: 10) } else if hovering { shape.fill(Theme.raised) }
+                if selected { SessionSelFill(radius: 10) } else if hovering { shape.fill(Theme.raised) }
             }
             .contentShape(Rectangle())
             .onHover { hovering = $0 }

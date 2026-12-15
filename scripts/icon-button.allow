@@ -1,0 +1,8 @@
+# A bare clickable Image(systemName:) outside IconButton, each with a reason (IconButtonGuardTests).
+# path | text on the Image line | reason
+Sources/HeedApp/Views/AddRepoView.swift | checkmark.square.fill | a checkbox is a toggle in a row, not an icon button
+Sources/HeedApp/Views/RepoSetupView.swift | checkmark.square.fill | a checkbox is a toggle in a row, not an icon button
+Sources/HeedApp/Views/BrowseBuilderView.swift | glyph.symbol | a glyph picker: the choices are selectable tiles, not actions
+Sources/HeedApp/Views/DiffView.swift | "plus" | the add-comment gutter mark drawn on the hovered diff line, sized to the line
+Sources/HeedApp/Views/Inspector.swift | "chevron.down" | the caret half of a split button inside its coloured pill
+Sources/HeedApp/Views/InspectorStrip.swift | symbol | a tab glyph of the collapsed rail strip: 40 pt tall with a news dot, not a header button

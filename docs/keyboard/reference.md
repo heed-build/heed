@@ -479,6 +479,8 @@ This page is generated from the code (`mise run shots`).
 | `browse.foryou` `[waiting|new|review|assigned|mentioned|mine]` | `gF` | Browse: For you, the work that comes to you (waiting, new, review, assigned, mentioned, mine); no argument: the next |
 | `browse.seen.all` | `Z` (browse), `Z` (browsebulk) | Browse, in For you: done with everything new, nothing new until it changes |
 | `browse.scope.toggle` | `za` (browse), `za` (browsebulk) | Browse: open or close the repos under the current org in the rail |
+| `browse.repos.order` `[count|name|recent]` | `zO` (browse), `zO` (browsebulk) | Browse: order the rail's repos by open items, by name or by most recent activity; no argument: the next order |
+| `browse.repos.refresh` | `zR` (browse), `zR` (browsebulk) | Browse: ask GitHub for the rail's repo counts again |
 | `browse.query.next` | `]q` (browse), `]q` (browsebulk) | Browse: the next saved query |
 | `browse.query.prev` | `[q` (browse), `[q` (browsebulk) | Browse: the previous saved query |
 | `browse.query.save` | `S` (browse) | Browse: keep the query you are on in the rail |

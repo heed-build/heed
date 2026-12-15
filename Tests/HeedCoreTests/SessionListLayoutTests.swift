@@ -188,7 +188,7 @@ struct SessionListLayoutTests {
 
     @Test func theBrowseRailGroupsFoldThroughTheSharedHeader() throws {
         let browse = try source("Sources/HeedApp/Views/BrowseView.swift")
-        for group in ["\"foryou\"", "\"autopilot\"", "\"queries\"", "\"repos\""] {
+        for group in ["\"queries\"", "\"repos\""] {
             #expect(browse.contains("\(group), ") || browse.contains("\(group),\n"), "\(group)")
             #expect(
                 browse.contains("group(\n                \(group)") || browse.contains("group(\(group)"),

@@ -17,7 +17,7 @@ public enum BrowseViewGuard {
     static let rail: Set<String> = [
         "browse.scope.next", "browse.scope.prev", "browse.scope.toggle", "browse.query.next", "browse.query.prev",
         "browse.query.rename", "browse.query.delete", "browse.query.up", "browse.query.down", "browse.view.new",
-        "browse.query.count", "browse.org.open", "browse.scope.own",
+        "browse.query.count", "browse.org.open", "browse.scope.own", "browse.repos.order", "browse.repos.refresh",
     ]
 
     /// Whether `command` must have Browse in front before it runs. `view` is the `AppView` raw value.

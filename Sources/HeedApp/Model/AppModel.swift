@@ -3859,7 +3859,7 @@ final class AppModel {
              "helper.dismiss":
             performHelper(command)
         case "view.browse", "browse.open", "browse.scope", "browse.scope.next", "browse.scope.prev",
-             "browse.scope.toggle", "browse.foryou", "browse.seen.all",
+             "browse.scope.toggle", "browse.repos.order", "browse.repos.refresh", "browse.foryou", "browse.seen.all",
              "browse.query.next", "browse.query.prev", "browse.query.save", "browse.older", "browse.refresh",
              "browse.sort", "browse.filter.add", "browse.filter.remove", "browse.query.rename", "browse.query.delete",
              "browse.query.up", "browse.query.down", "browse.view.new", "browse.read", "browse.fix", "browse.implement",

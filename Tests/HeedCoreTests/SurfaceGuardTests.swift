@@ -544,8 +544,8 @@ struct SurfaceGuardTests {
         let body = view[tag.lowerBound...].prefix(700)
         #expect(body.contains("Image(systemName:") && !body.contains("\"IS\"") && !body.contains("\"PR\""))
         // The filter row: the input first, then the chips.
-        let row = try #require(view.range(of: "} else if layout == .wide {"))
-        let wide = view[row.lowerBound...].prefix(900)
+        let row = try #require(view.range(of: "struct BrowseFilterCard: View"))
+        let wide = view[row.lowerBound...].prefix(1100)
         let input = try #require(wide.range(of: "FacetFilterBar("))
         let chips = try #require(wide.range(of: "BrowseHeader()"))
         #expect(input.lowerBound < chips.lowerBound)

@@ -468,7 +468,8 @@ public enum DefaultKeys {
             "]o",
             "browse.scope.next"
         ),
-        ("[o", "browse.scope.prev"), ("za", "browse.scope.toggle"), ("]q", "browse.query.next"), (
+        ("[o", "browse.scope.prev"), ("za", "browse.scope.toggle"), ("zO", "browse.repos.order"),
+        ("zR", "browse.repos.refresh"), ("]q", "browse.query.next"), (
             "[q",
             "browse.query.prev"
         ),

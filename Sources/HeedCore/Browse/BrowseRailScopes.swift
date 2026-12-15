@@ -3,6 +3,38 @@ import Foundation
 /// The rail's Scopes section: the orgs you have checked out (most checked-out repos first), the scopes you pinned, and
 /// under an org its repos. Display only: nothing is fetched until a row is picked.
 public enum BrowseRailScopes {
+    /// How the rail lists the orgs, and the repos under one: by what is open in each (the number the rail shows), by
+    /// name, or by whichever had an item change last. Kept on this Mac.
+    public enum Order: String, CaseIterable, Sendable {
+        case count, name, recent
+
+        public var title: String {
+            switch self {
+            case .count: "By open items"
+            case .name: "By name"
+            case .recent: "Most recently active"
+            }
+        }
+
+        /// The word the command takes.
+        public var word: String { rawValue }
+
+        public var next: Order {
+            let all = Self.allCases
+            return all[(all.firstIndex(of: self)! + 1) % all.count]
+        }
+    }
+
+    /// What the order reads of a scope: how many items are open in it, and when one last changed.
+    public struct Stat: Equatable, Sendable {
+        public var open: Int?
+        public var active: Date?
+        public init(open: Int? = nil, active: Date? = nil) {
+            self.open = open
+            self.active = active
+        }
+    }
+
     /// The orgs shown before "+ N more".
     public static let defaultCap = 6
 
@@ -36,7 +68,8 @@ public enum BrowseRailScopes {
     /// repos", then its checked-out repos (and the repos you pinned). The others stay one row each, so a long rail
     /// never grows. `current` is not shown open by itself: `BrowseRailExpansion` opens it once, and a collapse sticks.
     public static func rows(
-        pinned: [BrowseScope], checkouts: BrowseCheckouts, expanded: Set<String> = [], cap: Int = defaultCap
+        pinned: [BrowseScope], checkouts: BrowseCheckouts, expanded: Set<String> = [], cap: Int = defaultCap,
+        order: Order = .count, stat: (BrowseScope) -> Stat = { _ in Stat() }
     ) -> Result {
         var orgs: [String] = []
         func add(_ name: String) {
@@ -58,6 +91,7 @@ public enum BrowseRailScopes {
             add(name)
         }
         let more = max(0, seeded.count - room)
+        orgs = sorted(orgs, order: order) { stat(.org($0)) }
 
         var rows: [Row] = []
         var placed = Set<String>()
@@ -85,6 +119,7 @@ public enum BrowseRailScopes {
             {
                 repos.append(repo)
             }
+            repos = sorted(repos, order: order, name: { $0.name }) { stat(.repo($0)) }
             for repo in repos {
                 rows.append(Row(scope: .repo(repo), indent: true, checkedOut: nil))
                 placed.insert(BrowseScope.repo(repo).id)
@@ -95,6 +130,30 @@ public enum BrowseRailScopes {
             rows.append(Row(scope: scope, indent: false, checkedOut: nil))
         }
         return Result(rows: rows, more: more)
+    }
+
+    /// `names` in `order`. Equal ones keep the order they came in (the checked-out count, or the pinned order).
+    private static func sorted(_ names: [String], order: Order, stat: (String) -> Stat) -> [String] {
+        sorted(names, order: order, name: { $0 }, stat: stat)
+    }
+
+    private static func sorted<T>(_ items: [T], order: Order, name: (T) -> String, stat: (T) -> Stat) -> [T] {
+        let keyed = items.enumerated().map { (index: $0.offset, item: $0.element, stat: stat($0.element)) }
+        let ordered = keyed.sorted { lhs, rhs in
+            switch order {
+            case .name:
+                let a = name(lhs.item).lowercased(), b = name(rhs.item).lowercased()
+                if a != b { return a < b }
+            case .count:
+                let a = lhs.stat.open ?? -1, b = rhs.stat.open ?? -1
+                if a != b { return a > b }
+            case .recent:
+                let a = lhs.stat.active ?? .distantPast, b = rhs.stat.active ?? .distantPast
+                if a != b { return a > b }
+            }
+            return lhs.index < rhs.index
+        }
+        return ordered.map(\.item)
     }
 
     /// The rows without the repos that have nothing open (`count` says 0): a long org lists many that never have an

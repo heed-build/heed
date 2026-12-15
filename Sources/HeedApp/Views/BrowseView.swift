@@ -114,31 +114,12 @@ struct BrowseView: View {
 
     private func listColumn(layout: BrowseLayout, rows: [BrowseItem], cursor: Int, picked: Set<String>) -> some View {
         VStack(spacing: 0) {
-            // The filter row: the input first, then the chosen options as chips and "＋ filter" last. A narrower column
-            // stacks them, and the third layout keeps its two buttons.
-            if layout == .third {
-                BrowseCompactHeader()
-                FacetFilterBar(view: .browse, stacked: true).padding(.horizontal, 14).padding(.vertical, 8)
-            } else if layout == .wide {
-                // One row while the input keeps a usable width; otherwise the chips go under it.
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top, spacing: 10) {
-                        FacetFilterBar(view: .browse).frame(minWidth: 240, maxWidth: .infinity)
-                        BrowseHeader().fixedSize()
-                    }
-                    VStack(alignment: .leading, spacing: 8) {
-                        FacetFilterBar(view: .browse, stacked: true)
-                        BrowseHeader()
-                    }
-                }
-                .padding(.horizontal, 8).padding(.bottom, 8)
-            } else {
-                VStack(alignment: .leading, spacing: 8) {
-                    FacetFilterBar(view: .browse, stacked: true)
-                    BrowseHeader()
-                }
-                .padding(.horizontal, 8).padding(.bottom, 8)
-            }
+            // The query is one card: the search row, then the chips and "+ filter". At a third the scope button goes
+            // over it, since the rail is not there to pick one.
+            if layout == .third { BrowseCompactHeader() }
+            BrowseFilterCard()
+                .padding(.horizontal, 10).padding(.top, layout == .third ? 8 : 10).padding(.bottom, 4)
+                .zIndex(10)
             BrowseCount()
             BrowseRefreshBanner(compact: layout == .third)
             if let refusal = model.browse.refusal {
@@ -165,6 +146,7 @@ struct BrowseView: View {
             }
             if layout != .wide, picked.count >= 2 { BrowseBulkPanel(sheet: true).axID("browse-bulk") }
         }
+        .island()
     }
 
     private var emptyText: String {
@@ -373,33 +355,28 @@ private struct ScrollNudge: NSViewRepresentable {
 struct BrowseRail: View {
     /// The repos with nothing open stay out of the rail unless asked for.
     @State private var showEmptyRepos = false
+    /// For you's entries show under it while one is open, or when the chevron opened them.
+    @State private var forYouOpen = false
     @Environment(AppModel.self) private var model
     /// A narrow window: the rail draws as glyphs whatever was chosen.
     let compact: Bool
 
     private var shut: Bool { compact || model.isRailCollapsed("browse") }
 
+    /// Every count is the same quiet figure at the same right edge: the chevron slot of an org is kept on the rows
+    /// that have none, so the numbers line up.
+    private static let chevronSlot: CGFloat = 16
+
     var body: some View {
         let browse = model.browse
         CollapsibleRail(id: "browse", title: "Browse", forceShut: compact) {
             group(
-                "foryou",
-                "For you",
-                count: BrowseForYou.Kind.allCases.count,
-                first: true,
-                trailing: AnyView(KeyCap(text: model.keyText(for: "browse.foryou")))
+                "queries", "Queries", count: browse.queries.count + 1, first: true, trailing: AnyView(queriesTrailing)
             ) {
-                ForEach(BrowseForYou.Kind.allCases) { kind in forYouRow(kind) }
-            }
-            group("autopilot", "Autopilot", count: 3) { AutopilotRailSection() }
-            group(
-                "queries", "Queries", count: browse.queries.count,
-                trailing: browse.newCount > 0 ? AnyView(
-                    Text("\(browse.newCount) NEW").font(Theme.mono(9.5)).foregroundStyle(Theme.fg3)
-                        .padding(.horizontal, 5).padding(.vertical, 1)
-                        .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.line))
-                ) : nil
-            ) {
+                forYouRow
+                if forYouShown, !shut {
+                    ForEach(BrowseForYou.Kind.allCases) { kind in forYouEntry(kind) }
+                }
                 ForEach(browse.queries) { saved in queryRow(saved) }
             }
             let rail = browse.railScopes
@@ -408,7 +385,7 @@ struct BrowseRail: View {
                 : BrowseRailScopes.hidingEmpty(
                     rail.rows, count: { model.browse.count(of: $0) }, keeping: model.browse.scope
                 )
-            group("repos", "Repos", count: shown.rows.count + 1, trailing: AnyView(AddRepoGlyph())) {
+            group("repos", "Repos", count: shown.rows.count + 1, trailing: AnyView(reposTrailing)) {
                 allCheckoutsRow
                 // Shut, the rail keeps its one square per scope: no chevron, no "Only my N repos" row, no toggle row.
                 ForEach(shown.rows.filter { !shut || !$0.scope.isOwnRepos }) { row in scopeRow(row) }
@@ -422,6 +399,7 @@ struct BrowseRail: View {
             }
             foot
         }
+        .footer(autopilotFoot)
     }
 
     /// One group of the rail: its header folds it (the whole header is the hit area, the state is kept per list), and
@@ -436,6 +414,62 @@ struct BrowseRail: View {
         if shut || !model.isRailGroupFolded(rail: "browse", group: id) { rows() }
     }
 
+    // MARK: Header buttons
+
+    /// What is new in the saved queries, and the `+` that keeps one more.
+    private var queriesTrailing: some View {
+        HStack(spacing: 4) {
+            if model.browse.newCount > 0 {
+                HStack(spacing: 5) {
+                    Circle().fill(Theme.filter).frame(width: 6, height: 6)
+                    Text("\(model.browse.newCount) new").font(Theme.ui(11.5, weight: .medium))
+                        .foregroundStyle(Theme.fg3)
+                }
+                .padding(.trailing, 2)
+            }
+            RailIconButton(
+                symbol: "plus",
+                help: "Keep a query in the rail (\(model.keyText(for: "browse.query.save", in: "browse")))",
+                bordered: true, axName: "query-add"
+            ) { model.perform(CommandInvocation(name: "browse.query.save")) }
+        }
+    }
+
+    /// Order, refresh and add: the order and the refresh are quiet, the add is the one bordered button.
+    private var reposTrailing: some View {
+        let browse = model.browse
+        return HStack(spacing: 2) {
+            ShotSafeMenu {
+                ForEach(BrowseRailScopes.Order.allCases, id: \.self) { order in
+                    Button {
+                        model.perform(CommandInvocation(name: "browse.repos.order", arguments: [order.word]))
+                    } label: {
+                        if browse.railOrder == order { Label(order.title, systemImage: "checkmark") } else {
+                            Text(order.title)
+                        }
+                    }
+                }
+            } label: {
+                RailIconGlyph(symbol: "arrow.up.arrow.down")
+            }
+            .help(
+                "Order the repos: \(browse.railOrder.title.lowercased()) (\(model.keyText(for: "browse.repos.order", in: "browse")))"
+            )
+            .axID("rail-button-repos-order")
+            RailIconButton(
+                symbol: "arrow.clockwise",
+                help: "Ask GitHub for the counts again (\(model.keyText(for: "browse.repos.refresh", in: "browse")))",
+                spinning: browse.refreshingScopeCounts, axName: "repos-refresh"
+            ) { model.perform(CommandInvocation(name: "browse.repos.refresh")) }
+            RailIconButton(
+                symbol: "plus", help: "Add or clone a repo (\(model.keyText(for: "repo.add", in: "browse")))",
+                bordered: true, axName: "repo-add"
+            ) { model.perform(CommandInvocation(name: "repo.add")) }
+        }
+    }
+
+    // MARK: Foot
+
     /// Where heed looks for repos, and the way to look again. Shut, the search glyph opens the jump instead (the icon
     /// rail has no ⌘K row).
     @ViewBuilder private var foot: some View {
@@ -445,7 +479,7 @@ struct BrowseRail: View {
             }
         } else {
             VStack(spacing: 0) {
-                Theme.line.frame(height: 1).padding(.horizontal, 18)
+                Theme.hairline.frame(height: 1).padding(.horizontal, 18)
                 HStack(spacing: 6) {
                     Text("Found under \(model.settings.repoRoots.joined(separator: ", ")).")
                         .lineLimit(1).truncationMode(.tail)
@@ -463,14 +497,113 @@ struct BrowseRail: View {
         }
     }
 
-    /// One of For you's entries: its glyph, its name and how many are in it, a blue dot while something is.
-    private func forYouRow(_ kind: BrowseForYou.Kind) -> some View {
+    /// Autopilot, pinned at the foot of the rail: one row that opens what is running, with the three numbers that
+    /// used to be rows of their own, each a click to its list. Shut it is the bolt.
+    @ViewBuilder private var autopilotFoot: some View {
+        let counts = model.autopilotRailCounts
+        let on = model.view == .watch || model.view == .autopilotDone
+        if shut {
+            RailRow(
+                title: "Autopilot", glyph: "bolt.fill", count: counts.running, selected: on, axName: "autopilot",
+                lit: true
+            ) { model.perform(CommandInvocation(name: "autopilot.now")) }
+        } else {
+            HStack(spacing: 8) {
+                Image(systemName: "bolt.fill").font(.system(size: 14)).foregroundStyle(on ? Theme.fg : Theme.fg3)
+                    .frame(width: 22)
+                Text("Autopilot").font(Theme.ui(13.5, weight: on ? .semibold : .regular))
+                    .foregroundStyle(on ? Theme.fg : Theme.fg2).lineLimit(1).minimumScaleFactor(0.8)
+                Spacer(minLength: 2)
+                autopilotFigure(
+                    counts.running, "Running now", "autopilot.now", [], dot: counts.running > 0
+                )
+                autopilotFigure(counts.done, "Done this week", "autopilot.done", ["all"], symbol: "checkmark")
+                autopilotFigure(counts.stalled, "Stalled", "autopilot.stalled", [], symbol: "flag")
+            }
+            .padding(.horizontal, 8)
+            .frame(height: 38)
+            .railSelected(on, lit: true)
+            .padding(.horizontal, 6)
+            .contentShape(Rectangle())
+            .tap(radius: 9, hover: !on) { model.perform(CommandInvocation(name: "autopilot.now")) }
+            .help("Autopilot: what heed is running on its own")
+            .axID("rail-row-autopilot")
+        }
+    }
+
+    /// One of Autopilot's numbers: a glyph and the figure, quiet, its own click.
+    private func autopilotFigure(
+        _ count: Int, _ title: String, _ command: String, _ arguments: [String], symbol: String = "bolt",
+        dot: Bool = false
+    ) -> some View {
+        HStack(spacing: 3) {
+            if dot { Circle().fill(Theme.filter).frame(width: 6, height: 6) } else {
+                Image(systemName: symbol).font(.system(size: 9.5, weight: .medium))
+            }
+            Text(verbatim: BrowseNumber.compact(count)).font(Theme.ui(12).monospacedDigit()).fixedSize()
+        }
+        .foregroundStyle(Theme.fg3)
+        .padding(.horizontal, 3).frame(height: 24)
+        .contentShape(Rectangle())
+        .tap(radius: 6) { model.perform(CommandInvocation(name: command, arguments: arguments)) }
+        .help("\(title): \(count)")
+        .axID("rail-row-autopilot-\(command)")
+    }
+
+    // MARK: Queries
+
+    private var forYouShown: Bool { model.browse.forYou != nil || forYouOpen }
+
+    /// For you is the first of the queries, built in: its chevron opens its entries (they stay open while you are in
+    /// one), a click on the row opens the first.
+    private var forYouRow: some View {
+        let browse = model.browse
+        let waiting = browse.count(of: .waiting) ?? 0
+        let on = browse.forYou != nil
+        return HStack(spacing: 10) {
+            Image(systemName: "person.crop.circle").font(.system(size: 14))
+                .foregroundStyle(on ? Theme.fg : Theme.fg3).frame(width: 22)
+            if !shut {
+                Text("For you").font(Theme.ui(13.5, weight: on ? .semibold : .regular))
+                    .foregroundStyle(on ? Theme.fg : Theme.fg2).lineLimit(1)
+                Spacer(minLength: 6)
+                if waiting > 0 { Circle().fill(Theme.filter).frame(width: 6, height: 6) }
+                Text(verbatim: BrowseNumber.compact(waiting)).font(Theme.ui(12).monospacedDigit())
+                    .foregroundStyle(Theme.fg4)
+                KeyCap(text: model.keyText(for: "browse.foryou"))
+                Image(systemName: forYouShown ? "chevron.down" : "chevron.right")
+                    .font(.system(size: 8, weight: .bold)).foregroundStyle(Theme.fg3)
+                    .frame(width: Self.chevronSlot, height: 20).contentShape(Rectangle())
+                    .tap { forYouOpen.toggle() }
+                    .help(forYouShown ? "Hide For you's lists" : "Show For you's lists")
+            }
+        }
+        .padding(.horizontal, shut ? 0 : 12)
+        .frame(maxWidth: .infinity, alignment: shut ? .center : .leading)
+        .frame(height: shut ? 38 : 36)
+        .overlay(alignment: .topTrailing) {
+            if shut, waiting > 0 { Circle().fill(Theme.filter).frame(width: 6, height: 6).padding(6) }
+        }
+        .padding(.horizontal, shut ? 8 : 6)
+        .contentShape(Rectangle())
+        .tap(radius: 9) {
+            // On the entries already: the row takes no new place. Off them: the first entry.
+            if browse.forYou == nil { model.perform(CommandInvocation(name: "browse.foryou", arguments: ["waiting"])) }
+        }
+        .help("The work that comes to you (\(model.keyText(for: "browse.foryou")))")
+        .axID("rail-row-foryou")
+    }
+
+    /// One of For you's entries, under it: its glyph, its name and how many are in it, a blue dot while something is.
+    private func forYouEntry(_ kind: BrowseForYou.Kind) -> some View {
         let browse = model.browse
         let count = browse.count(of: kind)
         return RailRow(
             title: kind.title, glyph: kind.glyph.symbol, countText: count.map(BrowseNumber.compact) ?? "–",
-            news: kind.dots && (count ?? 0) > 0, selected: browse.forYou == kind, axName: "foryou-\(kind.word)"
+            news: kind.dots && (count ?? 0) > 0, selected: browse.forYou == kind, axName: "foryou-\(kind.word)",
+            lit: true
         ) { model.perform(CommandInvocation(name: "browse.foryou", arguments: [kind.word])) }
+            .padding(.leading, 14)
     }
 
     private func queryRow(_ saved: SavedQuery) -> some View {
@@ -480,10 +613,12 @@ struct BrowseRail: View {
             countText: browse.count(of: saved).map(BrowseNumber.compact) ?? "–",
             news: browse.newQueries.contains(saved.id), selected: browse.activeQuery == saved.id,
             help: browse.countProblems[saved.id] ?? browse.count(of: saved).map(BrowseNumber.exact) ?? "not searched",
-            axName: "query-\(saved.id)"
+            axName: "query-\(saved.id)", lit: true
         ) { model.browse.run(saved); model.browseOpenedQuery(query: true) }
             .rightClickMenu { model.rightClickBrowseRail() } _: { model.browseQueryMenu(saved) }
     }
+
+    // MARK: Repos
 
     /// No scope: the queries run inside every org with a checkout.
     private var allCheckoutsRow: some View {
@@ -496,18 +631,20 @@ struct BrowseRail: View {
                     Theme.fg2,
                     style: StrokeStyle(lineWidth: 1.2, dash: [2, 2])
                 ))
+                .frame(width: shut ? nil : 22)
             if !shut {
                 Text("All checkouts").font(Theme.ui(13.5, weight: active ? .semibold : .regular))
                     .foregroundStyle(active ? Theme.fg : Theme.fg2).lineLimit(1)
                 Spacer(minLength: 4)
                 Text(browse.checkouts.orgs.count == 1 ? "1 org" : "\(browse.checkouts.orgs.count) orgs")
-                    .font(Theme.mono(11)).foregroundStyle(Theme.fg3)
+                    .font(Theme.ui(12)).foregroundStyle(Theme.fg4)
+                Color.clear.frame(width: Self.chevronSlot, height: 1)
             }
         }
         .padding(.horizontal, shut ? 0 : 12)
         .frame(maxWidth: .infinity, alignment: shut ? .center : .leading)
         .frame(height: shut ? 38 : 36)
-        .heedSelected(active, radius: 9)
+        .railSelected(active, lit: true)
         .padding(.horizontal, shut ? 8 : 6)
         .contentShape(Rectangle())
         .help("Every org you have checked out a repo of")
@@ -520,10 +657,7 @@ struct BrowseRail: View {
         let indent = row.indent
         let active = browse.scope == scope
         return HStack(spacing: 10) {
-            if !shut {
-                if indent { Color.clear.frame(width: 16, height: 1) }
-                chevron(row)
-            }
+            if !shut, indent { Color.clear.frame(width: 16, height: 1) }
             scopeMark(scope)
             if !shut {
                 Text(row.title)
@@ -537,16 +671,18 @@ struct BrowseRail: View {
                         .help("A session here needs you")
                 }
                 Spacer(minLength: 4)
-                Text(verbatim: browse.count(of: scope).map(BrowseNumber.compact) ?? "–").font(Theme.ui(12))
-                    .foregroundStyle(active ? Theme.fg3 : Theme.fg4)
+                Text(verbatim: browse.count(of: scope).map(BrowseNumber.compact) ?? "–")
+                    .font(Theme.ui(12).monospacedDigit())
+                    .foregroundStyle(Theme.fg4)
                     .help(browse.count(of: scope).map(BrowseNumber.exact)
                         ?? browse.checkouts.excludedReason(owner: scope.owner) ?? "not checked out")
+                chevron(row)
             }
         }
         .padding(.horizontal, shut ? 0 : 12)
         .frame(maxWidth: .infinity, alignment: shut ? .center : .leading)
         .frame(height: shut ? 38 : 34)
-        .heedSelected(active, radius: 9)
+        .railSelected(active, lit: true)
         .padding(.horizontal, shut ? 8 : 6)
         .opacity(browse.count(of: scope) == nil ? 0.55 : 1)
         .contentShape(Rectangle())
@@ -559,17 +695,17 @@ struct BrowseRail: View {
         }
     }
 
-    /// The disclosure chevron of an org with repos checked out; a space of its width where there is none, so the
-    /// marks line up. Its own click opens or closes the org and leaves the scope as it is.
+    /// The disclosure chevron of an org with repos checked out, at the right of its row; a space of its width where
+    /// there is none, so the counts line up. Its own click opens or closes the org and leaves the scope alone.
     @ViewBuilder private func chevron(_ row: BrowseRailScopes.Row) -> some View {
         if row.expandable, case let .org(org) = row.scope {
             Image(systemName: row.expanded ? "chevron.down" : "chevron.right").font(.system(size: 8, weight: .bold))
-                .foregroundStyle(Theme.fg3).frame(width: 14, height: 20)
+                .foregroundStyle(Theme.fg3).frame(width: Self.chevronSlot, height: 20)
                 .contentShape(Rectangle())
                 .tap { model.browse.toggleExpansion(of: org) }
                 .help(row.expanded ? "Hide the repos you have checked out" : "Show the repos you have checked out")
-        } else if !row.indent {
-            Color.clear.frame(width: 14, height: 1)
+        } else {
+            Color.clear.frame(width: Self.chevronSlot, height: 1)
         }
     }
 
@@ -579,90 +715,163 @@ struct BrowseRail: View {
             Text(String(org.prefix(1)).uppercased()).font(.system(size: 11, weight: .bold)).foregroundStyle(Theme.ink)
                 .frame(width: 20, height: 20)
                 .background(RoundedRectangle(cornerRadius: 5).fill(Repo(org: org, name: "").color.foreground))
+                .frame(width: shut ? nil : 22)
         case let .repo(repo):
             Text(String(repo.name.prefix(1)).uppercased()).font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(repo.color.foreground)
                 .frame(width: 18, height: 18)
                 .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(repo.color.foreground, lineWidth: 1.2))
+                .frame(width: shut ? nil : 22)
         case .ownRepos:
             Image(systemName: "checkmark").font(.system(size: 8, weight: .bold)).foregroundStyle(Theme.fg2)
                 .frame(width: 18, height: 18)
                 .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.fg2, lineWidth: 1.2))
+                .frame(width: shut ? nil : 22)
         case .view:
             Image(systemName: "line.3.horizontal.decrease").font(.system(size: 10, weight: .bold))
                 .foregroundStyle(Theme.ink)
                 .frame(width: 20, height: 20)
                 .background(RoundedRectangle(cornerRadius: 5).fill(Repo(org: scope.owner, name: "").color.foreground))
+                .frame(width: shut ? nil : 22)
         case .project:
             Image(systemName: "rectangle.split.3x1").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.done)
                 .frame(width: 20, height: 20)
                 .background(Circle().fill(Theme.done.opacity(0.18)))
+                .frame(width: shut ? nil : 22)
         }
     }
 
     /// The repos with nothing open are left out of the rail; this row says how many and brings them back.
     private func emptyReposRow(_ hidden: Int) -> some View {
-        Text(showEmptyRepos ? "hide repos with nothing open" : "\(hidden) with nothing open: show")
-            .font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
-            .padding(.leading, shut ? 0 : 50).padding(.vertical, 5)
-            .frame(maxWidth: .infinity, alignment: shut ? .center : .leading)
-            .opacity(shut ? 0 : 1)
-            .contentShape(Rectangle())
-            .tap { showEmptyRepos.toggle() }
+        moreAffordance(
+            showEmptyRepos ? "Hide repos with nothing open" :
+                "Show \(hidden) repo\(hidden == 1 ? "" : "s") with nothing open",
+            symbol: showEmptyRepos ? "chevron.up" : "chevron.down"
+        ) { showEmptyRepos.toggle() }
     }
 
     private func moreRow(_ count: Int) -> some View {
-        Text("+ \(count) more: \(model.keyText(for: "browse.scope", in: "browse"))").font(Theme.ui(12.5))
-            .foregroundStyle(Theme.fg3)
-            .padding(.leading, shut ? 0 : 50).padding(.vertical, 5)
-            .frame(maxWidth: .infinity, alignment: shut ? .center : .leading)
-            .opacity(shut ? 0 : 1)
-            .contentShape(Rectangle())
-            .tap { model.perform(CommandInvocation(name: "browse.scope")) }
+        moreAffordance("Find \(count) more org\(count == 1 ? "" : "s")", symbol: "magnifyingglass") {
+            model.perform(CommandInvocation(name: "browse.scope"))
+        }
+    }
+
+    /// A quiet line under the repos that opens what the rail left out: a small glyph in the marks' column, then the
+    /// words, in the rail's own hover.
+    private func moreAffordance(_ title: String, symbol: String, _ action: @escaping () -> Void) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbol).font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.fg3)
+                .frame(width: 22)
+            Text(title).font(Theme.ui(12)).foregroundStyle(Theme.fg3).lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 28)
+        .padding(.horizontal, 6)
+        .opacity(shut ? 0 : 1)
+        .frame(height: shut ? 0 : nil)
+        .contentShape(Rectangle())
+        .tap(radius: 9, action)
     }
 }
 
 // MARK: Header
 
-/// The query as chips: the scope, then each filter, and the way to add one.
+/// One card holds the whole query: the search row on top (the search glyph, the list filter with its hint, and the
+/// options), a hairline, and under it the query as chips with `+ filter` last. The card is the field's surface, so
+/// the chips read as part of the field; at a narrow width they wrap under the search row.
+struct BrowseFilterCard: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let typing = model.filtering && model.view == .browse
+        let key = model.keyText(for: "browse.filter.add", in: "browse")
+        VStack(spacing: 0) {
+            FacetFilterBar(
+                view: .browse, embedded: true, placeholder: "Filter this list, or \(key) to search GitHub",
+                trailing: AnyView(options)
+            )
+            Theme.hairline.frame(height: 1).padding(.horizontal, 12)
+            BrowseHeader().padding(.horizontal, 10).padding(.vertical, 8)
+        }
+        .fieldSurface(radius: 12, ring: typing ? Theme.filter : nil)
+        .shotRegion(.filterPill)
+    }
+
+    /// Sort, older items, refresh and keeping the query: what the list can do besides filtering.
+    private var options: some View {
+        let browse = model.browse
+        func run(_ name: String) { model.perform(CommandInvocation(name: name)) }
+        return ShotSafeMenu {
+            Button("Sort: \(browse.sort.rawValue), next (\(model.keyText(for: "browse.sort", in: "browse")))") {
+                run("browse.sort")
+            }
+            if browse.settings.maxAgeDays > 0, !browse.query.hasOwnActivity {
+                Button(browse.query
+                    .showOlder ? "Back to the last \(browse.cap)" : "Show items older than \(browse.cap)")
+                {
+                    run("browse.older")
+                }
+            }
+            Button("Refresh (\(model.keyText(for: "browse.refresh", in: "browse")))") { run("browse.refresh") }
+            Divider()
+            Button("Keep this query in the rail…") { run("browse.query.save") }
+        } label: {
+            RailIconGlyph(symbol: "slider.horizontal.3")
+        }
+        .padding(.trailing, 6)
+        .help("Sort, show older items, refresh, keep this query")
+        .axID("browse-options")
+    }
+}
+
+/// The query as chips: the scope, then each filter, and the way to add one. A chip that is the list's standing
+/// default (the type, the age cap) is quiet; one that someone added or changed carries the filter blue, so what
+/// narrows the list reads at once.
 struct BrowseHeader: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let browse = model.browse
         let query = browse.query
-        FlowLayout(spacing: 8) {
+        FlowLayout(spacing: 6) {
+            // At a third the scope button over the card says it.
+            let third = browse.layout == .third
             if browse.forYou != nil {
                 // For you runs inside what is checked out, like any query with no place of its own.
                 let orgs = browse.checkouts.orgs.count
                 chip("For you", "all checkouts · \(orgs == 1 ? "1 org" : "\(orgs) orgs")")
             } else if let scope = query.scope {
-                if !query.listsOneRepo { scopeChip(scope) }
-            } else if !query.hasOwnPlace {
+                if !query.listsOneRepo, !third { scopeChip(scope) }
+            } else if !query.hasOwnPlace, !third {
                 allCheckoutsChip
             }
-            if browse.forYou == nil { chip("Type", typeText(query)) }
-            ForEach(Array(query.tokens.enumerated()), id: \.offset) { index, token in
-                if !BrowseForYou.isMarker(token), let text = tokenChip(token) { chip(text.0, text.1, removable: index) }
+            if browse.forYou == nil {
+                let typed = typeText(query)
+                chip("Type", typed, active: typed != "Issues + PRs")
             }
-            chip(
-                "Age",
-                browse.settings.maxAgeDays == 0 || query.showOlder || query.hasOwnActivity
-                    ? "any" : "≤ \(browse.cap)",
-                dashed: true
-            )
-            HStack(spacing: 6) {
-                Image(systemName: "plus").font(.system(size: 10))
-                Text("filter").font(Theme.ui(12.5))
+            ForEach(Array(query.tokens.enumerated()), id: \.offset) { index, token in
+                if !BrowseForYou.isMarker(token), let text = tokenChip(token) {
+                    chip(text.0, text.1, active: true, removable: index)
+                }
+            }
+            let any = browse.settings.maxAgeDays == 0 || query.showOlder || query.hasOwnActivity
+            chip("Age", any ? "any" : "≤ \(browse.cap)", active: query.showOlder)
+            HStack(spacing: 5) {
+                Image(systemName: "plus").font(.system(size: 10, weight: .semibold))
+                Text("filter").font(Theme.ui(12.5, weight: .medium))
                 KeyCap(text: model.keyText(for: "browse.filter.add", in: "browse"))
             }
-            .foregroundStyle(Theme.fg2).padding(.horizontal, 8).padding(.vertical, 4)
+            .foregroundStyle(Theme.fg2).padding(.horizontal, 8).frame(height: Self.chipHeight)
             .contentShape(Rectangle())
-            .tap { model.perform(CommandInvocation(name: "browse.filter.add")) }
+            .tap(radius: 7) { model.perform(CommandInvocation(name: "browse.filter.add")) }
+            .help("Add a filter (\(model.keyText(for: "browse.filter.add", in: "browse")))")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(minHeight: FacetFilterBar.height, alignment: .center)
     }
+
+    /// Every chip is this tall with this radius, so a row of them is one rhythm.
+    private static let chipHeight: CGFloat = 26
 
     /// No scope: the query runs inside every org with a checkout.
     private var allCheckoutsChip: some View {
@@ -670,10 +879,9 @@ struct BrowseHeader: View {
         return HStack(spacing: 6) {
             Image(systemName: "square.stack.3d.up").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.fg2)
             Text("All checkouts").font(Theme.ui(12.5, weight: .semibold))
-            Text(orgs == 1 ? "1 org" : "\(orgs) orgs").font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
+            Text(orgs == 1 ? "1 org" : "\(orgs) orgs").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
         }
-        .padding(.horizontal, 8).padding(.vertical, 4)
-        .background(RoundedRectangle(cornerRadius: 6).fill(Theme.chip))
+        .chipBox(active: false)
         .help(
             "Browse searches the orgs you have checked out. \(model.keyText(for: "browse.scope", in: "browse")) picks one."
         )
@@ -687,14 +895,14 @@ struct BrowseHeader: View {
                 .background(RoundedRectangle(cornerRadius: 4).fill(Repo(org: scope.owner, name: "").color.foreground))
             Text(scope.chipText(model.browse.checkouts)).font(Theme.ui(12.5, weight: .semibold))
             if case .org = scope, let count = model.browse.repoCounts[scope.owner.lowercased()] ?? fixtureRepos(scope) {
-                Text("\(count) repos").font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
+                Text("\(count) repos").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
             }
-            Image(systemName: "xmark").font(.system(size: 8)).foregroundStyle(Theme.fg3)
+            Image(systemName: "xmark").font(.system(size: 8, weight: .semibold)).foregroundStyle(Theme.fg3)
         }
-        .padding(.horizontal, 8).padding(.vertical, 4)
-        .background(RoundedRectangle(cornerRadius: 6).fill(Theme.chip))
+        .chipBox(active: false)
         .contentShape(Rectangle())
-        .tap { model.browse.go(to: nil); model.browseOpenedQuery() }
+        .tap(radius: 7) { model.browse.go(to: nil); model.browseOpenedQuery() }
+        .help("Search every checkout again")
     }
 
     private func fixtureRepos(_ scope: BrowseScope) -> Int? {
@@ -702,12 +910,12 @@ struct BrowseHeader: View {
         return Fixtures.Browse.orgs.first { $0.name == org }?.repoCount
     }
 
-    private func chip(_ name: String, _ value: String, dashed: Bool = false, removable: Int? = nil) -> some View {
+    private func chip(_ name: String, _ value: String, active: Bool = false, removable: Int? = nil) -> some View {
         HStack(spacing: 5) {
-            if !name.isEmpty { Text(name).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2) }
-            Text(value).font(Theme.ui(12.5, weight: .semibold)).lineLimit(1)
+            if !name.isEmpty { Text(name).font(Theme.ui(12.5)).foregroundStyle(active ? Theme.fg2 : Theme.fg3) }
+            Text(value).font(Theme.ui(12.5, weight: .semibold)).foregroundStyle(Theme.fg).lineLimit(1)
             if let index = removable {
-                Image(systemName: "xmark").font(.system(size: 8)).foregroundStyle(Theme.fg3)
+                Image(systemName: "xmark").font(.system(size: 8, weight: .semibold)).foregroundStyle(Theme.fg3)
                     .padding(3).contentShape(Rectangle())
                     .tap {
                         guard model.browse.query.tokens.indices.contains(index) else { return }
@@ -716,14 +924,12 @@ struct BrowseHeader: View {
                         model.browse.applyBuilder(next)
                         model.browseOpenedQuery()
                     }
+                    .help("Remove this filter")
             }
         }
-        .padding(.horizontal, 8).padding(.vertical, 4)
-        .background(RoundedRectangle(cornerRadius: 6).fill(dashed ? .clear : Theme.chip))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(
-            Theme.line,
-            style: StrokeStyle(lineWidth: 1, dash: dashed ? [3, 3] : [])
-        ))
+        .chipBox(active: active)
+        .contentShape(Rectangle())
+        .tap(radius: 7) { model.perform(CommandInvocation(name: "browse.filter.add")) }
     }
 
     private func typeText(_ query: BrowseQuery) -> String {
@@ -1099,7 +1305,7 @@ struct BrowseRow: View {
             }
         }
         .background(tint, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .calmRow(selected: index == cursor && tint == .clear)
+        .litRow(selected: index == cursor && tint == .clear)
         .padding(.horizontal, 8)
     }
 
@@ -1535,4 +1741,16 @@ struct BrowsePaletteView: View {
 
 private extension Array {
     subscript(safeRow index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
+}
+
+private extension View {
+    /// A query chip's box: 26 tall, radius 7, quiet (the raised fill and a hairline) or active (the filter blue).
+    func chipBox(active: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
+        let fill = active ? Theme.filter.opacity(0.13) : Theme.raised
+        let edge = active ? Theme.filter.opacity(0.45) : Theme.hairline2
+        return padding(.horizontal, 9).frame(height: 26)
+            .background(shape.fill(fill))
+            .overlay(shape.strokeBorder(edge, lineWidth: 1))
+    }
 }

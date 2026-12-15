@@ -213,7 +213,7 @@ final class MenuBarItem: NSObject, NSMenuDelegate {
 
     @objc private func openSettings() {
         model?.activateHeed()
-        model?.openSettings?()
+        model?.showSettings()
     }
 
     @objc private func quit() { NSApp.terminate(nil) }

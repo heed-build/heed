@@ -314,8 +314,30 @@ final class AppModel {
     /// zmx on this Mac, as last checked (Settings › General shows it); nil until tools are detected. Set by tool
     /// detection, and by shots that show a Mac without it.
     var zmxHealth: ZmxHealth?
-    /// Opens the Settings window (set by the view, which has the SwiftUI action).
-    var openSettings: (() -> Void)?
+    /// Settings is showing in the main window, in place of the view (the cog in the title bar, `settings.open`, ⌘,).
+    /// No view tab is lit while it does; the view underneath is kept, and closing Settings returns to it.
+    var settingsShown = false {
+        didSet {
+            guard settingsShown != oldValue else { return }
+            if !settingsShown {
+                settingsQuery = ""
+                settingsTyping = false
+                settingsKeysShown = false
+            }
+            updateScope()
+        }
+    }
+
+    /// Shows Settings in the main window (`settings.open`), on the page `settingsPage` names.
+    func showSettings() {
+        settingsShown = true
+    }
+
+    /// Esc, the cog again or `settings.close`: back to the view that was showing.
+    func closeSettings() {
+        settingsShown = false
+    }
+
     /// Nil for fixtures: nothing is persisted and no adapter runs.
     private(set) var store: DomainStore?
     let isFixture: Bool
@@ -465,6 +487,8 @@ final class AppModel {
             noteSessionShown()
             updateScope()
             if view != oldValue { viewChangedForSync() }
+            // A view switched to from Settings leaves it.
+            if view != oldValue, settingsShown { settingsShown = false }
             // A range begun in one list is not read from another's cursor: VISUAL ends with the view.
             if view != oldValue, mode == .visual, VisualAnchor.endsOnEntering(view.rawValue, anchor: visualAnchor) {
                 leaveVisual()
@@ -611,7 +635,7 @@ final class AppModel {
     /// Scoped key bindings follow what has focus: the diff, the PR reader, else the view (Goals'
     /// Unassigned pane has its own: y n m i answer there).
     func updateScope() {
-        let scope = railScope ??
+        let scope = settingsShown ? "settings" : railScope ??
             (statusPopover == .log ? "statuslog" : statusPopover == .worktree ? "statusworktree" : howWeWork
                 .sheet != nil ? "notesedit" : overlay == .approvals ? "approvals" : overlay == .diff ? "diff" :
                 issueReader !=
@@ -627,7 +651,9 @@ final class AppModel {
         let adjusted = scope == "goals" && goals.focus == .goals && pageShows ? "goalpage" : scope
         // Only Sessions shows a terminal: switching to another view from INSERT (the menu, a command) must not leave
         // the keys there.
-        if engine.scopeChanged(to: adjusted, view: view.rawValue) { modeChanged(from: .insert) }
+        if engine.scopeChanged(to: adjusted, view: settingsShown ? "settings" : view.rawValue) {
+            modeChanged(from: .insert)
+        }
     }
 
     // Diff overlay
@@ -3131,6 +3157,11 @@ final class AppModel {
     }
 
     private func handleKey(_ stroke: KeyStroke) -> Bool {
+        // Configure… over Settings owns the keys it does not type into: ⎋ closes it, the rest wait.
+        if settingsShown, configure != nil {
+            if stroke == .escape { configure = nil }
+            return true
+        }
         if tutorPicker != nil {
             answerTutorPicker(stroke)
             return true
@@ -3439,7 +3470,8 @@ final class AppModel {
         // A key for the session on screen, pressed where none is: say so, rather than act on the hidden selection.
         if SessionKeyGuard.watches(command.name) {
             switch SessionKeyGuard.decide(
-                command: command.name, view: view.rawValue, key: keyText(for: command.name),
+                command: command.name, view: settingsShown ? "settings" : view.rawValue,
+                key: keyText(for: command.name),
                 sessionsKey: keyText(for: "view.sessions"), overlayOpen: overlay != nil,
                 targeted: command.target != nil
             ) {
@@ -3461,6 +3493,8 @@ final class AppModel {
         case let .diffLine(file, row): pointDiff(file: file, row: row)
         default: break
         }
+        // Going to a view from Settings leaves Settings, even for the view that is already underneath it.
+        if settingsShown, command.name.hasPrefix("view.") { settingsShown = false }
         // Now's cursor back in its list leaves the helpers' tiles.
         if view == .watch, command.name.hasPrefix("row.") { helpers.tile = nil }
         switch command.name {
@@ -4029,19 +4063,19 @@ final class AppModel {
                 }
                 guard openSettingsPage(page, rest: Array(command.arguments.dropFirst())) else { return }
             }
-            openSettings?()
+            showSettings()
         case "settings.advanced":
             settingsFilter.showAdvanced.toggle()
             flash = settingsFilter.showAdvanced ? "Settings: advanced settings shown" : "Settings: advanced settings hidden"
-            openSettings?()
+            showSettings()
         case "settings.modified":
             settingsFilter.onlyModified.toggle()
             flash = settingsFilter.onlyModified ? "Settings: only modified settings" : "Settings: every setting"
-            openSettings?()
+            showSettings()
         case "settings.find":
             settingsQuery = command.arguments.joined(separator: " ")
             settingsFindAsked = true
-            openSettings?()
+            showSettings()
         case "settings.row", "settings.row.edge", "settings.change", "settings.toggle", "settings.search",
              "settings.keys", "settings.close":
             performSettingsKey(command)
@@ -4726,7 +4760,7 @@ final class AppModel {
         settingsScope = .repo(record.repo)
         orgRepoTab = Overrides.tab(of: "setup")
         settingsPage = .orgsAndRepos
-        openSettings?()
+        showSettings()
     }
 
     /// The org or repo Settings › Orgs & repos shows next.
@@ -9737,10 +9771,6 @@ final class AppModel {
     var settingsKeysShown = false
     /// The search field has the keyboard: the status card reads FILTER.
     var settingsTyping = false
-    /// The first key of a two-key binding (`gg`) in the Settings window.
-    var settingsPendingKeys: [KeyStroke] = []
-    /// Closes the Settings window; the window sets it.
-    var closeSettings: (() -> Void)?
 
     /// Set on the sandbox model while the tutor runs; nil everywhere else.
     private(set) var tutor: Tutor?

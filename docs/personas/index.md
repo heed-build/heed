@@ -68,7 +68,7 @@ line, the review comments, the required check that pointed at it). Last, it show
 | `a` | Add a persona |
 | `s` | In sessions: when personas look at sessions (`s` or `⎋` back to the library) |
 
-The keys work while Personas shows in the Settings window; they are bound in `[keys.personas]`.
+The keys work while Personas shows in Settings; they are bound in `[keys.personas]`.
 
 ## In sessions
 

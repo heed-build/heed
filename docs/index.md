@@ -58,6 +58,6 @@ a ledger of summaries, and a Mindmap of campaigns.
 | [Agents](agents/index.md) | How heed starts each agent, how each agent reports its state, and how heed talks to it. |
 | [Keyboard](keyboard/index.md) | Every key, how keys work, and how to change them. |
 | [Outside the window](outside-the-window/index.md) | The menu bar, the Dock, notifications and global shortcuts. |
-| [Configuration](configuration/index.md) | `config.toml`, the Settings window, and every key with its default. |
+| [Configuration](configuration/index.md) | `config.toml`, Settings, and every key with its default. |
 | [Reference](reference/index.md) | The `heed` command line, files, environment variables, the call log and a glossary. |
 | [Troubleshooting](troubleshooting.md) | What to check when something does not work. |

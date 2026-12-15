@@ -136,11 +136,13 @@ public enum NudgePolicy {
         return last > inputs.now || inputs.now.timeIntervalSince(last) >= interval
     }
 
-    /// The gaps the nudge and the pill are about: the wizard's, high impact only.
+    /// The gaps the nudge and the pill are about: the wizard's, but only those tagged `SettingTraits.nudgeable`
+    /// (off by default, an explicit turn-on, high value). A high-impact gap that is already on, or that heed's
+    /// default handles (persistent panes use zmx when it is there), is Configure…'s to list, not a nudge.
     public static func highImpactGaps(
         in config: HeedConfig, chosen: ChosenSettings, facts: GapFacts = GapFacts()
     ) -> [SettingsGap] {
-        SettingsCatalog.gaps(in: config, chosen: chosen, facts: facts).filter { $0.entry.impact == .high }
+        SettingsCatalog.gaps(in: config, chosen: chosen, facts: facts).filter(\.entry.isNudgeable)
     }
 
     /// The title bar's pill between nudges ("N settings worth a look"): while there are high-impact gaps and the gap

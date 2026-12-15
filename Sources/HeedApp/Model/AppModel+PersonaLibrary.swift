@@ -16,7 +16,7 @@ extension AppModel {
         case "personas.open":
             _ = openSettingsPage(.personas, rest: [])
             settingsPage = .personas
-            openSettings?()
+            showSettings()
         case "personas.move":
             let step = Int(words.first ?? "") ?? 1
             if var adding = ui.adding, ui.defining.isEmpty {

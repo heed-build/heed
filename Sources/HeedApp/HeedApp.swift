@@ -29,23 +29,18 @@ struct HeedApp: App {
                     delegate.host.current.perform(CommandInvocation(name: "update.check"))
                 }
             }
-            // Under Settings…: Configure… goes through what is still worth deciding.
-            CommandGroup(after: .appSettings) {
+            // Settings is a view of the main window (the cog in its title bar), so the app menu's Settings… is ours,
+            // and Configure… under it goes through what is still worth deciding.
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…") {
+                    delegate.host.current.perform(CommandInvocation(name: "settings.open"))
+                }
                 Button("Configure…") {
                     delegate.host.current.perform(CommandInvocation(name: "settings.configure"))
                 }
             }
             CommandGroup(replacing: .help) {}
         }
-
-        Settings {
-            SettingsView()
-                .calmTracking()
-                .environment(delegate.model)
-        }
-        // Resizable, from the content's minimum up: a long page (Orgs & repos) scrolls instead of growing the window
-        // past the screen.
-        .windowResizability(.contentMinSize)
     }
 }
 
@@ -94,7 +89,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let previous = host.current
             let sandbox = AppModel(domain: chosen.domain, isFixture: true)
             sandbox.onTutorRequest = { [weak self] request in self?.setTutor(request) }
-            sandbox.openSettings = model.openSettings
             sandbox.reopenWindow = model.reopenWindow
             sandbox.beginTutor(lesson: lesson, world: chosen)
             host.current = sandbox

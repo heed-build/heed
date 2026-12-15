@@ -3,7 +3,6 @@ import SwiftUI
 
 struct MainWindow: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.openSettings) private var openSettings
     @Environment(\.openWindow) private var openWindow
 
     /// Every view but Sessions: one section holding the view as it was.
@@ -55,40 +54,56 @@ struct MainWindow: View {
                 if model.tutor != nil { TutorBanner().shotRegion(.tutorBanner) }
                 GeometryReader { geometry in
                     HStack(spacing: Theme.gap) {
-                        switch model.view {
-                        case .sessions:
-                            if model.railShown {
-                                SessionRail().flatIsland(material: .thin).shotRegion(.rail)
-                            } else {
-                                Sidebar(width: geometry.size.width < 1000 ? 260 : 330).flatIsland(material: .thin)
-                                    .shotRegion(.sidebar)
-                            }
-                            if let ask = model.askSelected {
-                                AskDetail(ask: ask).frame(maxWidth: .infinity).shotRegion(.center).section()
-                            } else {
-                                CenterColumn()
-                            }
-                            // The inspector gives way first on narrow windows; `zi` hides it outright.
-                            if geometry.size.width >= 1180 {
-                                if model.inspectorVisible {
-                                    Inspector().shotRegion(.inspector)
-                                } else if model.currentSession != nil {
-                                    InspectorStrip().shotRegion(.inspector)
+                        if model.settingsShown {
+                            // Settings in place of the view, which is kept under it: ⎋ or the cog goes back.
+                            SettingsView(section: model.settingsShownPage, embedded: true)
+                        } else {
+                            switch model.view {
+                            case .sessions:
+                                if model.railShown {
+                                    SessionRail().flatIsland(material: .thin).shotRegion(.rail)
+                                } else {
+                                    Sidebar(width: geometry.size.width < 1000 ? 260 : 330).flatIsland(material: .thin)
+                                        .shotRegion(.sidebar)
                                 }
+                                if let ask = model.askSelected {
+                                    AskDetail(ask: ask).frame(maxWidth: .infinity).shotRegion(.center).section()
+                                } else {
+                                    CenterColumn()
+                                }
+                                // The inspector gives way first on narrow windows; `zi` hides it outright.
+                                if geometry.size.width >= 1180 {
+                                    if model.inspectorVisible {
+                                        Inspector().shotRegion(.inspector)
+                                    } else if model.currentSession != nil {
+                                        InspectorStrip().shotRegion(.inspector)
+                                    }
+                                }
+                            case .browse, .repos, .notes, .watch, .autopilot, .autopilotWhere, .autopilotRepo,
+                                 .autopilotDone:
+                                // Browse draws its own two sections: the rail and the repo's lists, Autopilot's tab or
+                                // one
+                                // of
+                                // its queries.
+                                otherView
+                            default:
+                                // Goals, Autopilot and the dashboard draw their own sections on the canvas.
+                                if model.view.drawsItsOwnSections { otherView } else { otherView.section() }
                             }
-                        case .browse, .repos, .notes, .watch, .autopilot, .autopilotWhere, .autopilotRepo,
-                             .autopilotDone:
-                            // Browse draws its own two sections: the rail and the repo's lists, Autopilot's tab or one
-                            // of
-                            // its queries.
-                            otherView
-                        default:
-                            // Goals, Autopilot and the dashboard draw their own sections on the canvas.
-                            if model.view.drawsItsOwnSections { otherView } else { otherView.section() }
                         }
                     }
                 }
-                StatusBar().shotRegion(.statusBar)
+                if model.settingsShown {
+                    SettingsStatusBar(
+                        card: SettingsStatus.card(
+                            page: model.settingsShownPage, focus: model.settingsRows, query: model.settingsQuery,
+                            typing: model.settingsTyping, keysShown: model.settingsKeysShown
+                        )
+                    )
+                    .shotRegion(.statusBar)
+                } else {
+                    StatusBar().shotRegion(.statusBar)
+                }
             }
         }
         .padding(.horizontal, Theme.gap)
@@ -194,8 +209,6 @@ struct MainWindow: View {
         .foregroundStyle(Theme.fg)
         .ignoresSafeArea()
         .onAppear {
-            let open = openSettings
-            model.openSettings = { open() }
             let reopen = openWindow
             model.reopenWindow = { reopen(id: "main") }
         }
@@ -220,6 +233,19 @@ struct TitleBar: View {
                 Spacer(minLength: 12)
                 HStack(spacing: compact ? 10 : 14) { status(compact: compact) }
                     .fixedSize()
+                SettingsCog(
+                    active: model.settingsShown, key: model.keyCap(for: "settings.open"),
+                    help: model.settingsShown
+                        ? "Back to \(model.view.tab.tabTitle) (\(model.keyText(for: "settings.close")))"
+                        : "Settings (\(model.keyText(for: "settings.open")))"
+                )
+                .axID("settings-cog")
+                .tap(radius: 10) {
+                    model.settingsShown ? model.closeSettings() : model
+                        .perform(CommandInvocation(name: "settings.open"))
+                }
+                .padding(.leading, compact ? 6 : 10)
+                .shotRegion(.settingsCog)
             }
             .frame(maxHeight: .infinity)
         }
@@ -300,7 +326,8 @@ struct TitleBar: View {
         HStack(spacing: 4) {
             ForEach(AppView.tabs, id: \.self) { view in
                 ViewTab(
-                    view: view, active: model.view.tab == view, key: model.keyCap(for: view.tabCommand),
+                    view: view, active: !model.settingsShown && model.view.tab == view,
+                    key: model.keyCap(for: view.tabCommand),
                     dot: MainSwitcher.dot(view.rawValue, needsYou: model.switcherNeedsYou),
                     badge: MainSwitcher.badge(view.rawValue, new: model.switcherNew)
                 )
@@ -309,6 +336,33 @@ struct TitleBar: View {
             }
         }
         .shotRegion(.viewTabs)
+    }
+}
+
+/// Settings, at the right of the title bar: a cog, grey until Settings shows and blue while it does, when no view tab
+/// is lit.
+private struct SettingsCog: View {
+    let active: Bool
+    let key: String?
+    let help: String
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "gearshape\(active ? ".fill" : "")")
+                .font(.system(size: 14, weight: .regular))
+                .foregroundStyle(active ? Theme.busy : Theme.fg3)
+            if let key { KeyCap(text: key) }
+        }
+        .padding(.horizontal, 9)
+        .frame(height: Gutters.switcherHeight)
+        .background {
+            if active { RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.busy.opacity(0.16)) }
+        }
+        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .help(help)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Settings")
+        .accessibilityAddTraits(.isButton)
     }
 }
 

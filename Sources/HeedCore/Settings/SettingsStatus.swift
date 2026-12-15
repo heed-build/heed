@@ -1,6 +1,6 @@
 import Foundation
 
-/// The Settings window's status card: the mode pill, where you are, at most two hints and a position. Settings has
+/// Settings' status card: the mode pill, where you are, at most two hints and a position. Settings has
 /// two modes of its own, NORMAL (the rows) and FILTER (the search field takes keys), and HINT while F shows the keys.
 public enum SettingsStatus {
     public struct Card: Equatable, Sendable {

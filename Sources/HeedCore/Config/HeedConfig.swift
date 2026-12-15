@@ -1157,7 +1157,7 @@ public enum ConfigLoader {
     /// The commented config written on first launch. Every key is shown with its default.
     public static let defaultSource = """
     # Heed configuration. Saved changes apply right away; mistakes are reported in the status bar and the last good
-    # config stays in use. Settings (⌘,) edits this file too, except key bindings, which live only here.
+    # config stays in use. Settings (⌘, or the cog) edits this file too, except key bindings, which live only here.
 
     [worktrees]
     # Worktrees are created at <root>/<repo>/<name>.

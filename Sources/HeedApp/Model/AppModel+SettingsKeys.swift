@@ -5,30 +5,20 @@ import HeedCore
 /// them (the main window never sees Settings' keys); the rows' values are written through `setConfig`, as a click on
 /// the control would.
 extension AppModel {
-    /// A key pressed in the Settings window. True: used (it does not go on). `typing`: a text field has the keyboard,
-    /// which keeps every key but ⎋.
+    /// A key pressed while Settings shows in the main window, before the engine's `settings` scope sees it. True:
+    /// used (it does not go on). `typing`: a text field has the keyboard, which keeps every key but ⎋ (the search
+    /// field's ⎋ is its own: it clears the search).
     func settingsKey(_ stroke: KeyStroke, typing: Bool, searchField: Bool) -> Bool {
-        // Configure… over the window, and Personas (its page reads its own keys), keep theirs.
+        // Configure… over the page keeps its fields' typing; the rest of its keys are `handleKey`'s.
         guard configure == nil else { return false }
+        // Personas lays out its own list and sheets, and reads its own scope's keys.
+        let personas = settingsShownPage == .personas && settingsQuery.isEmpty
         if typing {
+            if personas, !searchField, personaSettingsKey(stroke, typing: true) { return true }
             guard stroke == .escape, !searchField else { return false }
             return true
         }
-        if settingsShownPage == .personas, settingsQuery.isEmpty { return false }
-        let keys = settingsPendingKeys + [stroke]
-        switch engine.scopedKeymaps["settings"]?.lookup(keys) {
-        case let .command(line)?:
-            settingsPendingKeys = []
-            perform(CommandInvocation(parsing: line))
-            return true
-        case .prefix?:
-            settingsPendingKeys = keys
-            return true
-        default:
-            let had = !settingsPendingKeys.isEmpty
-            settingsPendingKeys = []
-            return had
-        }
+        return personas && personaSettingsKey(stroke, typing: false)
     }
 
     func performSettingsKey(_ command: CommandInvocation) {
@@ -51,7 +41,7 @@ extension AppModel {
             } else if !settingsQuery.isEmpty {
                 settingsQuery = ""
             } else {
-                closeSettings?()
+                closeSettings()
             }
         default:
             break

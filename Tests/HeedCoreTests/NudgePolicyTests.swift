@@ -126,16 +126,18 @@ struct NudgePolicyTests {
         #expect(NudgePolicy.decide(Self.idle(lastSeen: "0.37.0", gaps: 0)) == .nothing)
     }
 
-    @Test func highImpactGapsAreTheWizardsHighOnes() throws {
+    @Test func theNudgedGapsAreTheWizardsHighOnesThatAreTaggedNudgeable() throws {
         let gaps = NudgePolicy.highImpactGaps(in: .default, chosen: ChosenSettings())
         #expect(!gaps.isEmpty)
-        #expect(gaps.allSatisfy { $0.entry.impact == .high })
+        #expect(gaps.allSatisfy { $0.entry.impact == .high && $0.entry.isNudgeable })
         #expect(gaps.map(\.id) == SettingsCatalog.gaps(in: .default, chosen: ChosenSettings())
-            .filter { $0.impact == .high }.map(\.id))
-        // The wizard's actions come along: model calls' setup, zmx's install while it does not work.
+            .filter { $0.impact == .high && $0.isNudgeable }.map(\.id))
+        // On by default or handled by heed's default (notifications, persistent panes): Configure… lists them, a
+        // nudge does not.
+        #expect(!gaps.map(\.id).contains("notifications.enabled"))
+        #expect(!gaps.map(\.id).contains("sessions.persist"))
+        // What a nudged gap needs done comes along: model calls' setup.
         #expect(gaps.first { $0.id == "llm.agent" }?.action == .setUpModelCalls)
-        #expect(NudgePolicy.highImpactGaps(in: .default, chosen: ChosenSettings(), facts: GapFacts(zmxWorks: true))
-            .first { $0.id == "sessions.persist" }?.action == nil)
         let chosen = ChosenSettings(Set(gaps.map(\.id)))
         #expect(NudgePolicy.highImpactGaps(in: .default, chosen: chosen).isEmpty)
     }

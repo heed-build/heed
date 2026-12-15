@@ -92,7 +92,7 @@ final class KeyRouter {
             Self.log.error("textInputActive was set while a terminal held the keyboard: cleared")
             model.textInputActive = false
         }
-        if route(stroke) {
+        if route(stroke, responder: responder, window: event.window) {
             releaseTerminalIfNotInsert(event.window, model)
             return true
         }
@@ -122,8 +122,20 @@ final class KeyRouter {
     }
 
     /// True when the app used the key; false sends it on to the focused view (the terminal, a text field).
-    private func route(_ stroke: KeyStroke) -> Bool {
+    private func route(_ stroke: KeyStroke, responder: KeyDelivery.Responder, window: NSWindow?) -> Bool {
         guard let model else { return false }
+        // Settings shows in this window: a field of its page keeps its typing, and ⎋ in any but the search field
+        // gives the keyboard back to the page.
+        if model.settingsShown {
+            let editor = window?.firstResponder as? NSTextView
+            let searchField = (editor?.delegate as? NSTextField)?.identifier?.rawValue == SettingsWindow.searchField
+            let typing = responder == .textField
+            if model.settingsKey(stroke, typing: typing, searchField: searchField) {
+                if typing, stroke == .escape { window?.makeFirstResponder(nil) }
+                return true
+            }
+            if typing { return false }
+        }
         // ⌘↩ and ⌘S are the dialog's or the editor's: create, save.
         if model.textInputActive, stroke != .escape, stroke != KeyStroke("CR", .command),
            stroke != KeyStroke("s", .command)

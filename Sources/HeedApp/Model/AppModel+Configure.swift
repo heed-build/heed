@@ -16,7 +16,7 @@ extension AppModel {
     /// Opens Configure… over Settings, on its first step.
     func openConfigure() {
         configure = ConfigureDraft()
-        openSettings?()
+        showSettings()
         guard !isFixture else { return }
         // Set up & test suggests from what is logged in, and persistent panes from zmx's check.
         Task { await refreshLLMStatuses() }

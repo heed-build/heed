@@ -1,17 +1,21 @@
 ---
-description: The Settings window, section by section.
+description: Settings, the view of the main window that edits config.toml, section by section.
 ---
 
 # Settings
 
-`⌘,` opens Settings. It edits `config.toml` in place, keeping its comments; anything you change in the file shows up
+`⌘,` or the cog at the right of the title bar opens Settings. It is a view of the main window, not a window of its own:
+it fills the space of the view you were in, with the search across the top, the tree on the left and the page's
+entries, as wide as the window, on the right. While it shows, the cog is blue and none of the view tabs (Sessions,
+Browse, Goals, Recall, Insights) is lit. `⎋` (when no search is open), the cog again, or any view's key goes back to
+the view you were in, as you left it. It edits `config.toml` in place, keeping its comments; anything you change in the file shows up
 here, and the other way round. Key bindings live only in the file.
 
 ![Settings: General](../images/shots/configuration/settings.png)
 
 ## The tree
 
-The sidebar is a tree: five groups, their pages, and under the page shown its sections. Click a page to show it, a
+The tree on the left is a list: five groups, their pages, and under the page shown its sections. Click a page to show it, a
 section to scroll to it; the section at the top of the page is the one marked. Click a group to fold it. With the
 tree focused, ↑ and ↓ move, ← folds (or goes up a level) and → unfolds (or goes down one). What is folded stays
 folded when you quit and reopen heed.
@@ -67,7 +71,7 @@ no setting (a syntax error, a key heed no longer reads) show at the top of Setti
 
 ## The keyboard
 
-The Settings window has the same status card as the main window: a mode pill, where you are, and at most two hints. In NORMAL the keys are `j` and `k` (the quiet ring moves between rows; `gg` and `G` go to the first and last), `h` and `l` (change a choice or step a number), `space` or `↩` (switch a switch, or take a choice's next option), `/` (search, in FILTER mode: `↩` opens the match on its page, `⎋` clears), `F` (show the keys, as in the main window) and `⎋` (leave the search, or close the window). They are the `settings` key scope, so `[keys.settings]` in config.toml rebinds them. Search results show their path (`Heed › General › Sessions`) and keep live controls.
+Settings has the same status card as the main window: a mode pill, where you are, and at most two hints. In NORMAL the keys are `j` and `k` (the quiet ring moves between rows; `gg` and `G` go to the first and last), `h` and `l` (change a choice or step a number), `space` or `↩` (switch a switch, or take a choice's next option), `/` (search, in FILTER mode: `↩` opens the match on its page, `⎋` clears), `F` (show the keys, as in the main window) and `⎋` (leave the search, or go back to the view you were in). They are the `settings` key scope, so `[keys.settings]` in config.toml rebinds them. Search results show their path (`Heed › General › Sessions`) and keep live controls.
 
 A page's dot in the tree (amber, with a count) means it has settings still worth deciding (the gaps Configure… lists) or a value config.toml has that heed refused; the count is blue under Only modified. A changed row has a blue dot and a reset arrow; a repo or org that sets a value itself has a violet chip.
 

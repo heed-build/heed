@@ -808,10 +808,8 @@ struct SessionHelperLineView: View {
             sentence.lineLimit(1).truncationMode(.tail)
             Spacer(minLength: 8)
             if !line.finished.isEmpty {
-                Image(systemName: "xmark").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.fg3)
+                IconButton("xmark", "Take the finished helpers off the line", command: "helper.dismiss", size: .inline)
                     .frame(width: 18, height: 18)
-                    .clickRuns(CommandInvocation(name: "helper.dismiss"))
-                    .help("Take the finished helpers off the line")
             }
             if line.asks {
                 // What it asks is in the approvals with every other agent's: gy answers it there.

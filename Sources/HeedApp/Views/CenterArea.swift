@@ -158,8 +158,12 @@ private struct TabStrip: View {
                 )
             }
             // `+` sits right after the last tab.
-            PaneToolButton(tool: PaneChrome.newTab)
-                .padding(.leading, 4)
+            IconButton(
+                paneToolSymbol(PaneChrome.newTab.command),
+                PaneChrome.newTab.title,
+                command: PaneChrome.newTab.command
+            )
+            .padding(.leading, 4)
             Spacer()
             PaneToolCluster(
                 tools: PaneChrome.barTools(
@@ -211,17 +215,11 @@ private struct TabWidths: PreferenceKey {
 /// A tab's ×: closes the tab (asking first when the agent is in it).
 private struct TabCloseButton: View {
     let action: () -> Void
-    @State private var hovering = false
 
     var body: some View {
-        Image(systemName: "xmark")
-            .font(.system(size: 8.5, weight: .semibold))
-            .foregroundStyle(hovering ? Theme.fg : Theme.fg3)
+        // The 24 pt target overlaps the tab's padding; the layout keeps the tab's 16.
+        IconButton("xmark", "Close tab", command: "tab.close", size: .inline, action: action)
             .frame(width: 16, height: 16)
-            .contentShape(Rectangle())
-            .onHover { hovering = $0 }
-            .tap(action)
-            .help("Close tab (:tab.close)")
     }
 }
 
@@ -563,13 +561,10 @@ private struct PaneView: View {
             }
             // A pane that is not the agent can be closed from its header; the agent's is closed by closing its tab.
             if panes > 1, pane.role != .agent {
-                Image(systemName: "xmark").font(.system(size: 8.5, weight: .semibold)).foregroundStyle(Theme.fg3)
-                    .frame(width: 20, height: 20)
-                    .tap {
-                        model.focusPane(pane.id)
-                        model.clickHint(CommandInvocation(name: "pane.close"))
-                    }
-                    .help(Clicks.help(CommandInvocation(name: "pane.close")))
+                IconButton("xmark", "Close pane", command: "pane.close", size: .inline) {
+                    model.focusPane(pane.id)
+                    model.clickHint(CommandInvocation(name: "pane.close"))
+                }
             }
         }
         .font(Theme.mono(11.5))
@@ -637,34 +632,13 @@ private struct PaneView: View {
     }
 }
 
-/// One of a tab's controls, as an icon: split right, split below, zoom, new tab. A click runs the command as its key
-/// does; the tooltip names the key as bound.
-private struct PaneToolButton: View {
-    @Environment(AppModel.self) private var model
-    let tool: PaneChrome.Tool
-    @State private var hovering = false
-
-    var body: some View {
-        Image(systemName: Self.symbol(tool.command))
-            .font(.system(size: 12.5))
-            .foregroundStyle(hovering && tool.enabled ? Theme.fg : Theme.fg3)
-            .frame(width: 28, height: 28)
-            .contentShape(Rectangle())
-            .opacity(tool.enabled ? 1 : 0.4)
-            .onHover { hovering = $0 }
-            .tap(radius: 8, enabled: tool.enabled) { model.clickHint(CommandInvocation(name: tool.command)) }
-            .help("\(tool.title) (\(model.keyText(for: tool.command)))")
-            .accessibilityLabel(tool.title)
-            .accessibilityAddTraits(.isButton)
-    }
-
-    static func symbol(_ command: String) -> String {
-        switch command {
-        case "pane.split.right": "rectangle.split.2x1"
-        case "pane.split.below": "rectangle.split.1x2"
-        case "pane.zoom": "arrow.up.left.and.arrow.down.right"
-        default: "plus"
-        }
+/// The symbol of a tab's control: split right, split below, zoom, new tab.
+private func paneToolSymbol(_ command: String) -> String {
+    switch command {
+    case "pane.split.right": "rectangle.split.2x1"
+    case "pane.split.below": "rectangle.split.1x2"
+    case "pane.zoom": "arrow.up.left.and.arrow.down.right"
+    default: "plus"
     }
 }
 
@@ -675,9 +649,12 @@ private struct PaneToolCluster: View {
 
     var body: some View {
         HStack(spacing: 2) {
-            ForEach(tools, id: \.command) { PaneToolButton(tool: $0) }
+            ForEach(tools, id: \.command) { tool in
+                IconButton(paneToolSymbol(tool.command), tool.title, command: tool.command)
+                    .disabled(!tool.enabled)
+            }
             if !model.inspectorVisible {
-                CollapseButton(systemImage: "sidebar.right", key: model.keyText(for: "inspector.toggle")) {
+                IconButton("sidebar.right", "Show the right rail", command: "inspector.toggle") {
                     model.toggleInspector()
                 }
             }

@@ -151,18 +151,13 @@ struct FacetFilterBar: View {
     }
 
     private var addButton: some View {
-        Image(systemName: "line.3.horizontal.decrease").font(.system(size: 13, weight: .medium))
-            .foregroundStyle(Theme.fg2)
-            .frame(width: Self.height, height: Self.height)
-            .contentShape(Rectangle())
-            .tap {
-                facet = nil
-                menu = true
-            }
-            .popover(isPresented: $menu, arrowEdge: .bottom) {
-                FilterMenu(view: view, facet: $facet).environment(model)
-            }
-            .help("Add a filter, or type field:value. ⇥ completes it.")
+        IconButton("line.3.horizontal.decrease", "Add a filter, or type field:value. ⇥ completes it.") {
+            facet = nil
+            menu = true
+        }
+        .popover(isPresented: $menu, arrowEdge: .bottom) {
+            FilterMenu(view: view, facet: $facet).environment(model)
+        }
     }
 }
 
@@ -300,10 +295,8 @@ struct FilterTokenChip: View {
         HStack(spacing: 6) {
             Text(title).foregroundStyle(Theme.fg3)
             Text(value).foregroundStyle(Theme.fg).lineLimit(1)
-            Image(systemName: "xmark").font(.system(size: 8, weight: .semibold)).foregroundStyle(Theme.fg3)
-                .padding(3).contentShape(Rectangle())
-                .tap(remove)
-                .help("Remove this filter")
+            IconButton("xmark", "Remove this filter", size: .inline, action: remove)
+                .frame(width: 16, height: 16)
         }
         .font(Theme.ui(12))
         .padding(.leading, 8).padding(.trailing, 4)

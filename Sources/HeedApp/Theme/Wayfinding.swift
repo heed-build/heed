@@ -268,13 +268,9 @@ struct CollapsibleRail<Actions: View, Expanded: View, Collapsed: View>: View {
                 Spacer(minLength: 4)
                 actions()
             }
-            Image(systemName: "sidebar.left").font(.system(size: 13))
-                .foregroundStyle(Theme.fg3)
-                .frame(width: 28, height: 28)
-                .contentShape(Rectangle())
-                .tap(radius: 8) { model.perform(CommandInvocation(name: "rail.toggle", arguments: [id])) }
-                .help("\(shut ? "Expand" : "Collapse") (\(model.keyText(for: "rail.toggle")))")
-                .axID("rail-\(id)-toggle")
+            IconButton(
+                "sidebar.left", shut ? "Expand" : "Collapse", command: "rail.toggle", ax: "rail-\(id)-toggle"
+            ) { model.perform(CommandInvocation(name: "rail.toggle", arguments: [id])) }
         }
         .frame(maxWidth: .infinity, alignment: shut ? .center : .leading)
         .padding(.leading, shut ? 0 : titleless ? 10 : 18)
@@ -514,42 +510,5 @@ extension View {
         } else {
             heedSelected(selected, radius: radius)
         }
-    }
-}
-
-/// The look of a rail header's button, with no action of its own (a menu's label wears it too): 28 pt, a 13 pt medium
-/// glyph, radius 8. Quiet by default (the glyph in fg3, the shared hover wash); `bordered` is for the one add action
-/// of a header. `spinning` turns the glyph while what it started runs.
-struct RailIconGlyph: View {
-    let symbol: String
-    var bordered = false
-    var spinning = false
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
-        Image(systemName: symbol).font(.system(size: 13, weight: .medium))
-            .foregroundStyle(bordered ? Theme.fg : Theme.fg3)
-            .symbolEffect(.rotate, isActive: spinning)
-            .frame(width: 28, height: 28)
-            .background { if bordered { shape.fill(Theme.raised) } }
-            .overlay { if bordered { shape.strokeBorder(Theme.hairline2, lineWidth: 1) } }
-            .contentShape(Rectangle())
-    }
-}
-
-/// A rail header's button: `RailIconGlyph` with a click and the tooltip naming the key.
-struct RailIconButton: View {
-    let symbol: String
-    let help: String
-    var bordered = false
-    var spinning = false
-    var axName: String?
-    let action: () -> Void
-
-    var body: some View {
-        RailIconGlyph(symbol: symbol, bordered: bordered, spinning: spinning)
-            .tap(radius: 8, action)
-            .help(help)
-            .axID("rail-button-\(axName ?? symbol)")
     }
 }

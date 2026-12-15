@@ -20,12 +20,7 @@ struct ConfigureView: View {
                     Text(subtitle).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
                 }
                 Spacer()
-                Button { model.configure = nil } label: {
-                    Image(systemName: "xmark").font(.system(size: 11, weight: .semibold))
-                }
-                .buttonStyle(HoverButtonStyle())
-                .foregroundStyle(Theme.fg3)
-                .help("Close; nothing is written (esc)")
+                IconButton("xmark", "Close; nothing is written (esc)") { model.configure = nil }
             }
             StepStrip(current: draft.step, gaps: gaps.count, changes: changes.count) { step($0) }
             switch draft.step {

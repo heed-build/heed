@@ -412,9 +412,8 @@ struct FilterPill: View {
                 Text(text.isEmpty ? "…" : text).font(Theme.mono(12)).lineLimit(1).truncationMode(.head)
                     .frame(maxWidth: 220, alignment: .leading)
                 if !text.isEmpty {
-                    Image(systemName: "xmark").font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.fg3)
-                        .contentShape(Rectangle())
-                        .tap { model.clearFilter(view) }
+                    IconButton("xmark", "Clear the filter", size: .inline) { model.clearFilter(view) }
+                        .frame(width: 16, height: 16)
                 }
             }
             .padding(.horizontal, 9)

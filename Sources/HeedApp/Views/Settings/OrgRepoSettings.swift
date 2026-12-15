@@ -350,16 +350,12 @@ private struct OverrideRow: View {
     }
 
     private func reset(own: Bool) -> some View {
-        Button {
-            model.unsetConfig(scope.path + [key.id])
-        } label: {
-            Image(systemName: "arrow.uturn.backward").font(.system(size: 11))
-        }
-        .buttonStyle(HoverButtonStyle())
-        .foregroundStyle(Theme.fg3)
-        .opacity(own ? 1 : 0)
-        .disabled(!own)
-        .help(own ? "Use the inherited value" : "Not overridden here")
+        IconButton(
+            "arrow.uturn.backward", own ? "Use the inherited value" : "Not overridden here", size: .inline
+        ) { model.unsetConfig(scope.path + [key.id]) }
+            .opacity(own ? 1 : 0)
+            .disabled(!own)
+            .help(own ? "Use the inherited value" : "Not overridden here")
     }
 
     private var path: [String] { scope.path + [key.id] }

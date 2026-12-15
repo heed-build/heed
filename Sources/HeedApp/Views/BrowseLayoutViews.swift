@@ -84,9 +84,7 @@ struct BrowseCompactHeader: View {
             .contentShape(Rectangle())
             .tap { model.openBrowseJumpSheet() }
             Spacer(minLength: 0)
-            Image(systemName: "magnifyingglass").font(.system(size: 15)).foregroundStyle(Theme.fg2)
-                .padding(8).contentShape(Rectangle())
-                .clickRuns(CommandInvocation(name: "browse.scope"))
+            IconButton("magnifyingglass", "Pick the scope", command: "browse.scope")
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -193,10 +191,13 @@ struct BrowseJumpSheet: View {
     /// The org's chevron: it opens or closes the org and keeps the sheet.
     @ViewBuilder private func chevron(_ entry: BrowseRailScopes.Row) -> some View {
         if entry.expandable, case let .org(org) = entry.scope {
-            Image(systemName: entry.expanded ? "chevron.down" : "chevron.right")
-                .font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.fg3).frame(width: 24, height: 24)
-                .contentShape(Rectangle())
-                .tap { model.browse.toggleExpansion(of: org) }
+            IconButton(
+                entry.expanded ? "chevron.down" : "chevron.right",
+                entry.expanded ? "Close the org" : "Open the org",
+                size: .inline
+            ) {
+                model.browse.toggleExpansion(of: org)
+            }
         } else if !entry.indent {
             Color.clear.frame(width: 24, height: 1)
         }

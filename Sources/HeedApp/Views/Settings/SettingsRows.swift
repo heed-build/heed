@@ -366,15 +366,14 @@ struct SettingRow<Control: View>: View {
         let defaultText = defaultText ?? Self.defaultText(
             ids.compactMap(SettingsCatalog.entry), at: target, in: model.config, unit: unit
         )
-        return Button {
+        return IconButton(
+            "arrow.uturn.backward", canReset ? "Back to heed's default: \(defaultText)" : "At heed's default",
+            size: .inline
+        ) {
             for entry in entries {
                 if let path = entry.path(at: target) { model.unsetConfig(path) }
             }
-        } label: {
-            Image(systemName: "arrow.uturn.backward").font(.system(size: 11)).frame(width: 22, height: 22)
         }
-        .buttonStyle(HoverButtonStyle())
-        .foregroundStyle(Theme.fg3)
         .opacity(canReset ? 1 : 0)
         .disabled(!canReset)
         .help(canReset ? "Back to heed's default: \(defaultText)" : "At heed's default")
@@ -606,11 +605,9 @@ struct NumberField: View {
     }
 
     private func stepButton(_ symbol: String, by direction: Double) -> some View {
-        Image(systemName: symbol).font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.fg2)
-            .frame(width: 28, height: 30)
-            .contentShape(Rectangle())
-            .tap { write(min(max(value + step * direction, range.lowerBound), range.upperBound)) }
-            .pointerStyle(.link)
+        IconButton(symbol, direction > 0 ? "More" : "Less", size: .inline) {
+            write(min(max(value + step * direction, range.lowerBound), range.upperBound))
+        }
     }
 
     static func text(_ value: Double, _ places: Int) -> String {

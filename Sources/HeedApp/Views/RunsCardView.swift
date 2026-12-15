@@ -39,10 +39,8 @@ struct RunsCard: View {
                 HStack(spacing: 8) {
                     RunGlyph(run: run)
                     Text(run.name).lineLimit(1).fixedSize()
-                    Image(systemName: "xmark").font(.system(size: 8.5, weight: .semibold))
-                        .foregroundStyle(Theme.fg3).frame(width: 16, height: 16).contentShape(Rectangle())
-                        .tap { model.closeRunTab(index) }
-                        .help("Close tab (x in RUN)")
+                    IconButton("xmark", "Close tab (x in RUN)", size: .inline) { model.closeRunTab(index) }
+                        .frame(width: 16, height: 16)
                 }
                 .font(Theme.ui(12.5, weight: on ? .semibold : .regular))
                 .foregroundStyle(on ? Theme.fg : Theme.fg3)
@@ -53,10 +51,7 @@ struct RunsCard: View {
                 .tap { model.selectRun(index) }
             }
             Spacer(minLength: 8)
-            Image(systemName: "xmark").font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.fg3)
-                .frame(width: 24, height: 24).contentShape(Rectangle())
-                .clickRuns(CommandInvocation(name: "taskrun.close.all"))
-                .help("Close every tab (\(model.keyText(for: "taskrun.close.all", in: scope)))")
+            IconButton("xmark", "Close every tab", command: "taskrun.close.all", scope: scope)
                 .padding(.trailing, 12)
         }
         .frame(height: 40)
@@ -79,11 +74,7 @@ struct RunsCard: View {
                 CommandButton(label: "Send to agent", command: "taskrun.send", scope: scope, primary: true)
                 CommandButton(label: "Run again", command: "taskrun.again", scope: scope)
             }
-            Image(systemName: "ellipsis").font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(menuOpen ? Theme.fg : Theme.fg3)
-                .frame(width: 28, height: 28).contentShape(Rectangle())
-                .tap { model.runsMenuOpen.toggle() }
-                .help("Actions")
+            IconButton("ellipsis", "Actions", tint: menuOpen ? Theme.fg : nil) { model.runsMenuOpen.toggle() }
         }
         .padding(.horizontal, 16)
         .frame(height: 44)

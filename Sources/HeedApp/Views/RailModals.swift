@@ -155,7 +155,7 @@ struct TimelineModal: View {
                 }
             }
             .padding(2).background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))
-            RailGlyphButton(symbol: "xmark", command: "rail.timeline", help: "Close")
+            IconButton("xmark", "Close", command: "rail.timeline", ax: "rail-glyph-\("rail.timeline")")
         }
         .padding(.horizontal, 22).padding(.vertical, 16)
     }
@@ -473,14 +473,20 @@ struct PopoutModal: View {
                 if model.refreshingTracked {
                     ProgressView().controlSize(.small).scaleEffect(0.7).frame(width: 26, height: 26)
                 } else {
-                    RailGlyphButton(
-                        symbol: "arrow.clockwise",
+                    IconButton(
+                        "arrow.clockwise",
+                        "Read every PR and issue again",
                         command: "refresh.pulls",
-                        help: "Read every PR and issue again"
+                        ax: "rail-glyph-\("refresh.pulls")"
                     )
                 }
             }
-            RailGlyphButton(symbol: "xmark", command: state.tab == .pulls ? "rail.pulls" : "rail.issues", help: "Close")
+            IconButton(
+                "xmark",
+                "Close",
+                command: state.tab == .pulls ? "rail.pulls" : "rail.issues",
+                ax: "rail-glyph-\(state.tab == .pulls ? "rail.pulls" : "rail.issues")"
+            )
         }
         .padding(.horizontal, 20).padding(.vertical, 14)
     }

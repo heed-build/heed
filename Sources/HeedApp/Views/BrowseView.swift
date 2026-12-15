@@ -427,10 +427,9 @@ struct BrowseRail: View {
                 }
                 .padding(.trailing, 2)
             }
-            RailIconButton(
-                symbol: "plus",
-                help: "Keep a query in the rail (\(model.keyText(for: "browse.query.save", in: "browse")))",
-                bordered: true, axName: "query-add"
+            IconButton(
+                "plus", "Keep a query in the rail", command: "browse.query.save", scope: "browse", style: .bordered,
+                ax: "rail-button-query-add"
             ) { model.perform(CommandInvocation(name: "browse.query.save")) }
         }
     }
@@ -439,7 +438,10 @@ struct BrowseRail: View {
     private var reposTrailing: some View {
         let browse = model.browse
         return HStack(spacing: 2) {
-            ShotSafeMenu {
+            IconMenu(
+                "arrow.up.arrow.down", "Order the repos: \(browse.railOrder.title.lowercased())",
+                command: "browse.repos.order", scope: "browse", ax: "rail-button-repos-order"
+            ) {
                 ForEach(BrowseRailScopes.Order.allCases, id: \.self) { order in
                     Button {
                         model.perform(CommandInvocation(name: "browse.repos.order", arguments: [order.word]))
@@ -449,21 +451,14 @@ struct BrowseRail: View {
                         }
                     }
                 }
-            } label: {
-                RailIconGlyph(symbol: "arrow.up.arrow.down")
             }
-            .help(
-                "Order the repos: \(browse.railOrder.title.lowercased()) (\(model.keyText(for: "browse.repos.order", in: "browse")))"
-            )
-            .axID("rail-button-repos-order")
-            RailIconButton(
-                symbol: "arrow.clockwise",
-                help: "Ask GitHub for the counts again (\(model.keyText(for: "browse.repos.refresh", in: "browse")))",
-                spinning: browse.refreshingScopeCounts, axName: "repos-refresh"
+            IconButton(
+                "arrow.clockwise", "Ask GitHub for the counts again", command: "browse.repos.refresh", scope: "browse",
+                spinning: browse.refreshingScopeCounts, ax: "rail-button-repos-refresh"
             ) { model.perform(CommandInvocation(name: "browse.repos.refresh")) }
-            RailIconButton(
-                symbol: "plus", help: "Add or clone a repo (\(model.keyText(for: "repo.add", in: "browse")))",
-                bordered: true, axName: "repo-add"
+            IconButton(
+                "plus", "Add or clone a repo", command: "repo.add", scope: "browse", style: .bordered,
+                ax: "rail-button-repo-add"
             ) { model.perform(CommandInvocation(name: "repo.add")) }
         }
     }
@@ -571,11 +566,11 @@ struct BrowseRail: View {
                 Text(verbatim: BrowseNumber.compact(waiting)).font(Theme.ui(12).monospacedDigit())
                     .foregroundStyle(Theme.fg4)
                 KeyCap(text: model.keyText(for: "browse.foryou"))
-                Image(systemName: forYouShown ? "chevron.down" : "chevron.right")
-                    .font(.system(size: 8, weight: .bold)).foregroundStyle(Theme.fg3)
-                    .frame(width: Self.chevronSlot, height: 20).contentShape(Rectangle())
-                    .tap { forYouOpen.toggle() }
-                    .help(forYouShown ? "Hide For you's lists" : "Show For you's lists")
+                IconButton(
+                    forYouShown ? "chevron.down" : "chevron.right",
+                    forYouShown ? "Hide For you's lists" : "Show For you's lists", size: .inline
+                ) { forYouOpen.toggle() }
+                    .frame(width: Self.chevronSlot, height: 20)
             }
         }
         .padding(.horizontal, shut ? 0 : 12)
@@ -699,11 +694,12 @@ struct BrowseRail: View {
     /// there is none, so the counts line up. Its own click opens or closes the org and leaves the scope alone.
     @ViewBuilder private func chevron(_ row: BrowseRailScopes.Row) -> some View {
         if row.expandable, case let .org(org) = row.scope {
-            Image(systemName: row.expanded ? "chevron.down" : "chevron.right").font(.system(size: 8, weight: .bold))
-                .foregroundStyle(Theme.fg3).frame(width: Self.chevronSlot, height: 20)
-                .contentShape(Rectangle())
-                .tap { model.browse.toggleExpansion(of: org) }
-                .help(row.expanded ? "Hide the repos you have checked out" : "Show the repos you have checked out")
+            IconButton(
+                row.expanded ? "chevron.down" : "chevron.right",
+                row.expanded ? "Hide the repos you have checked out" : "Show the repos you have checked out",
+                size: .inline
+            ) { model.browse.toggleExpansion(of: org) }
+                .frame(width: Self.chevronSlot, height: 20)
         } else {
             Color.clear.frame(width: Self.chevronSlot, height: 1)
         }
@@ -802,7 +798,11 @@ struct BrowseFilterCard: View {
     private var options: some View {
         let browse = model.browse
         func run(_ name: String) { model.perform(CommandInvocation(name: name)) }
-        return ShotSafeMenu {
+        return IconMenu(
+            "slider.horizontal.3",
+            "Sort, show older items, refresh, keep this query",
+            ax: "browse-options"
+        ) {
             Button("Sort: \(browse.sort.rawValue), next (\(model.keyText(for: "browse.sort", in: "browse")))") {
                 run("browse.sort")
             }
@@ -816,12 +816,8 @@ struct BrowseFilterCard: View {
             Button("Refresh (\(model.keyText(for: "browse.refresh", in: "browse")))") { run("browse.refresh") }
             Divider()
             Button("Keep this query in the rail…") { run("browse.query.save") }
-        } label: {
-            RailIconGlyph(symbol: "slider.horizontal.3")
         }
         .padding(.trailing, 6)
-        .help("Sort, show older items, refresh, keep this query")
-        .axID("browse-options")
     }
 }
 
@@ -915,16 +911,14 @@ struct BrowseHeader: View {
             if !name.isEmpty { Text(name).font(Theme.ui(12.5)).foregroundStyle(active ? Theme.fg2 : Theme.fg3) }
             Text(value).font(Theme.ui(12.5, weight: .semibold)).foregroundStyle(Theme.fg).lineLimit(1)
             if let index = removable {
-                Image(systemName: "xmark").font(.system(size: 8, weight: .semibold)).foregroundStyle(Theme.fg3)
-                    .padding(3).contentShape(Rectangle())
-                    .tap {
-                        guard model.browse.query.tokens.indices.contains(index) else { return }
-                        var next = model.browse.query
-                        next.tokens.remove(at: index)
-                        model.browse.applyBuilder(next)
-                        model.browseOpenedQuery()
-                    }
-                    .help("Remove this filter")
+                IconButton("xmark", "Remove this filter", size: .inline) {
+                    guard model.browse.query.tokens.indices.contains(index) else { return }
+                    var next = model.browse.query
+                    next.tokens.remove(at: index)
+                    model.browse.applyBuilder(next)
+                    model.browseOpenedQuery()
+                }
+                .frame(width: 16, height: 16)
             }
         }
         .chipBox(active: active)

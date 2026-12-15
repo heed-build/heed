@@ -28,10 +28,7 @@ struct BrowseOrgBuilderView: View {
 
     /// The close glyph at the card's corner: the same as Esc.
     private var closeGlyph: some View {
-        Image(systemName: "xmark").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.fg3)
-            .frame(width: 28, height: 28).contentShape(Rectangle())
-            .tap(radius: 8) { model.browse.orgBuilder = nil }
-            .help("Close (esc)")
+        IconButton("xmark", "Close (esc)") { model.browse.orgBuilder = nil }
             .padding(10)
     }
 

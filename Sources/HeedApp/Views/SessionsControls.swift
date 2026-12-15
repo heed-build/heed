@@ -159,14 +159,9 @@ struct SessionSelectionBar: View {
     }
 
     private func button(_ button: SessionSelection.BarButton, title: String) -> some View {
-        Image(systemName: button.symbol)
-            .font(.system(size: 13))
-            .foregroundStyle(Theme.fg2)
-            .frame(width: 34, height: 30)
-            .contentShape(Rectangle())
-            .tap(radius: 8) { model.perform(CommandInvocation(name: button.command)) }
-            .help(title)
-            .axID("selection-\(button.symbol)")
+        IconButton(button.symbol, title, ax: "selection-\(button.symbol)") {
+            model.perform(CommandInvocation(name: button.command))
+        }
     }
 }
 

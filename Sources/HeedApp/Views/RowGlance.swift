@@ -268,13 +268,9 @@ struct GlancePullsPopover: View {
                 CommentCount(number: pip.comments, amber: pip.changesRequested, size: 11.5)
             }
             if selected, let symbol = model.glanceActionGlyph(on: pip.ref) {
-                Image(systemName: symbol).font(.system(size: 10)).foregroundStyle(Theme.busy)
-                    .frame(width: 24, height: 22)
-                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.busy.opacity(0.14)))
-                    .tap(radius: 6) {
-                        if let command = model.glanceAction(on: pip.ref) { model.perform(command) }
-                    }
-                    .help("Run what its card's button runs")
+                IconButton(symbol, "Run what its card's button runs", size: .inline, tint: Theme.busy) {
+                    if let command = model.glanceAction(on: pip.ref) { model.perform(command) }
+                }
             } else if pip.working {
                 Image(systemName: "bolt.fill").font(.system(size: 10)).foregroundStyle(Theme.busy).frame(width: 24)
             }

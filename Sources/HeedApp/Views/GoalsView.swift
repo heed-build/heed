@@ -84,7 +84,7 @@ private struct GoalList: View {
         let shut = model.isRailCollapsed("goals")
         CollapsibleRail(id: "goals", title: "Goals", count: goals.snapshot.goals.count, actions: {
             GoalsFilterField()
-            GoalsNewButton()
+            IconButton("plus", "New goal", command: "goal.new", scope: scope, style: .bordered, ax: "goals-new")
         }, content: {
             GoalsListBody()
         })

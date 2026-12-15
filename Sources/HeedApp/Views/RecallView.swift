@@ -119,10 +119,7 @@ private struct RecallOrgCard: View {
             }
             Spacer(minLength: 0)
             if ui.orgs.count > 1 {
-                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Theme.fg2).frame(width: 26, height: 26)
-                    .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Theme.hairline2))
-                    .clickRuns(CommandInvocation(name: "recall.org.next"))
+                IconButton("chevron.right", "Next org", command: "recall.org.next", size: .inline)
             }
         }
         .padding(12)
@@ -345,8 +342,8 @@ struct RecallAskBox: View {
                     HStack(spacing: 6) {
                         Text("component").foregroundStyle(Theme.fg3)
                         Text(component).foregroundStyle(Theme.fg2)
-                        Image(systemName: "xmark").font(.system(size: 8, weight: .bold)).foregroundStyle(Theme.fg3)
-                            .clickRuns(CommandInvocation(name: "recall.scope.clear"))
+                        IconButton("xmark", "Clear the scope", command: "recall.scope.clear", size: .inline)
+                            .frame(width: 16, height: 16)
                     }
                     .font(Theme.ui(12)).padding(.horizontal, 10).frame(height: 26)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised2))

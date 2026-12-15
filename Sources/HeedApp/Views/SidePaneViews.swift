@@ -39,10 +39,9 @@ struct SidePane: View {
             }
             Spacer(minLength: 0)
             Text("temporary").font(Theme.ui(11.5)).foregroundStyle(Theme.fg4)
-            Image(systemName: "xmark").font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.fg3)
-                .frame(width: 24, height: 24).contentShape(Rectangle())
-                .tap { model.closeSidePane() }
-                .help("Close without sending (\(model.keyText(for: "side.close", in: "sessionsside")))")
+            IconButton("xmark", "Close without sending", command: "side.close", scope: "sessionsside") {
+                model.closeSidePane()
+            }
         }
         .padding(.horizontal, 16).frame(height: 44)
     }

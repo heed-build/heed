@@ -504,12 +504,14 @@ private struct MindmapJudge: View {
             if let placement = node.placement {
                 Text("heed · \(Int((placement.confidence * 100).rounded()))%").font(Theme.mono(10.5))
             }
-            Image(systemName: "checkmark")
-                .help("heed put it in the right place (\(model.keyText(for: "mindmap.accept", in: "mindmap")))")
-                .tap { model.judgeMindmap(node.id, keep: true) }
-            Image(systemName: "arrow.turn.up.right")
-                .help("move it somewhere else (\(model.keyText(for: "mindmap.move", in: "mindmap")))")
-                .tap { model.judgeMindmap(node.id, keep: false) }
+            IconButton(
+                "checkmark", "heed put it in the right place", command: "mindmap.accept", scope: "mindmap",
+                size: .inline
+            ) { model.judgeMindmap(node.id, keep: true) }
+            IconButton(
+                "arrow.turn.up.right", "move it somewhere else", command: "mindmap.move", scope: "mindmap",
+                size: .inline
+            ) { model.judgeMindmap(node.id, keep: false) }
         }
         .font(Theme.ui(10.5))
         .foregroundStyle(hovered ? Theme.fg2 : Theme.fg3.opacity(0.7))

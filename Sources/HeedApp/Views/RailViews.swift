@@ -51,22 +51,6 @@ struct RailVersionLabel: View {
     }
 }
 
-/// A small glyph button in a rail header: the shared hover and hand, one command.
-struct RailGlyphButton: View {
-    @Environment(AppModel.self) private var model
-    let symbol: String
-    let command: String
-    let help: String
-
-    var body: some View {
-        Image(systemName: symbol).font(.system(size: 11.5, weight: .medium)).foregroundStyle(Theme.fg2)
-            .frame(width: 26, height: 26)
-            .clickRuns(CommandInvocation(name: command))
-            .help("\(help) (\(model.keyText(for: command)))")
-            .axID("rail-glyph-\(command)")
-    }
-}
-
 /// What a pill opens beside it. Nothing in the rail moves.
 struct RailPillPopover: View {
     let kind: RailPillKind
@@ -170,12 +154,7 @@ struct RailPortsPopover: View {
     }
 
     private func glyph(_ symbol: String, help: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
-        Image(systemName: symbol).font(.system(size: 11)).foregroundStyle(Theme.fg2)
-            .frame(width: 26, height: 26)
-            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Theme.raised))
-            .opacity(enabled ? 1 : 0.4)
-            .tap(radius: 7, enabled: enabled, action)
-            .help(help)
+        IconButton(symbol, help, size: .inline, action: action).disabled(!enabled)
     }
 }
 
@@ -194,8 +173,18 @@ struct RailSummaryCard<Crumb: View>: View {
                 Text("Summary").font(Theme.ui(13, weight: .semibold)).foregroundStyle(Theme.fg)
                 RailVersionLabel(session: session)
                 Spacer(minLength: 4)
-                RailGlyphButton(symbol: "list.bullet.indent", command: "rail.timeline", help: "The timeline")
-                RailGlyphButton(symbol: "sidebar.right", command: "inspector.toggle", help: "Hide the right rail")
+                IconButton(
+                    "list.bullet.indent",
+                    "The timeline",
+                    command: "rail.timeline",
+                    ax: "rail-glyph-rail.timeline"
+                )
+                IconButton(
+                    "sidebar.right",
+                    "Hide the right rail",
+                    command: "inspector.toggle",
+                    ax: "rail-glyph-inspector.toggle"
+                )
             }
             RailSummaryView(session: session)
             crumb

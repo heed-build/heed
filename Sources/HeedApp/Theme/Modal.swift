@@ -193,13 +193,7 @@ struct ModalCard<Trailing: View, Content: View, Actions: View>: View {
             Spacer(minLength: 12)
             trailing
             if let chip { ModePill(text: chip.text, color: chip.color).axID("modal-mode") }
-            Image(systemName: "xmark").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.fg2)
-                .frame(width: 28, height: 28)
-                .background(Circle().fill(Theme.raised))
-                .contentShape(Circle())
-                .tap(radius: 14) { onClose() }
-                .help("Close")
-                .axID("modal-close")
+            IconButton("xmark", "Close", ax: "modal-close") { onClose() }
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 8)

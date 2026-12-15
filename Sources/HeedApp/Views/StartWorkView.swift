@@ -141,10 +141,10 @@ struct StartWorkView: View {
                     Image(systemName: "doc").font(.system(size: 11)).foregroundStyle(Theme.fg3)
                     Text("Pasted \(attachment.kind.title) · \(attachment.lines) lines").font(Theme.ui(12))
                         .foregroundStyle(Theme.fg2)
-                    Image(systemName: "xmark").font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.fg3)
-                        .contentShape(Rectangle())
-                        .tap { model.clickStartWork { $0.dropAttachment(at: index) } }
-                        .help("Drop it (x)")
+                    IconButton("xmark", "Drop it (x)", size: .inline) {
+                        model.clickStartWork { $0.dropAttachment(at: index) }
+                    }
+                    .frame(width: 16, height: 16)
                 }
                 .padding(.horizontal, 10).padding(.vertical, 5)
                 .heedSelected(focused, radius: 8)

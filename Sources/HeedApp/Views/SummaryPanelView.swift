@@ -100,10 +100,10 @@ struct SummaryStepper: View {
     }
 
     private func step(_ symbol: String, enabled: Bool, by delta: Int) -> some View {
-        Image(systemName: symbol).font(.system(size: 10, weight: .medium))
-            .foregroundStyle(enabled ? Theme.fg2 : Theme.fg4)
-            .frame(width: 18, height: 20)
-            .contentShape(Rectangle())
-            .tap { if enabled { model.ledger.stepInspector(session.id, by: delta) } }
+        IconButton(symbol, delta > 0 ? "Newer version" : "Older version", size: .inline) {
+            model.ledger.stepInspector(session.id, by: delta)
+        }
+        .disabled(!enabled)
+        .frame(width: 18, height: 20)
     }
 }

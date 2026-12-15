@@ -414,11 +414,11 @@ struct InferenceReminderView: View {
             }
             .buttonStyle(HoverButtonStyle())
             .help("Open Settings › Model calls (:inference.setup)")
-            Button { model.hideInferenceReminder(always: false) } label: {
-                Image(systemName: "xmark").font(.system(size: 9, weight: .semibold))
-            }
-            .buttonStyle(HoverButtonStyle())
-            .help("Hide until the next launch (:inference.hide; :inference.hide always for good)")
+            IconButton(
+                "xmark", "Hide until the next launch (:inference.hide always, for good)", command: "inference.hide",
+                size: .inline
+            ) { model.hideInferenceReminder(always: false) }
+                .frame(width: 16, height: 16)
         }
         .foregroundStyle(tint)
         .padding(.horizontal, 10)

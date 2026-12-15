@@ -351,11 +351,11 @@ struct NudgePillView: View {
             }
             .buttonStyle(HoverButtonStyle())
             .help("Go through them (:settings.configure)")
-            Button { model.hideNudgePill(always: false) } label: {
-                Image(systemName: "xmark").font(.system(size: 9, weight: .semibold))
-            }
-            .buttonStyle(HoverButtonStyle())
-            .help("Hide until the next launch (:nudges.hide; :nudges.hide always for good)")
+            IconButton(
+                "xmark", "Hide until the next launch (:nudges.hide always, for good)", command: "nudges.hide",
+                size: .inline
+            ) { model.hideNudgePill(always: false) }
+                .frame(width: 16, height: 16)
         }
         .foregroundStyle(tint)
         .padding(.horizontal, 10)

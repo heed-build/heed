@@ -94,9 +94,11 @@ struct HistoryView: View {
         HStack(spacing: 6) {
             Text(browser.sort.title).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
                 .tap { model.perform(CommandInvocation(name: "history.sort")) }
-            Image(systemName: browser.reversed ? "arrow.down" : "arrow.up")
-                .font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.fg3)
-                .tap { model.perform(CommandInvocation(name: "history.sort", arguments: ["reverse"])) }
+            IconButton(
+                browser.reversed ? "arrow.down" : "arrow.up", "Turn the order round", command: "history.sort",
+                arguments: ["reverse"], size: .inline
+            )
+            .frame(width: 16, height: 16)
         }
         .padding(.horizontal, 12)
         .frame(height: FacetFilterBar.height)

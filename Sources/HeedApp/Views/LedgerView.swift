@@ -336,11 +336,13 @@ private struct LedgerDetail: View {
     }
 
     private func stepper(_ symbol: String, _ command: String, enabled: Bool) -> some View {
-        Image(systemName: symbol).font(.system(size: 11, weight: .medium))
-            .foregroundStyle(enabled ? Theme.fg2 : Theme.fg4)
-            .frame(width: 22, height: 22)
-            .contentShape(Rectangle())
-            .tap { if enabled { model.perform(CommandInvocation(name: command)) } }
+        IconButton(
+            symbol,
+            command == "ledger.version.newer" ? "Newer version" : "Older version",
+            command: command,
+            size: .inline
+        )
+        .disabled(!enabled)
     }
 
     /// The versions as chips, `1 · PR opened`, the one shown lifted; and what it changed from the one before it. A

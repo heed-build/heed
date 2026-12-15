@@ -252,9 +252,7 @@ struct NoticeLogPopover: View {
                             Text(command).font(Theme.mono(11.5)).foregroundStyle(Theme.fg).lineLimit(2)
                                 .textSelection(.enabled)
                             Spacer(minLength: 0)
-                            Image(systemName: "doc.on.doc").font(.system(size: 11)).foregroundStyle(Theme.fg3)
-                                .tap { model.copyCommand(command) }
-                                .help("Copy the command")
+                            IconButton("doc.on.doc", "Copy the command", size: .inline) { model.copyCommand(command) }
                         }
                         .padding(.horizontal, 9).padding(.vertical, 6)
                         .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.bg))
@@ -319,13 +317,9 @@ struct NoticeLogPopover: View {
                     Spacer(minLength: 8)
                     Text(diagnostic.note(item)).font(Theme.ui(12)).foregroundStyle(Theme.fg3).lineLimit(1)
                     if let path = item.shellPath {
-                        Image(systemName: "terminal").font(.system(size: 11)).foregroundStyle(Theme.fg2)
-                            .frame(width: 26, height: 24)
-                            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.raised))
-                            .tap { model.openShell(in: path) }
-                            .help("Open a shell here")
+                        IconButton("terminal", "Open a shell here", size: .inline) { model.openShell(in: path) }
                     } else {
-                        Color.clear.frame(width: 26, height: 24)
+                        Color.clear.frame(width: 24, height: 24)
                     }
                 }
                 .padding(.leading, 26).frame(height: 30)

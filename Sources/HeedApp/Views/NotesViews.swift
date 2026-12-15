@@ -74,10 +74,8 @@ struct NotesTabView: View {
     }
 
     private func stepGlyph(_ symbol: String, _ command: String, enabled: Bool) -> some View {
-        Image(systemName: symbol).font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.fg3)
-            .frame(width: 20, height: 20).contentShape(Rectangle())
-            .opacity(enabled ? 1 : 0.35)
-            .clickRuns(enabled ? CommandInvocation(name: command) : nil)
+        IconButton(symbol, symbol == "plus" ? "More" : "Fewer", command: command, size: .inline)
+            .disabled(!enabled)
     }
 
     private func notes(_ page: NotesPage) -> some View {
@@ -345,10 +343,8 @@ struct NoteSheetView: View {
     private func whereChips(_ sheet: NotesModel.Sheet) -> some View {
         HStack(spacing: 6) {
             ForEach(sheet.repos, id: \.self) { chip(name($0)) }
-            Image(systemName: "plus").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.busy)
-                .frame(width: 24, height: 22).background(RoundedRectangle(cornerRadius: 6).fill(Theme.raised2))
-                .opacity(sheet.others.isEmpty ? 0.35 : 1)
-                .clickRuns(sheet.others.isEmpty ? nil : CommandInvocation(name: "notes.sheet.repos"))
+            IconButton("plus", "Add a repo", command: "notes.sheet.repos", size: .inline, tint: Theme.busy)
+                .disabled(sheet.others.isEmpty)
         }
     }
 
@@ -398,9 +394,7 @@ struct NotesAddedCard: View {
                 Image(systemName: "doc.text").font(.system(size: 13)).foregroundStyle(Theme.busy)
                 Text("Added to how we work here").font(Theme.ui(13.5, weight: .semibold))
                 Spacer(minLength: 0)
-                Image(systemName: "ellipsis").font(.system(size: 12)).foregroundStyle(Theme.fg3)
-                    .frame(width: 24, height: 20).contentShape(Rectangle())
-                    .clickRuns(CommandInvocation(name: "notes.open"))
+                IconButton("ellipsis", "Open the notes", command: "notes.open", size: .inline)
             }
             Text(card.line).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2).lineLimit(3).fixedSize(
                 horizontal: false,

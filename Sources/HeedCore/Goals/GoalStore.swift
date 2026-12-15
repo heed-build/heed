@@ -1,7 +1,8 @@
 import Foundation
 
 /// `goals.sqlite`: the goals, their `GOAL.md` versions and what belongs to each. Its own
-/// file, so its schema moves on its own. Goals are never deleted, only archived.
+/// file, so its schema moves on its own. A goal is archived first; only an archived goal can be deleted for good
+/// (`GoalDeletion`).
 ///
 /// Owned by `GoalOps`, the actor every change goes through: one connection, touched only there, and an operation's
 /// reads and writes run without another operation in between (no actor hop inside one).
@@ -172,6 +173,19 @@ public final class GoalStore {
             goal TEXT PRIMARY KEY REFERENCES goals (id),
             data TEXT NOT NULL
         );
+        """),
+        // Deleting an archived goal for good: its swarm plan versions and steering rows go with it. They stay
+        // append-only
+        // for every goal that is not archived, so the triggers now refuse a delete unless the goal is archived.
+        SQLiteMigration(sql: """
+        DROP TRIGGER goal_plans_never_deleted;
+        DROP TRIGGER goal_steering_never_deleted;
+        CREATE TRIGGER goal_plans_never_deleted BEFORE DELETE ON goal_plans
+        WHEN NOT EXISTS (SELECT 1 FROM goals WHERE id = OLD.goal AND status = 'archived')
+        BEGIN SELECT RAISE(ABORT, 'plan versions are only added'); END;
+        CREATE TRIGGER goal_steering_never_deleted BEFORE DELETE ON goal_steering
+        WHEN NOT EXISTS (SELECT 1 FROM goals WHERE id = OLD.goal AND status = 'archived')
+        BEGIN SELECT RAISE(ABORT, 'steering rows are only added'); END;
         """),
     ]
 

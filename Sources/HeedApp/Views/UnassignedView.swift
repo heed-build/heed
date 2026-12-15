@@ -382,17 +382,19 @@ struct UnassignedRow: View {
     }
 
     private func row(_ goals: GoalsBrowser) -> some View {
-        HStack(spacing: 12) {
+        // Nothing waiting: the foot is quiet, and says so.
+        let empty = goals.attach.unassignedCount == 0 && goals.attach.asks.isEmpty
+        return HStack(spacing: 12) {
             ring(goals)
             VStack(alignment: .leading, spacing: 3) {
-                Text("Unassigned").font(Theme.ui(13, weight: .semibold))
-                Text(goals.attach.asks.isEmpty ? "work heed left alone"
+                Text("Unassigned").font(Theme.ui(13, weight: .semibold)).foregroundStyle(empty ? Theme.fg3 : Theme.fg)
+                Text(empty ? "nothing waiting" : goals.attach.asks.isEmpty ? "work heed left alone"
                     : "\(goals.attach.asks.count) proposed · "
                     + "\(max(goals.attach.unassignedCount - goals.attach.asks.count, 0)) left")
                     .font(Theme.mono(11)).foregroundStyle(Theme.fg3).lineLimit(1)
             }
             Spacer(minLength: 0)
-            KeyHint("goal.unassigned", scope: "goals") { EmptyView() }
+            if !empty { KeyHint("goal.unassigned", scope: "goals") { EmptyView() } }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)

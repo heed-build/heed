@@ -261,6 +261,44 @@ extension AppModel {
         }
     }
 
+    /// `goal.delete`: an archived goal for good, after a dialog that names it and lists what goes and what stays. A
+    /// goal
+    /// that is not archived is told to be archived first.
+    func deleteGoal() {
+        guard view == .goals, let goal = goals.selected else { return say("no goal here") }
+        guard goal.status == .archived else {
+            return say("\(goal.title) is not archived: archive it first (a), then delete it")
+        }
+        goals.run { ops in
+            try await ops.deletion(of: goal.id)
+        } done: { [weak self] result in
+            guard let self else { return }
+            switch result {
+            case let .failure(error): say("\(error)")
+            case let .success(facts): confirmDelete(goal, facts)
+            }
+        }
+    }
+
+    private func confirmDelete(_ goal: HeedGoal, _ facts: GoalDeletion) {
+        ask(Confirmation(
+            title: "Delete \(goal.title)?", lines: facts.goes, kept: facts.kept, accept: "Delete for good"
+        ) { [weak self] in
+            self?.goals.run { ops in
+                try await ops.delete(goal: goal.id)
+            } done: { [weak self] result in
+                guard let self else { return }
+                switch result {
+                case .success:
+                    goals.show(.overview)
+                    updateScope()
+                    say("\(goal.title) deleted")
+                case let .failure(error): say("not deleted: \(error)")
+                }
+            }
+        })
+    }
+
     // MARK: GOAL.md
 
     /// `goal.edit`: GOAL.md in an editor in place; ⎋ or ⌘S saves it as a new version.

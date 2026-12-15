@@ -247,6 +247,7 @@ public enum ContextMenus {
             item("Tracker repo…", "goal.tracker"),
         ] + (meta.map { [item("Open #\($0) on GitHub", "goal.mirror.open")] } ?? []))
         menu.section([item(archived ? "Bring back" : "Archive", "goal.archive")]
+            + (archived ? [item("Delete for good…", "goal.delete")] : [])
             + (done ? [item("Not done yet", "goal.reopen")] : []))
         menu.section([MenuItem("New goal…", CommandInvocation(name: "goal.new"))])
         return menu.entries

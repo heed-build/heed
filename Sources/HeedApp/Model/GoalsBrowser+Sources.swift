@@ -33,7 +33,7 @@ extension GoalsBrowser {
         apply(fresh)
         guard let ops else { return }
         let load = fixtureLoad
-        Task {
+        adopting = Task {
             await load?.value
             try? await ops.adopt(fixtures)
             try? await ops.adopt(sources: states)

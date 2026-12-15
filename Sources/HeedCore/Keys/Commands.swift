@@ -636,6 +636,10 @@ public enum Commands {
         ),
         .init("goal.detach", "take the session or chat off its goal", .selection),
         .init("goal.archive", "archive the goal (again: bring it back)", .selection),
+        .init(
+            "goal.delete",
+            "delete an archived goal for good: what was on it stays as unassigned work (archive it first)", .selection
+        ),
         .init("goal.open", "Goals: what belongs to the goal; on a session or chat, go to it", .selection),
         .init("goal.focus", "Goals: between the goals and what belongs to the goal", .selection),
         .init("goal.edit", "edit the goal's GOAL.md in place; each save is a new version", .selection),

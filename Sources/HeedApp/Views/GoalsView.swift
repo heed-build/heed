@@ -100,7 +100,14 @@ private struct GoalList: View {
                         }
                         KeyHint("goal.doc", scope: scope, label: "GOAL.md")
                         if model.binds("goal.archive", in: scope) {
-                            KeyHint("goal.archive", scope: scope, label: "archive")
+                            KeyHint(
+                                "goal.archive",
+                                scope: scope,
+                                label: goals.selected?.status == .archived ? "bring back" : "archive"
+                            )
+                        }
+                        if goals.selected?.status == .archived, model.binds("goal.delete", in: scope) {
+                            KeyHint("goal.delete", scope: scope, label: "delete", color: Theme.fg2)
                         }
                         KeyHint("session.filter", label: "filter")
                     }

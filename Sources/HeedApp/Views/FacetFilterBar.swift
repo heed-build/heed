@@ -10,6 +10,8 @@ import SwiftUI
 struct FacetFilterBar: View {
     /// The control's height: the one number the field, its tokens' row and the `+` share.
     static let height: CGFloat = SessionsControls.height
+    /// The search row of a card that holds the field and its chips.
+    static let embeddedHeight: CGFloat = 40
 
     @Environment(AppModel.self) private var model
     let view: AppView
@@ -22,6 +24,11 @@ struct FacetFilterBar: View {
     var suffix: String?
     /// What the count counts, said after it in the filter row: `8 ended`, `5 entries`.
     var noun: String?
+    /// Inside a card that has the field's surface already (Browse's): no surface, no divider and no `+` of its own, the
+    /// card's `trailing` control instead, and a taller row.
+    var embedded = false
+    var placeholder: String?
+    var trailing: AnyView?
     @State private var menu = false
     @State private var facet: String?
 
@@ -29,7 +36,9 @@ struct FacetFilterBar: View {
         if let scope = model.filterScope(for: view), let query = model.filterQuery(for: view) {
             let typing = model.filtering && model.view == view
             Group {
-                if stacked {
+                if embedded {
+                    control(scope, query, typing: typing)
+                } else if stacked {
                     VStack(alignment: .leading, spacing: 6) {
                         control(scope, query, typing: typing)
                         if let suffix { Text(suffix).font(Theme.ui(12)).foregroundStyle(Theme.fg3) }
@@ -77,15 +86,19 @@ struct FacetFilterBar: View {
                 // Never idle: a count beside an empty field is a second number for the header's one.
                 countSlot(reading, widest: "\(total) of \(total)" + said, lit: true)
             }
-            Rectangle().fill(Theme.hairline).frame(width: 1, height: 18)
-            addButton
+            if embedded {
+                if let trailing { trailing }
+            } else {
+                Rectangle().fill(Theme.hairline).frame(width: 1, height: 18)
+                addButton
+            }
         }
-        .frame(height: Self.height)
-        .fieldSurface(ring: typing ? Theme.filter : nil)
+        .frame(height: embedded ? Self.embeddedHeight : Self.height)
+        .modifier(FieldFrame(on: !embedded, ring: typing ? Theme.filter : nil))
         .overlay(alignment: .topLeading) {
             if typing, let list = model.filterSuggestions {
                 FilterList(list: list)
-                    .offset(y: Self.height + 6)
+                    .offset(y: (embedded ? Self.embeddedHeight : Self.height) + 6)
             }
         }
     }
@@ -108,7 +121,8 @@ struct FacetFilterBar: View {
             if !query.freeText.isEmpty {
                 Text(query.freeText).font(Theme.ui(13)).foregroundStyle(Theme.fg).lineLimit(1)
             } else if query.tokens.isEmpty, kept.isEmpty {
-                Text(scope.placeholder).font(Theme.ui(13)).foregroundStyle(Theme.fieldPlaceholder).lineLimit(1)
+                Text(placeholder ?? scope.placeholder).font(Theme.ui(13)).foregroundStyle(Theme.fieldPlaceholder)
+                    .lineLimit(1)
             }
         }
     }
@@ -149,6 +163,16 @@ struct FacetFilterBar: View {
                 FilterMenu(view: view, facet: $facet).environment(model)
             }
             .help("Add a filter, or type field:value. ⇥ completes it.")
+    }
+}
+
+/// The field's own surface, or none when a card around it has one.
+private struct FieldFrame: ViewModifier {
+    let on: Bool
+    let ring: Color?
+
+    func body(content: Content) -> some View {
+        if on { content.fieldSurface(ring: ring) } else { content }
     }
 }
 

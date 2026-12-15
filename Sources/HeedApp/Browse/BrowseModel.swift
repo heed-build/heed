@@ -164,10 +164,24 @@ final class BrowseModel {
                 open: Set(defaults.stringArray(forKey: Self.railOpenKey) ?? []),
                 seen: Set(defaults.stringArray(forKey: Self.railSeenKey) ?? [])
             )
+            railOrder = defaults.string(forKey: Self.railOrderKey).flatMap(BrowseRailScopes.Order.init) ?? .count
         }
     }
 
     private static let railOpenKey = "browseRailExpanded"
+    private static let railOrderKey = "browseRailOrder"
+    /// True while the rail's repo counts are being asked again (the refresh button spins).
+    private(set) var refreshingScopeCounts = false
+    @ObservationIgnored private var scopeCountsTask: Task<Void, Never>?
+
+    /// How the rail lists orgs and repos; kept on this Mac.
+    var railOrder: BrowseRailScopes.Order = .count {
+        didSet {
+            guard !fixture, oldValue != railOrder else { return }
+            UserDefaults.standard.set(railOrder.rawValue, forKey: Self.railOrderKey)
+        }
+    }
+
     private static let railSeenKey = "browseRailOpenedOnce"
 
     private func keepRail() {
@@ -178,7 +192,44 @@ final class BrowseModel {
 
     /// The rows of the rail's Scopes: what is under an org shows only when it is open.
     var railScopes: BrowseRailScopes.Result {
-        BrowseRailScopes.rows(pinned: scopes, checkouts: checkouts, expanded: rail.open)
+        var latest: [String: Date] = [:]
+        if railOrder == .recent {
+            for item in items {
+                for key in [item.repo.org.lowercased(), item.repo.slug.lowercased()]
+                    where item.updatedAt > (latest[key] ?? .distantPast)
+                {
+                    latest[key] = item.updatedAt
+                }
+            }
+        }
+        return BrowseRailScopes.rows(
+            pinned: scopes, checkouts: checkouts, expanded: rail.open, order: railOrder
+        ) { scope in
+            switch scope {
+            case let .org(org): .init(open: count(of: scope), active: latest[org.lowercased()])
+            case let .repo(repo): .init(open: count(of: scope), active: latest[repo.slug.lowercased()])
+            default: .init()
+            }
+        }
+    }
+
+    /// The refresh button: ask GitHub again how many are open in each org and repo the rail shows, one after the
+    /// other so a long rail never asks all at once. Nothing is asked in the fake world.
+    func refreshScopeCounts() {
+        guard !fixture, !refreshingScopeCounts else { return }
+        let asked = railScopes.rows.map(\.scope).filter { !$0.isOwnRepos }
+        refreshingScopeCounts = true
+        scopeCountsTask = Task { [weak self] in
+            for scope in asked {
+                guard let self, !Task.isCancelled else { break }
+                let query = BrowseQuery(scope: scope, tokens: [.state(.open)])
+                guard BrowseFetch.refusal(for: query, checkouts: checkouts) == nil else { continue }
+                if let total = try? await BrowseFetch.count(
+                    query, maxAgeDays: settings.maxAgeDays, checkouts: checkouts
+                ) { scopeTotals[scope.id] = total }
+            }
+            self?.refreshingScopeCounts = false
+        }
     }
 
     /// A click on an org row: it becomes the scope and opens; clicking the org that already is the scope closes it

@@ -60,18 +60,12 @@ struct BrowseReaderBar: View {
     }
 }
 
-/// Third width: the scope chip (opens the jump sheet), the filters chip (opens the add-filter popover) and search.
+/// Third width: the scope button (opens the jump sheet) and search, over the filter card.
 struct BrowseCompactHeader: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let query = model.browse.query
-        let filters = query.tokens.count(where: { token in
-            switch token {
-            case .type, .state(.open): false
-            default: true
-            }
-        }) + 2
         HStack(spacing: 10) {
             HStack(spacing: 8) {
                 if let scope = query.scope {
@@ -89,15 +83,6 @@ struct BrowseCompactHeader: View {
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
             .contentShape(Rectangle())
             .tap { model.openBrowseJumpSheet() }
-            HStack(spacing: 6) {
-                Image(systemName: "line.3.horizontal.decrease").font(.system(size: 11))
-                Text("\(filters)").font(Theme.ui(14.5, weight: .semibold))
-                Text("filters").font(Theme.ui(14.5)).foregroundStyle(Theme.fg2)
-            }
-            .padding(.horizontal, 10).padding(.vertical, 8)
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
-            .contentShape(Rectangle())
-            .clickRuns(CommandInvocation(name: "browse.filter.add"))
             Spacer(minLength: 0)
             Image(systemName: "magnifyingglass").font(.system(size: 15)).foregroundStyle(Theme.fg2)
                 .padding(8).contentShape(Rectangle())
@@ -147,9 +132,9 @@ struct BrowseCompactRow: View {
         }
         .padding(.leading, 12).padding(.trailing, 14).padding(.vertical, 9)
         .overlay(alignment: .topLeading) { BrowseFreshPip(id: item.id) }
-        .heedPicked(isPicked, radius: 6)
-        .heedSelected(index == cursor && !isPicked, radius: 6)
-        .overlay(alignment: .bottom) { Theme.line.opacity(0.6).frame(height: 1) }
+        .heedPicked(isPicked, radius: 8)
+        .litRow(selected: index == cursor && !isPicked)
+        .padding(.horizontal, 6)
     }
 }
 

@@ -609,6 +609,10 @@ public enum MenuBar {
                     ("For you", "browse.foryou"), ("Done with everything new", "browse.seen.all"),
                     ("Jump to an org or repo…", "browse.scope"), ("Next scope", "browse.scope.next"),
                     ("Previous scope", "browse.scope.prev"), ("Open or close the org", "browse.scope.toggle"),
+                    ("Order the rail's repos", "browse.repos.order"), (
+                        "Refresh the rail's counts",
+                        "browse.repos.refresh"
+                    ),
                     ("Next saved query", "browse.query.next"),
                     ("Previous saved query", "browse.query.prev"), ("Keep this query", "browse.query.save"),
                     ("Show older", "browse.older"), ("Refresh", "browse.refresh"), ("Sort", "browse.sort"),

@@ -10,7 +10,7 @@ Autopilot gets PRs green, merges them by your rules, answers permission asks wit
 
 Autopilot is a tab of each repo in Browse, next to **Issues & PRs** and **Worktrees**. `gw` opens it on the repo Browse is on, and
 on the matrix of every repo when Browse is on All checkouts. There is no separate Autopilot view in the top bar. What heed is working
-on, what it stopped on and what it did this week are queries in Browse's rail, under **Autopilot**.
+on, what it stopped on and what it did this week are queries in Browse's rail: **Autopilot** is pinned at its foot, with how many are running, done this week and stalled, each a click to its list.
 
 | Where | Key | What it shows |
 |---|---|---|

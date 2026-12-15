@@ -990,9 +990,9 @@ enum Shots {
         // For you: what waits on you, and what is new since you looked (the blue dots), as ordinary Browse lists.
         Shot(id: "github/browse-foryou", keys: "gF"),
         Shot(id: "github/browse-foryou-new", keys: "gFgF"),
-        // The rail's groups fold on their own: Autopilot and Queries folded, each showing how many rows it hides.
+        // The rail's groups fold on their own: Queries and Repos folded, each showing how many rows it hides.
         Shot(id: "github/browse-rail-folded", keys: "gb", prepare: { model in
-            for group in ["autopilot", "queries"] {
+            for group in ["queries", "repos"] {
                 model.perform(CommandInvocation(
                     name: "rail.toggle", arguments: [RailCollapse.groupKey(rail: "browse", group: group)]
                 ))
@@ -1195,6 +1195,22 @@ enum Shots {
             id: "github/browse-third-bulk", size: CGSize(width: 480, height: 900),
             keys: "gb<Space>j<Space>jjj<Space>"
         ),
+        // The filter card with filters on: the type and age as quiet chips, the added ones in the filter blue.
+        Shot(id: "github/browse-filter-chips", keys: "gb", prepare: { model in
+            model.browse.applyBuilder(BrowseQuery(
+                scope: .org("acme"), tokens: [.state(.open), .label(.any, ["bug"]), .assignee("@me")]
+            ))
+        }),
+        Shot(id: "github/browse-half-filter", size: CGSize(width: 720, height: 900), keys: "gb", prepare: { model in
+            model.browse.applyBuilder(BrowseQuery(
+                scope: .org("acme"), tokens: [.state(.open), .label(.any, ["bug"]), .assignee("@me")]
+            ))
+        }),
+        Shot(id: "github/browse-third-filter", size: CGSize(width: 480, height: 900), keys: "gb", prepare: { model in
+            model.browse.applyBuilder(BrowseQuery(
+                scope: .org("acme"), tokens: [.state(.open), .label(.any, ["bug"]), .assignee("@me")]
+            ))
+        }),
         // `/`: words, read into tokens (the fixture's answer, no model); the fields below them.
         Shot(id: "github/browse-build-type", keys: "gb/agent ready bugs nobody touched<CR>"),
         // A field's value picker: two labels ticked, any / all / none, the live count, the raw query.

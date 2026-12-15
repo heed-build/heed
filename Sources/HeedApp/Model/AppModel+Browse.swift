@@ -262,6 +262,14 @@ extension AppModel {
             guard let owner = browseRailOrg
             else { return say("pick an org first: \(keyText(for: "browse.scope", in: "browse"))") }
             browse.toggleExpansion(of: owner)
+        case "browse.repos.order":
+            let asked = command.arguments.first.flatMap(BrowseRailScopes.Order.init)
+            browse.railOrder = asked ?? browse.railOrder.next
+            say("repos: \(browse.railOrder.title.lowercased())")
+        case "browse.repos.refresh":
+            guard !isFixtureWorld else { return say("fixture: no IO, so the counts stay as they are") }
+            say("asking GitHub for the repo counts…")
+            browse.refreshScopeCounts()
         case "browse.query.next": browse.nextQuery(by: 1); browseQueryChanged()
         case "browse.query.prev": browse.nextQuery(by: -1); browseQueryChanged()
         case "browse.filter.add": openBrowseBuilder()

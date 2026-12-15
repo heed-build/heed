@@ -1,3 +1,4 @@
+import Foundation
 @testable import HeedCore
 import Testing
 
@@ -72,6 +73,30 @@ struct BrowseRailScopesTests {
         #expect(BrowseRailScopes.rows(pinned: [.ownRepos("acme")], checkouts: all).rows.map(\.scope.id) == ["org:acme"])
         let one = BrowseRailScopes.rows(pinned: [], checkouts: checkouts(["solo": 1]), expanded: ["solo"]).rows
         #expect(one[1].title == "Only my 1 repo")
+    }
+
+    @Test func theOrderPutsOrgsAndTheirReposByOpenItemsByNameOrByRecentActivity() {
+        let all = checkouts(["acme": 3, "beta": 1, "zed": 2])
+        let day = Date(timeIntervalSince1970: 86400)
+        let open = ["acme": 5, "beta": 40, "zed": 9, "acme/r1": 1, "acme/r2": 7, "acme/r3": 3]
+        let active = [
+            "acme": day,
+            "beta": day.addingTimeInterval(-9),
+            "zed": day.addingTimeInterval(99),
+            "acme/r1": day.addingTimeInterval(5),
+            "acme/r2": day,
+            "acme/r3": day.addingTimeInterval(9),
+        ]
+        func ids(_ order: BrowseRailScopes.Order) -> [String] {
+            BrowseRailScopes.rows(pinned: [], checkouts: all, expanded: ["acme"], order: order) { scope in
+                let key = scope.id.split(separator: ":", maxSplits: 1).last.map(String.init) ?? ""
+                return .init(open: open[key], active: active[key])
+            }.rows.map(\.scope.id).filter { $0.hasPrefix("org:") || $0.hasPrefix("repo:") }
+        }
+        #expect(ids(.count) == ["org:beta", "org:zed", "org:acme", "repo:acme/r2", "repo:acme/r3", "repo:acme/r1"])
+        #expect(ids(.name) == ["org:acme", "repo:acme/r1", "repo:acme/r2", "repo:acme/r3", "org:beta", "org:zed"])
+        #expect(ids(.recent) == ["org:zed", "org:acme", "repo:acme/r3", "repo:acme/r1", "repo:acme/r2", "org:beta"])
+        #expect(BrowseRailScopes.Order.count.next == .name && BrowseRailScopes.Order.recent.next == .count)
     }
 
     @Test func anOrgWithNoCheckoutHasNoChevronAndNothingUnderItEvenWhenExpanded() {

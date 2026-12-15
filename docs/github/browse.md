@@ -5,7 +5,7 @@ description: Search the issues and PRs of an org or a repo on GitHub, see heed's
 # Browse
 
 `gb` opens the issues and pull requests of an org or a repo, searched on GitHub, with the thread beside the list and four
-agents a key away. **For you** at the top of the rail is where the work that comes to you is: what waits on you, what is
+agents a key away. **For you**, the first of the rail's Queries, is where the work that comes to you is: what waits on you, what is
 new since you looked, your review requests, what is assigned to you, where you are mentioned and your PRs. Read this
 page top to bottom and you know what Browse can do.
 
@@ -89,13 +89,15 @@ when it changed after you looked and the last comment or review on it is not you
 
 Three panes, left to right (the first screen above shows them; this is the rail with two of its groups folded):
 
-![The rail with Autopilot and Queries folded, each showing how many rows it hides](../images/shots/github/browse-rail-folded.png)
+![The rail with Queries and Repos folded, each showing how many rows it hides](../images/shots/github/browse-rail-folded.png)
 
 
-- **The rail.** For you on top, then Autopilot, Queries and your repos. The button in its header, or `zl`, folds it to glyphs with a dot where something is new, and it stays folded after a relaunch. Each of its groups (For you, Autopilot, Queries, Repos) folds on its own too: click the header, and a folded group shows how many rows it hides (`4 ›`). Which groups are folded is kept on this Mac.
-- **The list.** Above it, the filter field comes first, then the chosen filters as chips and **+ filter**. One row per issue or pull request, a branch glyph for a pull request and a dotted circle for an issue, newest update first. A list of one repo leaves the repo's pill off
+- **The rail.** Queries first (For you, then the queries you keep), then your repos, with Autopilot pinned at the foot, where it stays while the rest scrolls. The button in its header, or `zl`, folds it to glyphs with a dot where something is new, and it stays folded after a relaunch. Each of its groups (Queries, Repos) folds on its own too: click the header, and a folded group shows how many rows it hides (`4 ›`). Which groups are folded is kept on this Mac.
+- **The list.** Above it, one card holds the query: the search row on top, with its hint (`/` searches GitHub, typing filters this list) and an options button (sort, show older, refresh, keep the query), and under it the query as chips (the scope, the type, the age and each filter you added) with **+ filter** last. A chip that is the list's standing default is quiet; one you added or changed is blue, with its ✕. At half and third widths the chips wrap under the search row. One row per issue or pull request, a branch glyph for a pull request and a dotted circle for an issue, newest update first. A list of one repo leaves the repo's pill off
   its rows, since the header names it; a list of several repos (All checkouts, an org, a query of your own) keeps it.
 - **The reader.** The thread under the cursor, as GitHub renders it, with heed's read, and under it the dock: the agent buttons, pinned at the foot. On a pull request the thread also lists its checks: one line for what passed, then only the ones that failed or still run.
+
+![The filter card: the search row, then the query as chips, the ones added in blue](../images/shots/github/browse-filter-chips.png)
 
 Over the list and the reader, a repo has a two-row header: the tabs **Issues & PRs**, **Worktrees**, **Autopilot** and
 **How we work** as one group of buttons, and under them the repo's tile and name. At the right of the name is how the repo stands, as one group
@@ -107,18 +109,18 @@ for the header's facts.
 
 ![Browse on a repo: the rail, the repo's header with its tabs, the list and the reader](../images/shots/github/browse-repo.png)
 
-**Queries** are searches you keep. heed starts you with five: *Agent-ready* (open items heed read as ready for an
+**Queries** are searches you keep, and **For you** is the first of them, built in: its chevron opens its six lists (a click on the row opens the first). The **+** on the header keeps the query you are on (`S`). heed starts you with five: *Agent-ready* (open items heed read as ready for an
 agent), *Assigned to me*, *Bugs nobody touched*, *Good first issues* and *Stale 30d+*. Each has a glyph and a tint:
 heed picks the glyph from the query's main filter (a bug for bug labels, a sprout for good first issues, a clock for
 stale, a flag for a milestone, a person for an assignee, a bolt for agent-ready, a pull for pull requests), and you
 can change it when you save. The number beside a query is what GitHub counts for it inside the scope you are in (a dash when Browse would not search it), refreshed slowly in the
 background while you are in Browse. A blue dot marks a query with news; `]q` and `[q` step through the queries.
 
-**Repos** say where the search runs. The glyph-only **+** on its header is [Add or clone](../worktrees/repos.md#add-or-clone)
+**Repos** say where the search runs. On its header, the order button sorts the orgs and the repos under them by open items, by name or by most recent activity (`zO` takes the next order, or `:browse.repos.order name`), the refresh button asks GitHub for the counts again (`zR`), and the bordered **+** is [Add or clone](../worktrees/repos.md#add-or-clone)
 (`+`), an amber ◆ beside a repo says a session there needs you, and the foot of the rail says where heed looks for repos.
 *All checkouts* (a dashed square) comes first and is the default; the orgs you
 have checked out follow, and an org you pinned but have no checkout in is dimmed with a dash for its count. Under an org the rail leaves out the repos with nothing open and says how many
-(*1 with nothing open: show*); the repo you are in, and a repo not searched yet, stay. The shape says what a scope is:
+(*Show 1 repo with nothing open*); the repo you are in, and a repo not searched yet, stay. The shape says what a scope is:
 
 | Mark | Scope |
 |---|---|
@@ -129,7 +131,7 @@ have checked out follow, and an org you pinned but have no checkout in is dimmed
 
 **Clicking an org** picks it as the scope and opens it, which shows what is under it: *Only my N repos*, then the
 repos you have checked out, as outlined small squares. Clicking the org that is already the scope closes it again,
-and clicking another org opens that one without closing the first. The chevron beside an org opens or closes it and
+and clicking another org opens that one without closing the first. The chevron at the right of an org opens or closes it and
 leaves the scope alone. An org opens by itself the first time you go there; once you close it, it stays closed.
 Which orgs are open is kept on this Mac. `za` opens or closes the org you are in, and `]o` and `[o` step through the
 scopes. A scope joins the rail when you go there, and the rail keeps it. The half-width icon rail keeps its one square
@@ -699,9 +701,13 @@ any org or repo (`⌘K`), and `⎋` or `q` closes it.
 
 ![Half width: the reader pushed over the list](../images/shots/github/browse-half-detail.png)
 
+![Half width: the filter card with filters on](../images/shots/github/browse-half-filter.png)
+
 ![Half width: picked items and their actions in a bottom sheet](../images/shots/github/browse-half-bulk.png)
 
 ![Third width: two-line rows, and the scope chip over them](../images/shots/github/browse-third-list.png)
+
+![Third width: the filter card, the scope button over it](../images/shots/github/browse-third-filter.png)
 
 ![Third width: the filter builder as a sheet](../images/shots/github/browse-third-build.png)
 
@@ -727,6 +733,8 @@ Where you are, what you picked and the query survive a resize.
 | `Z` | `browse.seen.all` | In For you: done with everything new |
 | `]o` `[o` | `browse.scope.next` `browse.scope.prev` | Next and previous scope |
 | `za` | `browse.scope.toggle` | Open or close the repos under the org you are in (the rail's chevron) |
+| `zO` | `browse.repos.order` | Order the rail's orgs and repos: by open items, by name, by most recent activity (a name as the argument picks one) |
+| `zR` | `browse.repos.refresh` | Ask GitHub for the rail's repo counts again |
 | `]q` `[q` | `browse.query.next` `browse.query.prev` | Next and previous saved query |
 | `/` | `browse.filter.add` | Add a filter |
 | `x` | `browse.filter.remove` | Take the last filter off |

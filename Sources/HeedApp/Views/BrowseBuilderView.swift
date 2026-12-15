@@ -21,7 +21,7 @@ struct BrowseBuilderView: View {
             .island(radius: 14)
             .shadow(color: Theme.shadow(0.5), radius: 30)
             .padding(.leading, sheet ? 12 : builder.stage == .fields ? 340 : 470).padding(.trailing, sheet ? 12 : 0)
-            .padding(.top, sheet ? 62 : 122)
+            .padding(.top, sheet ? 62 : 152)
             .shotRegion(.browseBuilder)
         }
     }

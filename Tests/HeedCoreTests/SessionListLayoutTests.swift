@@ -59,11 +59,15 @@ struct SessionListLayoutTests {
         #expect(rowBody.contains(".padding(.leading, SessionListLayout.leadingInset)"))
     }
 
-    @Test func theHeaderHasItsChevronAtTheLeftAndACountOnlyWhenFolded() throws {
+    @Test func theHeaderHasItsChevronAtTheRightWithTheCountBesideItOnlyWhenFolded() throws {
         let controls = try source("Sources/HeedApp/Views/SessionsControls.swift")
         let start = try #require(controls.range(of: "struct SessionGroupHeader"))
         let header = String(controls[start.lowerBound...])
-        #expect(header.contains(".overlay(alignment: .leading) { chevron }"))
+        // The chevron is the last thing in the row, after the count (folded) or the note (open).
+        let row = try #require(header.range(of: "foldedEnd\n            } else {"))
+        let tail = String(header[row.lowerBound...])
+        #expect(tail.contains("chevron\n        }"))
+        #expect(!header.contains(".overlay(alignment: .leading) { chevron }"))
         #expect(header.contains("if folded == true {\n                foldedEnd"))
         // The open header has no count, and no fold button at the right.
         #expect(!header.contains("FoldSlot") && !header.contains("countView"))

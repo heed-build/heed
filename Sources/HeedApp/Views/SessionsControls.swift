@@ -218,10 +218,11 @@ enum GroupTileKind {
     case repo(Repo)
 }
 
-/// A group's header, the same for every group, special or repo: the chevron at the left, a tile in the glyph column,
+/// A group's header, the same for every group, special or repo: a tile in the glyph column, the name in semibold, and
+/// the chevron at the right,
 /// and
-/// the name in semibold. Open, the header is quiet: no count, no mark (the rows say who waits). Folded, the right end
-/// carries the count; when the group hides sessions that wait on you, the name takes their colour (violet asking, amber
+/// Open, the header is quiet: just the chevron (the rows say who waits). Folded, the count sits left of the chevron;
+/// when the group hides sessions that wait on you, the name takes their colour (violet asking, amber
 /// as soon as one is blocked) and the right end leads with the question mark or the hand. Dense is the same on one 24
 /// pt
 /// line.
@@ -258,10 +259,9 @@ struct SessionGroupHeader: View {
                 if let keyCap { KeyCap(text: keyCap) }
                 if closeAll { KeyHint("sessions.close.ready", label: "close all") }
             }
+            chevron
         }
         .padding(.horizontal, SessionListLayout.leadingInset)
-        // The chevron sits in the inset at the left, so the tile and the rows' glyphs keep their column.
-        .overlay(alignment: .leading) { chevron }
         // The header is just its row. The space above a group is a spacer in the sidebar, outside the hit and hover
         // area.
         .frame(height: dense ? SessionListLayout.headerHeightDense : SessionListLayout.headerHeight)
@@ -282,7 +282,7 @@ struct SessionGroupHeader: View {
         }
     }
 
-    /// Folded: the mark for what waits on you, then the count, right-aligned.
+    /// Folded: the mark for what waits on you, then the count, right-aligned against the chevron.
     private var foldedEnd: some View {
         HStack(spacing: 7) {
             if needing > 0 {
@@ -295,13 +295,16 @@ struct SessionGroupHeader: View {
         }
     }
 
-    /// At the left, in the inset: a quiet chevron, down while open and right while folded. A header that does not fold
-    /// has none.
+    /// The fixed slot at the right: a quiet chevron, down while open and right while folded. A header that does not
+    /// fold
+    /// keeps the slot empty, so the notes line up.
     @ViewBuilder private var chevron: some View {
         if let folded {
             Image(systemName: folded ? "chevron.right" : "chevron.down")
-                .font(.system(size: 8, weight: .bold)).foregroundStyle(Theme.fg3)
-                .frame(width: SessionListLayout.leadingInset)
+                .font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.fg3)
+                .frame(width: FoldSlot.openWidth)
+        } else {
+            Color.clear.frame(width: FoldSlot.openWidth, height: 1)
         }
     }
 

@@ -10,9 +10,9 @@ The sidebar lists every open session. Grouped by status, whatever needs you is n
 
 Under the filter, **Group**, **Sort** and **View** are one row of three glyph buttons ([below](#grouping-and-sorting)); the
 bordered **+** button in the header runs what `o` does, and a right-click on it offers **new chat** (`gc`). Every group,
-special or repo, has the same header: a chevron at the left, a tile, its name in semibold and, only when sorted by idle, a
+special or repo, has the same header: a tile, its name in semibold, a chevron at the right and, only when sorted by idle, a
 quiet note on a repo's right (how long its quietest session has been left alone); Can close says `merged`. An open group
-shows no count; a folded one shows its count at the right. Needs you wears a violet hand,
+shows only the chevron; a folded one shows its count beside it. Needs you wears a violet hand,
 Pinned a pin. Click a header, or fold with `za`.
 
 | Group | Holds |
@@ -223,15 +223,17 @@ A stored grouping by campaign (an older version) reads as status. The choice is 
 ## Folding
 
 Click a group's header, or press `za` (`:sessions.fold`) on a session in it, to fold the group: its header stays, its rows
-go, and `j` and `k` skip them. The chevron at the left of a header points right while the group is folded, and only a folded
-group shows its hidden count, right-aligned. And `}` and `{` open a folded group next to the one you are in. **Parked** starts folded. Folding the group the cursor is in first moves the cursor
+go, and `j` and `k` skip them. The chevron at the right of a header points right while the group is folded, and only a folded
+group shows its hidden count, right-aligned beside it. And `}` and `{` open a folded group next to the one you are in. **Parked** starts folded. Folding the group the cursor is in first moves the cursor
 to the nearest row outside it, so what you look at never disappears; selecting a session in a folded group (from History, a
 goal or `ga`) opens it. Pinned and Needs you (status grouping) fold too, and `'1` and `ga` open a folded group to reach their row. Which groups you folded is kept on
 this Mac. The status card counts what is shown: `1 of 7`.
 
-![A folded group: its header with the hidden count at the right](../images/shots/sessions/folded.png)
+![A folded group: its header with the hidden count beside the chevron](../images/shots/sessions/folded.png)
 
-![Grouped by repo with a group folded: its name in violet, the question mark and the count at the right](../images/shots/sessions/by-repo-folded.png)
+![Grouped by repo with a group folded: its name in violet, the question mark and the count beside the chevron](../images/shots/sessions/by-repo-folded.png)
+
+![A folded group that hides a blocked session: its name in amber, the hand and the count beside the chevron](../images/shots/sessions/by-repo-blocked.png)
 
 ## Selecting several
 

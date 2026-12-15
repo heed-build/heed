@@ -320,7 +320,7 @@ enum Shots {
             keys: typed(":sessions.group repo") + "<CR>", crop: .sidebar
         ),
         // By repo with the groups that hold waiting sessions folded: the name takes their colour, with the mark and the
-        // count at the right.
+        // count beside the chevron.
         Shot(
             id: "sessions/by-repo-folded", size: CGSize(width: 1440, height: 1000),
             crop: .sidebar,
@@ -328,6 +328,18 @@ enum Shots {
                 model.perform(CommandInvocation(name: "sessions.group", arguments: ["repo"]))
                 for section in model.list.sections where section.needing > 0 {
                     model.toggleFold(section.id)
+                }
+            }
+        ),
+        // A folded group that hides a blocked session: the name is amber, with the hand beside the count.
+        Shot(
+            id: "sessions/by-repo-blocked", size: CGSize(width: 1440, height: 1000),
+            keys: typed(":sessions.group repo") + "<CR>za", crop: .sidebar,
+            prepare: { model in
+                // An unpinned session of the first repo is blocked on a permission (a pinned one stays in Pinned).
+                if var spike = model.list.everyone.first(where: { $0.title == "Docs nav spike" }) {
+                    spike.state = ObservedState(.blocked)
+                    model.commit(.sessionUpserted(spike))
                 }
             }
         ),

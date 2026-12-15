@@ -353,3 +353,33 @@ extension AppModel {
         openAutopilotQuery(nil)
     }
 }
+
+extension AppModel {
+    /// Backpressure's session with two long-titled PRs: one ready to merge (the `merge now` row), one with many
+    /// checks and a request for changes.
+    func loadLongPullCards() {
+        guard var session = sessions.first(where: { $0.id == "s3" }),
+              let ready = github.pulls.first(where: { $0.ref.number == 31 })
+        else { return }
+        let other = PullRef(repo: ready.ref.repo, number: 663)
+        session.trackedPRs = [ready.ref, other]
+        commit(.sessionUpserted(session))
+        var state = github
+        state.pulls = state.pulls.map {
+            var pull = $0
+            if pull.ref == ready.ref {
+                pull.title = "Test that the embedded user agent rules load and every rule file is found"
+            }
+            return pull
+        }
+        var second = ready
+        second.ref = other
+        second.title = "Embedded user agent rules: Test that the embedded user agent rules load from the assembly"
+        second.headBranch = "embedded-user-agent-rules"
+        second.checks = CheckSummary(passed: 1, pending: 8, skipped: 2)
+        second.review = nil
+        state.pulls.append(second)
+        commit(.githubSynced(state))
+        select(sessionID: "s3")
+    }
+}

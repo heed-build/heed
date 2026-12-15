@@ -112,6 +112,12 @@ extension Shots {
             model.loadHelperFixture(line: true)
         }),
         Shot(id: "sessions/inspector-prs", size: CGSize(width: 1440, height: 1400), crop: .inspectorPR, cropPadding: 8),
+        // The narrowest the cards get: long titles, a merge-ready PR (its `merge now` row is the widest line a card
+        // has, with its keys shown) and a big check matrix, all of which must stay inside the rail's width.
+        Shot(
+            id: "sessions/inspector-prs-long", size: CGSize(width: 1440, height: 1400), keys: "F",
+            crop: .inspectorPR, cropPadding: 8, prepare: { $0.loadLongPullCards() }
+        ),
         // The caret's quick settings, open under Make it green.
         Shot(
             id: "sessions/quick-settings", size: CGSize(width: 1440, height: 1400),

@@ -550,8 +550,10 @@ private struct LinkCard: View {
             Image(systemName: "arrow.triangle.pull").font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Self.pullTint(pull))
             Text(verbatim: "\(ref.repo.name) #\(ref.number)").font(Theme.mono(11.5)).foregroundStyle(Theme.fg2)
-            Spacer()
-            if let pull { StateTag(state: pull.state, draft: pull.isDraft) }
+                .lineLimit(1).truncationMode(.middle)
+            Spacer(minLength: 4)
+            // The badge keeps its width; a long repo name gives way to it.
+            if let pull { StateTag(state: pull.state, draft: pull.isDraft).fixedSize().layoutPriority(1) }
         }
         // Merged or closed: done, so just what it was.
         let finished = pull.map { $0.state != .open } ?? false

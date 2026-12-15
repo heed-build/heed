@@ -16,9 +16,10 @@ struct GoalsViewsGuardTests {
     @Test func theListRailIsTheSessionsPatternsOnACollapsibleRail() throws {
         let goals = try source("Sources/HeedApp/Views/GoalsView.swift")
         #expect(goals.contains("CollapsibleRail(id: \"goals\"") && goals.contains(".titleless(bar: GoalsControls())"))
+        #expect(goals.contains("IconButton(\"plus\", \"New goal\""), "the + is the rail header's bordered IconButton")
         let rail = try source("Sources/HeedApp/Views/GoalsListRail.swift")
         for needle in [
-            "struct GoalsFilterField", "struct GoalsNewButton", "struct GoalsControls", "GroupGapHairline(",
+            "struct GoalsFilterField", "struct GoalsControls", "GroupGapHairline(",
             "FoldSlot(", "SessionListLayout.glyphColumn", "WorkingGlyphView(", "arrowEdge: .trailing",
             "struct ConfidenceRing", "\"!\"", "struct GoalGlanceCard",
         ] {

@@ -144,18 +144,44 @@ struct BrowseRepoHeader: View {
     }
 
     private func actions(_ record: RepoRecord?, onWorktrees: Bool) -> some View {
-        HStack(spacing: 8) {
-            GlyphButton(symbol: "arrow.clockwise", command: onWorktrees ? "repo.scan" : "browse.refresh")
+        HStack(spacing: 2) {
+            IconButton(
+                "arrow.clockwise",
+                "Refresh",
+                command: onWorktrees ? "repo.scan" : "browse.refresh",
+                size: .prominent
+            )
             if let record {
                 if record.repo.org != "local" {
-                    GlyphButton(symbol: "arrow.up.right", command: "open.repo", target: .repo(record.repo))
+                    IconButton(
+                        "arrow.up.right",
+                        "Open on GitHub",
+                        command: "open.repo",
+                        target: .repo(record.repo),
+                        size: .prominent
+                    )
                 }
                 if record.location.isLocal {
-                    GlyphButton(symbol: "folder", command: "repo.reveal", target: .repo(record.repo))
-                    GlyphButton(symbol: "wrench.and.screwdriver", command: "repo.toolchain", target: .repo(record.repo))
+                    IconButton(
+                        "folder",
+                        "Reveal in Finder",
+                        command: "repo.reveal",
+                        target: .repo(record.repo),
+                        size: .prominent
+                    )
+                    IconButton(
+                        "wrench.and.screwdriver", "Toolchain", command: "repo.toolchain", target: .repo(record.repo),
+                        size: .prominent
+                    )
                 }
                 if record.repo.org != "local" {
-                    GlyphButton(symbol: "gearshape", command: "repo.setup", target: .repo(record.repo))
+                    IconButton(
+                        "gearshape",
+                        "Repo setup",
+                        command: "repo.setup",
+                        target: .repo(record.repo),
+                        size: .prominent
+                    )
                 }
             }
         }
@@ -192,32 +218,6 @@ struct StatusCluster: View {
             .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.hairline2, lineWidth: 1))
             .fixedSize()
         }
-    }
-}
-
-/// An action as a glyph in a quiet square: the tooltip names the command and carries its key.
-struct GlyphButton: View {
-    let symbol: String
-    let command: String
-    var target: CommandTarget?
-
-    var body: some View {
-        Image(systemName: symbol).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.fg2)
-            .frame(width: 34, height: 32)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised))
-            .contentShape(Rectangle())
-            .clickRuns(CommandInvocation(name: command, target: target))
-    }
-}
-
-/// The glyph-only `+` on the rail's Repos header: Add or clone.
-struct AddRepoGlyph: View {
-    var body: some View {
-        Image(systemName: "plus").font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.fg)
-            .frame(width: 32, height: 30)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised))
-            .contentShape(Rectangle())
-            .clickRuns(CommandInvocation(name: "repo.add"))
     }
 }
 

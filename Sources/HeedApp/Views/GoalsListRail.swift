@@ -99,9 +99,8 @@ struct GoalsFilterField: View {
                     .font(Theme.ui(12.5).monospacedDigit()).foregroundStyle(Theme.fg2).lineLimit(1).fixedSize()
             }
             if !text.isEmpty, !typing {
-                Image(systemName: "xmark").font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.fg3)
-                    .contentShape(Rectangle())
-                    .tap { model.clearFilter(.goals) }
+                IconButton("xmark", "Clear the filter", size: .inline) { model.clearFilter(.goals) }
+                    .frame(width: 16, height: 16)
             }
         }
         .padding(.horizontal, 12)
@@ -111,22 +110,6 @@ struct GoalsFilterField: View {
         .tap(radius: 10) { if !typing { model.perform(CommandInvocation(name: "session.filter")) } }
         .shotRegion(.filterPill)
         .axID("goals-filter")
-    }
-}
-
-/// `+`: a new goal (`goal.new`).
-struct GoalsNewButton: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        Image(systemName: "plus").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.fg2)
-            .frame(width: FacetFilterBar.height, height: FacetFilterBar.height)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.hairline2))
-            .contentShape(Rectangle())
-            .tap(radius: 10) { model.perform(CommandInvocation(name: "goal.new")) }
-            .help("New goal (\(model.keyText(for: "goal.new", in: model.goals.scope)))")
-            .axID("goals-new")
     }
 }
 

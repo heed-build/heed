@@ -90,9 +90,11 @@ struct Inspector: View {
                     Spacer()
                     if !pulls.isEmpty || !issues.isEmpty { refreshAll }
                     if !pulls.isEmpty {
-                        RailGlyphButton(
-                            symbol: "arrow.up.forward.square", command: "rail.pulls",
-                            help: "Every pull request in a popout"
+                        IconButton(
+                            "arrow.up.forward.square",
+                            "Every pull request in a popout",
+                            command: "rail.pulls",
+                            ax: "rail-glyph-\("rail.pulls")"
                         )
                     }
                 }
@@ -150,18 +152,13 @@ struct Inspector: View {
 
     /// Re-reads every PR and issue this session tracks (`refresh.pulls`): a spinner while it runs.
     private var refreshAll: some View {
-        Group {
-            if model.refreshingTracked {
-                ProgressView().controlSize(.mini).scaleEffect(0.8)
-            } else {
-                Image(systemName: "arrow.clockwise").font(.system(size: 11, weight: .medium)).foregroundStyle(Theme.fg3)
-                    .clickRuns(CommandInvocation(name: "refresh.pulls"))
-            }
-        }
-        .frame(width: 22, height: 22)
-        .contentShape(Rectangle())
-        .help(model.refreshingTracked ? "Refreshing every tracked PR and issue…"
-            : "Refresh all: re-read every PR and issue tracked here (\(model.keyText(for: "refresh.pulls")))")
+        IconButton(
+            "arrow.clockwise",
+            model.refreshingTracked ? "Refreshing every tracked PR and issue…"
+                : "Refresh all: re-read every PR and issue tracked here",
+            command: model.refreshingTracked ? nil : "refresh.pulls", busy: model.refreshingTracked
+        )
+        .disabled(model.refreshingTracked)
     }
 
     private func pullTriage(_ links: [SessionLink]) -> PullTriage {
@@ -243,8 +240,11 @@ struct Inspector: View {
                 .foregroundStyle(Theme.fg3)
             Spacer()
             if many {
-                RailGlyphButton(
-                    symbol: "arrow.up.forward.square", command: "rail.issues", help: "Every issue in a popout"
+                IconButton(
+                    "arrow.up.forward.square",
+                    "Every issue in a popout",
+                    command: "rail.issues",
+                    ax: "rail-glyph-\("rail.issues")"
                 )
             }
         }
@@ -326,7 +326,9 @@ struct Inspector: View {
             HStack {
                 SectionHeader(title: "Chat")
                 Spacer()
-                CollapseButton(systemImage: "sidebar.right", key: "zi") { model.toggleInspector() }
+                IconButton("sidebar.right", "Hide the right rail", command: "inspector.toggle") {
+                    model.toggleInspector()
+                }
             }
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {

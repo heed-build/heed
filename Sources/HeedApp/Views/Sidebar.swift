@@ -12,7 +12,7 @@ struct Sidebar: View {
                 Text("Sessions").font(Theme.ui(14, weight: .semibold)).foregroundStyle(Theme.fg)
                 Text("\(model.sessions.count)").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
                 Spacer()
-                CollapseButton(systemImage: "sidebar.left", key: model.keyText(for: "sidebar.toggle")) {
+                IconButton("sidebar.left", "Collapse / expand sidebar", command: "sidebar.toggle") {
                     model.toggleSidebar()
                 }
                 newMenu
@@ -52,30 +52,15 @@ struct Sidebar: View {
         .frame(width: width)
     }
 
-    /// New session and new chat, from the header: a menu of what `o` and `gc` do, each with its key as bound.
-    @ViewBuilder private var newMenu: some View {
-        // A real button, in the style of a folded group's `› N`: raised fill, a 1 pt border, the same radius and
-        // height.
-        let plus = Image(systemName: "plus")
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(Theme.fg2)
-            .frame(width: 30, height: 24)
-            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.raised))
-            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Theme.hairline2))
-            .contentShape(Rectangle())
-        if ShotMode.active {
-            plus
-        } else {
-            Menu {
-                ForEach(SidebarStarts.all, id: \.command) { start in
-                    Button("\(start.label)  \(model.keyText(for: start.command))") {
-                        model.perform(CommandInvocation(name: start.command))
-                    }
+    /// New session and new chat, from the header: a menu of what `o` and `gc` do, each with its key as bound. The one
+    /// bordered button of the row: it is the primary action.
+    private var newMenu: some View {
+        IconMenu("plus", "New session or chat", style: .bordered, ax: "sessions-new") {
+            ForEach(SidebarStarts.all, id: \.command) { start in
+                Button("\(start.label)  \(model.keyText(for: start.command))") {
+                    model.perform(CommandInvocation(name: start.command))
                 }
-            } label: { plus }
-                .menuStyle(.button).buttonStyle(HoverButtonStyle()).menuIndicator(.hidden).fixedSize()
-                .help("New session or chat")
-                .axID("sessions-new")
+            }
         }
     }
 
@@ -756,10 +741,10 @@ struct SessionRail: View {
         let selecting = model.sessionSelectActive
         let picks = selecting ? Set(model.selectedSessionIDs) : []
         VStack(spacing: 0) {
-            CollapseButton(systemImage: "sidebar.left", key: model.keyText(for: "sidebar.toggle")) {
+            IconButton("sidebar.left", "Collapse / expand sidebar", command: "sidebar.toggle") {
                 model.toggleSidebar()
             }
-            .padding(.vertical, 12)
+            .padding(.vertical, 10)
             ListScroll {
                 VStack(spacing: 2) {
                     ForEach(Array(list.ordered.enumerated()), id: \.element.id) { index, session in
@@ -798,24 +783,5 @@ struct SessionRail: View {
             Spacer(minLength: 0)
         }
         .frame(width: 48)
-    }
-}
-
-/// A small chevron button that collapses or expands a pane, with its key in the tooltip.
-struct CollapseButton: View {
-    let systemImage: String
-    let key: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: 12))
-                .foregroundStyle(Theme.fg3)
-                .frame(width: 22, height: 18)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(HoverButtonStyle())
-        .help("collapse / expand (\(key))")
     }
 }

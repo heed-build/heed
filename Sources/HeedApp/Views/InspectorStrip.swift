@@ -11,14 +11,10 @@ struct InspectorStrip: View {
     var body: some View {
         let news = model.railNews
         VStack(spacing: 2) {
-            Image(systemName: "sidebar.right").font(.system(size: 13))
-                .foregroundStyle(Theme.fg3)
-                .frame(width: 28, height: 28)
-                .contentShape(Rectangle())
-                .tap(radius: 8) { model.toggleInspector() }
-                .help("Expand (\(model.keyText(for: "inspector.toggle")))")
-                .axID("inspector-strip-toggle")
-                .padding(.bottom, 6)
+            IconButton("sidebar.right", "Expand", command: "inspector.toggle", ax: "inspector-strip-toggle") {
+                model.toggleInspector()
+            }
+            .padding(.bottom, 6)
             if model.currentSession?.chat == nil {
                 glyph("text.alignleft", "Summary", news: news.summary)
                 glyph("arrow.triangle.branch", "Pull requests", news: news.pulls)

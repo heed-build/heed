@@ -235,12 +235,8 @@ struct TitleBar: View {
                     .fixedSize()
                 SettingsCog(
                     active: model.settingsShown, key: model.keyCap(for: "settings.open"),
-                    help: model.settingsShown
-                        ? "Back to \(model.view.tab.tabTitle) (\(model.keyText(for: "settings.close")))"
-                        : "Settings (\(model.keyText(for: "settings.open")))"
-                )
-                .axID("settings-cog")
-                .tap(radius: 10) {
+                    title: model.settingsShown ? "Back to \(model.view.tab.tabTitle)" : "Settings"
+                ) {
                     model.settingsShown ? model.closeSettings() : model
                         .perform(CommandInvocation(name: "settings.open"))
                 }
@@ -344,25 +340,17 @@ struct TitleBar: View {
 private struct SettingsCog: View {
     let active: Bool
     let key: String?
-    let help: String
+    let title: String
+    let action: () -> Void
 
     var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "gearshape\(active ? ".fill" : "")")
-                .font(.system(size: 14, weight: .regular))
-                .foregroundStyle(active ? Theme.busy : Theme.fg3)
+        HStack(spacing: 4) {
+            IconButton(
+                "gearshape\(active ? ".fill" : "")", title, command: active ? "settings.close" : "settings.open",
+                tint: active ? Theme.busy : nil, ax: "settings-cog", action: action
+            )
             if let key { KeyCap(text: key) }
         }
-        .padding(.horizontal, 9)
-        .frame(height: Gutters.switcherHeight)
-        .background {
-            if active { RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.busy.opacity(0.16)) }
-        }
-        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .help(help)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Settings")
-        .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -1396,11 +1384,8 @@ private struct TutorReminderView: View {
             }
             .buttonStyle(HoverButtonStyle())
             .help("Start the lesson")
-            Button { model.hideTutorReminder() } label: {
-                Image(systemName: "xmark").font(.system(size: 9, weight: .semibold))
-            }
-            .buttonStyle(HoverButtonStyle())
-            .help("Stop reminding me (:tutor.hide)")
+            IconButton("xmark", "Stop reminding me", command: "tutor.hide", size: .inline) { model.hideTutorReminder() }
+                .frame(width: 16, height: 16)
         }
         .foregroundStyle(Theme.block)
         .padding(.horizontal, 10)

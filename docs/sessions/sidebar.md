@@ -104,7 +104,9 @@ in conventional-commit style (`fix(nav): …`); else its branch's prefix. `K` (`
 are its size against where its branch left the base, committed or not: one under 100 lines, three past 800 lines or 20 files.
 Heed measures it for open sessions' worktrees, again each time their agent finishes a turn. The same badges show on the
 session's [Mindmap](../insights/mindmap.md) card. The numbers on the left of a row are relative to the cursor, as in vim: the
-number on a row is how many `j` or `k` presses away it is.
+number on a row is how many `j` or `k` presses away it is. They are not drawn while hint mode (`f`) is on, where the ids are the labels: the typed letters fade and the ids that still match read in full.
+
+![Hint mode on the rail with p typed: the matching id reads in full, the others dim, no row numbers](../images/shots/sessions/by-repo-fmode.png)
 
 **Titles follow the work.** A session starts with its prompt's first words as its title. Heed names it once its agent
 finishes its first turn, and again when it opens a PR, from what it is doing now: on Apple's on-device model where the
@@ -203,7 +205,7 @@ command too, with a key in the sidebar, and `:sessions.group`, `:sessions.sort` 
 | Sort | `T` (`:sessions.sort idle`) | Grouped by repo: **recent** (the repo used last first) or **name** (the repo's name, A to Z); the sessions in a group are always the ones you used last first. Otherwise: **auto** (`attention`: as they came, Parked last touched first), **idle** (longest first), **newest**, **name**; **Reverse** (`r`, `:sessions.reverse`) turns it round. `:sessions.sort touched` and `size` remain |
 | View | `zR` (`:sessions.rows dense`) | **Quiet**, two lines a row, or **Dense**: one 28 pt line with the state, the title, the PRs as bare glyphs, `+N` other repos, the age and the id last |
 
-The id (`ka`, `mo`) is plain monospace text after the age, in one column at the right edge of every row, quiet and dense.
+The id (`ka`, `mo`) is a quiet keycap, monospace in a capsule with a hairline (a little stronger on the row under the cursor), after the age, in one column at the right edge of every row, quiet and dense.
 A fading hairline in the gap above each group (not the first) separates the groups.
 
 **Pinned** and **Needs you** are groups of the status grouping only, where the groups are states. Grouped by repo, goal

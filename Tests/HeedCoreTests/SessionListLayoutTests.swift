@@ -70,7 +70,7 @@ struct SessionListLayoutTests {
         #expect(!header.contains(".overlay(alignment: .leading) { chevron }"))
         #expect(header.contains("if folded == true {\n                foldedEnd"))
         // The open header has no count, and no fold button at the right.
-        #expect(!header.contains("FoldSlot") && !header.contains("countView"))
+        #expect(!header.contains("FoldSlot(") && !header.contains("countView"))
         #expect(header.contains("weight: .semibold"))
         // A folded group's name takes the colour of what waits: amber when one is blocked, else violet.
         #expect(header.contains("blocked > 0 ? Theme.block : Theme.ask"))
@@ -85,13 +85,21 @@ struct SessionListLayoutTests {
         #expect(!body.contains("Theme.block") && !body.contains("Theme.ask") && !body.contains("LinearGradient"))
     }
 
-    @Test func hintLabelsShareOneTypedPrefixRule() throws {
+    @Test func hintLabelsShareOneTypedPrefixRuleAndHintHidesTheRowNumbers() throws {
         let components = try source("Sources/HeedApp/Theme/Components.swift")
         #expect(components.contains("struct HintTypedText"))
         // Key caps, the badge on a row and a session's id all draw the typed letters through it.
         #expect(components.contains("HintTypedText(label: text, typed: typed)"))
         let sidebar = try source("Sources/HeedApp/Views/Sidebar.swift")
         #expect(sidebar.contains("HintTypedText(label: label, typed: typed, faded:"))
+        // The session row draws its relative number only where keys always show: not in HINT, where the ids are
+        // the labels.
+        #expect(sidebar.contains("if keyVisibility == .always {"))
+        #expect(!sidebar.contains("if keyVisibility != .hidden {"))
+        // The shared RowNumber of the PR, Browse, Watch and call-log lists hides it in HINT too.
+        let github = try source("Sources/HeedApp/Views/GitHubViews.swift")
+        let row = try #require(github.range(of: "struct RowNumber: View"))
+        #expect(String(github[row.lowerBound...].prefix(700)).contains("visibility == .revealed ? 0 : 1"))
     }
 
     @Test func theSelectedRowHasItsOwnRefinedFillWithAHairlineAndASoftEdge() throws {

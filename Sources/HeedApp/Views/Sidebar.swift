@@ -332,8 +332,9 @@ struct SessionRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: SessionListLayout.glyphGap) {
-            // The relative number is a key's: it shows while keys do (HINT), as `3j` counts by it.
-            if keyVisibility != .hidden {
+            // The relative number is for counts (`5j`). In HINT the two-letter ids are the only labels, so it is not
+            // drawn there; it shows only where keys always do.
+            if keyVisibility == .always {
                 Text("\(number)")
                     .font(Theme.mono(11, weight: isCursor ? .bold : .regular))
                     .foregroundStyle(isCursor ? Theme.ink : Theme.fg3)
@@ -707,6 +708,7 @@ struct SessionIDChip: View {
 
     var body: some View {
         let matches = typed.isEmpty || id.hasPrefix(typed.lowercased())
+        let edge: Color = hint ? Theme.hint.opacity(0.35) : Theme.fg.opacity(selected ? 0.22 : 0.10)
         // A keycap: a quiet filled capsule with a hairline. In HINT the same capsule takes HINT's colour, and the typed
         // letters fade and the rest reads in full (`HintTypedText`, as every hint label does).
         Group {
@@ -721,9 +723,7 @@ struct SessionIDChip: View {
         .padding(.horizontal, 6)
         .padding(.vertical, 1)
         .background(Capsule().fill(hint ? Theme.hint.opacity(0.12) : Theme.fg.opacity(selected ? 0.13 : 0.06)))
-        .overlay(Capsule().strokeBorder(
-            hint ? Theme.hint.opacity(0.35) : selected ? Theme.fg.opacity(0.22) : Theme.hairline2, lineWidth: 1
-        ))
+        .overlay(Capsule().strokeBorder(edge, lineWidth: 1))
         .frame(width: SessionIDChip.columnWidth, alignment: .trailing)
         .opacity(hint && !matches ? 0.35 : 1)
         .help("This session's id: F then \(id), or :go \(id)")

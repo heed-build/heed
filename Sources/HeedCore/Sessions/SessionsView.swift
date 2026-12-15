@@ -144,6 +144,22 @@ public struct SessionsView: Hashable, Sendable, Codable {
 
     public static let standard = SessionsView()
 
+    /// How repo groups are ordered: the one used last first, or by the repo's name. The sessions in a group are always
+    /// the ones you used last first.
+    public enum GroupOrder: CaseIterable, Hashable, Sendable {
+        case recent, name
+
+        public var menuTitle: String { self == .recent ? "Recent" : "Name" }
+
+        /// The `Sort` that stands for it: `name` is a name order, any other one is recent.
+        public var sort: Sort { self == .recent ? .attention : .name }
+    }
+
+    /// Whether the list is grouped by repo, where the sort orders the groups and not the sessions.
+    public var isByRepo: Bool { grouping == .repo }
+
+    public var groupOrder: GroupOrder { sort == .name ? .name : .recent }
+
     /// The three buttons under the filter.
     public enum Control: String, CaseIterable, Hashable, Sendable {
         case group, sort, view
@@ -170,7 +186,7 @@ public struct SessionsView: Hashable, Sendable, Codable {
         public func value(_ view: SessionsView) -> String {
             switch self {
             case .group: view.grouping.title.capitalized
-            case .sort: view.sort.menuTitle
+            case .sort: view.isByRepo ? view.groupOrder.menuTitle : view.sort.menuTitle
             case .view: view.rows.title
             }
         }
@@ -182,7 +198,8 @@ public struct SessionsView: Hashable, Sendable, Codable {
         public func isChanged(_ view: SessionsView) -> Bool {
             switch self {
             case .group: view.grouping != SessionsView.standard.grouping
-            case .sort: view.sort != SessionsView.standard.sort || view.reverse
+            case .sort: view.isByRepo ? (view.groupOrder != .recent || view.reverse)
+                : (view.sort != SessionsView.standard.sort || view.reverse)
             case .view: view.rows != SessionsView.standard.rows
             }
         }
@@ -193,6 +210,9 @@ public struct SessionsView: Hashable, Sendable, Codable {
             switch self {
             case .group:
                 Grouping.allCases.map { Choice($0.title.capitalized, $0.rawValue, view.grouping == $0) }
+            case .sort where view.isByRepo:
+                // Grouped by repo the sessions are always the ones used last first: the sort orders the groups.
+                GroupOrder.allCases.map { Choice($0.menuTitle, $0.sort.rawValue, view.groupOrder == $0) }
             case .sort: Sort.menu.map { Choice($0.menuTitle, $0.rawValue, view.sort == $0) }
             case .view: Rows.allCases.map { Choice($0.title, $0.rawValue, view.rows == $0) }
             }
@@ -246,7 +266,10 @@ public struct SessionsView: Hashable, Sendable, Codable {
     }
 
     /// `repo · idle`: the header's dropdown label, short enough to sit beside the header.
-    public var label: String { sort == .attention ? grouping.title : "\(grouping.title) · \(sort.short)" }
+    public var label: String {
+        if isByRepo { return groupOrder == .recent ? grouping.title : "\(grouping.title) · name" }
+        return sort == .attention ? grouping.title : "\(grouping.title) · \(sort.short)"
+    }
 
     /// The next value of a choice, wrapping: what `sessions.group` `sessions.sort` `sessions.rows` step to.
     public static func next<Choice: CaseIterable & Equatable>(_ value: Choice) -> Choice {

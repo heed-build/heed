@@ -59,6 +59,59 @@ struct SessionListLayoutTests {
         #expect(rowBody.contains(".padding(.leading, SessionListLayout.leadingInset)"))
     }
 
+    @Test func theHeaderHasItsChevronAtTheRightWithTheCountBesideItOnlyWhenFolded() throws {
+        let controls = try source("Sources/HeedApp/Views/SessionsControls.swift")
+        let start = try #require(controls.range(of: "struct SessionGroupHeader"))
+        let header = String(controls[start.lowerBound...])
+        // The chevron is the last thing in the row, after the count (folded) or the note (open).
+        let row = try #require(header.range(of: "foldedEnd\n            } else {"))
+        let tail = String(header[row.lowerBound...])
+        #expect(tail.contains("chevron\n        }"))
+        #expect(!header.contains(".overlay(alignment: .leading) { chevron }"))
+        #expect(header.contains("if folded == true {\n                foldedEnd"))
+        // The open header has no count, and no fold button at the right.
+        #expect(!header.contains("FoldSlot(") && !header.contains("countView"))
+        #expect(header.contains("weight: .semibold"))
+        // A folded group's name takes the colour of what waits: amber when one is blocked, else violet.
+        #expect(header.contains("blocked > 0 ? Theme.block : Theme.ask"))
+    }
+
+    @Test func aWaitingRowDrawsNoFillAndOnlyTheSelectedRowIsFilled() throws {
+        let calm = try source("Sources/HeedApp/Theme/Calm.swift")
+        let start = try #require(calm.range(of: "private struct LitRow"))
+        let end = try #require(calm.range(of: "/// The shape of a pane inside a section"))
+        let body = String(calm[start.lowerBound ..< end.lowerBound])
+        #expect(body.contains("if selected { SessionSelFill(radius: 10) }"))
+        #expect(!body.contains("Theme.block") && !body.contains("Theme.ask") && !body.contains("LinearGradient"))
+    }
+
+    @Test func hintLabelsShareOneTypedPrefixRuleAndHintHidesTheRowNumbers() throws {
+        let components = try source("Sources/HeedApp/Theme/Components.swift")
+        #expect(components.contains("struct HintTypedText"))
+        // Key caps, the badge on a row and a session's id all draw the typed letters through it.
+        #expect(components.contains("HintTypedText(label: text, typed: typed)"))
+        let sidebar = try source("Sources/HeedApp/Views/Sidebar.swift")
+        #expect(sidebar.contains("HintTypedText(label: label, typed: typed, faded:"))
+        // The session row draws its relative number only where keys always show: not in HINT, where the ids are
+        // the labels.
+        #expect(sidebar.contains("if keyVisibility == .always {"))
+        #expect(!sidebar.contains("if keyVisibility != .hidden {"))
+        // The shared RowNumber of the PR, Browse, Watch and call-log lists hides it in HINT too.
+        let github = try source("Sources/HeedApp/Views/GitHubViews.swift")
+        let row = try #require(github.range(of: "struct RowNumber: View"))
+        #expect(String(github[row.lowerBound...].prefix(700)).contains("visibility == .revealed ? 0 : 1"))
+    }
+
+    @Test func theSelectedRowHasItsOwnRefinedFillWithAHairlineAndASoftEdge() throws {
+        let fill = try source("Sources/HeedApp/Theme/SessionSelection.swift")
+        for part in ["Theme.selFillTop", "Theme.selFillBottom", "Theme.hairline2", "Theme.selRing", ".shadow("] {
+            #expect(fill.contains(part), "\(part)")
+        }
+        // A vertical gradient with a sheen over it and the inner highlight; light has its own clean stops.
+        #expect(fill.components(separatedBy: "LinearGradient(").count == 4)
+        #expect(fill.contains("dark ? Theme.selFillTop : Color(red:"))
+    }
+
     @Test func theSpaceAboveAGroupIsASpacerOutsideTheHitArea() throws {
         let controls = try source("Sources/HeedApp/Views/SessionsControls.swift")
         let start = try #require(controls.range(of: "struct SessionGroupHeader"))
@@ -106,8 +159,10 @@ struct SessionListLayoutTests {
         #expect(body.contains("Theme.mono(SessionIDChip.fontSize, weight: .semibold)"))
         #expect(body.contains("Theme.idInk"))
         #expect(body.contains(".frame(width: SessionIDChip.columnWidth, alignment: .trailing)"))
-        // No box: no fill behind it.
-        #expect(!body.contains(".background("))
+        // A keycap: a quiet capsule with a hairline, and the typed letters in HINT go through the shared label.
+        #expect(body.contains(".background(Capsule()") && body.contains(".overlay(Capsule().strokeBorder("))
+        #expect(body.contains("HintTypedText(label: id, typed: typed)"))
+        #expect(body.contains("selected"))
         // After the age, in the title line, quiet and dense alike: one place, no overlay.
         let line = try #require(sidebar.range(of: "private var titleLine"))
         let title = String(sidebar[line.lowerBound...].prefix(2400))
@@ -143,7 +198,5 @@ struct SessionListLayoutTests {
         let wayfinding = try source("Sources/HeedApp/Theme/Wayfinding.swift")
         #expect(wayfinding.contains("FoldSlot(folded: folded, count: fold.count)"))
         #expect(wayfinding.contains("GroupGapHairline("))
-        let controls = try source("Sources/HeedApp/Views/SessionsControls.swift")
-        #expect(controls.contains("FoldSlot(folded: folded, count: count, dense: dense)"))
     }
 }

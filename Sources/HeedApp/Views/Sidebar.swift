@@ -231,18 +231,19 @@ struct Sidebar: View {
                     title: group.rawValue, tile: Self.tile(group), count: count, note: nil,
                     keyCap: group == .pinned ? "'" : nil, folded: folded, dense: dense,
                     tone: group == .needsYou ? .warn : group == .stalled ? .bad : .plain,
-                    needing: group == .chats ? section.needing : 0
+                    needing: group == .chats ? section.needing : 0, blocked: group == .chats ? section.blocked : 0
                 )
             case let .repo(repo):
                 SessionGroupHeader(
                     title: repo.name, tile: .repo(repo), count: count, note: idleNote(section, dense: dense),
                     folded: folded,
-                    dense: dense, needing: section.needing
+                    dense: dense, needing: section.needing, blocked: section.blocked
                 )
             case let .goal(title):
                 SessionGroupHeader(
                     title: title ?? "No goal", tile: .symbol("flag.fill", Theme.fg3), count: count,
-                    note: idleNote(section, dense: dense), folded: folded, dense: dense, needing: section.needing
+                    note: idleNote(section, dense: dense), folded: folded, dense: dense,
+                    needing: section.needing, blocked: section.blocked
                 )
             case .all:
                 EmptyView()
@@ -331,8 +332,9 @@ struct SessionRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: SessionListLayout.glyphGap) {
-            // The relative number is a key's: it shows while keys do (HINT), as `3j` counts by it.
-            if keyVisibility != .hidden {
+            // The relative number is for counts (`5j`). In HINT the two-letter ids are the only labels, so it is not
+            // drawn there; it shows only where keys always do.
+            if keyVisibility == .always {
                 Text("\(number)")
                     .font(Theme.mono(11, weight: isCursor ? .bold : .regular))
                     .foregroundStyle(isCursor ? Theme.ink : Theme.fg3)
@@ -349,7 +351,6 @@ struct SessionRow: View {
                 StateGlyph(
                     state: session.state.state, guessed: session.state.source == .guessed || session.unheard != nil
                 )
-                .shadow(color: glow, radius: 4)
                 .frame(width: SessionListLayout.glyphColumn)
                 .padding(.top, 3)
             }
@@ -359,11 +360,11 @@ struct SessionRow: View {
             }
         }
         .padding(.leading, SessionListLayout.leadingInset)
-        .padding(.trailing, 10)
-        .padding(.vertical, folded ? 0 : 9)
+        .padding(.trailing, 12)
+        .padding(.vertical, folded ? 0 : 10)
         .frame(height: folded ? 28 : nil)
         .opacity(quiet && !isCursor ? 0.6 : 1)
-        .litRow(light, selected: isCursor)
+        .litRow(selected: isCursor)
         .background {
             if picked == true {
                 RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.block.opacity(0.13))
@@ -392,15 +393,6 @@ struct SessionRow: View {
         .opacity(isOffline ? 0.55 : 1)
         .padding(.horizontal, 6)
         .shotRegion(.sessionRow, item: session.id)
-    }
-
-    /// The soft glow behind a lit row's glyph.
-    private var glow: Color {
-        switch light {
-        case .none: .clear
-        case .blocked: Theme.block.opacity(0.55)
-        case .asking: Theme.ask.opacity(0.55)
-        }
     }
 
     /// Its title, then on the right whether it is pinned and how long: you last touched it, or it has waited on you.
@@ -447,7 +439,7 @@ struct SessionRow: View {
     /// a letter is typed only the ids that letter starts stay lit.
     @ViewBuilder private var idChip: some View {
         if let id = session.shortID {
-            SessionIDChip(id: id, hint: hint != nil, typed: model.hintText)
+            SessionIDChip(id: id, hint: hint != nil, typed: model.hintText, selected: isCursor)
         } else {
             // No id yet: the column stays, so the ages above it do not shift.
             Color.clear.frame(width: SessionIDChip.columnWidth, height: 1)
@@ -707,21 +699,31 @@ struct SessionIDChip: View {
     /// Plain mono text at 600, no box. The column is one width on every row, so the ids line up at the right edge
     /// whatever the density; two letters fit it.
     static let fontSize: CGFloat = 12
-    static let columnWidth: CGFloat = 20
+    static let columnWidth: CGFloat = 28
     let id: String
     var hint = false
     var typed = ""
+    /// The cursor's row: its key reads a little stronger.
+    var selected = false
 
     var body: some View {
         let matches = typed.isEmpty || id.hasPrefix(typed.lowercased())
-        let head = hint && matches ? String(id.prefix(typed.count)) : ""
-        let rest = String(id.dropFirst(head.count))
-        HStack(spacing: 0) {
-            Text(head).foregroundStyle(Theme.hint.opacity(0.55))
-            Text(rest)
+        let edge: Color = hint ? Theme.hint.opacity(0.35) : Theme.fg.opacity(selected ? 0.22 : 0.10)
+        // A keycap: a quiet filled capsule with a hairline. In HINT the same capsule takes HINT's colour, and the typed
+        // letters fade and the rest reads in full (`HintTypedText`, as every hint label does).
+        Group {
+            if hint {
+                HintTypedText(label: id, typed: typed)
+            } else {
+                Text(id)
+            }
         }
         .font(Theme.mono(SessionIDChip.fontSize, weight: .semibold))
-        .foregroundStyle(hint ? Theme.hint : Theme.idInk)
+        .foregroundStyle(hint ? Theme.hint : selected ? Theme.fg : Theme.idInk)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 1)
+        .background(Capsule().fill(hint ? Theme.hint.opacity(0.12) : Theme.fg.opacity(selected ? 0.13 : 0.06)))
+        .overlay(Capsule().strokeBorder(edge, lineWidth: 1))
         .frame(width: SessionIDChip.columnWidth, alignment: .trailing)
         .opacity(hint && !matches ? 0.35 : 1)
         .help("This session's id: F then \(id), or :go \(id)")
@@ -731,15 +733,17 @@ struct SessionIDChip: View {
 
 struct HintBadge: View {
     let label: String
+    @Environment(\.hintTyped) private var typed
 
     var body: some View {
-        Text(label)
+        HintTypedText(label: label, typed: typed, faded: Theme.ink.opacity(0.45))
             .font(Theme.mono(11, weight: .bold))
             .foregroundStyle(Theme.ink)
             .padding(.horizontal, 5)
             .frame(minWidth: 20, minHeight: 20)
             .background(RoundedRectangle(cornerRadius: 5).fill(Theme.hint))
             .shadow(color: Theme.shadow(0.4), radius: 3, y: 2)
+            .opacity(typed.isEmpty || label.hasPrefix(typed) ? 1 : 0.35)
     }
 }
 

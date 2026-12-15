@@ -431,12 +431,17 @@ public struct SessionList: Sendable {
         /// How many of its sessions need you: a repo or goal header shows a lit dot for them, since nothing is lifted
         /// out of its group.
         public let needing: Int
+        /// How many of those are blocked on a permission (the rest ask): a folded header turns amber for them.
+        public let blocked: Int
 
-        public init(header: Header, sessions: [Session], collapsed: Bool = false, needing: Int = 0) {
+        public init(
+            header: Header, sessions: [Session], collapsed: Bool = false, needing: Int = 0, blocked: Int = 0
+        ) {
             self.header = header
             self.sessions = sessions
             self.collapsed = collapsed
             self.needing = needing
+            self.blocked = blocked
         }
 
         /// Whether the header can fold. Every group does, Pinned and Needs you too: `'1` and `ga` open a folded group
@@ -498,8 +503,11 @@ public struct SessionList: Sendable {
                 sizes[session.id] = size(session)
             }
         }
-        var all = Self.sorted(sessions, by: view.sort, groups: groups, size: { sizes[$0.id] ?? 0 })
-        if view.reverse { all.reverse() }
+        // Grouped by repo, the sessions in every group are the ones you used last first, and the sort only orders the
+        // groups (recent or by name); the sort applies to the list itself when it is not grouped by repo.
+        let byRepo = view.grouping == .repo
+        var all = Self.sorted(sessions, by: byRepo ? .touched : view.sort, groups: groups, size: { sizes[$0.id] ?? 0 })
+        if view.reverse, !byRepo { all.reverse() }
         // What is done with leaves its group for the band at the bottom; what is pinned or needs you never does.
         let done = all.filter { ![.pinned, .needsYou].contains(groups[$0.id]) && closable($0) }
         let doneIDs = Set(done.map(\.id))
@@ -540,14 +548,26 @@ public struct SessionList: Sendable {
                     firstLive[header] = restIndex[members[header]![index].id]
                 }
             }
-            let live = order.filter { firstLive[$0] != nil }.sorted { firstLive[$0]! < firstLive[$1]! }
-            let byLiveFirst = live + order.filter { !live.contains($0) }
+            var live = order.filter { firstLive[$0] != nil }.sorted { firstLive[$0]! < firstLive[$1]! }
+            var parkedOnly = order.filter { !live.contains($0) }
+            if byRepo {
+                if view.sort == .name {
+                    func byName(_ lhs: Section.Header, _ rhs: Section.Header) -> Bool {
+                        Self.repoName(lhs).localizedCaseInsensitiveCompare(Self.repoName(rhs)) == .orderedAscending
+                    }
+                    live.sort(by: byName)
+                    parkedOnly.sort(by: byName)
+                }
+                if view.reverse { live.reverse(); parkedOnly.reverse() }
+            }
+            let byLiveFirst = live + parkedOnly
             for header in byLiveFirst.filter({ !last.contains($0) }) + byLiveFirst.filter(last.contains) {
                 let shown = members[header] ?? []
                 let live = shown.filter { groups[$0.id] != .parked }
                 sections.append(Section(
                     header: header, sessions: live + shown.filter { groups[$0.id] == .parked },
-                    needing: shown.count { groups[$0.id] == .needsYou }
+                    needing: shown.count { groups[$0.id] == .needsYou },
+                    blocked: shown.count { groups[$0.id] == .needsYou && $0.state.state == .blocked }
                 ))
             }
         }
@@ -561,7 +581,8 @@ public struct SessionList: Sendable {
                 header: section.header,
                 sessions: section.sessions,
                 collapsed: true,
-                needing: section.needing
+                needing: section.needing,
+                blocked: section.blocked
             )
         }
         ordered = self.sections.filter { !$0.collapsed }.flatMap(\.sessions)
@@ -586,6 +607,10 @@ public struct SessionList: Sendable {
             pins[session.id] = pins.count
         }
         return (rows, pins)
+    }
+
+    private static func repoName(_ header: Section.Header) -> String {
+        if case let .repo(repo) = header { repo.name } else { "" }
     }
 
     /// The row of the session with this id, in `ordered`.

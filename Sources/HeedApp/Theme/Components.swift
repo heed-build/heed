@@ -28,10 +28,10 @@ struct StateGlyph: View {
             Circle().strokeBorder(Theme.fg3, lineWidth: 1.5)
         case .blocked:
             // A raised hand: it waits for you (a permission is open in its prompt). The same hand everywhere.
-            Image(systemName: "hand.raised.fill").font(.system(size: size * 1.05)).foregroundStyle(Theme.block)
+            WaitingGlyph(symbol: "hand.raised.fill", tint: Theme.block, size: size)
         case .asking:
-            Circle().fill(Theme.ask)
-                .overlay(Text("?").font(.system(size: size * 0.7, weight: .bold)).foregroundStyle(Theme.ink))
+            // A question: it asks you something. A mark, where blocked has a hand.
+            WaitingGlyph(symbol: nil, tint: Theme.ask, size: size)
         case .done:
             Circle().fill(Theme.done)
                 .overlay(Image(systemName: "checkmark").font(.system(size: size * 0.55, weight: .heavy))
@@ -40,6 +40,43 @@ struct StateGlyph: View {
             Circle().strokeBorder(Theme.block, style: StrokeStyle(lineWidth: 1.5, dash: [2, 2]))
         case .exited:
             RoundedRectangle(cornerRadius: 2).strokeBorder(Theme.fg2, lineWidth: 1.5)
+        }
+    }
+}
+
+/// What waits on you, drawn in two tones: a soft disc that fades from a lit top to a deeper foot, a hairline ring in
+/// the
+/// tint, and the mark (a question mark, or a hand) in the tint itself, so it reads as one glyph at 12 pt and at 2x.
+/// Asking is the question mark and blocked the hand; the shapes differ as well as the colours.
+struct WaitingGlyph: View {
+    /// The SF Symbol for the mark; nil draws the question mark as text.
+    let symbol: String?
+    let tint: Color
+    var size: CGFloat = 12
+
+    var body: some View {
+        let disc = size + 6
+        ZStack {
+            Circle().fill(LinearGradient(
+                colors: [tint.opacity(0.36), tint.opacity(0.14)], startPoint: .top, endPoint: .bottom
+            ))
+            Circle().strokeBorder(tint.opacity(0.7), lineWidth: 0.75)
+            Circle().strokeBorder(
+                LinearGradient(colors: [.white.opacity(0.28), .clear], startPoint: .top, endPoint: .center),
+                lineWidth: 0.75
+            ).padding(0.75)
+            mark
+        }
+        .frame(width: disc, height: disc)
+        .frame(width: size, height: size)
+    }
+
+    @ViewBuilder private var mark: some View {
+        let ink = LinearGradient(colors: [tint, tint.opacity(0.78)], startPoint: .top, endPoint: .bottom)
+        if let symbol {
+            Image(systemName: symbol).font(.system(size: size * 0.7, weight: .semibold)).foregroundStyle(ink)
+        } else {
+            Text("?").font(Theme.ui(size * 0.82, weight: .heavy)).foregroundStyle(ink)
         }
     }
 }
@@ -78,6 +115,23 @@ extension EnvironmentValues {
     }
 }
 
+/// A HINT label with the keys typed so far: the typed letters fade and what is left reads in full. The one place that
+/// does it, for key caps, the badge on a row and a session's id.
+struct HintTypedText: View {
+    let label: String
+    let typed: String
+    /// The typed letters' colour: HINT's own, faded, unless the label sits on a HINT fill.
+    var faded: Color = Theme.hint.opacity(0.45)
+
+    var body: some View {
+        if !typed.isEmpty, label.hasPrefix(typed), label.count > typed.count {
+            Text(typed).foregroundColor(faded) + Text(String(label.dropFirst(typed.count))).bold()
+        } else {
+            Text(label)
+        }
+    }
+}
+
 /// A key cap: `gp`, `⌃w v`, `?`. Draws nothing while keys are hidden (`KeyVisibility`); `always` is for the few
 /// places that must show it whatever the window is doing (a tooltip-like legend, the keymap itself).
 struct KeyCap: View {
@@ -86,11 +140,7 @@ struct KeyCap: View {
     @Environment(\.keyVisibility) private var visibility
     @Environment(\.hintTyped) private var typed
 
-    /// While keys are typed in HINT the ones already typed fade and what is left reads in full.
-    private var revealed: Text {
-        guard !typed.isEmpty, text.hasPrefix(typed), text.count > typed.count else { return Text(text) }
-        return Text(typed).foregroundColor(Theme.hint.opacity(0.45)) + Text(String(text.dropFirst(typed.count))).bold()
-    }
+    private var revealed: some View { HintTypedText(label: text, typed: typed) }
 
     var body: some View {
         let shown = always ? KeyVisibility.always : visibility

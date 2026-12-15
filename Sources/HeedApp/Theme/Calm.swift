@@ -18,42 +18,22 @@ extension View {
     /// A list row: selected rows take the selected fill, rows under the pointer a lighter one, all rounded 10.
     func calmRow(selected: Bool = false) -> some View { modifier(CalmRow(selected: selected)) }
 
-    /// A session's row, lit when its agent waits on you: a blocked one tints amber, one that asks violet, as a fill
-    /// and a glyph tint, never an outline. Nothing moves; the tint is the whole signal.
-    func litRow(_ light: SessionRowText.Light, selected: Bool) -> some View {
-        modifier(LitRow(light: light, selected: selected))
+    /// A session's row. One that waits on you is quiet: its glyph and its tinted words carry it (amber blocked, violet
+    /// asking), never a fill or an outline, so it cannot look more selected than the selected row, the only filled one.
+    func litRow(selected: Bool) -> some View {
+        modifier(LitRow(selected: selected))
     }
 }
 
 private struct LitRow: ViewModifier {
-    let light: SessionRowText.Light
     let selected: Bool
     @State private var hovering = false
 
-    private var tint: Color? {
-        switch light {
-        case .none: nil
-        case .blocked: Theme.block
-        case .asking: Theme.ask
-        }
-    }
-
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
-        let wash: Double = hovering ? 0.05 : 0
         content
             .background {
-                if let tint {
-                    shape.fill(LinearGradient(
-                        colors: [
-                            tint.opacity((selected ? 0.22 : 0.13) + wash),
-                            tint.opacity((selected ? 0.09 : 0.04) + wash),
-                        ],
-                        startPoint: .leading, endPoint: .trailing
-                    ))
-                } else {
-                    if selected { SelFill(radius: 10) } else if hovering { shape.fill(Theme.raised) }
-                }
+                if selected { SessionSelFill(radius: 10) } else if hovering { shape.fill(Theme.raised) }
             }
             .contentShape(Rectangle())
             .onHover { hovering = $0 }

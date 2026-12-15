@@ -101,6 +101,72 @@ struct SessionsViewTests {
         #expect(list.foldedNeedingYou != nil)
     }
 
+    @Test func groupedByRepoTheGroupsAndTheirSessionsAreOrderedByWhatYouUsedLast() {
+        let sessions = [
+            session("a-old", repo: "alpha", touched: 500),
+            session("b-new", repo: "bravo", touched: 5),
+            session("a-new", repo: "alpha", touched: 60),
+            session("c-mid", repo: "charlie", touched: 30),
+            session("b-old", repo: "bravo", touched: 300),
+        ]
+        // Whatever the sort says, the groups are recent first and so are the sessions in each.
+        for sort in SessionsView.Sort.allCases where sort != .name {
+            let list = SessionList(sessions, view: SessionsView(grouping: .repo, sort: sort))
+            #expect(list.sections.map(\.id) == ["repo:acme/bravo", "repo:acme/charlie", "repo:acme/alpha"], "\(sort)")
+            #expect(list.sections[0].sessions.map(\.id) == ["b-new", "b-old"], "\(sort)")
+            #expect(list.sections[2].sessions.map(\.id) == ["a-new", "a-old"], "\(sort)")
+        }
+    }
+
+    @Test func nameOrdersTheRepoGroupsAndReverseTurnsThemRound() {
+        let sessions = [
+            session("c", repo: "charlie", touched: 1),
+            session("a", repo: "Alpha", touched: 90),
+            session("b1", repo: "bravo", touched: 5),
+            session("b2", repo: "bravo", touched: 50),
+        ]
+        let byName = SessionList(sessions, view: SessionsView(grouping: .repo, sort: .name))
+        #expect(byName.sections.map(\.id) == ["repo:acme/Alpha", "repo:acme/bravo", "repo:acme/charlie"])
+        // The sessions in a group stay recent first, not by title.
+        #expect(byName.sections[1].sessions.map(\.id) == ["b1", "b2"])
+        let reversed = SessionList(sessions, view: SessionsView(grouping: .repo, sort: .name, reverse: true))
+        #expect(reversed.sections.map(\.id) == ["repo:acme/charlie", "repo:acme/bravo", "repo:acme/Alpha"])
+        #expect(reversed.sections[1].sessions.map(\.id) == ["b1", "b2"])
+        // Recent is charlie, bravo, Alpha; reversed it is the other way round.
+        let recent = SessionList(sessions, view: SessionsView(grouping: .repo))
+        #expect(recent.sections.map(\.id) == ["repo:acme/charlie", "repo:acme/bravo", "repo:acme/Alpha"])
+        let recentReversed = SessionList(sessions, view: SessionsView(grouping: .repo, reverse: true))
+        #expect(recentReversed.sections.map(\.id) == ["repo:acme/Alpha", "repo:acme/bravo", "repo:acme/charlie"])
+    }
+
+    @Test func theSortButtonOffersRecentAndNameWhenGroupedByRepo() {
+        let byRepo = SessionsView(grouping: .repo)
+        #expect(SessionsView.Control.sort.choices(byRepo).map(\.title) == ["Recent", "Name"])
+        #expect(SessionsView.Control.sort.choices(byRepo).map(\.checked) == [true, false])
+        #expect(SessionsView.Control.sort.value(byRepo) == "Recent")
+        #expect(!SessionsView.Control.sort.isChanged(byRepo))
+        let byName = SessionsView(grouping: .repo, sort: .name)
+        #expect(SessionsView.Control.sort.value(byName) == "Name")
+        #expect(SessionsView.Control.sort.isChanged(byName))
+        #expect(SessionsView.Control.sort.choice(2, in: byRepo)?.argument == "name")
+        #expect(SessionsView.Control.sort.choice(1, in: byName)?.argument == "attention")
+        // Another grouping keeps the sort's own choices.
+        #expect(SessionsView.Control.sort.choices(SessionsView(grouping: .none)).map(\.title)
+            == ["Idle", "Newest", "Name", "Auto"])
+    }
+
+    @Test func aSectionCountsHowManyOfTheWaitingOnesAreBlocked() {
+        let sessions = [
+            session("ask", .asking, repo: "docs"), session("block", .blocked, repo: "docs"),
+            session("only-ask", .asking, repo: "graph"),
+        ]
+        let list = SessionList(sessions, view: SessionsView(grouping: .repo))
+        let docs = list.sections.first { $0.id == "repo:acme/docs" }
+        let graph = list.sections.first { $0.id == "repo:acme/graph" }
+        #expect(docs?.needing == 2 && docs?.blocked == 1)
+        #expect(graph?.needing == 1 && graph?.blocked == 0)
+    }
+
     @Test func groupingByGoalHoistsNothingEither() {
         let sessions = [session("a"), session("b", .asking), session("c", pinned: true)]
         let list = SessionList(sessions, view: SessionsView(grouping: .goal), goal: { _ in "ship" })
@@ -197,7 +263,10 @@ struct SessionsViewTests {
         #expect(SessionsView.next(SessionsView.Grouping.none) == .status)
         #expect(SessionsView.next(SessionsView.Sort.attention) == .touched)
         #expect(SessionsView.standard.label == "status")
-        #expect(SessionsView(grouping: .repo, sort: .idle).label == "repo · idle")
+        #expect(SessionsView(grouping: .goal, sort: .idle).label == "goal · idle")
+        // Grouped by repo the sort only orders the groups: recent is the plain `repo`, name says so.
+        #expect(SessionsView(grouping: .repo, sort: .idle).label == "repo")
+        #expect(SessionsView(grouping: .repo, sort: .name).label == "repo · name")
     }
 
     @Test func lastTouchedSurvivesTheStore() throws {
@@ -249,8 +318,8 @@ struct SessionsControlTests {
     }
 
     @Test func eachCellShowsItsCurrentValueAndTheFilterCellACountOnlyWhenFiltered() {
-        let view = SessionsView(grouping: .repo, sort: .idle, rows: .dense)
-        #expect(SessionsView.Control.group.value(view) == "Repo")
+        let view = SessionsView(grouping: .goal, sort: .idle, rows: .dense)
+        #expect(SessionsView.Control.group.value(view) == "Goal")
         #expect(SessionsView.Control.sort.value(view) == "Idle")
         #expect(SessionsView.Control.group.value(.standard) == "Status")
         #expect(SessionsView.Control.sort.value(.standard) == "Auto")

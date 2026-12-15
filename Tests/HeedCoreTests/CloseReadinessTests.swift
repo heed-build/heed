@@ -78,7 +78,9 @@ struct CloseReadinessTests {
             #expect(list.sections.last?.header == .canClose)
             #expect(list.sections.last?.sessions.map(\.id) == ["done"])
             // Pinned has its own group only when grouped by status; by repo it stays among its repo's sessions.
-            #expect(list.sections.first?.sessions.map(\.id) == (view.grouping == .status ? ["pin"] : ["live", "pin"]))
+            // By repo they come in the order you used them last, which these two do not say: the set is the point.
+            #expect(list.sections.first.map { Set($0.sessions.map(\.id)) } == (view.grouping == .status
+                    ? ["pin"] : ["live", "pin"]))
             #expect(list.ordered.count == 3)
         }
     }

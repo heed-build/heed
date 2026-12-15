@@ -319,6 +319,18 @@ enum Shots {
             id: "sessions/by-repo", size: CGSize(width: 1440, height: 1000),
             keys: typed(":sessions.group repo") + "<CR>", crop: .sidebar
         ),
+        // By repo with the groups that hold waiting sessions folded: the name takes their colour, with the mark and the
+        // count at the right.
+        Shot(
+            id: "sessions/by-repo-folded", size: CGSize(width: 1440, height: 1000),
+            crop: .sidebar,
+            prepare: { model in
+                model.perform(CommandInvocation(name: "sessions.group", arguments: ["repo"]))
+                for section in model.list.sections where section.needing > 0 {
+                    model.toggleFold(section.id)
+                }
+            }
+        ),
         Shot(
             id: "sessions/one-line", size: CGSize(width: 1440, height: 640),
             keys: typed(":sessions.sort idle") + "<CR>" + typed(":sessions.rows one") + "<CR>", crop: .sidebar

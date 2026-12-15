@@ -10,8 +10,9 @@ The sidebar lists every open session. Grouped by status, whatever needs you is n
 
 Under the filter, **Group**, **Sort** and **View** are one row of three glyph buttons ([below](#grouping-and-sorting)); the
 bordered **+** button in the header runs what `o` does, and a right-click on it offers **new chat** (`gc`). Every group,
-special or repo, has the same header: a tile, its name in bold, a count and, only when sorted by idle, a quiet note on a
-repo's right (how long its quietest session has been left alone); Can close says `merged`. Needs you wears a violet hand,
+special or repo, has the same header: a chevron at the left, a tile, its name in semibold and, only when sorted by idle, a
+quiet note on a repo's right (how long its quietest session has been left alone); Can close says `merged`. An open group
+shows no count; a folded one shows its count at the right. Needs you wears a violet hand,
 Pinned a pin. Click a header, or fold with `za`.
 
 | Group | Holds |
@@ -33,7 +34,7 @@ A session whose agent is working shows three short bars, green, blue and violet,
 another and start over, the last with a cursor at its end: the same glyph is on the agent's tab, in the inspector's
 events line and on a helper's line. With reduced motion on, the bars stand still at about four fifths. Heed uses three
 different signs for three different things: those bars for an agent working, a ring for the app itself waiting on
-something (one to a pane, never one to a row) and a still lit dot for a session that waits on you.
+something (one to a pane, never one to a row) and a still question mark or hand for a session that waits on you.
 
 Each row has one shape: the session's state glyph, its title (`zt` shows worktree names instead; hover for the other) and,
 at the end, a pin and how long it has been since you touched it, in quiet grey: colour on a row means state, so only a
@@ -199,7 +200,7 @@ command too, with a key in the sidebar, and `:sessions.group`, `:sessions.sort` 
 | | Key | Choices |
 |---|---|---|
 | Group | `zG` (`:sessions.group repo`) | **status** (the groups above), **repo** (each session's first repo), **goal** (the goal it serves; the rest last), **none** |
-| Sort | `T` (`:sessions.sort idle`) | **auto** (`attention`: as they came, Parked last touched first), **idle** (longest first), **newest**, **name**; **Reverse** (`r`, `:sessions.reverse`) turns it round. `:sessions.sort touched` and `size` remain |
+| Sort | `T` (`:sessions.sort idle`) | Grouped by repo: **recent** (the repo used last first) or **name** (the repo's name, A to Z); the sessions in a group are always the ones you used last first. Otherwise: **auto** (`attention`: as they came, Parked last touched first), **idle** (longest first), **newest**, **name**; **Reverse** (`r`, `:sessions.reverse`) turns it round. `:sessions.sort touched` and `size` remain |
 | View | `zR` (`:sessions.rows dense`) | **Quiet**, two lines a row, or **Dense**: one 28 pt line with the state, the title, the PRs as bare glyphs, `+N` other repos, the age and the id last |
 
 The id (`ka`, `mo`) is plain monospace text after the age, in one column at the right edge of every row, quiet and dense.
@@ -207,10 +208,12 @@ A fading hairline in the gap above each group (not the first) separates the grou
 
 **Pinned** and **Needs you** are groups of the status grouping only, where the groups are states. Grouped by repo, goal
 or nothing, no session is lifted out of its group: each stays where the sort puts it, and its own row says what it is.
-A session that asks or is blocked is lit (violet or amber) and wears the hand, a pinned one keeps its pin glyph, and the
-group's header carries a small amber dot, with the number when it is more than one, so a folded group still says it holds
-one. Grouped by repo, a parked session stays in its group, after the live ones, dimmed; a group sits where its first live
-session comes in the sort.
+A session that waits on you stays quiet: a small glyph (a question mark when it asks, a hand when it is blocked) and its
+words in violet or amber, never a filled row, so the row under the cursor is the only one with a fill. A pinned one keeps
+its pin glyph. A folded group that hides waiting sessions turns its name violet (amber when one is blocked) and shows the
+question mark or the hand before its count, so it still says it holds one. Grouped by repo, the groups and the sessions in
+them are ordered by what you used last (or the groups by name, from the Sort button), and a parked session stays in its
+group, after the live ones, dimmed.
 A stored grouping by campaign (an older version) reads as status. The choice is kept on this Mac.
 
 ![Sessions grouped by repo: each session in its repo, the one that needs you lit in place](../images/shots/sessions/by-repo.png)
@@ -219,14 +222,16 @@ A stored grouping by campaign (an older version) reads as status. The choice is 
 
 ## Folding
 
-Click a group's header, or press `za` (`:sessions.fold`) on a session in it, to fold the group: its header stays with its
-count, its rows go, and `j` and `k` skip them. A folded group shows its hidden count on a bordered button (`3 ›`) in place of its
-count pill, and `}` and `{` open a folded group next to the one you are in. **Parked** starts folded. Folding the group the cursor is in first moves the cursor
+Click a group's header, or press `za` (`:sessions.fold`) on a session in it, to fold the group: its header stays, its rows
+go, and `j` and `k` skip them. The chevron at the left of a header points right while the group is folded, and only a folded
+group shows its hidden count, right-aligned. And `}` and `{` open a folded group next to the one you are in. **Parked** starts folded. Folding the group the cursor is in first moves the cursor
 to the nearest row outside it, so what you look at never disappears; selecting a session in a folded group (from History, a
 goal or `ga`) opens it. Pinned and Needs you (status grouping) fold too, and `'1` and `ga` open a folded group to reach their row. Which groups you folded is kept on
 this Mac. The status card counts what is shown: `1 of 7`.
 
-![A folded group: its header with the hidden count on a bordered button](../images/shots/sessions/folded.png)
+![A folded group: its header with the hidden count at the right](../images/shots/sessions/folded.png)
+
+![Grouped by repo with a group folded: its name in violet, the question mark and the count at the right](../images/shots/sessions/by-repo-folded.png)
 
 ## Selecting several
 

@@ -28,10 +28,10 @@ struct StateGlyph: View {
             Circle().strokeBorder(Theme.fg3, lineWidth: 1.5)
         case .blocked:
             // A raised hand: it waits for you (a permission is open in its prompt). The same hand everywhere.
-            Image(systemName: "hand.raised.fill").font(.system(size: size * 1.05)).foregroundStyle(Theme.block)
+            WaitingGlyph(symbol: "hand.raised.fill", tint: Theme.block, size: size)
         case .asking:
-            Circle().fill(Theme.ask)
-                .overlay(Text("?").font(.system(size: size * 0.7, weight: .bold)).foregroundStyle(Theme.ink))
+            // A question: it asks you something. A mark, where blocked has a hand.
+            WaitingGlyph(symbol: nil, tint: Theme.ask, size: size)
         case .done:
             Circle().fill(Theme.done)
                 .overlay(Image(systemName: "checkmark").font(.system(size: size * 0.55, weight: .heavy))
@@ -40,6 +40,43 @@ struct StateGlyph: View {
             Circle().strokeBorder(Theme.block, style: StrokeStyle(lineWidth: 1.5, dash: [2, 2]))
         case .exited:
             RoundedRectangle(cornerRadius: 2).strokeBorder(Theme.fg2, lineWidth: 1.5)
+        }
+    }
+}
+
+/// What waits on you, drawn in two tones: a soft disc that fades from a lit top to a deeper foot, a hairline ring in
+/// the
+/// tint, and the mark (a question mark, or a hand) in the tint itself, so it reads as one glyph at 12 pt and at 2x.
+/// Asking is the question mark and blocked the hand; the shapes differ as well as the colours.
+struct WaitingGlyph: View {
+    /// The SF Symbol for the mark; nil draws the question mark as text.
+    let symbol: String?
+    let tint: Color
+    var size: CGFloat = 12
+
+    var body: some View {
+        let disc = size + 6
+        ZStack {
+            Circle().fill(LinearGradient(
+                colors: [tint.opacity(0.36), tint.opacity(0.14)], startPoint: .top, endPoint: .bottom
+            ))
+            Circle().strokeBorder(tint.opacity(0.7), lineWidth: 0.75)
+            Circle().strokeBorder(
+                LinearGradient(colors: [.white.opacity(0.28), .clear], startPoint: .top, endPoint: .center),
+                lineWidth: 0.75
+            ).padding(0.75)
+            mark
+        }
+        .frame(width: disc, height: disc)
+        .frame(width: size, height: size)
+    }
+
+    @ViewBuilder private var mark: some View {
+        let ink = LinearGradient(colors: [tint, tint.opacity(0.78)], startPoint: .top, endPoint: .bottom)
+        if let symbol {
+            Image(systemName: symbol).font(.system(size: size * 0.7, weight: .semibold)).foregroundStyle(ink)
+        } else {
+            Text("?").font(Theme.ui(size * 0.82, weight: .heavy)).foregroundStyle(ink)
         }
     }
 }

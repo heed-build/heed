@@ -218,9 +218,13 @@ enum GroupTileKind {
     case repo(Repo)
 }
 
-/// A group's header, the same for every group, special or repo: a tile in the glyph column, the name in bold, a count
-/// pill, how long it has been idle, and a chevron in a fixed slot. Folded, the pill gives way to a bordered button with
-/// the hidden count (`› 3`). Dense is the same on one 24 pt line.
+/// A group's header, the same for every group, special or repo: the chevron at the left, a tile in the glyph column,
+/// and
+/// the name in semibold. Open, the header is quiet: no count, no mark (the rows say who waits). Folded, the right end
+/// carries the count; when the group hides sessions that wait on you, the name takes their colour (violet asking, amber
+/// as soon as one is blocked) and the right end leads with the question mark or the hand. Dense is the same on one 24
+/// pt
+/// line.
 struct SessionGroupHeader: View {
     let title: String
     let tile: GroupTileKind
@@ -235,68 +239,69 @@ struct SessionGroupHeader: View {
     var folded: Bool?
     var dense = false
     var tone: CalmGroupHeader<EmptyView, EmptyView>.Tone = .plain
-    /// A repo or goal group's sessions that need you: nothing is lifted out of the group, so the header carries a lit
-    /// dot (and the number when it is more than one), folded or not.
+    /// A repo or goal group's sessions that need you, and how many of them are blocked: nothing is lifted out of the
+    /// group, so a folded header says so.
     var needing = 0
+    var blocked = 0
 
     var body: some View {
         HStack(spacing: SessionListLayout.glyphGap) {
             tileView.frame(width: SessionListLayout.glyphColumn)
-            HStack(spacing: dense ? 6 : 7) {
-                Text(title).font(Theme.ui(dense ? 12 : 13, weight: .semibold)).foregroundStyle(nameColor).lineLimit(1)
-                if folded != true { countView }
-                if needing > 0 { needingMark }
-            }
+            Text(title).font(Theme.ui(dense ? 13 : 14.5, weight: .semibold)).foregroundStyle(nameColor).lineLimit(1)
             Spacer(minLength: 4)
-            if folded != true {
+            if folded == true {
+                foldedEnd
+            } else {
                 if let note {
                     Text(note).font(Theme.ui(dense ? 11.5 : 12)).foregroundStyle(Theme.fg4).lineLimit(1)
                 }
                 if let keyCap { KeyCap(text: keyCap) }
                 if closeAll { KeyHint("sessions.close.ready", label: "close all") }
             }
-            chevron
         }
         .padding(.horizontal, SessionListLayout.leadingInset)
+        // The chevron sits in the inset at the left, so the tile and the rows' glyphs keep their column.
+        .overlay(alignment: .leading) { chevron }
         // The header is just its row. The space above a group is a spacer in the sidebar, outside the hit and hover
         // area.
         .frame(height: dense ? SessionListLayout.headerHeightDense : SessionListLayout.headerHeight)
         .contentShape(Rectangle())
     }
 
+    private var waitingTint: Color? {
+        guard folded == true, needing > 0 else { return nil }
+        return blocked > 0 ? Theme.block : Theme.ask
+    }
+
     private var nameColor: Color {
-        switch tone {
+        if let waitingTint { return waitingTint }
+        return switch tone {
         case .plain: dense ? Theme.fg2 : Theme.fg
         case .warn: Theme.block
         case .bad: Theme.err
         }
     }
 
-    private var needingMark: some View {
-        HStack(spacing: 3) {
-            Circle().fill(Theme.block).frame(width: 6, height: 6)
-            if needing > 1 { Text("\(needing)").font(Theme.ui(dense ? 11.5 : 12)).foregroundStyle(Theme.block) }
-        }
-        .help(needing == 1 ? "1 needs you" : "\(needing) need you")
-        .accessibilityLabel(needing == 1 ? "1 needs you" : "\(needing) need you")
-    }
-
-    @ViewBuilder private var countView: some View {
-        if dense {
-            Text("\(count)").font(Theme.ui(11.5)).foregroundStyle(Theme.fg4)
-        } else {
-            Text("\(count)").font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
-                .padding(.horizontal, 6).padding(.vertical, 1)
-                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.raised))
+    /// Folded: the mark for what waits on you, then the count, right-aligned.
+    private var foldedEnd: some View {
+        HStack(spacing: 7) {
+            if needing > 0 {
+                WaitingGlyph(symbol: blocked > 0 ? "hand.raised.fill" : nil, tint: waitingTint ?? Theme.ask, size: 12)
+                    .help(needing == 1 ? "1 needs you" : "\(needing) need you")
+                    .accessibilityLabel(needing == 1 ? "1 needs you" : "\(needing) need you")
+            }
+            Text("\(count)").font(Theme.ui(dense ? 12 : 13)).foregroundStyle(Theme.fg3).monospacedDigit()
+                .help("\(count) hidden. Open the group")
         }
     }
 
-    /// The fixed slot at the right: a quiet chevron while open, a bordered button with the hidden count while folded.
+    /// At the left, in the inset: a quiet chevron, down while open and right while folded. A header that does not fold
+    /// has none.
     @ViewBuilder private var chevron: some View {
         if let folded {
-            FoldSlot(folded: folded, count: count, dense: dense)
-        } else {
-            Color.clear.frame(width: FoldSlot.openWidth, height: 1)
+            Image(systemName: folded ? "chevron.right" : "chevron.down")
+                .font(.system(size: 8, weight: .bold)).foregroundStyle(Theme.fg3)
+                .frame(width: SessionListLayout.leadingInset)
         }
     }
 

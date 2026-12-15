@@ -59,6 +59,28 @@ struct SessionListLayoutTests {
         #expect(rowBody.contains(".padding(.leading, SessionListLayout.leadingInset)"))
     }
 
+    @Test func theHeaderHasItsChevronAtTheLeftAndACountOnlyWhenFolded() throws {
+        let controls = try source("Sources/HeedApp/Views/SessionsControls.swift")
+        let start = try #require(controls.range(of: "struct SessionGroupHeader"))
+        let header = String(controls[start.lowerBound...])
+        #expect(header.contains(".overlay(alignment: .leading) { chevron }"))
+        #expect(header.contains("if folded == true {\n                foldedEnd"))
+        // The open header has no count, and no fold button at the right.
+        #expect(!header.contains("FoldSlot") && !header.contains("countView"))
+        #expect(header.contains("weight: .semibold"))
+        // A folded group's name takes the colour of what waits: amber when one is blocked, else violet.
+        #expect(header.contains("blocked > 0 ? Theme.block : Theme.ask"))
+    }
+
+    @Test func aWaitingRowDrawsNoFillAndOnlyTheSelectedRowIsFilled() throws {
+        let calm = try source("Sources/HeedApp/Theme/Calm.swift")
+        let start = try #require(calm.range(of: "private struct LitRow"))
+        let end = try #require(calm.range(of: "/// The shape of a pane inside a section"))
+        let body = String(calm[start.lowerBound ..< end.lowerBound])
+        #expect(body.contains("if selected { SelFill(radius: 10) }"))
+        #expect(!body.contains("Theme.block") && !body.contains("Theme.ask") && !body.contains("LinearGradient"))
+    }
+
     @Test func theSpaceAboveAGroupIsASpacerOutsideTheHitArea() throws {
         let controls = try source("Sources/HeedApp/Views/SessionsControls.swift")
         let start = try #require(controls.range(of: "struct SessionGroupHeader"))
@@ -143,7 +165,5 @@ struct SessionListLayoutTests {
         let wayfinding = try source("Sources/HeedApp/Theme/Wayfinding.swift")
         #expect(wayfinding.contains("FoldSlot(folded: folded, count: fold.count)"))
         #expect(wayfinding.contains("GroupGapHairline("))
-        let controls = try source("Sources/HeedApp/Views/SessionsControls.swift")
-        #expect(controls.contains("FoldSlot(folded: folded, count: count, dense: dense)"))
     }
 }

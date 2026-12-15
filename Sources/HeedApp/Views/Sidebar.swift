@@ -231,18 +231,19 @@ struct Sidebar: View {
                     title: group.rawValue, tile: Self.tile(group), count: count, note: nil,
                     keyCap: group == .pinned ? "'" : nil, folded: folded, dense: dense,
                     tone: group == .needsYou ? .warn : group == .stalled ? .bad : .plain,
-                    needing: group == .chats ? section.needing : 0
+                    needing: group == .chats ? section.needing : 0, blocked: group == .chats ? section.blocked : 0
                 )
             case let .repo(repo):
                 SessionGroupHeader(
                     title: repo.name, tile: .repo(repo), count: count, note: idleNote(section, dense: dense),
                     folded: folded,
-                    dense: dense, needing: section.needing
+                    dense: dense, needing: section.needing, blocked: section.blocked
                 )
             case let .goal(title):
                 SessionGroupHeader(
                     title: title ?? "No goal", tile: .symbol("flag.fill", Theme.fg3), count: count,
-                    note: idleNote(section, dense: dense), folded: folded, dense: dense, needing: section.needing
+                    note: idleNote(section, dense: dense), folded: folded, dense: dense,
+                    needing: section.needing, blocked: section.blocked
                 )
             case .all:
                 EmptyView()
@@ -349,7 +350,6 @@ struct SessionRow: View {
                 StateGlyph(
                     state: session.state.state, guessed: session.state.source == .guessed || session.unheard != nil
                 )
-                .shadow(color: glow, radius: 4)
                 .frame(width: SessionListLayout.glyphColumn)
                 .padding(.top, 3)
             }
@@ -363,7 +363,7 @@ struct SessionRow: View {
         .padding(.vertical, folded ? 0 : 9)
         .frame(height: folded ? 28 : nil)
         .opacity(quiet && !isCursor ? 0.6 : 1)
-        .litRow(light, selected: isCursor)
+        .litRow(selected: isCursor)
         .background {
             if picked == true {
                 RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.block.opacity(0.13))
@@ -392,15 +392,6 @@ struct SessionRow: View {
         .opacity(isOffline ? 0.55 : 1)
         .padding(.horizontal, 6)
         .shotRegion(.sessionRow, item: session.id)
-    }
-
-    /// The soft glow behind a lit row's glyph.
-    private var glow: Color {
-        switch light {
-        case .none: .clear
-        case .blocked: Theme.block.opacity(0.55)
-        case .asking: Theme.ask.opacity(0.55)
-        }
     }
 
     /// Its title, then on the right whether it is pinned and how long: you last touched it, or it has waited on you.

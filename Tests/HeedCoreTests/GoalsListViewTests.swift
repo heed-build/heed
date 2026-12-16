@@ -115,11 +115,11 @@ struct GoalsListViewTests {
         #expect(!view.set(.sort, to: "bogus") && view.sort == .recent)
     }
 
-    @Test func theGapAboveAGroupIsTwentyQuietAndTwelveDenseWithNoneAboveTheFirstHairline() {
+    @Test func theGapAboveAGroupIsTwentyQuietAndEighteenDenseWithNoneAboveTheFirstHairline() {
         var view = GoalsListView()
         #expect(view.gap(first: false) == 20)
         view.rows = .dense
-        #expect(view.gap(first: false) == 12)
+        #expect(view.gap(first: false) == 18)
         #expect(view.rowHeight < GoalsListView().rowHeight)
         #expect(!SessionListLayout.hasHairline(first: true))
     }

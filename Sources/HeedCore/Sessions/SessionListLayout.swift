@@ -16,12 +16,12 @@ public enum SessionListLayout {
     public static let headerHeightDense: Double = 24
     /// The empty space above a group (none above the first): a spacer outside the header's hit and hover area.
     public static let groupGap: Double = 20
-    public static let groupGapDense: Double = 12
+    public static let groupGapDense: Double = CalmSpace.l + CalmSpace.s
     public static let firstGroupGap: Double = 2
     public static let firstGroupGapDense: Double = 0
-    /// A header's name is larger than a row's title (14.5 in Quiet, 13 in Dense) so a group reads as a group.
+    /// A header's name is larger than a row's title (14.5 in Quiet, 13 in Dense) so a group reads as a group. The same
+    /// 16 in both modes.
     public static let headerTitleSize: Double = 16
-    public static let headerTitleSizeDense: Double = 14
     public static let rowTitleSize: Double = 14.5
     /// The corner of a header's hover surface, the same as a row's.
     public static let hoverRadius: Double = 10

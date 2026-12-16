@@ -2128,6 +2128,9 @@ enum Shots {
     /// read,
     /// and Docs-site maintainer being defined with an agent, tried on a PR.
     static let personaShots: [Shot] = [
+        // Settings › General at a large window (groups in two columns) and a narrow one (one column).
+        Shot(id: "settings/general", subject: .settings(.general), size: CGSize(width: 1440, height: 900)),
+        Shot(id: "settings/general-narrow", subject: .settings(.general), size: CGSize(width: 720, height: 900)),
         Shot(
             id: "settings/personas", subject: .settings(.personas), size: CGSize(width: 1440, height: 900),
             prepare: { model in

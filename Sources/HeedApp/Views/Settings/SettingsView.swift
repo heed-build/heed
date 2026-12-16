@@ -41,142 +41,167 @@ struct SettingsView: View {
         _cursor = State(initialValue: .page(section))
     }
 
+    /// The page's groups: in columns where the page is made of groups and the window is wide.
+    @ViewBuilder private var pageBody: some View {
+        let body = SettingsPageBody(page: tree.page).environment(\.settingsPage, tree.page)
+            .environment(\.settingsMarkedRow, flashed)
+        if tree.page.flowsInColumns {
+            SettingsColumns { body }
+        } else {
+            body
+        }
+    }
+
+    /// Under this width the rail narrows, Configure is an icon, one column of groups and the search says "Search".
+    static let compactWidth = 900.0
+    @State private var compact = false
+
     var body: some View {
         let counts = SettingsCatalog.counts(in: model.config, problems: model.configProblems)
         let search = currentSearch
         VStack(spacing: Theme.gap) {
-            SettingsTopBar(
-                focusRequest: searchFocusRequest, matches: search?.matches.count, gaps: model.settingsGaps.count
-            ) { key in
-                switch key {
-                case .up: moveResult(-1)
-                case .down: moveResult(1)
-                case .open: openResult()
-                case .clear: clearSearch()
-                }
-            }
             HStack(spacing: Theme.gap) {
-                VStack(spacing: 0) {
-                    SettingsSidebar(
-                        tree: $tree, cursor: $cursor, focus: $focus, inView: inView, counts: counts, search: search,
-                        pickMatch: { page in
-                            resultCursor = spots.first { $0.page == page }?.key
-                            model.settingsRows.focus(resultCursor)
-                        },
-                        picked: { node in
-                            if case let .section(_, title) = node { scrollTarget = title }
+                // The rail is bare on the canvas: its title, Configure and the search, then the tree. Only the page
+                // is an island.
+                SettingsRail(
+                    tree: $tree, cursor: $cursor, focus: $focus, inView: inView, counts: counts, search: search,
+                    compact: compact, searchFocusRequest: searchFocusRequest,
+                    matches: search?.matches.count, gaps: model.settingsGaps.count,
+                    key: { key in
+                        switch key {
+                        case .up: moveResult(-1)
+                        case .down: moveResult(1)
+                        case .open: openResult()
+                        case .clear: clearSearch()
                         }
-                    )
-                }
-                .frame(width: 268)
-                .island()
+                    },
+                    pickMatch: { page in
+                        resultCursor = spots.first { $0.page == page }?.key
+                        model.settingsRows.focus(resultCursor)
+                    },
+                    picked: { node in
+                        if case let .section(_, title) = node { scrollTarget = title }
+                    }
+                )
+                .frame(width: compact ? 224 : 268)
                 .shotRegion(.settingsTabs)
-                Group {
-                    if search == nil, tree.page == .personas, tree.kept == nil {
-                        // Personas lays out its own list and detail, each scrolling on its own.
-                        PersonasPage().frame(minHeight: 0, maxHeight: .infinity, alignment: .top).clipped()
-                    } else {
-                        ScrollViewReader { proxy in
-                            ListScroll {
-                                VStack(alignment: .leading, spacing: 22) {
-                                    let unmatched = SettingsCatalog.problems(model.configProblems).unmatched
-                                    if !unmatched.isEmpty {
-                                        VStack(alignment: .leading, spacing: 4) {
-                                            ForEach(unmatched, id: \.description) { problem in
-                                                Text("config.toml: \(problem.description)")
+                VStack(spacing: 0) {
+                    if search == nil, tree.page != .personas,
+                       !(tree.kept.map { !$0.contains(.page(tree.page)) } ?? false)
+                    {
+                        SettingsPageHeader(page: tree.page, compact: compact)
+                            .padding(.horizontal, 36).padding(.top, 22).padding(.bottom, 16)
+                        Theme.hairline.frame(height: 1)
+                    }
+                    Group {
+                        if search == nil, tree.page == .personas, tree.kept == nil {
+                            // Personas lays out its own list and detail, each scrolling on its own.
+                            PersonasPage().frame(minHeight: 0, maxHeight: .infinity, alignment: .top).clipped()
+                        } else {
+                            ScrollViewReader { proxy in
+                                ListScroll {
+                                    VStack(alignment: .leading, spacing: 22) {
+                                        Color.clear.frame(height: 0).id("top")
+                                        let unmatched = SettingsCatalog.problems(model.configProblems).unmatched
+                                        if !unmatched.isEmpty {
+                                            VStack(alignment: .leading, spacing: 4) {
+                                                ForEach(unmatched, id: \.description) { problem in
+                                                    Text("config.toml: \(problem.description)")
+                                                }
                                             }
-                                        }
-                                        .font(Theme.ui(12))
-                                        .foregroundStyle(Theme.err)
-                                        .padding(10)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .background(RoundedRectangle(cornerRadius: 6).fill(Theme.err.opacity(0.1)))
-                                    }
-                                    // The session key, as read at launch: one heed could not read or keep is this run's
-                                    // only.
-                                    if let notice = model.sessionKeyNotice {
-                                        Label(notice, systemImage: "exclamationmark.triangle.fill")
                                             .font(Theme.ui(12))
-                                            .foregroundStyle(Theme.block)
-                                            .textSelection(.enabled)
+                                            .foregroundStyle(Theme.err)
                                             .padding(10)
                                             .frame(maxWidth: .infinity, alignment: .leading)
-                                            .background(RoundedRectangle(cornerRadius: 6)
-                                                .fill(Theme.block.opacity(0.1)))
+                                            .background(RoundedRectangle(cornerRadius: 6).fill(Theme.err.opacity(0.1)))
+                                        }
+                                        // The session key, as read at launch: one heed could not read or keep is this
+                                        // run's
+                                        // only.
+                                        if let notice = model.sessionKeyNotice {
+                                            Label(notice, systemImage: "exclamationmark.triangle.fill")
+                                                .font(Theme.ui(12))
+                                                .foregroundStyle(Theme.block)
+                                                .textSelection(.enabled)
+                                                .padding(10)
+                                                .frame(maxWidth: .infinity, alignment: .leading)
+                                                .background(RoundedRectangle(cornerRadius: 6)
+                                                    .fill(Theme.block.opacity(0.1)))
+                                        }
+                                        if let search {
+                                            SettingsSearchPane(search: search)
+                                                .environment(\.settingsMarkedRow, resultCursor)
+                                        } else if let kept = tree.kept, !kept.contains(.page(tree.page)) {
+                                            NothingModified(page: kept.isEmpty ? nil : tree.page)
+                                        } else {
+                                            pageBody
+                                        }
                                     }
-                                    if let search {
-                                        SettingsSearchPane(search: search).id("top")
-                                            .environment(\.settingsMarkedRow, resultCursor)
-                                    } else if let kept = tree.kept, !kept.contains(.page(tree.page)) {
-                                        NothingModified(page: kept.isEmpty ? nil : tree.page).id("top")
-                                    } else {
-                                        SettingsPageHeader(page: tree.page).id("top")
-                                        SettingsPageBody(page: tree.page).environment(\.settingsPage, tree.page)
-                                            .environment(\.settingsMarkedRow, flashed)
+                                    .padding(.horizontal, 36)
+                                    .padding(.vertical, 24)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                                .coordinateSpace(name: Self.scrollSpace)
+                                .onPreferenceChange(SectionOffsetsKey.self) { offsets in
+                                    let shown = Self.inView(offsets, sections: tree.page.sections)
+                                    if shown != inView { inView = shown }
+                                }
+                                .onPreferenceChange(SettingsRowMarksKey.self) { marks in
+                                    rowMarks = marks
+                                    reportRows()
+                                }
+                                .onPreferenceChange(SettingsControlsKey.self) { controls in
+                                    rowControls = controls
+                                    reportRows()
+                                }
+                                .onPreferenceChange(SettingsSearchSpotsKey.self) { found in
+                                    let ordered = found.sorted { $0.minY < $1.minY }
+                                    if ordered.map(\.key) != spots.map(\.key) { spots = ordered }
+                                }
+                                .onChange(of: scrollTarget) {
+                                    guard let target = scrollTarget else { return }
+                                    withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(target, anchor: .top) }
+                                    scrollTarget = nil
+                                }
+                                .onChange(of: tree.page) { proxy.scrollTo("top", anchor: .top) }
+                                .onChange(of: model.settingsRows.focused) {
+                                    guard let key = model.settingsRows.focused else { return }
+                                    withAnimation(.easeOut(duration: 0.12)) { proxy.scrollTo(key, anchor: .center) }
+                                }
+                                .onChange(of: resultCursor) {
+                                    guard let key = resultCursor else { return }
+                                    withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo(key, anchor: .center) }
+                                }
+                                .onChange(of: model.settingsQuery) {
+                                    resultCursor = nil
+                                    proxy.scrollTo("top", anchor: .top)
+                                }
+                                // A row opened from the search: its section first (in case the row is not drawn there),
+                                // then the
+                                // row,
+                                // once the page is laid out; then the flash fades.
+                                .onChange(of: flashed) {
+                                    guard let key = flashed else { return }
+                                    let section = spotSection
+                                    Task { @MainActor in
+                                        try? await Task.sleep(for: .milliseconds(80))
+                                        if let section { proxy.scrollTo(section, anchor: .top) }
+                                        withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(key, anchor: .center) }
+                                        try? await Task.sleep(for: .milliseconds(1400))
+                                        if flashed == key { flashed = nil }
                                     }
                                 }
-                                .padding(.horizontal, 40)
-                                .padding(.vertical, 26)
-                                .frame(maxWidth: .infinity, alignment: .leading)
                             }
-                            .coordinateSpace(name: Self.scrollSpace)
-                            .onPreferenceChange(SectionOffsetsKey.self) { offsets in
-                                let shown = Self.inView(offsets, sections: tree.page.sections)
-                                if shown != inView { inView = shown }
-                            }
-                            .onPreferenceChange(SettingsRowMarksKey.self) { marks in
-                                rowMarks = marks
-                                reportRows()
-                            }
-                            .onPreferenceChange(SettingsControlsKey.self) { controls in
-                                rowControls = controls
-                                reportRows()
-                            }
-                            .onPreferenceChange(SettingsSearchSpotsKey.self) { found in
-                                let ordered = found.sorted { $0.minY < $1.minY }
-                                if ordered.map(\.key) != spots.map(\.key) { spots = ordered }
-                            }
-                            .onChange(of: scrollTarget) {
-                                guard let target = scrollTarget else { return }
-                                withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(target, anchor: .top) }
-                                scrollTarget = nil
-                            }
-                            .onChange(of: tree.page) { proxy.scrollTo("top", anchor: .top) }
-                            .onChange(of: model.settingsRows.focused) {
-                                guard let key = model.settingsRows.focused else { return }
-                                withAnimation(.easeOut(duration: 0.12)) { proxy.scrollTo(key, anchor: .center) }
-                            }
-                            .onChange(of: resultCursor) {
-                                guard let key = resultCursor else { return }
-                                withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo(key, anchor: .center) }
-                            }
-                            .onChange(of: model.settingsQuery) {
-                                resultCursor = nil
-                                proxy.scrollTo("top", anchor: .top)
-                            }
-                            // A row opened from the search: its section first (in case the row is not drawn there),
-                            // then the
-                            // row,
-                            // once the page is laid out; then the flash fades.
-                            .onChange(of: flashed) {
-                                guard let key = flashed else { return }
-                                let section = spotSection
-                                Task { @MainActor in
-                                    try? await Task.sleep(for: .milliseconds(80))
-                                    if let section { proxy.scrollTo(section, anchor: .top) }
-                                    withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(key, anchor: .center) }
-                                    try? await Task.sleep(for: .milliseconds(1400))
-                                    if flashed == key { flashed = nil }
-                                }
-                            }
+                            // A page taller than the window starts at its top (shots draw it unscrolled, cut at the
+                            // foot).
+                            .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
+                            .clipped()
                         }
-                        // A page taller than the window starts at its top (shots draw it unscrolled, cut at the foot).
-                        .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
-                        .clipped()
                     }
                 }
-                // The page sits on the canvas: only the tree is an island, and a page's own detail pane.
+                // The page is the one island: its title over a hairline, then its groups.
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .island()
                 .environment(\.settingsFocusedRow, model.settingsRows.focused)
             }
             if !embedded {
@@ -189,6 +214,7 @@ struct SettingsView: View {
             }
         }
         .padding(embedded ? 0 : Theme.gap)
+        .onGeometryChange(for: Bool.self) { $0.size.width < Self.compactWidth } action: { compact = $0 }
         // Sized by the window, not by the page: the page scrolls inside it.
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(embedded ? Color.clear : Theme.canvas)
@@ -397,7 +423,6 @@ struct SettingsSidebar: View {
             .onKeyPress(.downArrow) { search == nil ? go(tree.move(cursor, by: 1)) : step(1) }
             .onKeyPress(.leftArrow) { search == nil ? go(tree.left(cursor)) : .ignored }
             .onKeyPress(.rightArrow) { search == nil ? go(tree.right(cursor)) : .ignored }
-            Theme.hairline.frame(height: 1)
             VStack(alignment: .leading, spacing: 9) {
                 FootSwitch(
                     title: "Only modified", isOn: Bindable(model).settingsFilter.onlyModified,
@@ -424,6 +449,13 @@ struct SettingsSidebar: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
         }
+        .environment(\.listFocused, focused)
+    }
+
+    /// Increase Contrast, followed live (the tick changes with the display options).
+    private var increaseContrast: Bool {
+        _ = FrostedState.shared.tick
+        return NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
     }
 
     private func go(_ node: SettingsNode) -> KeyPress.Result {
@@ -458,8 +490,9 @@ struct SettingsSidebar: View {
                     .foregroundStyle(Theme.fg4)
                     .frame(width: 10)
             case let .page(page):
-                Text(page.title).font(Theme.ui(13.5))
-                    .foregroundStyle(tree.page == page && search == nil ? Theme.fg : Theme.fg2)
+                let look = navLook(node)
+                Text(page.title).font(Theme.ui(13.5, weight: look.bold ? .semibold : .regular))
+                    .foregroundStyle(look.fullInk ? Theme.fg : Theme.fg2)
                     .padding(.leading, 16)
                 Spacer(minLength: 4)
                 if let search {
@@ -481,6 +514,13 @@ struct SettingsSidebar: View {
         .padding(.vertical, node.isSection ? 3.5 : 6)
         .padding(.top, node.isGroup && node != shown.visible.first ? 8 : 0)
         .heedSelected(isSelected(node) || isCursor, radius: 10)
+        .overlay {
+            // Increase Contrast: the sunken well is outlined, as the well alone is not a 3:1 shape on the canvas.
+            if navLook(node).outlined {
+                RoundedRectangle(cornerRadius: 10, style: .continuous).inset(by: 0.75)
+                    .strokeBorder(Theme.busy, lineWidth: 1.5)
+            }
+        }
         .contentShape(Rectangle())
         .tap {
             if let search {
@@ -499,6 +539,15 @@ struct SettingsSidebar: View {
             cursor = node
             picked(node)
         }
+    }
+
+    /// How the page shown (or the cursor's line) is drawn beyond the well: weight, ink, and the Increase Contrast
+    /// outline.
+    private func navLook(_ node: SettingsNode) -> SettingsNavLook {
+        let cursorHere = focused && cursor == node
+        return SettingsNavLook.of(
+            selected: isSelected(node) || cursorHere, keyboard: focused, increaseContrast: increaseContrast
+        )
     }
 
     /// The page shown is lifted, as a navigation rail's chosen row.
@@ -543,45 +592,70 @@ struct SettingsSidebar: View {
     }
 }
 
-/// Configure… at the top of the tree, with how many settings are still worth deciding (none: no badge).
+/// Configure… beside the title, with how many settings are still worth deciding (none: no badge). Narrow, only its
+/// icon, the count a dot.
 private struct ConfigureButton: View {
     @Environment(AppModel.self) private var model
     let gaps: Int
+    let compact: Bool
 
     var body: some View {
         Button { model.openConfigure() } label: {
-            HStack(spacing: 9) {
+            HStack(spacing: 7) {
                 Image(systemName: "sparkle").font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.block)
-                Text("Configure…").font(Theme.ui(13)).foregroundStyle(Theme.fg)
-                Spacer(minLength: 4)
-                if gaps > 0 { CalmChip(text: "\(gaps) gap\(gaps == 1 ? "" : "s")", tint: Theme.block) }
+                if !compact { Text("Configure").font(Theme.ui(13)).foregroundStyle(Theme.fg) }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .raisedCard(radius: 12)
+            .padding(.horizontal, compact ? 9 : 13)
+            .frame(height: 34)
+            .raisedCard(radius: 17)
+            .overlay(alignment: .topTrailing) {
+                if gaps > 0 { Circle().fill(Theme.block).frame(width: 7, height: 7).offset(x: -1, y: 1) }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(HoverButtonStyle())
+        .fixedSize()
         .help("A profile, then the settings still worth deciding, then the changes to apply (:settings.configure)")
     }
 }
 
-/// The top of Settings, across the whole width: the search, and Configure… beside it.
-private struct SettingsTopBar: View {
-    let focusRequest: Int
+/// The bare rail: the title with how many settings the page holds and Configure…, the search, the tree.
+private struct SettingsRail: View {
+    @Environment(AppModel.self) private var model
+    @Binding var tree: SettingsTree
+    @Binding var cursor: SettingsNode
+    var focus: FocusState<SettingsFocus?>.Binding
+    let inView: String?
+    let counts: SettingsCounts
+    let search: SettingsSearch?
+    let compact: Bool
+    let searchFocusRequest: Int
     let matches: Int?
     let gaps: Int
     let key: (SettingsSearchKey) -> Void
+    let pickMatch: (SettingsPage) -> Void
+    let picked: (SettingsNode) -> Void
 
     var body: some View {
-        HStack(spacing: 14) {
-            SettingsSearchField(focusRequest: focusRequest, matches: matches, key: key)
-            ConfigureButton(gaps: gaps).fixedSize()
+        let total = SettingsCatalog.entries(on: tree.page).count
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Settings").font(Theme.ui(CalmType.pageTitle)).foregroundStyle(Theme.fg).fixedSize()
+                    Text("\(total) settings").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+                }
+                Spacer(minLength: 4)
+                ConfigureButton(gaps: gaps, compact: compact)
+            }
+            .padding(.horizontal, 10)
+            .padding(.top, 8)
+            SettingsSearchField(focusRequest: searchFocusRequest, matches: matches, compact: compact, key: key)
+                .padding(.horizontal, 4)
+            SettingsSidebar(
+                tree: $tree, cursor: $cursor, focus: focus, inView: inView, counts: counts, search: search,
+                pickMatch: pickMatch, picked: picked
+            )
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity)
-        .island(radius: 14)
     }
 }
 

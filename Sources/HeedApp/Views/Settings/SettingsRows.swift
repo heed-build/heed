@@ -18,10 +18,11 @@ struct SectionOffsetsKey: PreferenceKey {
 struct SettingsPageHeader: View {
     @Environment(AppModel.self) private var model
     let page: SettingsPage
+    var compact = false
     @State private var confirming = false
 
     var body: some View {
-        HStack(alignment: .top, spacing: 16) {
+        HStack(alignment: .firstTextBaseline, spacing: 16) {
             titles
             Spacer(minLength: 12)
             accessory
@@ -40,8 +41,11 @@ struct SettingsPageHeader: View {
     }
 
     private var titles: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(page.title).font(Theme.ui(CalmType.pageTitle))
+        let stacked = compact || model.settingsFilter.onlyModified
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 14))
+        return layout {
+            Text(page.title).font(Theme.ui(CalmType.pageTitle)).fixedSize()
             if model.settingsFilter.onlyModified {
                 let changes = SettingsCatalog.changes(on: page, in: model.config, problems: model.configProblems)
                 HStack(spacing: 4) {
@@ -63,6 +67,7 @@ struct SettingsPageHeader: View {
                 }
             } else {
                 Text(page.subtitle).font(Theme.ui(13)).foregroundStyle(Theme.fg2)
+                    .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: 640, alignment: .leading)
             }
@@ -152,13 +157,17 @@ struct SettingsCard<Content: View>: View {
     }
 
     private func section(@ViewBuilder _ body: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             if search != nil {
                 SettingsCardTitle(title: title).padding(.leading, 4)
             } else {
-                // The card's name says what; its note is the tooltip.
-                Text(title).font(Theme.ui(14, weight: .semibold)).foregroundStyle(Theme.fg).padding(.leading, 4)
-                    .help(note ?? "")
+                // The group's name, and its note beside it, quiet.
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(title).font(Theme.ui(15, weight: .bold)).foregroundStyle(Theme.fg)
+                    if let note { Text(note).font(Theme.ui(12.5)).foregroundStyle(Theme.fg3).lineLimit(1) }
+                }
+                .padding(.bottom, 4)
+                .help(note ?? "")
             }
             body().environment(\.settingsCardTitle, title)
         }
@@ -269,17 +278,29 @@ struct SettingRow<Control: View>: View {
             let key = SettingsSearchSpot.key(ids[0], target)
             let title = label ?? entries.first?.label ?? ids[0]
             VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .center, spacing: 24) {
-                    text(entries, label: title, modified: modified, problems: problems)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if !stacked { control.environment(\.settingsRowID, key).fixedSize() }
-                    reset(modified, refused: problems)
+                // Label left, control right; where that does not fit (a narrow window) the control goes under it.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: 24) {
+                        text(entries, label: title, modified: modified, problems: problems)
+                            .frame(minWidth: 150, idealWidth: 150, maxWidth: .infinity, alignment: .leading)
+                        if !stacked { control.environment(\.settingsRowID, key).fixedSize() }
+                        reset(modified, refused: problems)
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        text(entries, label: title, modified: modified, problems: problems)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        HStack(spacing: 24) {
+                            if !stacked { control.environment(\.settingsRowID, key).fixedSize() }
+                            Spacer(minLength: 0)
+                            reset(modified, refused: problems)
+                        }
+                    }
                 }
                 if stacked { control.environment(\.settingsRowID, key).padding(.trailing, 28) }
             }
-            .padding(.leading, indent ? 40 : 18)
-            .padding(.trailing, 14)
-            .padding(.vertical, 14)
+            .padding(.leading, indent ? 22 : 0)
+            .padding(.trailing, 0)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .opacity(isDimmed ? 0.5 : 1)
             .modifier(SettingsRowRing(key: key))
@@ -336,6 +357,9 @@ struct SettingRow<Control: View>: View {
                 Text(searchHighlighted(detail, search)).font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
                     .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
+            } else if search == nil, let detail = detail ?? entries.first?.detail, !detail.isEmpty {
+                // The help under the label: its first sentence, one line; the tooltip has all of it.
+                Text(Self.firstSentence(detail)).font(Theme.ui(12.5)).foregroundStyle(Theme.fg3).lineLimit(1)
             }
             if let parentOff {
                 Text("Unavailable while \(parentOff) is off.").font(Theme.ui(12)).foregroundStyle(Theme.fg4)
@@ -347,6 +371,12 @@ struct SettingRow<Control: View>: View {
                     .textSelection(.enabled)
             }
         }
+    }
+
+    /// The text up to its first full stop.
+    static func firstSentence(_ text: String) -> String {
+        if let end = text.range(of: ". ") { return String(text[..<end.lowerBound]) }
+        return text.hasSuffix(".") ? String(text.dropLast()) : text
     }
 
     /// `override` on a repo's row, `org override` on an org's.
@@ -939,6 +969,6 @@ struct PageLink: View {
 extension View {
     /// A card's look, for what a bare section draws itself: a sunken well of rows on the page.
     func settingsCard() -> some View {
-        frame(maxWidth: .infinity, alignment: .leading).well(radius: Theme.Radius.card)
+        frame(maxWidth: .infinity, alignment: .leading)
     }
 }

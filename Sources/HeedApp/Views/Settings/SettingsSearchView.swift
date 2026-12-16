@@ -118,17 +118,20 @@ struct SettingsSearchField: View {
     let focusRequest: Int
     /// How many settings the query matches; nil: nothing is searched.
     var matches: Int?
+    /// Narrow: the placeholder says "Search".
+    var compact = false
     let key: (SettingsSearchKey) -> Void
 
     var body: some View {
         CalmField(ring: model.settingsTyping ? Theme.filter : nil) {
             SettingsQueryField(
-                text: Bindable(model).settingsQuery, focusRequest: focusRequest, key: key,
-                editing: { model.settingsTyping = $0 }
+                text: Bindable(model).settingsQuery, placeholder: compact ? "Search" : "Search settings",
+                focusRequest: focusRequest, key: key, editing: { model.settingsTyping = $0 }
             )
-            .frame(height: 17)
-            if let matches { Text("\(matches)").font(Theme.ui(12)).foregroundStyle(Theme.fg3) }
-            Text("⌘F").font(Theme.mono(11)).foregroundStyle(Theme.fg4)
+            .frame(minWidth: 40, minHeight: 17, maxHeight: 17)
+            if let matches { Text("\(matches)").font(Theme.ui(12)).foregroundStyle(Theme.fg3).fixedSize() }
+            // `/` focuses it (⌘F too); the cap keeps its room, the placeholder is what gives way.
+            KeyCap(text: "/", always: true).layoutPriority(2)
         }
     }
 }
@@ -138,6 +141,7 @@ struct SettingsSearchField: View {
 /// does with key presses in a text field.
 private struct SettingsQueryField: NSViewRepresentable {
     @Binding var text: String
+    let placeholder: String
     let focusRequest: Int
     let key: (SettingsSearchKey) -> Void
     let editing: (Bool) -> Void
@@ -153,7 +157,7 @@ private struct SettingsQueryField: NSViewRepresentable {
         field.font = .systemFont(ofSize: 13)
         field.textColor = NSColor(Theme.fg)
         field.placeholderAttributedString = NSAttributedString(
-            string: "Search settings",
+            string: placeholder,
             attributes: [.foregroundColor: NSColor(Theme.fieldPlaceholder), .font: NSFont.systemFont(ofSize: 13)]
         )
         field.cell?.isScrollable = true
@@ -168,6 +172,12 @@ private struct SettingsQueryField: NSViewRepresentable {
     func updateNSView(_ field: NSTextField, context: Context) {
         context.coordinator.parent = self
         if field.stringValue != text { field.stringValue = text }
+        if field.placeholderAttributedString?.string != placeholder {
+            field.placeholderAttributedString = NSAttributedString(
+                string: placeholder,
+                attributes: [.foregroundColor: NSColor(Theme.fieldPlaceholder), .font: NSFont.systemFont(ofSize: 13)]
+            )
+        }
         if context.coordinator.focusRequest != focusRequest {
             context.coordinator.focusRequest = focusRequest
             DispatchQueue.main.async { field.window?.makeFirstResponder(field) }

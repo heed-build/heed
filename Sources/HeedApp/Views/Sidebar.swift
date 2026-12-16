@@ -14,7 +14,7 @@ struct Sidebar: View {
                 working: list.groups.values.count(where: { $0 == .working }),
                 newMenu: newMenu
             )
-            FacetFilterBar(view: .sessions, stacked: true)
+            FacetFilterBar(view: .sessions, stacked: true, plus: false)
                 .padding(.horizontal, 16)
                 .padding(.bottom, 10)
 

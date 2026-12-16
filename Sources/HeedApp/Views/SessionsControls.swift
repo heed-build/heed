@@ -6,16 +6,14 @@ import SwiftUI
 // `SessionsView.Control`.
 
 /// The rail's head (design round 2, direction D): a title block, "Sessions · 15" over what waits and works, then a
-/// capsule of Filter and the density toggle, and the bordered `+`, the one primary action. The collapse button stays
-/// a quiet icon beside them.
+/// and the bordered `+`, the one primary action. The collapse button stays a quiet icon beside it. Filter and density
+/// live once, in the bar under the filter field.
 struct SessionsRailHeader<NewMenu: View>: View {
     let count: Int
     let waiting: Int
     let working: Int
     let newMenu: NewMenu
     @Environment(AppModel.self) private var model
-    @State private var filterMenu = false
-    @State private var facet: String?
 
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
@@ -33,44 +31,17 @@ struct SessionsRailHeader<NewMenu: View>: View {
             IconButton("sidebar.left", "Collapse / expand sidebar", command: "sidebar.toggle") {
                 model.toggleSidebar()
             }
-            capsule
             newMenu
         }
         .padding(.horizontal, 16)
         .padding(.top, 14)
         .padding(.bottom, 10)
     }
-
-    private var capsule: some View {
-        let view = model.sessionsView
-        let query = model.filterQuery(for: .sessions)
-        let active = SessionsView.filterCount(
-            tokens: query?.tokens.count ?? 0, hasText: !(query?.freeText.isEmpty ?? true)
-        )
-        return HStack(spacing: 0) {
-            IconButton(
-                "line.3.horizontal.decrease", active == 0 ? "Filter: all sessions" : "Filter: \(active) active",
-                tint: active > 0 ? Theme.filter : nil, ax: "sessions-header-filter"
-            ) { facet = nil; filterMenu.toggle() }
-                .popover(isPresented: $filterMenu, arrowEdge: .bottom) {
-                    FilterMenu(view: .sessions, facet: $facet).environment(model)
-                }
-            Rectangle().fill(Theme.hairline).frame(width: 1, height: 14)
-            IconButton(
-                view.rows == .dense ? "line.3.horizontal" : "rectangle.grid.1x2",
-                view.rowsHover(key: model.keyText(for: SessionsView.Control.view.command)),
-                ax: "sessions-header-rows"
-            ) { model.perform(CommandInvocation(name: SessionsView.Control.view.command)) }
-        }
-        .padding(.horizontal, 2)
-        .background(Capsule().fill(Theme.raised))
-        .overlay(Capsule().strokeBorder(Theme.hairline2))
-    }
 }
 
 /// One full-width segmented bar: each cell shows its glyph and its current value (`Status`, `Idle`, `All`), so the
 /// list's order reads without opening anything. A click opens the cell's choices under it; the open cell sits sunken.
-/// Filter opens the same menu as the `+` in the input and says `All` until filters narrow the list, then how many. View
+/// Filter opens the filter menu and says `All` until filters narrow the list, then how many. View
 /// has two values only, so it is one narrow last cell that flips quiet and dense on a click: its glyph is the mode. A
 /// cell whose value is not the default is tinted.
 struct SessionsControls: View {
@@ -159,7 +130,8 @@ struct SessionsControls: View {
         }
     }
 
-    /// Filter: the funnel and `All`, or how many filters narrow the list, tinted. It opens what the input's `+` opens.
+    /// Filter: the funnel and `All`, or how many filters narrow the list, tinted. It opens the one filter menu (the
+    /// field has no `+` of its own here).
     private var filterCell: some View {
         let query = model.filterQuery(for: .sessions)
         let active = SessionsView.filterCount(
@@ -307,10 +279,8 @@ struct SessionGroupHeader: View {
         HStack(spacing: SessionListLayout.glyphGap) {
             tileView.frame(width: SessionListLayout.glyphColumn)
             Text(title)
-                .font(Theme.ui(
-                    dense ? SessionListLayout.headerTitleSizeDense : SessionListLayout.headerTitleSize,
-                    weight: .semibold
-                )).foregroundStyle(nameColor).lineLimit(1)
+                .font(Theme.ui(SessionListLayout.headerTitleSize, weight: .semibold)).foregroundStyle(nameColor)
+                .lineLimit(1)
             Spacer(minLength: 4)
             if folded == true {
                 foldedEnd

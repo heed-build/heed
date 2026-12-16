@@ -26,6 +26,8 @@ struct FacetFilterBar: View {
     /// the placeholder) and the count, and no suggestion list: the field draws that under itself.
     var embedded = false
     var placeholder: String?
+    /// The `+` in the field. The sessions rail leaves it out: its Filter cell opens the same menu.
+    var plus = true
     @State private var menu = false
     @State private var facet: String?
 
@@ -91,8 +93,10 @@ struct FacetFilterBar: View {
                 // Never idle: a count beside an empty field is a second number for the header's one.
                 countSlot(reading, widest: "\(total) of \(total)" + said, lit: true)
             }
-            Rectangle().fill(Theme.hairline).frame(width: 1, height: 18)
-            addButton
+            if plus {
+                Rectangle().fill(Theme.hairline).frame(width: 1, height: 18)
+                addButton
+            }
         }
         .frame(height: Self.height)
         .modifier(FieldFrame(on: true, ring: typing ? Theme.filter : nil))

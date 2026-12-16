@@ -24,7 +24,7 @@ struct SessionListLayoutTests {
 
     @Test func aGroupGapIsTwentyAndTheFirstGroupHasNone() {
         #expect(SessionListLayout.gapAbove(first: false, dense: false) == 20)
-        #expect(SessionListLayout.gapAbove(first: false, dense: true) == 12)
+        #expect(SessionListLayout.gapAbove(first: false, dense: true) == 18)
         #expect(SessionListLayout.gapAbove(first: true, dense: false) <= 2)
         #expect(SessionListLayout.gapAbove(first: true, dense: true) == 0)
     }
@@ -144,9 +144,9 @@ struct SessionListLayoutTests {
         #expect(SessionListLayout.hairlineHeight == 1)
         #expect(SessionListLayout.hairlineInset == 10)
         #expect(SessionListLayout.hairlineAlpha == 0.12)
-        // Centred in the gap, Quiet (20) and Dense (12).
+        // Centred in the gap, Quiet (20) and Dense (18).
         #expect(SessionListLayout.hairlineOffset(gap: SessionListLayout.groupGap) == 9.5)
-        #expect(SessionListLayout.hairlineOffset(gap: SessionListLayout.groupGapDense) == 5.5)
+        #expect(SessionListLayout.hairlineOffset(gap: SessionListLayout.groupGapDense) == 8.5)
         let wayfinding = try source("Sources/HeedApp/Theme/Wayfinding.swift")
         let view = try #require(wayfinding.range(of: "struct GroupGapHairline"))
         let body = String(wayfinding[view.lowerBound...])
@@ -160,19 +160,40 @@ struct SessionListLayoutTests {
 
     @Test func aGroupHeaderNameIsLargerThanARowTitleInBothModes() {
         #expect(SessionListLayout.headerTitleSize > SessionListLayout.rowTitleSize)
-        #expect(SessionListLayout.headerTitleSizeDense > 13)
-        #expect(SessionListLayout.headerTitleSizeDense < SessionListLayout.headerTitleSize)
+        #expect(SessionListLayout.headerTitleSize == 16)
     }
 
-    @Test func theRailHeaderHasATitleBlockACapsuleAndTheFooterIsTheSharedOne() throws {
+    @Test func aGroupHeaderNameKeepsItsSizeInDenseAndTheGapAboveIsMargin() throws {
+        let controls = try source("Sources/HeedApp/Views/SessionsControls.swift")
+        let start = try #require(controls.range(of: "struct SessionGroupHeader"))
+        let header = String(controls[start.lowerBound...])
+        #expect(header.contains("Theme.ui(SessionListLayout.headerTitleSize, weight: .semibold)"))
+        #expect(!header.contains("headerTitleSizeDense"))
+        // The dense space above a group grew by margin (the spacer outside the hit area), on the CalmSpace scale.
+        #expect(SessionListLayout.groupGapDense == CalmSpace.l + CalmSpace.s)
+        #expect(SessionListLayout.groupGapDense == 18)
+        #expect(SessionListLayout.groupGap == 20)
+        #expect(SessionListLayout.firstGroupGapDense == 0)
+        #expect(SessionListLayout.firstGroupGap == 2)
+    }
+
+    @Test func theRailHeaderHasATitleBlockAndThePlusAndNoSecondFilterOrDensityControl() throws {
         let controls = try source("Sources/HeedApp/Views/SessionsControls.swift")
         let head = try #require(controls.range(of: "struct SessionsRailHeader"))
         let body = String(controls[head.lowerBound...].prefix(3200))
         #expect(body.contains("SessionsView.countSubtitle("))
-        #expect(body.contains("Capsule()"))
         #expect(body.contains("newMenu"))
+        #expect(body.contains("\"sidebar.toggle\""))
+        // Filter and density live once, in the bar: no capsule, no second filter button or density toggle here.
+        let end = try #require(controls.range(of: "struct SessionsControls"))
+        let head2 = String(controls[head.lowerBound ..< end.lowerBound])
+        #expect(!head2.contains("Capsule()"))
+        #expect(!head2.contains("FilterMenu"))
+        #expect(!head2.contains("sessions-header-"))
+        #expect(!head2.contains("Control.view.command"))
         let sidebar = try source("Sources/HeedApp/Views/Sidebar.swift")
         #expect(sidebar.contains("SessionsRailHeader("))
+        #expect(sidebar.contains("FacetFilterBar(view: .sessions, stacked: true, plus: false)"))
         #expect(sidebar.contains("RailFooter("))
         #expect(sidebar.contains("style: .bordered"))
     }

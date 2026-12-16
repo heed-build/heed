@@ -8,7 +8,7 @@ The sidebar lists every open session. Grouped by status, whatever needs you is n
 
 ![The sidebar: pinned sessions, then those needing you, stalled, working, watching and parked](../images/shots/sessions/sidebar.png)
 
-Under the filter, **Group**, **Sort** and **View** are one row of three glyph buttons ([below](#grouping-and-sorting)); the
+Under the filter field, **Group**, **Sort** and **View** are one row of three glyph buttons ([below](#grouping-and-sorting)); the
 bordered **+** button in the header runs what `o` does, and a right-click on it offers **new chat** (`gc`). Every group,
 special or repo, has the same header: a tile, its name in semibold, a chevron at the right and, only when sorted by idle, a
 quiet note on a repo's right (how long its quietest session has been left alone); Can close says `merged`. An open group
@@ -194,8 +194,8 @@ off it. What you do yourself (pin, park) and what needs you show at once.
 
 One segmented bar under the filter says how the list is grouped, sorted, filtered and drawn, and changes it. Each cell
 shows its glyph and its current value (`Status`, `Idle`, `All`); a cell whose value is not the default is tinted blue.
-Filter says `All` until something narrows the list, then how many filters do (`2 filters`), and opens the menu the `+` in
-the input opens. View has only two values, so it is the narrow last cell: its glyph is the current mode and a click flips
+Filter says `All` until something narrows the list, then how many filters do (`2 filters`), and opens the filter menu (the field has no `+` of its own; type `field:value` or press `⇥` to complete).
+View has only two values, so it is the narrow last cell: its glyph is the current mode and a click flips
 between quiet and dense (`zR`). A click on Group or Sort opens that cell's choices under it, the cell sunk while they are open; with keys shown (`F`) each choice has its number, and `r` reverses the sort. Each choice is a
 command too, with a key in the sidebar, and `:sessions.group`, `:sessions.sort` and `:sessions.rows` complete their choices:
 

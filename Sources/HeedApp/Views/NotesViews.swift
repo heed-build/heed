@@ -364,18 +364,12 @@ struct NoteSheetView: View {
     }
 
     private func audience(_ sheet: NotesModel.Sheet) -> some View {
-        HStack(spacing: 2) {
-            segment("All agents", on: sheet.audience == .everyAgent, command: "notes.sheet.every")
-            segment("Claude", on: sheet.audience == .claudeOnly, command: "notes.sheet.claude")
-        }
-        .padding(3).background(RoundedRectangle(cornerRadius: 9).fill(Theme.raised))
-    }
-
-    private func segment(_ title: String, on: Bool, command: String) -> some View {
-        Text(title).font(Theme.ui(12.5, weight: on ? .semibold : .regular)).foregroundStyle(on ? Theme.fg : Theme.fg3)
-            .padding(.horizontal, 12).padding(.vertical, 5)
-            .heedSelected(on, radius: 7)
-            .clickRuns(CommandInvocation(name: command))
+        SegmentedTabs(
+            items: [SegmentedItem(id: "every", title: "All agents"), SegmentedItem(id: "claude", title: "Claude")],
+            selection: sheet.audience == .everyAgent ? "every" : "claude", select: { id in
+                model.perform(CommandInvocation(name: id == "every" ? "notes.sheet.every" : "notes.sheet.claude"))
+            }, ax: "notes-audience"
+        )
     }
 }
 
@@ -419,7 +413,7 @@ struct NotesAddedCard: View {
             KeyCap(text: model.keyText(for: command, in: "sessions"))
         }
         .padding(.horizontal, 12).padding(.vertical, 5)
-        .heedSelected(filled, radius: 7)
+        .heedSelected(filled, radius: 7, emphasis: false)
         .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(filled ? Theme.hairline2 : .clear))
         .clickRuns(CommandInvocation(name: command))
     }

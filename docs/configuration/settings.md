@@ -146,12 +146,13 @@ changes with it, so heed turns light at sunrise if your Mac does. Heed remembers
 before it has read the file. Terminal panes follow the appearance too; **Always dark terminals** (`[ui] dark_terminal`) keeps
 them dark when heed is light, as most terminal programs expect.
 
-**Light style** (`[ui] light_style`) is `frosted`, the default, or `classic`. Frosted draws light mode as layers of glass over
-your desktop: the sessions list, the islands, the terminal section, dialogs and popovers each carry a white tint over a blur of
-what is behind the window, and a selected row takes your macOS accent colour. `classic` is the flat light theme from before.
-Dark mode is the same either way.
+Light mode is **frosted**: layers of glass over your desktop. The sessions list, the islands, the terminal section, dialogs and
+popovers each carry a white tint over a blur of what is behind the window. A selected row is pressed into the surface (a sunken
+well) and turns the solid accent blue only while the keyboard is on that list. There is one light theme: the `[ui] light_style`
+setting of earlier versions (`frosted` or `classic`) is gone, and a config that still names it loads as before, showing the
+frosted theme. Dark mode is unchanged by any of this.
 
-**Frosted tint over the desktop** (`[ui] frosted_tint`) is `auto`, `light` or `dark`, and shows only for the frosted style. `auto`
+**Frosted tint over the desktop** (`[ui] frosted_tint`) is `auto`, `light` or `dark`. `auto`
 and `light` use the light tint. Heed cannot see the desktop behind its window, so `dark` is for a dark or saturated wallpaper:
 it adds white so the text keeps its contrast. If you turn on **Reduce Transparency** or **Increase Contrast** in macOS, the
 glass becomes solid and light, with firmer edges and darker text; heed follows both while it runs. Text colours are the one thing

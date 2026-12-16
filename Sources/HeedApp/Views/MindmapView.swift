@@ -104,12 +104,12 @@ struct MindmapView: View {
 
     private var instancePicker: some View {
         HStack(spacing: 6) {
-            ForEach(model.mindmap.instances, id: \.self) { instance in
-                TabLabel(title: MindmapInstance.title(instance), active: instance == model.mindmap.instance)
-                    .tap {
-                        model.mindmap.instance = instance
-                        model.mindmap.focus = nil
-                    }
+            SegmentedTabs(
+                items: model.mindmap.instances.map { SegmentedItem(id: $0, title: MindmapInstance.title($0)) },
+                selection: model.mindmap.instance
+            ) { instance in
+                model.mindmap.instance = instance
+                model.mindmap.focus = nil
             }
             Text(
                 "\(model.keyText(for: "mindmap.org.prev", in: "mindmap")) \(model.keyText(for: "mindmap.org.next", in: "mindmap"))"

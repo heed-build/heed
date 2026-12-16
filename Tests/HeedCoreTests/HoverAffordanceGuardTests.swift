@@ -119,7 +119,7 @@ struct HoverAffordanceGuardTests {
         let hover = try source("Sources/HeedApp/Theme/Hover.swift")
         #expect(hover.contains(".background { if live, hovering, placement == .behind { lift } }"))
         #expect(hover.contains("placement: HeedHover.Placement = .behind"))
-        #expect(hover.contains("Theme.busy.opacity(0.32)"))
+        #expect(hover.contains("Theme.sunkFill"))
         #expect(hover.contains("Theme.busy.opacity(0.18)"))
         for path in ["Sources/HeedApp/Theme/Calm.swift", "Sources/HeedApp/Theme/Components.swift"] {
             #expect(try source(path).contains(".heedSelected("), "\(path) draws selection itself")

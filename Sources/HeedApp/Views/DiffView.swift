@@ -181,7 +181,7 @@ struct DiffOverlayView: View {
             .foregroundStyle(on ? Theme.fg : Theme.fg2)
             .padding(.horizontal, 12)
             .frame(height: 24)
-            .heedSelected(on, radius: 7)
+            .heedSelected(on, radius: 7, emphasis: false)
             .fixedSize()
     }
 

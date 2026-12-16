@@ -481,9 +481,12 @@ struct CalmToggleStyle: ToggleStyle {
         let on = configuration.isOn
         return Button { configuration.isOn.toggle() } label: {
             ZStack(alignment: on ? .trailing : .leading) {
-                Capsule().fill(on ? Theme.busy : Theme.raised2)
-                    .overlay(Capsule().strokeBorder(on ? Color.clear : Theme.hairline2, lineWidth: 1))
-                Circle().fill(on ? Color.white : Theme.fg2).frame(width: 16, height: 16).padding(3)
+                // On: the accent track (green is for status, never for a switch). Off: a recessed track, the knob left.
+                if on { Capsule().fill(Color(dark: 0x1F3B6E, light: 0x2457D6)) } else { Sunken(radius: 11) }
+                Circle().fill(on ? Color(dark: 0xD8DBE0, light: 0xFFFFFF) : Theme.raised).frame(width: 16, height: 16)
+                    .padding(3)
+                    .shadow(color: Theme.shadow(0.4), radius: 1, y: 1)
+                    .overlay(Circle().strokeBorder(Theme.hairline2, lineWidth: 0.5).padding(3))
             }
             .frame(width: 38, height: 22)
             .animation(.easeOut(duration: 0.12), value: on)
@@ -631,7 +634,7 @@ struct NumberField: View {
     }
 }
 
-/// A short choice, as segments: a sunken tray, the chosen one lifted and bold, 30 high. A segment may carry a glyph
+/// A short choice, as `SegmentedTabs`: the chosen one the sunken thumb. A segment may carry a glyph
 /// (Autopilot's levels: a bolt where heed does it on its own, a pointer where you do).
 struct SegmentedChoice<Value: Hashable>: View {
     @Environment(AppModel.self) private var model
@@ -645,30 +648,16 @@ struct SegmentedChoice<Value: Hashable>: View {
     var glyph: ((Value) -> String?)?
 
     var body: some View {
-        HStack(spacing: 2) {
-            ForEach(options.indices, id: \.self) { index in
-                let option = options[index]
-                let on = option.0 == value
-                HStack(spacing: 6) {
-                    if let symbol = glyph?(option.0) {
-                        Image(systemName: symbol).font(.system(size: 10.5, weight: .bold))
-                            .foregroundStyle(symbol == "bolt.fill" ? Theme.busy : Theme.fg3)
-                    }
-                    Text(option.1)
+        SegmentedTabs(
+            items: options.indices.map { index in
+                SegmentedItem(id: "\(index)", title: options[index].1, glyph: glyph?(options[index].0))
+            },
+            selection: options.firstIndex { $0.0 == value }.map(String.init), select: { id in
+                if let index = Int(id), options[index].0 != value {
+                    writes.set(model, path, .string(name(options[index].0)))
                 }
-                .font(Theme.ui(12.5, weight: on ? .semibold : .regular))
-                .foregroundStyle(on ? Theme.fg : Theme.fg3)
-                .lineLimit(1)
-                .padding(.horizontal, 13)
-                .frame(height: 24)
-                .heedSelected(on)
-                .contentShape(Rectangle())
-                .tap { if !on { writes.set(model, path, .string(name(option.0))) } }
-                .accessibilityAddTraits(on ? .isSelected : [])
-            }
-        }
-        .padding(3)
-        .background(SunkenTray())
+            }, ax: nil
+        )
         .fixedSize()
         .settingsControl(.choice(path: path, options: options.map { name($0.0) }, current: name(value)))
     }
@@ -699,7 +688,7 @@ struct ChipToggles: View {
                         .foregroundStyle(on ? Theme.fg : Theme.fg3)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
-                        .heedSelected(on, radius: 6)
+                        .heedSelected(on, radius: 6, emphasis: false)
                         .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous)
                             .strokeBorder(on ? Theme.hairline2 : Theme.hairline))
                 }
@@ -951,15 +940,5 @@ extension View {
     /// A card's look, for what a bare section draws itself: a sunken well of rows on the page.
     func settingsCard() -> some View {
         frame(maxWidth: .infinity, alignment: .leading).well(radius: Theme.Radius.card)
-    }
-}
-
-/// The sunken track a segmented choice and a tab group sit in, the button group's tray.
-struct SunkenTray: View {
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
-        shape.fill(Theme.wellFill)
-            .overlay(shape.strokeBorder(Theme.wellShade, lineWidth: 3).blur(radius: 2).clipShape(shape))
-            .overlay(shape.strokeBorder(Theme.hairline, lineWidth: 1))
     }
 }

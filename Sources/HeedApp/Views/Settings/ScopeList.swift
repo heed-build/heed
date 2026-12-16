@@ -96,7 +96,7 @@ struct SettingsTabStrip: View {
     let pick: (SettingsTab) -> Void
 
     var body: some View {
-        ButtonGroup(
+        SegmentedTabs(
             items: tabs.enumerated().map { index, tab in
                 let changed = count(tab)
                 return ButtonGroupItem(

@@ -92,30 +92,30 @@ public enum HexColor {
 public enum CalmPalette {
     // Surfaces. Dark is a darker canvas with raised sections on it; light is the reverse, white sections on a canvas a
     // step darker, lifted by a soft shadow rather than an inset edge.
-    public static let canvas = HexPair(dark: 0x0A0B0D, light: 0xE4E7EB)
-    public static let section = HexPair(dark: 0x131519, light: 0xFFFFFF)
-    public static let raised = HexPair(dark: 0x1A1D22, light: 0xF1F3F5)
-    public static let raised2 = HexPair(dark: 0x21252B, light: 0xE3E6EA)
+    public static let canvas = HexPair(dark: 0x0A0B0D, light: 0xE9E8E4)
+    public static let section = HexPair(dark: 0x141619, light: 0xFAF9F7)
+    public static let raised = HexPair(dark: 0x1F2226, light: 0xFFFFFF)
+    public static let raised2 = HexPair(dark: 0x272B30, light: 0xEBEAE6)
     /// A selected row: the second raised step in both appearances.
     public static let selected = raised2
 
     // The five surfaces of the views system. An island (a rail, a pane, the status bar) fades from a lighter top to the
     // canvas; a flat island (Sessions only) holds its tone over the first three quarters; a well is sunken and holds
     // data; a raised card is an object you act on. Light keeps the order: white on top of a canvas a step darker.
-    public static let islandTop = HexPair(dark: 0x16191E, light: 0xFFFFFF)
-    public static let islandMid = HexPair(dark: 0x0F1114, light: 0xF6F7F9)
-    public static let flatTop = HexPair(dark: 0x121519, light: 0xFFFFFF)
-    public static let flatMid = HexPair(dark: 0x111418, light: 0xFBFBFC)
-    public static let well = HexPair(dark: 0x060708, light: 0xDCE0E5)
-    public static let cardTop = HexPair(dark: 0x1D2127, light: 0xFFFFFF)
-    public static let cardBottom = HexPair(dark: 0x15181D, light: 0xF3F5F7)
+    public static let islandTop = HexPair(dark: 0x141619, light: 0xFAF9F7)
+    public static let islandMid = HexPair(dark: 0x141619, light: 0xFAF9F7)
+    public static let flatTop = HexPair(dark: 0x141619, light: 0xFAF9F7)
+    public static let flatMid = HexPair(dark: 0x141619, light: 0xFAF9F7)
+    public static let well = HexPair(dark: 0x0E0F11, light: 0xEDECE8)
+    public static let cardTop = HexPair(dark: 0x1F2226, light: 0xFFFFFF)
+    public static let cardBottom = HexPair(dark: 0x1B1E22, light: 0xF8F7F4)
     /// What a chosen item of a switcher, a button group or a rail is lifted onto: a short gradient, brighter at the
     /// top.
-    public static let liftTop = HexPair(dark: 0x2A2E35, light: 0xFFFFFF)
-    public static let liftBottom = HexPair(dark: 0x1E2127, light: 0xEDEFF2)
+    public static let liftTop = HexPair(dark: 0x272B30, light: 0xFFFFFF)
+    public static let liftBottom = HexPair(dark: 0x1F2226, light: 0xF2F1EE)
     /// A text field's fill: a step lighter than a raised control, with a clearer edge, so a field reads as one you type
     /// in.
-    public static let field = HexPair(dark: 0x22262C, light: 0xFFFFFF)
+    public static let field = HexPair(dark: 0x1F2226, light: 0xFFFFFF)
     /// The actions dock: a plum body, the one surface with a hue, so it reads as a different material from the content
     /// islands. The tab flush to its top right is the body's top colour. Its buttons do not inherit the hue.
     public static let dockTop = HexPair(dark: 0x241F2E, light: 0xEFEBF6)
@@ -123,13 +123,19 @@ public enum CalmPalette {
 
     // Text, four steps. fg and fg2 carry reading; fg3 is for what you read once (a path, a subtitle); fg4 is the
     // faintest (ages, counts, a folded chevron): a glance, never the only carrier of a fact.
-    public static let fg = HexPair(dark: 0xECEDEF, light: 0x15181B)
-    public static let fg2 = HexPair(dark: 0xA9AEB6, light: 0x40464E)
-    public static let fg3 = HexPair(dark: 0x7C838C, light: 0x5A616A)
-    public static let fg4 = HexPair(dark: 0x565C64, light: 0x767D86)
+    public static let fg = HexPair(dark: 0xE9EBEE, light: 0x17191C)
+    public static let fg2 = HexPair(dark: 0xB2B7BE, light: 0x464B52)
+    public static let fg3 = HexPair(dark: 0x868C94, light: 0x5A616A)
+    public static let fg4 = HexPair(dark: 0x5E646B, light: 0x767D86)
     /// A session's id, the one thing you type to jump: mono at 600 in a secondary ink a step above fg2, so it reads as
     /// text and not as a chip.
     public static let idInk = HexPair(dark: 0xC9CDD3, light: 0x2C3238)
+
+    /// The accent (design round 2): the one blue of a focused selection, a toggle that is on, the live count, a link.
+    /// Not a state hue: `busy` keeps saying "working", and attention is amber (`block`).
+    public static let accent = HexPair(dark: 0x79AEFF, light: 0x2457D6)
+    /// Text and marks on a solid accent fill.
+    public static let onAccentFill = HexPair(dark: 0x0C0E10, light: 0xFFFFFF)
 
     /// State hues. In light they are the same hues darkened until they read as text on white.
     public static let busy = HexPair(dark: 0x67B0F9, light: 0x1560BD)
@@ -138,7 +144,7 @@ public enum CalmPalette {
     public static let done = HexPair(dark: 0x72D699, light: 0x1B7A43)
     public static let err = HexPair(dark: 0xF97770, light: 0xC0302A)
     /// HINT's teal: jump labels and the keys it reveals.
-    public static let hint = HexPair(dark: 0x73DFDF, light: 0x0B7A7A)
+    public static let hint = HexPair(dark: 0x73DFDF, light: 0x0A7272)
 
     /// Text on a filled button or pill: dark on the bright dark-mode hues, white on the darkened light ones.
     public static let ink = HexPair(dark: 0x101114, light: 0xFFFFFF)
@@ -156,13 +162,13 @@ public enum CalmPalette {
     public static let primaryRim = HexPair(dark: 0x72D699, light: 0x72D699)
     public static let primaryRimOpacity = 0.35
 
-    public static let keyCap = HexPair(dark: 0x1A1D20, light: 0xFFFFFF)
-    public static let keyCapBorder = HexPair(dark: 0x373C43, light: 0xC2C8CF)
+    public static let keyCap = HexPair(dark: 0x1E2125, light: 0xF2F1EE)
+    public static let keyCapBorder = HexPair(dark: 0x373C43, light: 0xD3D1CB)
 
     // The dashboard's graphs: one hue for magnitude, a quiet one for the earlier period, and the track that is empty.
     public static let chart = HexPair(dark: 0x67B0F9, light: 0x2468C8)
     public static let chartQuiet = HexPair(dark: 0x7C838C, light: 0x8A919A)
-    public static let track = HexPair(dark: 0x1E2227, light: 0xE8EBEE)
+    public static let track = HexPair(dark: 0x1E2227, light: 0xE6E4DF)
     /// The heat map's steps as the chart hue's opacity over the section, faint to full; step 0 is the track.
     public static let heatOpacities: [Double] = [0.24, 0.46, 0.72, 1]
 
@@ -286,6 +292,9 @@ public enum CalmPalette {
         }
         add("pill ink on normal", ink, inverse, .text)
         add("button text on busy", onAccent, busy, .text)
+        add("selected row text on the accent", onAccentFill, accent, .text)
+        add("accent text on section", accent, section, .text)
+        add("accent text on well", accent, well, .quiet(dark: 4.5, light: 4.4))
         add("button text on done", onAccent, done, .text)
         add("primary text on its bottom", primaryText, primaryBottom, .text)
         add("primary text on its top", primaryText, primaryTop, .mark)
@@ -338,6 +347,46 @@ public enum CalmType {
     /// A header row and the sub-page button group inside it.
     public static let headerRowHeight = 40.0
     public static let buttonGroupHeight = 28.0
+}
+
+/// The spacing scale, in points: the one place a gap lives (design round 2, rule 8). A view takes a step, never a bare
+/// number; the steps are the 2 and 4 point grid up to the page's 24.
+public enum CalmSpace {
+    public static let hairline = 2.0
+    public static let xs = 4.0
+    public static let s = 6.0
+    public static let m = 8.0
+    public static let l = 12.0
+    public static let xl = 16.0
+    public static let xxl = 24.0
+
+    /// Every step, smallest first.
+    public static let steps = [hairline, xs, s, m, l, xl, xxl]
+}
+
+/// The radii (design round 2): concentric, so a shape inside another one rounds by the outer one's radius less the
+/// gap between them. The window is `island` plus the gutter; an inset (a row, a field, a thumb) sits 6 points inside an
+/// island's 16.
+public enum CalmRadius {
+    public static let window = 26.0
+    public static let island = 16.0
+    public static let inset = 10.0
+    public static let control = 8.0
+    public static let chip = 6.0
+
+    /// The radius of a shape inset by `gap` inside one rounded by `outer`: never below a square corner.
+    public static func inner(_ outer: Double, gap: Double) -> Double { max(outer - gap, 0) }
+}
+
+/// The size of the one segmented control (`SegmentedTabs`): a capsule holding items, 32 points high with 15 points
+/// either side, in a 3 point padding.
+public enum SegmentedMetrics {
+    public static let itemHeight = 32.0
+    public static let sidePadding = 15.0
+    public static let trackPadding = 3.0
+    public static let itemGap = 2.0
+    /// The capsule's own height.
+    public static var trackHeight: Double { itemHeight + 2 * trackPadding }
 }
 
 /// The type faces (the owner's mono-forward stance, 2026-12-06): chrome, ids, numbers, counts, rows, list titles,

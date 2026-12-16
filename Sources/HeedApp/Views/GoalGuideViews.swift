@@ -13,7 +13,7 @@ struct GoalPaneHeader: View {
         let goals = model.goals
         let pane = goals.pane
         VStack(alignment: .leading, spacing: 10) {
-            ButtonGroup(
+            SegmentedTabs(
                 items: items(pane), selection: pane == .overview ? nil : pane.rawValue,
                 select: { id in
                     if let command = Self.commands[id] { model.perform(CommandInvocation(name: command)) }

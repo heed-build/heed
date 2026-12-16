@@ -38,16 +38,10 @@ struct Sidebar: View {
                 controls
                 sessionList(list)
             }
-            HStack {
-                Text("\(model.repos.count) repos · \(model.worktreeCount) worktrees").foregroundStyle(Theme.fg3)
-                Spacer()
-                KeyCap(text: model.keyText(for: "view.browse"))
-            }
-            .font(Theme.ui(12))
-            .padding(.horizontal, 16)
-            .frame(height: 28)
-            // The text sits a little above the card's edge, so the space under it matches the 10 pt between islands.
-            .padding(.bottom, 3)
+            RailFooter(
+                text: "\(model.repos.count) repos · \(model.worktreeCount) worktrees",
+                key: model.keyText(for: "view.browse")
+            )
         }
         .frame(width: width)
     }

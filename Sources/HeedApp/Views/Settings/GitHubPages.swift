@@ -406,7 +406,7 @@ struct PilotTabs: View {
         let (tabs, current) = model.settingsFilter.tabs(SettingsPage.pilot.tabs, current: chosen) {
             counts.isChanged(.tab(.pilot, .global, $0))
         }
-        ButtonGroup(
+        SegmentedTabs(
             items: tabs.map { tab in
                 ButtonGroupItem(
                     id: tab.rawValue, title: tab.pillTitle,

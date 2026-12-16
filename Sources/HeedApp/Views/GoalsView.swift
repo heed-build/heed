@@ -111,9 +111,12 @@ private struct GoalList: View {
                         }
                         KeyHint("session.filter", label: "filter")
                     }
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 12)
+                    // The rail footer's one pattern (`RailFooter`): fg3 meta text, 16 in, at least 28 high.
+                    .font(Theme.ui(CalmType.meta))
+                    .padding(.horizontal, Theme.Space.xl)
+                    .frame(minHeight: RailFooter.height, alignment: .leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.bottom, Theme.Space.hairline)
                 }
             }
         }

@@ -9,12 +9,12 @@ struct StandupView: View {
         let standup = model.standup
         VStack(spacing: 0) {
             HStack(spacing: 6) {
-                ForEach(standup.instances, id: \.self) { instance in
-                    TabLabel(title: MindmapInstance.title(instance), active: instance == standup.instance)
-                        .tap {
-                            model.standup.instance = instance
-                            model.standup.setCursor(0)
-                        }
+                SegmentedTabs(
+                    items: standup.instances.map { SegmentedItem(id: $0, title: MindmapInstance.title($0)) },
+                    selection: standup.instance
+                ) { instance in
+                    model.standup.instance = instance
+                    model.standup.setCursor(0)
                 }
                 Spacer()
                 Text(standup.question.map { "only: \($0)" } ?? "every question")

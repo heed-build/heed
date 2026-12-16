@@ -45,11 +45,13 @@ extension View {
         modifier(HeedHover(radius: radius, wash: wash, outset: outset, enabled: enabled, placement: placement))
     }
 
-    /// The one selection language: a selected row, a keyboard cursor in a list, a current rail item. The raised SEL
-    /// fill (`SelFill`), no border, no bar. Every list, rail and card selection goes through this, and
+    /// The one selection language: a selected row, a keyboard cursor in a list, a current rail item. Sunken
+    /// (`Sunken`), and the solid accent while the keyboard is on the lists (`listFocused`), no border, no bar.
+    /// `emphasis: false` is for a chosen segment or option, which is sunken whatever has the keyboard. Every list, rail
+    /// and card selection goes through this, and
     /// `SurfaceGuardTests` fails a view that draws its own. Keyboard focus is a different fact: `heedFocusRing`.
-    func heedSelected(_ selected: Bool, radius: CGFloat = 10) -> some View {
-        background { if selected { SelFill(radius: radius) } }
+    func heedSelected(_ selected: Bool, radius: CGFloat = 10, emphasis: Bool = true) -> some View {
+        modifier(SelectedRow(selected: selected, radius: radius, emphasis: emphasis))
     }
 
     /// A row picked in select mode: the amber tint in the row's own shape, with a check in the glyph column. No band,
@@ -87,15 +89,91 @@ struct Lift: View {
     }
 }
 
-/// A sunken surface: darker than its section, an inner shadow at the top, the blue edge at a third of its strength.
+/// The one sunken style (design round 2): a well pressed into its surface. A darker fill, an inner shadow falling from
+/// the
+/// top left, a hairline inside the edge and a 1 pt lighter rim along the lower edge, one light from the top left. It
+/// is the selected row, the chosen segment, the tab that is current, the search well, and (one step `deeper`) a pressed
+/// button. The same recipe in both themes, so the two differ in values only (`Theme.sunk*`).
 struct Sunken: View {
+    enum Depth { case subtle, pressed }
+
     var radius: CGFloat
+    var depth = Depth.subtle
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        shape.fill(Theme.canvas)
-            .overlay(shape.strokeBorder(Theme.wellShade, lineWidth: 4).blur(radius: 3).clipShape(shape))
-            .overlay(shape.strokeBorder(Theme.busy.opacity(0.32), lineWidth: 1))
+        let pressed = depth == .pressed
+        shape.fill(pressed ? Theme.pressFill : Theme.sunkFill)
+            .overlay {
+                // The inner shadow: the shape's own edge, blurred and moved down and right, clipped to the shape, so
+                // the top and the left edge of the well are shaded.
+                shape.stroke(pressed ? Theme.pressShade : Theme.sunkShade, lineWidth: pressed ? 5 : 3.5)
+                    .blur(radius: pressed ? 3 : 2)
+                    .offset(x: pressed ? 1.5 : 1, y: pressed ? 2 : 1.5)
+                    .clipShape(shape)
+            }
+            .overlay(shape.strokeBorder(pressed ? Theme.pressEdge : Theme.sunkEdge, lineWidth: 1))
+            .background {
+                // The lower rim: a light line just under the well, where the surface catches the light.
+                shape.fill(Theme.sunkRim).offset(y: 1)
+            }
+    }
+}
+
+/// The selection fill of a list row: sunken, and the solid accent while its list has the keyboard.
+struct SelectionFill: View {
+    var radius: CGFloat
+    var focused: Bool
+
+    var body: some View {
+        if focused {
+            RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Theme.accent)
+                .shadow(color: Theme.accent.opacity(0.28), radius: 2, y: 1)
+        } else {
+            Sunken(radius: radius)
+        }
+    }
+}
+
+private struct ListFocusKey: EnvironmentKey { static let defaultValue = true }
+
+extension EnvironmentValues {
+    /// Whether the keyboard is on the lists of the window right now: a selected row is the solid accent while it is,
+    /// and
+    /// sunken when it is not (INSERT types into a terminal, so the lists are not where the keys go). Set once at the
+    /// window's root.
+    var listFocused: Bool {
+        get { self[ListFocusKey.self] }
+        set { self[ListFocusKey.self] = newValue }
+    }
+}
+
+/// A row's selection: the fill behind it and, on the accent, the content drawn in the opposite scheme so its text and
+/// glyphs keep their contrast on it. The text of a selected row sits half a point lower, as a pressed thing does.
+struct SelectedRow: ViewModifier {
+    var selected: Bool
+    var radius: CGFloat
+    var emphasis: Bool
+    @Environment(\.listFocused) private var listFocused
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        let solid = selected && emphasis && listFocused
+        // On the accent every colour of the row gives way to one ink (white on the light theme's blue, near black on
+        // the
+        // dark theme's): the opposite scheme, no hue, a step toward that ink, so even the quiet text holds up.
+        if solid {
+            content
+                .environment(\.colorScheme, scheme == .dark ? .light : .dark)
+                .saturation(0)
+                .brightness(scheme == .dark ? -0.3 : 0.3)
+                .offset(y: 0.5)
+                .background { SelectionFill(radius: radius, focused: true) }
+        } else {
+            content
+                .offset(y: selected ? 0.5 : 0)
+                .background { if selected { SelectionFill(radius: radius, focused: false) } }
+        }
     }
 }
 

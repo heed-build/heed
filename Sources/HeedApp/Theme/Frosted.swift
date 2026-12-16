@@ -7,9 +7,8 @@ import SwiftUI
 // FrostedLight.swift`). Light appearance only: a dark appearance never reaches anything here, so dark draws exactly
 // what it drew before.
 //
-// `[ui] light_style` (frosted | classic) and `[ui] frosted_tint` (auto | light | dark) choose the theme and its tint.
-// Two env vars override them for a run, as `HEED_APPEARANCE` does (debug switches, never saved):
-//   HEED_FROSTED=0|1       classic or frosted
+// Frosted is the one light theme. `[ui] frosted_tint` (auto | light | dark) chooses its tint; an env var overrides it
+// for a run, as `HEED_APPEARANCE` does (a debug switch, never saved):
 //   HEED_FROSTED_DARK=0|1  the light tint or the higher one, as if the desktop behind the window were dark
 //
 // Three things draw it. `FrostedLive` is the one place the run-time facts live (is it on, which look the display
@@ -30,12 +29,10 @@ enum FrostedLive {
     }
 
     /// What the environment overrides, if it does: `nil` leaves the setting in charge.
-    static let envEnabled: Bool? = ProcessInfo.processInfo.environment["HEED_FROSTED"]
-        .map { !["0", "off", "false", "no"].contains($0) }
     static let envDarkDesktop: Bool? = ProcessInfo.processInfo.environment["HEED_FROSTED_DARK"].map { $0 == "1" }
 
     private static let lock = OSAllocatedUnfairLock(initialState: State(
-        enabled: envEnabled ?? (UserDefaults.standard.string(forKey: "lightStyle") != LightStyle.classic.rawValue),
+        enabled: true,
         mode: .glass,
         accent: FrostedLight.fallbackAccent,
         darkDesktop: envDarkDesktop ??
@@ -86,17 +83,13 @@ final class FrostedState {
         }
     }
 
-    /// The settings: the light style and the tint. The last choice is kept so the next launch draws in it before
-    /// config.toml has been read, as `[ui] appearance` is.
-    func apply(style: LightStyle, tint: FrostedTint, remember: Bool = true) {
-        if remember {
-            UserDefaults.standard.set(style.rawValue, forKey: "lightStyle")
-            UserDefaults.standard.set(tint.rawValue, forKey: "frostedTint")
-        }
+    /// The setting: the tint. The last choice is kept so the next launch draws in it before config.toml has been read,
+    /// as `[ui] appearance` is.
+    func apply(tint: FrostedTint, remember: Bool = true) {
+        if remember { UserDefaults.standard.set(tint.rawValue, forKey: "frostedTint") }
         // Auto cannot see the desktop behind the window, so it takes the light tint.
-        let enabled = FrostedLive.envEnabled ?? (style == .frosted)
         let darkDesktop = FrostedLive.envDarkDesktop ?? (tint == .dark)
-        FrostedLive.update { $0.enabled = enabled; $0.darkDesktop = darkDesktop }
+        FrostedLive.update { $0.darkDesktop = darkDesktop }
         tick += 1
         syncWindows()
     }
@@ -183,34 +176,9 @@ private extension NSColor {
     static func accent(_ live: FrostedLive.State, alpha: Double) -> NSColor {
         NSColor(hex: live.accent).withAlphaComponent(alpha)
     }
-
-    /// A selected row's fill for the accent in force.
-    static func selection(_ live: FrostedLive.State) -> NSColor {
-        let fill = FrostedLight.selectionFill(accent: live.accent, mode: live.mode)
-        return NSColor(hex: fill.hex).withAlphaComponent(fill.alpha)
-    }
 }
 
-extension Theme {
-    /// A selected row's fill: dark and the old light as they were; Frosted light is the accent at 15% (20% under
-    /// Increase Contrast).
-    static let selFillTop = Color.frosted(
-        dark: NSColor(hex: CalmPalette.liftTop.dark), light: NSColor(hex: CalmPalette.liftTop.light)
-    ) { NSColor.selection($0) }
-    static let selFillBottom = Color.frosted(
-        dark: NSColor(hex: CalmPalette.liftBottom.dark), light: NSColor(hex: CalmPalette.liftBottom.light)
-    ) { NSColor.selection($0) }
-    /// The 1 pt ring round a selection: nothing in dark and the old light; the accent at 48% in Frosted (full, 2 pt,
-    /// under Increase Contrast).
-    static let selRing = Color.frosted(dark: .clear, light: .clear) {
-        NSColor.accent($0, alpha: $0.mode == .increaseContrast ? 1 : FrostedLight.selectionRingAlpha)
-    }
-
-    static var selRingWidth: CGFloat {
-        FrostedLive.state.enabled && FrostedLive.state.mode == .increaseContrast
-            ? CGFloat(FrostedLight.selectionRingWidthIncreaseContrast) : 1
-    }
-}
+extension Theme {}
 
 // MARK: Glass
 

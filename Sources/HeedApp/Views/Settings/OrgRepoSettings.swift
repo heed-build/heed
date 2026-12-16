@@ -239,7 +239,7 @@ private struct OverrideTabStrip: View {
     }
 
     private func strip(_ tabs: [OverrideTab], short: Bool) -> some View {
-        ButtonGroup(
+        SegmentedTabs(
             items: tabs.map { tab in
                 let index = OverrideTab.allCases.firstIndex(of: tab) ?? 0
                 let count = counts[tab] ?? 0

@@ -19,7 +19,7 @@ struct BrowseRepoHeader: View {
         let selected = onWorktrees ? BrowseTab.worktrees : onAutopilot ? .autopilot : onNotes ? .notes : .issues
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 0) {
-                ButtonGroup(items: items(scope), selection: selected.rawValue) { model.openBrowseTab($0) }
+                SegmentedTabs(items: items(scope), selection: selected.rawValue) { model.openBrowseTab($0) }
                 Spacer(minLength: 8)
             }
             HStack(spacing: 14) {
@@ -33,8 +33,7 @@ struct BrowseRepoHeader: View {
         .shotRegion(.repoHeader)
     }
 
-    /// The tabs of a repo as the button group's items: Issues & PRs, Worktrees, Autopilot (with `N running` when heed
-    /// is
+    /// The tabs of a repo as the button group's items: Issues & PRs, Worktrees, Autopilot (a live dot when heed is
     /// working), and How we work on a repo.
     private func items(_ scope: BrowseScope?) -> [ButtonGroupItem] {
         var tabs: [(BrowseTab, String)] = [
@@ -48,8 +47,9 @@ struct BrowseRepoHeader: View {
             return ButtonGroupItem(
                 id: tab.rawValue, title: tab.title, glyph: glyph,
                 count: tab == .issues ? model.browse.scopeCount(scope) : tab == .worktrees ? worktreeCount(scope) : nil,
-                note: tab == .autopilot && running > 0 ? "\(running) running" : nil,
-                help: on ? tab.title : "\(tab.title)  \(model.keyText(for: "browse.tab", in: "browse"))"
+                live: tab == .autopilot && running > 0,
+                help: (on ? tab.title : "\(tab.title)  \(model.keyText(for: "browse.tab", in: "browse"))")
+                    + (tab == .autopilot && running > 0 ? ": \(running) running" : "")
             )
         }
     }

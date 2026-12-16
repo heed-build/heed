@@ -111,11 +111,11 @@ struct CalmPaletteTests {
         }
     }
 
-    @Test("dark values are the ones phase 1 shipped")
+    @Test("dark values are the ones design round 2 set")
     func darkUnchanged() {
         #expect(CalmPalette.canvas.dark == 0x0A0B0D)
-        #expect(CalmPalette.section.dark == 0x131519)
-        #expect(CalmPalette.fg4.dark == 0x565C64)
+        #expect(CalmPalette.section.dark == 0x141619)
+        #expect(CalmPalette.fg4.dark == 0x5E646B)
         #expect(CalmPalette.busy.dark == 0x67B0F9)
         #expect(CalmPalette.onAccent.dark == 0x08150E)
         #expect(CalmPalette.adaptive(0x8FB4FF).dark == 0x8FB4FF)
@@ -136,5 +136,35 @@ struct CalmPaletteTests {
         #expect(CalmFace.rowLineHeight == 1.35 && CalmFace.proseLineHeight == 1.5 && CalmFace.proseMeasure == 68)
         // The title ceiling survives the scale: 20 pt sans is 18.4 pt mono, never above 20.
         #expect(CalmFace.size(CalmType.pageTitle.size, role: .chrome) <= CalmType.pageTitle.size)
+    }
+
+    @Test("the spacing scale ascends on a 2 and 4 point grid, and the radii are concentric")
+    func spacingAndRadii() {
+        #expect(CalmSpace.steps == CalmSpace.steps.sorted() && Set(CalmSpace.steps).count == CalmSpace.steps.count)
+        for step in CalmSpace.steps {
+            #expect(step.truncatingRemainder(dividingBy: 2) == 0)
+        }
+        #expect(CalmRadius.window == 26 && CalmRadius.island == 16 && CalmRadius.inset == 10)
+        // The window is an island plus the gutter; an inset sits 6 inside an island.
+        #expect(CalmRadius.inner(CalmRadius.window, gap: Gutters.gap) == CalmRadius.island)
+        #expect(CalmRadius.inner(CalmRadius.island, gap: 6) == CalmRadius.inset)
+        #expect(CalmRadius.inner(4, gap: 10) == 0)
+    }
+
+    @Test("the segmented control is 32 high with a 3 point track, so the capsule and the title bar agree")
+    func segmentedMetrics() {
+        #expect(SegmentedMetrics.itemHeight == 32 && SegmentedMetrics.sidePadding == 15)
+        #expect(SegmentedMetrics.trackHeight == 38)
+        #expect(Gutters.switcherHeight == SegmentedMetrics.trackHeight)
+    }
+
+    @Test("the accent is the design's blue and its selected-row text holds 4.5")
+    func accent() {
+        #expect(CalmPalette.accent.light == 0x2457D6 && CalmPalette.accent.dark == 0x79AEFF)
+        for appearance in PaletteAppearance.allCases {
+            #expect(Contrast.ratio(CalmPalette.onAccentFill.hex(appearance), CalmPalette.accent.hex(appearance)) >= 4.5)
+        }
+        // Attention is amber, never the accent.
+        #expect(CalmPalette.block.light != CalmPalette.accent.light)
     }
 }

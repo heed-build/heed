@@ -5,6 +5,69 @@ import SwiftUI
 // Filter and View, and the one header every group wears. What a cell offers and when it is tinted is
 // `SessionsView.Control`.
 
+/// The rail's head (design round 2, direction D): a title block, "Sessions · 15" over what waits and works, then a
+/// capsule of Filter and the density toggle, and the bordered `+`, the one primary action. The collapse button stays
+/// a quiet icon beside them.
+struct SessionsRailHeader<NewMenu: View>: View {
+    let count: Int
+    let waiting: Int
+    let working: Int
+    let newMenu: NewMenu
+    @Environment(AppModel.self) private var model
+    @State private var filterMenu = false
+    @State private var facet: String?
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 6) {
+                    Text("Sessions").font(Theme.ui(16, weight: .semibold)).foregroundStyle(Theme.fg)
+                    Text("· \(count)").font(Theme.ui(14)).foregroundStyle(Theme.fg3)
+                }
+                if let subtitle = SessionsView.countSubtitle(waiting: waiting, working: working) {
+                    Text(subtitle).font(Theme.ui(12)).foregroundStyle(Theme.fg3).lineLimit(1)
+                        .axID("sessions-subtitle")
+                }
+            }
+            Spacer(minLength: 4)
+            IconButton("sidebar.left", "Collapse / expand sidebar", command: "sidebar.toggle") {
+                model.toggleSidebar()
+            }
+            capsule
+            newMenu
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 14)
+        .padding(.bottom, 10)
+    }
+
+    private var capsule: some View {
+        let view = model.sessionsView
+        let query = model.filterQuery(for: .sessions)
+        let active = SessionsView.filterCount(
+            tokens: query?.tokens.count ?? 0, hasText: !(query?.freeText.isEmpty ?? true)
+        )
+        return HStack(spacing: 0) {
+            IconButton(
+                "line.3.horizontal.decrease", active == 0 ? "Filter: all sessions" : "Filter: \(active) active",
+                tint: active > 0 ? Theme.filter : nil, ax: "sessions-header-filter"
+            ) { facet = nil; filterMenu.toggle() }
+                .popover(isPresented: $filterMenu, arrowEdge: .bottom) {
+                    FilterMenu(view: .sessions, facet: $facet).environment(model)
+                }
+            Rectangle().fill(Theme.hairline).frame(width: 1, height: 14)
+            IconButton(
+                view.rows == .dense ? "line.3.horizontal" : "rectangle.grid.1x2",
+                view.rowsHover(key: model.keyText(for: SessionsView.Control.view.command)),
+                ax: "sessions-header-rows"
+            ) { model.perform(CommandInvocation(name: SessionsView.Control.view.command)) }
+        }
+        .padding(.horizontal, 2)
+        .background(Capsule().fill(Theme.raised))
+        .overlay(Capsule().strokeBorder(Theme.hairline2))
+    }
+}
+
 /// One full-width segmented bar: each cell shows its glyph and its current value (`Status`, `Idle`, `All`), so the
 /// list's order reads without opening anything. A click opens the cell's choices under it; the open cell sits sunken.
 /// Filter opens the same menu as the `+` in the input and says `All` until filters narrow the list, then how many. View
@@ -243,7 +306,11 @@ struct SessionGroupHeader: View {
     var body: some View {
         HStack(spacing: SessionListLayout.glyphGap) {
             tileView.frame(width: SessionListLayout.glyphColumn)
-            Text(title).font(Theme.ui(dense ? 13 : 14.5, weight: .semibold)).foregroundStyle(nameColor).lineLimit(1)
+            Text(title)
+                .font(Theme.ui(
+                    dense ? SessionListLayout.headerTitleSizeDense : SessionListLayout.headerTitleSize,
+                    weight: .semibold
+                )).foregroundStyle(nameColor).lineLimit(1)
             Spacer(minLength: 4)
             if folded == true {
                 foldedEnd
@@ -264,14 +331,17 @@ struct SessionGroupHeader: View {
     }
 
     private var waitingTint: Color? {
-        guard folded == true, needing > 0 else { return nil }
-        return blocked > 0 ? Theme.block : Theme.ask
+        switch SessionsView.headerTint(folded: folded == true, needing: needing, blocked: blocked) {
+        case .none: nil
+        case .asking: Theme.ask
+        case .blocked: Theme.block
+        }
     }
 
     private var nameColor: Color {
         if let waitingTint { return waitingTint }
         return switch tone {
-        case .plain: dense ? Theme.fg2 : Theme.fg
+        case .plain: Theme.fg
         case .warn: Theme.block
         case .bad: Theme.err
         }

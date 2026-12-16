@@ -73,7 +73,8 @@ struct SessionListLayoutTests {
         #expect(!header.contains("FoldSlot(") && !header.contains("countView"))
         #expect(header.contains("weight: .semibold"))
         // A folded group's name takes the colour of what waits: amber when one is blocked, else violet.
-        #expect(header.contains("blocked > 0 ? Theme.block : Theme.ask"))
+        #expect(header.contains("SessionsView.headerTint(folded: folded == true, needing: needing, blocked: blocked)"))
+        #expect(header.contains("case .blocked: Theme.block") && header.contains("case .asking: Theme.ask"))
     }
 
     @Test func aWaitingRowDrawsNoFillAndOnlyTheSelectedRowIsFilled() throws {
@@ -142,7 +143,7 @@ struct SessionListLayoutTests {
         #expect(!SessionListLayout.hasHairline(first: true))
         #expect(SessionListLayout.hairlineHeight == 1)
         #expect(SessionListLayout.hairlineInset == 10)
-        #expect(SessionListLayout.hairlineAlpha == 0.08)
+        #expect(SessionListLayout.hairlineAlpha == 0.12)
         // Centred in the gap, Quiet (20) and Dense (12).
         #expect(SessionListLayout.hairlineOffset(gap: SessionListLayout.groupGap) == 9.5)
         #expect(SessionListLayout.hairlineOffset(gap: SessionListLayout.groupGapDense) == 5.5)
@@ -155,6 +156,25 @@ struct SessionListLayoutTests {
         #expect(body.contains(".padding(.horizontal, SessionListLayout.hairlineInset)"))
         let sidebar = try source("Sources/HeedApp/Views/Sidebar.swift")
         #expect(sidebar.contains("hairline: SessionListLayout.hasHairline(first: first)"))
+    }
+
+    @Test func aGroupHeaderNameIsLargerThanARowTitleInBothModes() {
+        #expect(SessionListLayout.headerTitleSize > SessionListLayout.rowTitleSize)
+        #expect(SessionListLayout.headerTitleSizeDense > 13)
+        #expect(SessionListLayout.headerTitleSizeDense < SessionListLayout.headerTitleSize)
+    }
+
+    @Test func theRailHeaderHasATitleBlockACapsuleAndTheFooterIsTheSharedOne() throws {
+        let controls = try source("Sources/HeedApp/Views/SessionsControls.swift")
+        let head = try #require(controls.range(of: "struct SessionsRailHeader"))
+        let body = String(controls[head.lowerBound...].prefix(3200))
+        #expect(body.contains("SessionsView.countSubtitle("))
+        #expect(body.contains("Capsule()"))
+        #expect(body.contains("newMenu"))
+        let sidebar = try source("Sources/HeedApp/Views/Sidebar.swift")
+        #expect(sidebar.contains("SessionsRailHeader("))
+        #expect(sidebar.contains("RailFooter("))
+        #expect(sidebar.contains("style: .bordered"))
     }
 
     @Test func theSessionIdIsPlainMonoTextInOneFixedColumnAfterTheAge() throws {

@@ -319,6 +319,11 @@ enum Shots {
             id: "sessions/by-repo", size: CGSize(width: 1440, height: 1000),
             keys: typed(":sessions.group repo") + "<CR>", crop: .sidebar
         ),
+        // By repo, Dense: the same headers on one short line, with the smaller tile and name.
+        Shot(
+            id: "sessions/by-repo-dense", size: CGSize(width: 1440, height: 1000),
+            keys: typed(":sessions.group repo") + "<CR>" + typed(":sessions.rows dense") + "<CR>", crop: .sidebar
+        ),
         // By repo with the groups that hold waiting sessions folded: the name takes their colour, with the mark and the
         // count beside the chevron.
         Shot(

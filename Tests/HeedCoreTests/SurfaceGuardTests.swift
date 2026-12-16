@@ -573,12 +573,16 @@ struct SurfaceGuardTests {
         #expect(try source("Sources/HeedApp/Theme/Surfaces.swift").contains("static let fieldPlaceholder = fg2"))
     }
 
-    @Test func settingsKeepsItsTreeAsAnIslandWithRightChevronsAndWellsOfRows() throws {
+    @Test func settingsKeepsItsTreeBareWithRightChevronsAndFlatRowsInOneContentIsland() throws {
         let view = try source("Sources/HeedApp/Views/Settings/SettingsView.swift")
         #expect(view.contains(".island()"))
         #expect(view.contains(".heedSelected(isSelected(node)"))
-        #expect(view.contains(".raisedCard(radius: 12)"))
+        #expect(view.contains(".raisedCard(radius: 17)"))
         #expect(!view.contains(".section()"))
+        // The rail is bare on the canvas and the page is the one island: search and Configure sit in the rail, not in
+        // a framed bar.
+        #expect(view.components(separatedBy: ".island(").count == 2)
+        #expect(!view.contains("SettingsTopBar"))
         // A group's chevron comes after its name and its marks, on the right.
         let group = try #require(view.range(of: "case let .group(group):"))
         let page = try #require(view.range(of: "case let .page(page):"))
@@ -586,9 +590,10 @@ struct SurfaceGuardTests {
         let name = try #require(body.range(of: "Text(group.title)"))
         let chevron = try #require(body.range(of: "Image(systemName: shown.folded"))
         #expect(name.lowerBound < chevron.lowerBound)
-        // A section's rows are one well; a segmented choice and a tab group are trays with a lifted selection.
+        // A group's rows sit flat between hairlines (no grey tray); a segmented choice is a tray with a lifted
+        // selection.
         let rows = try source("Sources/HeedApp/Views/Settings/SettingsRows.swift")
-        #expect(rows.contains(".well(radius: Theme.Radius.card)"))
+        #expect(!rows.contains(".well(radius: Theme.Radius.card)"))
         #expect(rows.contains("SegmentedTabs("))
     }
 

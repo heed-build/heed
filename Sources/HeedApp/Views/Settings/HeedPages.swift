@@ -8,7 +8,7 @@ struct GeneralPage: View {
 
     var body: some View {
         let work = model.config.work
-        SettingsCard(title: "Appearance") {
+        SettingsCard(title: "Appearance", note: "how heed looks") {
             SettingRow("ui.appearance") {
                 SegmentedChoice(
                     path: ["ui", "appearance"], value: model.config.appearance,
@@ -29,7 +29,7 @@ struct GeneralPage: View {
                 ConfigSwitch(path: ["ui", "dark_terminal"], isOn: model.config.darkTerminal)
             }
         }
-        SettingsCard(title: "Sessions") {
+        SettingsCard(title: "Sessions", note: "starting and coming back") {
             SettingRow("sessions.default_agent") {
                 Picker("", selection: Binding(
                     get: { work.defaultAgent }, set: { model.setConfig(["sessions", "default_agent"], .string($0)) }
@@ -71,7 +71,7 @@ struct GeneralPage: View {
                 PageLink(page: .tools)
             }
         }
-        SettingsCard(title: "Outside the window") {
+        SettingsCard(title: "Outside the window", note: "menu bar and Dock") {
             SettingRow("ui.menu_bar") {
                 ConfigSwitch(path: ["ui", "menu_bar"], isOn: model.config.showMenuBarItem)
             }
@@ -87,7 +87,7 @@ struct NotificationsPage: View {
 
     var body: some View {
         let notifications = model.config.notifications
-        SettingsCard(title: "Sessions") {
+        SettingsCard(title: "Sessions", note: "when to interrupt") {
             SettingRow("notifications.enabled", label: "Notify when a session needs you") {
                 ConfigSwitch(path: ["notifications", "enabled"], isOn: notifications.enabled)
             }
@@ -110,7 +110,7 @@ struct NotificationsPage: View {
                 )
             }
         }
-        SettingsCard(title: "Approvals") {
+        SettingsCard(title: "Approvals", note: "permission prompts") {
             SettingRow("approvals.wait_seconds", unit: "s") {
                 NumberField(
                     path: ["approvals", "wait_seconds"], value: model.config.approvals.waitSeconds, unit: "s",
@@ -118,7 +118,7 @@ struct NotificationsPage: View {
                 )
             }
         }
-        SettingsCard(title: "Quiet hours") {
+        SettingsCard(title: "Quiet hours", note: "when to stay silent") {
             SettingRow(
                 "attention.quiet",
                 detail: "One window for every notification, like 22:00-07:00; empty for "
@@ -131,7 +131,7 @@ struct NotificationsPage: View {
                 )
             }
         }
-        SettingsCard(title: "Nudges") {
+        SettingsCard(title: "Nudges", note: "heed's own suggestions") {
             SettingRow("nudges.whats_new") {
                 ConfigSwitch(path: ["nudges", "whats_new"], isOn: model.config.nudges.whatsNew)
             }
@@ -151,7 +151,7 @@ struct UpdatesPage: View {
 
     var body: some View {
         let updates = model.config.updates
-        SettingsCard(title: "Updates") {
+        SettingsCard(title: "Updates", note: "releases") {
             SettingRow("updates.check") {
                 ConfigSwitch(path: ["updates", "check"], isOn: updates.check)
             }

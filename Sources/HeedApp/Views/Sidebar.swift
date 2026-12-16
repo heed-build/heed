@@ -8,18 +8,12 @@ struct Sidebar: View {
     var body: some View {
         let list = model.list
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Text("Sessions").font(Theme.ui(14, weight: .semibold)).foregroundStyle(Theme.fg)
-                Text("\(model.sessions.count)").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
-                Spacer()
-                IconButton("sidebar.left", "Collapse / expand sidebar", command: "sidebar.toggle") {
-                    model.toggleSidebar()
-                }
-                newMenu
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 14)
-            .padding(.bottom, 10)
+            SessionsRailHeader(
+                count: model.sessions.count,
+                waiting: list.groups.values.count(where: { $0 == .needsYou }),
+                working: list.groups.values.count(where: { $0 == .working }),
+                newMenu: newMenu
+            )
             FacetFilterBar(view: .sessions, stacked: true)
                 .padding(.horizontal, 16)
                 .padding(.bottom, 10)

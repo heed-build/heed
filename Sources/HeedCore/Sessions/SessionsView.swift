@@ -245,6 +245,24 @@ public struct SessionsView: Hashable, Sendable, Codable {
         }
     }
 
+    /// The rail title's subtitle: what waits on you and what works, `3 waiting · 2 working`. A zero is left out and
+    /// nothing at all gives nil, so the subtitle never says "0 waiting".
+    public static func countSubtitle(waiting: Int, working: Int) -> String? {
+        var parts: [String] = []
+        if waiting > 0 { parts.append("\(waiting) waiting") }
+        if working > 0 { parts.append("\(working) working") }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    /// What colours a group header's name: only a folded group hides its rows, so only then does what waits inside it
+    /// show on the name, amber as soon as one is blocked and violet while they only ask.
+    public enum HeaderTint: Equatable, Sendable { case none, asking, blocked }
+
+    public static func headerTint(folded: Bool, needing: Int, blocked: Int) -> HeaderTint {
+        guard folded, needing > 0 else { return .none }
+        return blocked > 0 ? .blocked : .asking
+    }
+
     /// How many filters narrow the list: each token, and the typed text as one more.
     public static func filterCount(tokens: Int, hasText: Bool) -> Int { max(tokens, 0) + (hasText ? 1 : 0) }
 

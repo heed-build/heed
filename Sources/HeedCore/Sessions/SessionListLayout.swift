@@ -19,6 +19,10 @@ public enum SessionListLayout {
     public static let groupGapDense: Double = 12
     public static let firstGroupGap: Double = 2
     public static let firstGroupGapDense: Double = 0
+    /// A header's name is larger than a row's title (14.5 in Quiet, 13 in Dense) so a group reads as a group.
+    public static let headerTitleSize: Double = 16
+    public static let headerTitleSizeDense: Double = 14
+    public static let rowTitleSize: Double = 14.5
     /// The corner of a header's hover surface, the same as a row's.
     public static let hoverRadius: Double = 10
 
@@ -26,7 +30,7 @@ public enum SessionListLayout {
     /// first group has none. It lives in the margin, so it takes no hover and no tap.
     public static let hairlineHeight: Double = 1
     public static let hairlineInset: Double = 10
-    public static let hairlineAlpha: Double = 0.08
+    public static let hairlineAlpha: Double = 0.12
 
     public static func hasHairline(first: Bool) -> Bool { !first }
 

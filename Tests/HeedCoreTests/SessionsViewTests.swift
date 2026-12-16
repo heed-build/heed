@@ -437,4 +437,18 @@ struct SessionFoldsPersistenceTests {
         #expect(back.isFolded("status:Pinned") && back.isFolded("repo:acme/docs") && back.isFolded("status:Parked"))
         #expect(!back.isFolded("status:Needs you"))
     }
+
+    @Test func theCountSubtitleLeavesOutZerosAndIsNilWhenQuiet() {
+        #expect(SessionsView.countSubtitle(waiting: 3, working: 2) == "3 waiting · 2 working")
+        #expect(SessionsView.countSubtitle(waiting: 0, working: 2) == "2 working")
+        #expect(SessionsView.countSubtitle(waiting: 1, working: 0) == "1 waiting")
+        #expect(SessionsView.countSubtitle(waiting: 0, working: 0) == nil)
+    }
+
+    @Test func aGroupHeaderTintsOnlyWhenFoldedAndWaiting() {
+        #expect(SessionsView.headerTint(folded: false, needing: 2, blocked: 1) == .none)
+        #expect(SessionsView.headerTint(folded: true, needing: 0, blocked: 0) == .none)
+        #expect(SessionsView.headerTint(folded: true, needing: 2, blocked: 0) == .asking)
+        #expect(SessionsView.headerTint(folded: true, needing: 2, blocked: 1) == .blocked)
+    }
 }

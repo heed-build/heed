@@ -14,7 +14,7 @@ In four steps you install heed, see what it finds on your Mac, learn its keys, a
 3. [The tutor](tutor.md): the keys, learnt by doing: a nine-step tour and a lesson per view, on a pretend world.
 4. [Your first session](first-session.md): from a sentence to a merged PR.
 
-You need a Mac with Apple Silicon running macOS 15 or later, and the `gh` CLI signed in to GitHub. heed talks to GitHub
+You need a Mac with Apple Silicon running macOS 26 or later, and the `gh` CLI signed in to GitHub. heed talks to GitHub
 only through `gh`. [Installation](installation.md) has the details.
 
 When a piece of work takes more than one session, give it a [goal](../goals/index.md). `gG` opens Goals, and `n` makes

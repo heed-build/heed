@@ -31,7 +31,7 @@ public enum LocalModel: String, Equatable, Sendable {
     case notEnabled
     case notReady
     case notEligible
-    /// Before macOS 26, or a build without FoundationModels.
+    /// A build without FoundationModels.
     case unsupported
 
     public var ready: Bool { self == .available }

@@ -28,7 +28,7 @@
 <p align="center">
   <a href="https://github.com/heed-build/heed/actions/workflows/ci.yml"><img src="https://github.com/heed-build/heed/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/heed-build/heed/releases/latest"><img src="https://img.shields.io/github/v/release/heed-build/heed?label=release" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/macOS-15%2B-informational" alt="macOS 15+">
+  <img src="https://img.shields.io/badge/macOS-26%2B-informational" alt="macOS 26+">
 </p>
 
 ![heed: sessions on the left, agent terminals in the middle, the PR and agent events on the right](docs/images/shots/landing/main.png)
@@ -49,7 +49,7 @@ first screen for the tour, or `:tutor` any time.
   terminal with tabs and splits. Agents report their state through hooks (working, idle, blocked, asking, done), so
   heed knows who needs you, and `ga` jumps there.
 - **Start work in one line.** Press `o`, describe the task: heed picks the repo, makes a worktree named after it and
-  starts the agent with your prompt; on macOS 26 with Apple Intelligence, Apple's on-device model sharpens the repo
+  starts the agent with your prompt; with Apple Intelligence on, Apple's on-device model sharpens the repo
   and branch guesses, on this Mac. Sessions resume where you left them after a restart.
 - **Goals.** Work that outlives a session gets a goal (`gG`) with a `GOAL.md`; new work finds its goal on its own,
   and reviewers score it against bars that fit it. See [Goals](#goals).

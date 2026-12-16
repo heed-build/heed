@@ -4,7 +4,10 @@ description: Install Heed on macOS with one line, or build it from source.
 
 # Installation
 
-Heed is a macOS app for Apple Silicon (macOS 15 or later).
+Heed is a macOS app for Apple Silicon (macOS 26 or later).
+
+A Mac on macOS 15 stays on heed 0.54.18, the last release that runs there. It keeps working, and the update check does not
+offer it anything newer; [download 0.54.18](https://github.com/heed-build/heed/releases/tag/v0.54.18) to install it.
 
 ```sh
 brew install --cask heed-build/tap/heed

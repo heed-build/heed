@@ -38,34 +38,48 @@ struct BrowseView: View {
                 // The rail's lit row is the scope you are in, not the keyboard's cursor (that is in the list): sunken.
                 BrowseRail(compact: layout != .wide).environment(\.listFocused, false).shotRegion(.browseRail)
             }
-            VStack(spacing: Theme.gap) {
-                // The repo's header (its tabs, how it stands, its actions): over the lists of a repo, and over the
-                // Worktrees tab for any scope. Not over a reader pushed full width, which has its own bar. It sits on
-                // the canvas; the content under it is on the canvas too, with its data in wells and its reader an
-                // island.
-                if worktrees || notesTab || autopilotTab || (browse.query.listsOneRepo && !autopilotQuery), !pushed {
-                    BrowseRepoHeader(compact: layout != .wide)
-                }
-                if worktrees {
-                    ReposView()
-                } else if notesTab {
-                    NotesTabView()
-                } else if autopilotTab {
-                    autopilotContent
-                } else if model.view == .watch {
-                    WatchView()
-                } else if model.view == .autopilotDone {
-                    AutopilotDoneView()
-                } else {
-                    listAndReader(
-                        layout: layout, width: width - railWidth, rows: rows, cursor: cursor, picked: picked,
-                        item: item, pushed: pushed
+            // One island holds everything else: its header (the title with how many, the sub-views and the filter)
+            // over the list and the reader, which share it and are split by a hairline. A reader pushed full width
+            // has its own bar and no header.
+            VStack(spacing: 0) {
+                if !pushed {
+                    BrowseRepoHeader(
+                        layout: layout,
+                        issues: !worktrees && !notesTab && !autopilotTab && !autopilotQuery
                     )
+                    .zIndex(10)
+                    Theme.hairline.frame(height: 1)
                 }
+                Group {
+                    if worktrees {
+                        sub(ReposView())
+                    } else if notesTab {
+                        sub(NotesTabView())
+                    } else if autopilotTab {
+                        sub(autopilotContent)
+                    } else if model.view == .watch {
+                        WatchView()
+                    } else if model.view == .autopilotDone {
+                        AutopilotDoneView()
+                    } else {
+                        listAndReader(
+                            layout: layout, width: width - railWidth, rows: rows, cursor: cursor, picked: picked,
+                            item: item, pushed: pushed
+                        )
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .environment(\.insideIsland, true)
+            .island()
         }
         .overlay { if layout == .third, browse.jumpSheet { BrowseJumpSheet() } }
+    }
+
+    /// A tab whose page is data in wells (the worktrees, how we work, what heed can do): inset from the island's edge.
+    private func sub(_ page: some View) -> some View {
+        page.padding(.horizontal, 12).padding(.bottom, 12).padding(.top, 2)
     }
 
     /// Autopilot's tab: a repo's rows, the Where matrix at every checkout, or what heed can do in full.
@@ -81,7 +95,7 @@ struct BrowseView: View {
         layout: BrowseLayout, width: CGFloat, rows: [BrowseItem], cursor: Int, picked: Set<String>, item: BrowseItem?,
         pushed: Bool
     ) -> some View {
-        HStack(alignment: .top, spacing: Theme.gap) {
+        HStack(alignment: .top, spacing: 0) {
             if pushed, let item {
                 VStack(spacing: 0) {
                     BrowseReaderBar(layout: layout, index: cursor, count: rows.count)
@@ -97,13 +111,15 @@ struct BrowseView: View {
                     .frame(maxWidth: layout == .wide ? nil : .infinity)
                     .shotRegion(.browseList)
                 if layout == .wide {
+                    // The list and the reader share the island; one hairline, no gap, between them.
+                    Theme.hairline.frame(width: 1)
                     Group {
                         if picked.count >= 2 {
-                            BrowseBulkPanel().island().axID("browse-bulk")
+                            BrowseBulkPanel().axID("browse-bulk")
                         } else if let item {
                             BrowseReader(item: item).id(item.id).axID("browse-reader")
                         } else {
-                            Text("").frame(maxWidth: .infinity, maxHeight: .infinity).island()
+                            Text("").frame(maxWidth: .infinity, maxHeight: .infinity)
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -115,13 +131,10 @@ struct BrowseView: View {
 
     private func listColumn(layout: BrowseLayout, rows: [BrowseItem], cursor: Int, picked: Set<String>) -> some View {
         VStack(spacing: 0) {
-            // The query is one card: the search row, then the chips and "+ filter". At a third the scope button goes
-            // over it, since the rail is not there to pick one.
+            // The query's field lives in the island's header; at a third the scope button goes over the list, since
+            // the rail is not there to pick one.
             if layout == .third { BrowseCompactHeader() }
-            BrowseFilterCard()
-                .padding(.horizontal, 10).padding(.top, layout == .third ? 8 : 10).padding(.bottom, 4)
-                .zIndex(10)
-            BrowseCount()
+            BrowseCount(part: .status)
             BrowseRefreshBanner(compact: layout == .third)
             if let refusal = model.browse.refusal {
                 BrowseRefusalView(refusal: refusal)
@@ -147,7 +160,6 @@ struct BrowseView: View {
             }
             if layout != .wide, picked.count >= 2 { BrowseBulkPanel(sheet: true).axID("browse-bulk") }
         }
-        .island()
     }
 
     private var emptyText: String {
@@ -263,11 +275,7 @@ func labelColor(_ name: String) -> Color {
 
 /// `3d`, `2w`, `5mo`: how long ago, as the list's right column says it.
 func shortAge(_ date: Date, now: Date = Clock.now) -> String {
-    let days = Int(max(now.timeIntervalSince(date), 0) / 86400)
-    if days < 1 { return Ages.short(date, now: now) }
-    if days < 14 { return "\(days)d" }
-    if days < 60 { return "\(days / 7)w" }
-    return "\(days / 30)mo"
+    AgeFormat.compact(from: date, to: now)
 }
 
 /// What an item is, as a glyph: a branch for a pull request, a dotted circle for an issue. The name is the tooltip.
@@ -774,25 +782,63 @@ struct BrowseRail: View {
 
 // MARK: Header
 
-/// One card holds the whole query: the search row on top (the search glyph, the list filter with its hint, and the
-/// options), a hairline, and under it the query as chips with `+ filter` last. The card is the field's surface, so
-/// the chips read as part of the field; at a narrow width they wrap under the search row.
-struct BrowseFilterCard: View {
+/// The query is one field: the search glyph, then the chips (the scope, each filter) and `+ filter`, then what is
+/// typed,
+/// wrapping under the glyph when they do not fit on a line. One surface, no card in a card. While the list filter or
+/// the add-filter builder takes input the field carries the focus ring, and what it offers (the filter's completions,
+/// the builder's fields and values) opens under it, from its left edge, as wide as the field, 8 points below.
+struct BrowseFilterField: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let typing = model.filtering && model.view == .browse
-        let key = model.keyText(for: "browse.filter.add", in: "browse")
-        VStack(spacing: 0) {
-            FacetFilterBar(
-                view: .browse, embedded: true, placeholder: "Filter this list, or \(key) to search GitHub",
-                trailing: AnyView(options)
+        let building = model.browse.builder != nil
+        let key = model.keyText(for: "session.filter", in: "browse")
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(Theme.fg3)
+                .frame(height: BrowseHeader.chipHeight)
+            BrowseHeader(
+                input: AnyView(input)
             )
-            Theme.hairline.frame(height: 1).padding(.horizontal, 12)
-            BrowseHeader().padding(.horizontal, 10).padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 6) {
+                options
+                if !key.isEmpty { KeyCap(text: key) }
+            }
+            .frame(height: BrowseHeader.chipHeight)
         }
-        .fieldSurface(radius: 12, ring: typing ? Theme.filter : nil)
+        .padding(.leading, 12).padding(.trailing, 8).padding(.vertical, 6)
+        .frame(minHeight: 40)
+        .fieldSurface(radius: 12, ring: typing || building ? Theme.filter : nil)
+        .overlay(alignment: .bottomLeading) {
+            // Under the field, from its left edge, its own width, 8 points clear of it.
+            Group {
+                if typing, let list = model.filterSuggestions {
+                    FilterList(list: list)
+                } else if let builder = model.browse.builder, model.browse.layout != .third {
+                    BrowseBuilderCard(builder: builder, anchored: true)
+                }
+            }
+            .alignmentGuide(.bottom) { $0[.top] - 8 }
+        }
         .shotRegion(.filterPill)
+    }
+
+    /// What is typed: the builder's text while it is open, else the list filter (its text, or its placeholder).
+    @ViewBuilder private var input: some View {
+        if let builder = model.browse.builder {
+            Group {
+                if builder.input.isEmpty {
+                    Text("add a filter").font(Theme.ui(13)).foregroundStyle(Theme.fieldPlaceholder)
+                } else {
+                    CaretText(input: builder.input, caret: Theme.filter).font(Theme.ui(13))
+                }
+            }
+            .lineLimit(1).frame(width: 110, alignment: .leading)
+        } else {
+            FacetFilterBar(view: .browse, embedded: true, placeholder: "filter this list")
+                .frame(minWidth: 120, alignment: .leading)
+        }
     }
 
     /// Sort, older items, refresh and keeping the query: what the list can do besides filtering.
@@ -818,21 +864,22 @@ struct BrowseFilterCard: View {
             Divider()
             Button("Keep this query in the rail…") { run("browse.query.save") }
         }
-        .padding(.trailing, 6)
     }
 }
 
-/// The query as chips: the scope, then each filter, and the way to add one. A chip that is the list's standing
-/// default (the type, the age cap) is quiet; one that someone added or changed carries the filter blue, so what
-/// narrows the list reads at once.
+/// The query as chips: the scope, then each filter, then the way to add one and whatever is typed. Every chip is the
+/// one filter blue and carries its ✕ where it can go; what the list starts with (Issues + PRs, open, the age cap) is
+/// not drawn until someone changes it.
 struct BrowseHeader: View {
     @Environment(AppModel.self) private var model
+    /// What follows the chips: the typed text, the placeholder.
+    let input: AnyView
 
     var body: some View {
         let browse = model.browse
         let query = browse.query
-        FlowLayout(spacing: 6) {
-            // At a third the scope button over the card says it.
+        FlowLayout(spacing: 6, lineSpacing: 6) {
+            // At a third the scope button over the list says it.
             let third = browse.layout == .third
             if browse.forYou != nil {
                 // For you runs inside what is checked out, like any query with no place of its own.
@@ -840,49 +887,32 @@ struct BrowseHeader: View {
                 chip("For you", "all checkouts · \(orgs == 1 ? "1 org" : "\(orgs) orgs")")
             } else if let scope = query.scope {
                 if !query.listsOneRepo, !third { scopeChip(scope) }
-            } else if !query.hasOwnPlace, !third {
-                allCheckoutsChip
             }
             if browse.forYou == nil {
                 let typed = typeText(query)
-                chip("Type", typed, active: typed != "Issues + PRs")
+                if typed != "Issues + PRs" { chip("Type", typed) }
             }
             ForEach(Array(query.tokens.enumerated()), id: \.offset) { index, token in
                 if !BrowseForYou.isMarker(token), let text = tokenChip(token) {
-                    chip(text.0, text.1, active: true, removable: index)
+                    chip(text.0, text.1, removable: index)
                 }
             }
-            let any = browse.settings.maxAgeDays == 0 || query.showOlder || query.hasOwnActivity
-            chip("Age", any ? "any" : "≤ \(browse.cap)", active: query.showOlder)
+            if query.showOlder { chip("Age", "any") }
             HStack(spacing: 5) {
                 Image(systemName: "plus").font(.system(size: 10, weight: .semibold))
                 Text("filter").font(Theme.ui(12.5, weight: .medium))
-                KeyCap(text: model.keyText(for: "browse.filter.add", in: "browse"))
             }
             .foregroundStyle(Theme.fg2).padding(.horizontal, 8).frame(height: Self.chipHeight)
             .contentShape(Rectangle())
             .tap(radius: 7) { model.perform(CommandInvocation(name: "browse.filter.add")) }
             .help("Add a filter (\(model.keyText(for: "browse.filter.add", in: "browse")))")
+            input.frame(height: Self.chipHeight)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// Every chip is this tall with this radius, so a row of them is one rhythm.
-    private static let chipHeight: CGFloat = 26
-
-    /// No scope: the query runs inside every org with a checkout.
-    private var allCheckoutsChip: some View {
-        let orgs = model.browse.checkouts.orgs.count
-        return HStack(spacing: 6) {
-            Image(systemName: "square.stack.3d.up").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.fg2)
-            Text("All checkouts").font(Theme.ui(12.5, weight: .semibold))
-            Text(orgs == 1 ? "1 org" : "\(orgs) orgs").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
-        }
-        .chipBox(active: false)
-        .help(
-            "Browse searches the orgs you have checked out. \(model.keyText(for: "browse.scope", in: "browse")) picks one."
-        )
-    }
+    static let chipHeight: CGFloat = 26
 
     private func scopeChip(_ scope: BrowseScope) -> some View {
         HStack(spacing: 6) {
@@ -896,7 +926,7 @@ struct BrowseHeader: View {
             }
             Image(systemName: "xmark").font(.system(size: 8, weight: .semibold)).foregroundStyle(Theme.fg3)
         }
-        .chipBox(active: false)
+        .chipBox()
         .contentShape(Rectangle())
         .tap(radius: 7) { model.browse.go(to: nil); model.browseOpenedQuery() }
         .help("Search every checkout again")
@@ -907,9 +937,9 @@ struct BrowseHeader: View {
         return Fixtures.Browse.orgs.first { $0.name == org }?.repoCount
     }
 
-    private func chip(_ name: String, _ value: String, active: Bool = false, removable: Int? = nil) -> some View {
+    private func chip(_ name: String, _ value: String, removable: Int? = nil) -> some View {
         HStack(spacing: 5) {
-            if !name.isEmpty { Text(name).font(Theme.ui(12.5)).foregroundStyle(active ? Theme.fg2 : Theme.fg3) }
+            if !name.isEmpty { Text(name).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2) }
             Text(value).font(Theme.ui(12.5, weight: .semibold)).foregroundStyle(Theme.fg).lineLimit(1)
             if let index = removable {
                 IconButton("xmark", "Remove this filter", size: .inline) {
@@ -922,7 +952,7 @@ struct BrowseHeader: View {
                 .frame(width: 16, height: 16)
             }
         }
-        .chipBox(active: active)
+        .chipBox()
         .contentShape(Rectangle())
         .tap(radius: 7) { model.perform(CommandInvocation(name: "browse.filter.add")) }
     }
@@ -1013,49 +1043,70 @@ struct BrowseOriginLinks: View {
 
 /// `47 open · last 3 months  Show older ▸` over the list.
 struct BrowseCount: View {
+    /// The figures belong in the island's header (how many, and the way to show older); the status is the slim row over
+    /// the list (what is shown with an agent, and how old the list is).
+    enum Part { case figures, status }
+
     @Environment(AppModel.self) private var model
+    let part: Part
 
     var body: some View {
+        switch part {
+        case .figures: figures
+        case .status: status
+        }
+    }
+
+    private var figures: some View {
         let browse = model.browse
         let capped = browse.settings.maxAgeDays > 0 && !browse.query.showOlder && !browse.query.hasOwnActivity
-        HStack(spacing: 8) {
+        return HStack(spacing: 8) {
             if let kind = browse.forYou {
-                Text(verbatim: BrowseNumber.compact(browse.rows.count)).font(Theme.ui(12.5, weight: .semibold))
+                Text(verbatim: BrowseNumber.compact(browse.rows.count)).font(Theme.ui(13)).foregroundStyle(Theme.fg2)
                 Text(kind == .new ? "new since you looked" : kind.title.lowercased())
-                    .font(Theme.ui(12.5)).foregroundStyle(Theme.fg2).lineLimit(1)
+                    .font(Theme.ui(13)).foregroundStyle(Theme.fg3).lineLimit(1)
                 if kind == .new, browse.rows.contains(where: { browse.isUnseen($0) }) {
                     HStack(spacing: 4) {
                         KeyCap(text: model.keyText(for: "browse.seen.all", in: "browse"))
-                        Text("all done").font(Theme.ui(12.5)).foregroundStyle(Theme.busy)
+                        Text("all done").font(Theme.ui(13)).foregroundStyle(Theme.busy)
                     }
                     .contentShape(Rectangle())
                     .tap { model.perform(CommandInvocation(name: "browse.seen.all")) }
                 }
-                Spacer()
+            } else {
+                // GitHub's count says nothing of heed's own filters: with one, the count is what is here.
+                if browse.refusal != nil {
+                    Text("–").font(Theme.ui(13)).foregroundStyle(Theme.fg2)
+                } else {
+                    let total = browse.query.localTokens.isEmpty ? browse.meta?.total ?? browse.rows.count : browse.rows
+                        .count
+                    Text(verbatim: BrowseNumber.compact(total)).font(Theme.ui(13)).foregroundStyle(Theme.fg2)
+                        .help(BrowseNumber.exact(total))
+                }
+                Text(capped ? "open · last \(browse.cap)" : "open").font(Theme.ui(13)).foregroundStyle(Theme.fg3)
+                    .lineLimit(1)
+                if browse.settings.maxAgeDays > 0, !browse.query.hasOwnActivity {
+                    Text(browse.query.showOlder ? "Back to \(browse.cap) ▸" : "Show older ▸")
+                        .font(Theme.ui(13)).foregroundStyle(Theme.busy)
+                        .contentShape(Rectangle())
+                        .tap { model.perform(CommandInvocation(name: "browse.older")) }
+                }
+            }
+        }
+        .fixedSize()
+    }
+
+    private var status: some View {
+        let browse = model.browse
+        return HStack(spacing: 8) {
+            Spacer()
+            if browse.forYou != nil {
                 if browse.load == .loading, !browse.silent {
                     Text("asking GitHub…").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
                 } else if let at = browse.meta?.fetchedAt {
                     BrowseUpdatedAgo(at: at)
                 }
             } else {
-                // GitHub's count says nothing of heed's own filters: with one, the count is what is here.
-                if browse.refusal != nil {
-                    Text("–").font(Theme.ui(12.5, weight: .semibold))
-                } else {
-                    let total = browse.query.localTokens.isEmpty ? browse.meta?.total ?? browse.rows.count : browse.rows
-                        .count
-                    Text(verbatim: BrowseNumber.compact(total)).font(Theme.ui(12.5, weight: .semibold))
-                        .help(BrowseNumber.exact(total))
-                }
-                Text(capped ? "open · last \(browse.cap)" : "open").font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
-                    .lineLimit(1)
-                if browse.settings.maxAgeDays > 0, !browse.query.hasOwnActivity {
-                    Text(browse.query.showOlder ? "Back to \(browse.cap) ▸" : "Show older ▸")
-                        .font(Theme.ui(12.5)).foregroundStyle(Theme.busy)
-                        .contentShape(Rectangle())
-                        .tap { model.perform(CommandInvocation(name: "browse.older")) }
-                }
-                Spacer()
                 ForEach(browse.offeredFilters, id: \.self) { filter in workToggle(filter, browse) }
                 // A refresh on its own is quiet: no "asking GitHub", only how old the list is.
                 if browse.refusal != nil {
@@ -1072,7 +1123,7 @@ struct BrowseCount: View {
                 }
             }
         }
-        .padding(.horizontal, 16).padding(.vertical, 9)
+        .padding(.horizontal, 16).padding(.vertical, 8)
     }
 }
 
@@ -1213,6 +1264,9 @@ struct BrowseRow: View {
     var anyPicked = false
     /// Half width: the read is a ring beside the verb, not the three columns.
     var narrow = false
+    /// The right edge's columns: the readiness chip (`82% ready`) and the age.
+    private static let readinessColumn: CGFloat = 84
+    private static let ageColumn: CGFloat = 36
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -1284,11 +1338,15 @@ struct BrowseRow: View {
                 BrowseVerbHint(item: item).padding(.top, 1)
                 BrowseReadRing(item: item).frame(width: 22).padding(.top, 1)
                 Text(shortAge(item.updatedAt)).font(Theme.mono(11.5)).foregroundStyle(Theme.fg3)
-                    .frame(width: 34, alignment: .trailing).padding(.top, 1)
+                    .frame(width: Self.ageColumn, alignment: .trailing).padding(.top, 1)
             } else {
-                BrowseReadiness(item: item).padding(.top, 1)
-                Text(shortAge(item.updatedAt)).font(Theme.ui(12)).foregroundStyle(Theme.fg3)
-                    .frame(width: 34, alignment: .trailing).padding(.top, 2)
+                // Two fixed columns at the right edge: the readiness (empty when heed has none to say, so the verb
+                // beside it stays where it is on every row) and the age, right-aligned.
+                Color.clear.frame(width: Self.readinessColumn, height: 1)
+                    .overlay(alignment: .trailing) { BrowseReadiness(item: item).fixedSize() }
+                    .padding(.top, 1)
+                Text(shortAge(item.updatedAt)).font(Theme.mono(11.5)).foregroundStyle(Theme.fg3)
+                    .frame(width: Self.ageColumn, alignment: .trailing).padding(.top, 2)
             }
         }
         .padding(.leading, 12).padding(.trailing, 12).padding(.vertical, 9)
@@ -1383,12 +1441,11 @@ struct BrowseReader: View {
                     BrowseRunPanel(run: run).frame(maxWidth: 900).frame(maxWidth: .infinity)
                 }
             }
-            .island()
         } else {
-            // Islands stacked: the thread, then the dock pinned at the foot (the clone card where the repo is not on
-            // this Mac yet).
+            // The thread, then the dock pinned at the foot of the island's reader column (the clone card where the
+            // repo is not on this Mac yet).
             let dock = BrowseItemDock(item: item)
-            let foot = if let run { AnyView(BrowseCloneCard(run: run).frame(maxWidth: 900).island()) } else {
+            let foot = if let run { AnyView(BrowseCloneCard(run: run).frame(maxWidth: 900)) } else {
                 AnyView(dock)
             }
             if ShotMode.active {
@@ -1397,18 +1454,18 @@ struct BrowseReader: View {
                     VStack(spacing: Theme.gap) {
                         thread.frame(
                             height: max(
-                                geometry.size.height - BrowseItemDock.height(of: item, model: model) - Theme.gap,
+                                geometry.size.height - BrowseItemDock.height(of: item, model: model) - Theme.gap - 14,
                                 0
                             ), alignment: .top
                         )
-                        .clipped().island()
-                        foot
+                        .clipped()
+                        foot.padding(.horizontal, 14).padding(.bottom, 14)
                     }
                 }
             } else {
                 VStack(spacing: Theme.gap) {
-                    thread.frame(maxHeight: .infinity).island()
-                    foot
+                    thread.frame(maxHeight: .infinity)
+                    foot.padding(.horizontal, 14).padding(.bottom, 14)
                 }
             }
         }
@@ -1739,11 +1796,11 @@ private extension Array {
 }
 
 private extension View {
-    /// A query chip's box: 26 tall, radius 7, quiet (the raised fill and a hairline) or active (the filter blue).
-    func chipBox(active: Bool) -> some View {
+    /// A query chip's box: 26 tall, radius 7, the one filter-blue tint every chip shares.
+    func chipBox() -> some View {
         let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
-        let fill = active ? Theme.filter.opacity(0.13) : Theme.raised
-        let edge = active ? Theme.filter.opacity(0.45) : Theme.hairline2
+        let fill = Theme.filter.opacity(0.13)
+        let edge = Theme.filter.opacity(0.45)
         return padding(.horizontal, 9).frame(height: 26)
             .background(shape.fill(fill))
             .overlay(shape.strokeBorder(edge, lineWidth: 1))

@@ -1206,6 +1206,12 @@ enum Shots {
                 scope: .org("acme"), tokens: [.state(.open), .label(.any, ["bug"]), .assignee("@me")]
             ))
         }),
+        // The add-filter list under the field: typing narrows the fields, it opens from the field's left edge.
+        Shot(id: "github/browse-filter-open", keys: "gb/la", prepare: { model in
+            model.browse.applyBuilder(BrowseQuery(
+                scope: .org("acme"), tokens: [.state(.open), .label(.any, ["bug"]), .assignee("@me")]
+            ))
+        }),
         Shot(id: "github/browse-half-filter", size: CGSize(width: 720, height: 900), keys: "gb", prepare: { model in
             model.browse.applyBuilder(BrowseQuery(
                 scope: .org("acme"), tokens: [.state(.open), .label(.any, ["bug"]), .assignee("@me")]

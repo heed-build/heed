@@ -264,18 +264,16 @@ struct SurfaceGuardTests {
         #expect(!surfaces.contains("func liftedSelection("), "a second selection modifier is back")
         // The hover's wash and the selected fill have no outline: neither struct strokes.
         let lift = try #require(hover.range(of: "struct Lift: View"))
-        let sunken = try #require(hover.range(of: "/// A sunken surface"))
+        let sunken = try #require(hover.range(of: "/// The one sunken style"))
         #expect(
             !String(hover[lift.lowerBound ..< sunken.lowerBound]).contains("strokeBorder"),
             "the hover grew an edge"
         )
-        let sel = try #require(surfaces.range(of: "struct SelFill: View"))
-        // The one ring it may draw is Frosted light's accent ring, `Theme.selRing`, which is clear in dark and in the
-        // old light.
-        let selBody = String(surfaces[sel.lowerBound...]).replacingOccurrences(
-            of: "strokeBorder(Theme.selRing", with: ""
-        )
-        #expect(!selBody.contains("strokeBorder"), "the selected fill grew an edge")
+        #expect(!surfaces.contains("struct SelFill"), "the raised selection fill is back")
+        // The selected fill draws no outline of its own: the sunken style's hairline is inside its shape.
+        let selection = try #require(hover.range(of: "struct SelectionFill: View"))
+        let selected = try #require(hover.range(of: "struct SelectedRow: ViewModifier"))
+        #expect(!String(hover[selection.lowerBound ..< selected.lowerBound]).contains("strokeBorder(Theme.fg"))
         for path in ["Sources/HeedApp/Theme/Calm.swift"] {
             let lit = try source(path)
             let row = try #require(lit.range(of: "private struct LitRow"))
@@ -295,10 +293,9 @@ struct SurfaceGuardTests {
         ] {
             #expect(surfaces.contains(modifier), "\(modifier) is missing")
         }
-        // An island fades to the canvas; a flat island holds its tone to three quarters; a well is sunken.
-        #expect(surfaces.contains(".init(color: Theme.canvas, location: 1)"))
-        #expect(surfaces.contains("location: 0.72"))
-        #expect(surfaces.contains("Theme.wellShade"))
+        // An island is one flat section fill (no gradient to the canvas); a well is the one sunken style.
+        #expect(!surfaces.contains("LinearGradient(\n                stops"))
+        #expect(surfaces.contains("Sunken(radius: radius)"))
     }
 
     @Test func theActionsDockIsOneComponentWithItsOwnSurfaceAndButtonsThatDoNotTakeItsHue() throws {
@@ -331,11 +328,15 @@ struct SurfaceGuardTests {
     @Test func theWayfindingComponentsExist() throws {
         let wayfinding = try source("Sources/HeedApp/Theme/Wayfinding.swift")
         for type in [
-            "struct ButtonGroup:", "struct ObjectHeader<", "struct CollapsibleRail<", "struct RailRow:",
-            "struct RailGroupLabel:",
+            "struct ObjectHeader<", "struct CollapsibleRail<", "struct RailRow:",
+            "struct RailGroupLabel:", "struct RailFooter:",
         ] {
             #expect(wayfinding.contains(type), "\(type) is missing")
         }
+        // One tab and segmented component, in its own file: nothing else draws a tray of choices.
+        let tabs = try source("Sources/HeedApp/Theme/SegmentedTabs.swift")
+        #expect(tabs.contains("struct SegmentedTabs: View") && tabs.contains("SegmentedMetrics.itemHeight"))
+        #expect(!wayfinding.contains("struct ButtonGroup"), "a second tab component is back")
         // The rail's collapse goes through the one command, so it has a key, `:` and a persisted state.
         #expect(wayfinding.contains("CommandInvocation(name: \"rail.toggle\""))
     }
@@ -343,11 +344,11 @@ struct SurfaceGuardTests {
     @Test func aRunningGoalsHeaderIsAButtonGroupOverAWholeTitleAndNoBreadcrumbOrTabStrip() throws {
         let running = try source("Sources/HeedApp/Views/GoalRunningView.swift")
         // Lead, Board, Plan: one group of buttons on the first row, the state at the right, the title under it.
-        #expect(running.contains("ButtonGroup(") && running.contains("ButtonGroupItem("))
+        #expect(running.contains("SegmentedTabs(") && running.contains("ButtonGroupItem("))
         #expect(running.contains("GoalSubPage.allCases"))
         let header = try #require(running.range(of: "private struct RunningHeader"))
         let body = String(running[header.lowerBound...].prefix(2600))
-        let group = try #require(body.range(of: "ButtonGroup("))
+        let group = try #require(body.range(of: "SegmentedTabs("))
         let title = try #require(body.range(of: "Text(running.goal.title)"))
         #expect(group.lowerBound < title.lowerBound, "the group is the first row, the title is under it")
         // 20 pt, whole: it wraps and is never cut to one line.
@@ -358,7 +359,7 @@ struct SurfaceGuardTests {
         let bar = try source("Sources/HeedApp/Views/GoalGuideViews.swift")
         let pane = try #require(bar.range(of: "struct GoalPaneHeader"))
         let paneBody = String(bar[pane.lowerBound...].prefix(1800))
-        let paneGroup = try #require(paneBody.range(of: "ButtonGroup("))
+        let paneGroup = try #require(paneBody.range(of: "SegmentedTabs("))
         let paneTitle = try #require(paneBody.range(of: "Text(pane == .unassigned"))
         #expect(paneGroup.lowerBound < paneTitle.lowerBound, "the group is the first row, the title is under it")
         #expect(!bar.contains("ObjectHeader(") && !bar.contains("CalmTabs("))
@@ -534,7 +535,7 @@ struct SurfaceGuardTests {
 
     @Test func browseHasARepoButtonGroupACollapsibleRailAndGlyphMarkers() throws {
         let header = try source("Sources/HeedApp/Views/BrowseRepoHeaderView.swift")
-        #expect(header.contains("ButtonGroup(items:") && header.contains("ButtonGroupItem("))
+        #expect(header.contains("SegmentedTabs(items:") && header.contains("ButtonGroupItem("))
         #expect(!header.contains("PaneBar(") && !header.contains("CrumbLine") && !header.contains("PaneCrumb"))
         let view = try source("Sources/HeedApp/Views/BrowseView.swift")
         #expect(view.contains("CollapsibleRail(id: \"browse\""))
@@ -554,16 +555,15 @@ struct SurfaceGuardTests {
         #expect(autopilot.contains(".raisedCard(radius: 12, accent:") && autopilot.contains(".well()"))
     }
 
-    @Test func theSwitcherHasGlyphsAndADotAndTheStatusBarIsAnIsland() throws {
+    @Test func theSwitcherIsOneCapsuleOfSegmentedTabsAndTheStatusBarIsFlat() throws {
         let window = try source("Sources/HeedApp/Views/MainWindow.swift")
-        let tab = try #require(window.range(of: "private struct ViewTab"))
-        let body = window[tab.lowerBound...].prefix(1500)
-        #expect(body.contains("MainSwitcher.item(view.rawValue)"))
-        #expect(body.contains(".heedSelected(active"))
-        #expect(body.contains("Circle().fill(Theme.block)"))
-        #expect(window.contains("MainSwitcher.dot("))
+        #expect(!window.contains("private struct ViewTab"), "the title bar has its own tab again")
+        let views = try #require(window.range(of: "private var views: some View"))
+        let body = window[views.lowerBound...].prefix(1200)
+        #expect(body.contains("SegmentedTabs(") && body.contains("MainSwitcher.item(view.rawValue)?.glyph"))
+        #expect(body.contains("attention: MainSwitcher.dot("))
         let status = try #require(window.range(of: "struct StatusBar: View"))
-        #expect(window[status.lowerBound...].prefix(4200).contains(".island(radius: 14)"))
+        #expect(!window[status.lowerBound...].prefix(4200).contains(".island("), "the status bar is plain text")
     }
 
     @Test func everyFieldUsesTheBrighterFieldSurface() throws {
@@ -589,7 +589,7 @@ struct SurfaceGuardTests {
         // A section's rows are one well; a segmented choice and a tab group are trays with a lifted selection.
         let rows = try source("Sources/HeedApp/Views/Settings/SettingsRows.swift")
         #expect(rows.contains(".well(radius: Theme.Radius.card)"))
-        #expect(rows.contains(".heedSelected(on)"))
+        #expect(rows.contains("SegmentedTabs("))
     }
 
     @Test func settingsTabsAreButtonGroupsAndSearchDrawsNoCrumbLine() throws {
@@ -598,7 +598,7 @@ struct SurfaceGuardTests {
             "Sources/HeedApp/Views/Settings/GitHubPages.swift",
         ] {
             let text = try source(path)
-            #expect(text.contains("ButtonGroup("), "\(path) draws its tabs itself")
+            #expect(text.contains("SegmentedTabs("), "\(path) draws its tabs itself")
             #expect(!text.contains("CalmTabs(") && !text.contains("settingsTabTrack"), "\(path) keeps a strip")
         }
         let search = try source("Sources/HeedApp/Views/Settings/SettingsSearchView.swift")

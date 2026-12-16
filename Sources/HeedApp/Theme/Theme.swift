@@ -11,11 +11,25 @@ import SwiftUI
 /// and keys, system font for chrome.
 enum Theme {
     /// The calm layout's measures: radii from the section down to a chip, and the gap between sections.
+    /// Concentric (`CalmRadius`): the window is 26, an island 16, an inset (a row, a field, a thumb) 10.
     enum Radius {
-        static let section: CGFloat = 16
+        static let window = CGFloat(CalmRadius.window)
+        static let section = CGFloat(CalmRadius.island)
+        static let inset = CGFloat(CalmRadius.inset)
         static let card: CGFloat = 12
-        static let control: CGFloat = 8
-        static let chip: CGFloat = 6
+        static let control = CGFloat(CalmRadius.control)
+        static let chip = CGFloat(CalmRadius.chip)
+    }
+
+    /// The spacing scale (`CalmSpace`): a view takes a step, not a bare number.
+    enum Space {
+        static let hairline = CGFloat(CalmSpace.hairline)
+        static let xs = CGFloat(CalmSpace.xs)
+        static let s = CGFloat(CalmSpace.s)
+        static let m = CGFloat(CalmSpace.m)
+        static let l = CGFloat(CalmSpace.l)
+        static let xl = CGFloat(CalmSpace.xl)
+        static let xxl = CGFloat(CalmSpace.xxl)
     }
 
     /// Sections sit this far from each other and from the window's edge; their contents sit `inset` from theirs.
@@ -33,12 +47,37 @@ enum Theme {
     /// A one-pixel edge that is felt more than seen.
     static let hairline = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(white: 1, alpha: 0.055) : NSColor(white: 0, alpha: 0.08)
+            ? NSColor(white: 1, alpha: 0.07) : NSColor(srgbRed: 20 / 255, green: 22 / 255, blue: 26 / 255, alpha: 0.09)
     })
     static let hairline2 = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             ? NSColor(white: 1, alpha: 0.10) : NSColor(white: 0, alpha: 0.14)
     })
+
+    /// The accent: the solid selection of a list that has the keyboard, an "on" toggle, the live count and the current
+    /// tab's glyph. Text and marks on it are `onAccentFill`.
+    static let accent = Color(CalmPalette.accent)
+    static let onAccentFill = Color(CalmPalette.onAccentFill)
+
+    // The sunken style (`Sunken`), one light from the top left: the well's fill, the shade falling inside it from the
+    // top left, the hairline inside its edge and the rim of light under it; and one step deeper for a pressed thing.
+    static let sunkFill = Color(dark: 0x0A0B0D, light: CalmPalette.well.light)
+    static let sunkShade = ink(dark: (0, 0.8), light: (20 / 255, 0.14))
+    static let sunkEdge = ink(dark: (0, 0.5), light: (20 / 255, 0.05))
+    static let sunkRim = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(white: 1, alpha: 0.08) : NSColor(white: 1, alpha: 0.95)
+    })
+    static let pressFill = Color(dark: 0x0A0B0C, light: 0xE6E5E0)
+    static let pressShade = ink(dark: (0, 0.8), light: (20 / 255, 0.26))
+    static let pressEdge = ink(dark: (0, 0.45), light: (20 / 255, 0.10))
+
+    private static func ink(dark: (CGFloat, CGFloat), light: (CGFloat, CGFloat)) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let (white, alpha) = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light
+            return NSColor(white: white, alpha: alpha)
+        })
+    }
 
     static let bg = Color(dark: 0x0F1114, light: 0xF6F7F8)
     static let bg2 = section

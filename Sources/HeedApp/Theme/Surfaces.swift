@@ -70,12 +70,12 @@ extension Theme {
 }
 
 extension View {
-    /// An island: a pane or chrome, lighter at the top and fading to the canvas, with a hairline edge and a lit top.
+    /// An island: a pane or chrome, one flat section fill on the canvas with a hairline edge.
     func island(radius: CGFloat = Theme.Radius.section, material: CalmMaterial = .regular) -> some View {
         modifier(IslandSurface(radius: radius, flat: false, material: material))
     }
 
-    /// A flat island, for Sessions only: its tone holds over the first three quarters and tapers over the last.
+    /// A flat island (Sessions' rail): the same flat fill as an island, kept as its own name for the rail.
     func flatIsland(radius: CGFloat = Theme.Radius.section, material: CalmMaterial = .regular) -> some View {
         modifier(IslandSurface(radius: radius, flat: true, material: material))
     }
@@ -119,28 +119,14 @@ private struct IslandSurface: ViewModifier {
         }
     }
 
+    /// Dark: one flat section fill, a hairline edge, no gradient (design round 2: the ladder is canvas, section,
+    /// raised).
     private func legacy(_ content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        let gradient = flat
-            ? LinearGradient(
-                stops: [
-                    .init(color: Theme.flatTop, location: 0), .init(color: Theme.flatMid, location: 0.72),
-                    .init(color: Theme.canvas, location: 1),
-                ], startPoint: .top, endPoint: .bottom
-            )
-            : LinearGradient(
-                stops: [
-                    .init(color: Theme.islandTop, location: 0), .init(color: Theme.islandMid, location: 0.52),
-                    .init(color: Theme.canvas, location: 1),
-                ], startPoint: .top, endPoint: .bottom
-            )
         return content
-            .background(gradient)
+            .background(Theme.section)
             .clipShape(shape)
             .overlay(shape.strokeBorder(Theme.hairline, lineWidth: 1))
-            .overlay(alignment: .top) {
-                if !flat { LitTop(radius: radius) }
-            }
             .shadow(color: Theme.sectionShadow, radius: 5, y: 1)
     }
 }
@@ -251,10 +237,8 @@ private struct WellSurface: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         content
-            .background(Theme.wellFill)
+            .background { Sunken(radius: radius) }
             .clipShape(shape)
-            .overlay(shape.strokeBorder(Theme.wellShade, lineWidth: 4).blur(radius: 3).clipShape(shape))
-            .overlay(shape.strokeBorder(Theme.hairline2, lineWidth: 1))
     }
 }
 
@@ -271,20 +255,5 @@ private struct RaisedCardSurface: ViewModifier {
             .overlay(shape.strokeBorder(accent.map { $0.opacity(0.5) } ?? Theme.hairline2, lineWidth: 1))
             .overlay(alignment: .top) { LitTop(radius: radius) }
             .shadow(color: Theme.shadow(0.5), radius: 3, y: 2)
-    }
-}
-
-/// The selected fill (SEL): the raised gradient with its lit top and a soft shadow, the same in rails, switchers,
-/// button groups, lists and cards. No border: `heedSelected` is the one way to select anything.
-struct SelFill: View {
-    var radius: CGFloat
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        shape.fill(LinearGradient(colors: [Theme.selFillTop, Theme.selFillBottom], startPoint: .top, endPoint: .bottom))
-            .overlay(alignment: .top) { LitTop(radius: radius) }
-            // Frosted light: the accent's 1 pt ring (clear in dark and in the old light).
-            .overlay(shape.strokeBorder(Theme.selRing, lineWidth: Theme.selRingWidth))
-            .shadow(color: Theme.shadow(0.45), radius: 1.5, y: 1)
     }
 }

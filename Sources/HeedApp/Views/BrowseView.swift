@@ -35,7 +35,8 @@ struct BrowseView: View {
         let notesTab = model.view == .notes
         HStack(alignment: .top, spacing: Theme.gap) {
             if layout.hasRail {
-                BrowseRail(compact: layout != .wide).shotRegion(.browseRail)
+                // The rail's lit row is the scope you are in, not the keyboard's cursor (that is in the list): sunken.
+                BrowseRail(compact: layout != .wide).environment(\.listFocused, false).shotRegion(.browseRail)
             }
             VStack(spacing: Theme.gap) {
                 // The repo's header (its tabs, how it stands, its actions): over the lists of a repo, and over the

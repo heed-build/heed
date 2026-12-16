@@ -81,7 +81,7 @@ struct SessionListLayoutTests {
         let start = try #require(calm.range(of: "private struct LitRow"))
         let end = try #require(calm.range(of: "/// The shape of a pane inside a section"))
         let body = String(calm[start.lowerBound ..< end.lowerBound])
-        #expect(body.contains("if selected { SessionSelFill(radius: 10) }"))
+        #expect(body.contains(".heedSelected(selected, radius: Theme.Radius.inset)"))
         #expect(!body.contains("Theme.block") && !body.contains("Theme.ask") && !body.contains("LinearGradient"))
     }
 
@@ -102,14 +102,21 @@ struct SessionListLayoutTests {
         #expect(String(github[row.lowerBound...].prefix(700)).contains("visibility == .revealed ? 0 : 1"))
     }
 
-    @Test func theSelectedRowHasItsOwnRefinedFillWithAHairlineAndASoftEdge() throws {
-        let fill = try source("Sources/HeedApp/Theme/SessionSelection.swift")
-        for part in ["Theme.selFillTop", "Theme.selFillBottom", "Theme.hairline2", "Theme.selRing", ".shadow("] {
-            #expect(fill.contains(part), "\(part)")
+    @Test func theSelectedRowIsTheOneSunkenStyleAndTurnsAccentOnlyWhileTheListHasTheKeyboard() throws {
+        let hover = try source("Sources/HeedApp/Theme/Hover.swift")
+        for part in [
+            "struct Sunken: View", "Theme.sunkFill", "Theme.sunkShade", "Theme.sunkEdge", "Theme.sunkRim",
+            "Theme.pressFill", "var listFocused: Bool", ".offset(y: 0.5)", "Theme.accent",
+        ] {
+            #expect(hover.contains(part), "\(part)")
         }
-        // A vertical gradient with a sheen over it and the inner highlight; light has its own clean stops.
-        #expect(fill.components(separatedBy: "LinearGradient(").count == 4)
-        #expect(fill.contains("dark ? Theme.selFillTop : Color(red:"))
+        #expect(
+            !FileManager.default
+                .fileExists(atPath: root.appendingPathComponent("Sources/HeedApp/Theme/SessionSelection.swift").path),
+            "the second selection fill is back"
+        )
+        let window = try source("Sources/HeedApp/Views/MainWindow.swift")
+        #expect(window.contains(".environment(\\.listFocused, model.mode != .insert)"))
     }
 
     @Test func theSpaceAboveAGroupIsASpacerOutsideTheHitArea() throws {

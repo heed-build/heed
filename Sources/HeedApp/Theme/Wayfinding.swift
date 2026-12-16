@@ -5,130 +5,10 @@ import SwiftUI
 // switcher's glyphs, the button group of an object's sub-pages, the object header that holds it, and the collapsible
 // left rail with its rows and group labels. A view composes these; it does not draw its own strip, crumb or rail.
 
-// MARK: Button group
-
-/// One button of a `ButtonGroup`: a title, an optional glyph, a quiet count, a dot where something there is news.
-struct ButtonGroupItem: Identifiable {
-    let id: String
-    var title: String
-    /// An SF Symbol before the title.
-    var glyph: String?
-    /// A quiet number after the title; nil or 0 shows none.
-    var count: Int?
-    /// A word of live state in place of the count (`4 running`), in the colour of work in progress.
-    var note: String?
-    /// News: a blue dot after the title.
-    var dot = false
-    /// The key that opens it; its cap draws only while HINT shows keys.
-    var key: String?
-    var help: String?
-}
-
-/// The sub-pages of one object (a goal's pages, a repo's tabs) as one tray of buttons in the header row, beside the
-/// title. The chosen button is lifted; counts are quiet; a dot means news. Never a strip, never a breadcrumb.
-struct ButtonGroup: View {
-    let items: [ButtonGroupItem]
-    let selection: String?
-    let select: (String) -> Void
-
-    var body: some View {
-        DroppingRow(spacing: 2) {
-            ForEach(items) { item in
-                let on = item.id == selection
-                HStack(spacing: 7) {
-                    if let glyph = item.glyph {
-                        Image(systemName: glyph).font(.system(size: 12))
-                            .foregroundStyle(on ? Theme.fg : Theme.fg3)
-                    }
-                    Text(item.title)
-                    if let note = item.note {
-                        Text(verbatim: note).font(Theme.ui(11.5, weight: .semibold)).foregroundStyle(Theme.busy)
-                    } else if let count = item.count, count > 0 {
-                        Text("\(count)").font(Theme.ui(11.5)).foregroundStyle(on ? Theme.fg2 : Theme.fg3)
-                    }
-                    if item.dot { Circle().fill(Theme.filter).frame(width: 6, height: 6) }
-                    if let key = item.key { KeyCap(text: key) }
-                }
-                .font(Theme.ui(13, weight: on ? .semibold : .regular))
-                .foregroundStyle(on ? Theme.fg : Theme.fg2)
-                .lineLimit(1)
-                .fixedSize()
-                .padding(.horizontal, 12)
-                .frame(height: CalmType.buttonGroupHeight - 6)
-                .heedSelected(on)
-                .contentShape(Rectangle())
-                .axID("pane-tab-\(item.id)")
-                .tap(radius: 8, hover: !on) { select(item.id) }
-                .help(item.help ?? item.title)
-                .layoutValue(key: DroppingRow.Pinned.self, value: on)
-            }
-        }
-        .clipped()
-        .padding(3)
-        .background(Tray())
-    }
-
-    /// A row that drops whole buttons from its end when the room is short (mono is wider than the sans it was drawn
-    /// for), never clipping one; the chosen button stays. A dropped button is still reachable by its key.
-    private struct DroppingRow: Layout {
-        struct Pinned: LayoutValueKey { static let defaultValue = false }
-        var spacing: CGFloat
-
-        private func shown(_ sizes: [CGSize], pinned: [Bool], room: CGFloat) -> [Bool] {
-            var keep = Array(repeating: true, count: sizes.count)
-            func width() -> CGFloat {
-                let kept = zip(sizes, keep).filter(\.1).map(\.0.width)
-                return kept.reduce(0, +) + spacing * CGFloat(max(kept.count - 1, 0))
-            }
-            var index = sizes.count - 1
-            while width() > room, index >= 0 {
-                if !pinned[index] { keep[index] = false }
-                index -= 1
-            }
-            return keep
-        }
-
-        func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
-            let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
-            let room = proposal.width ?? .infinity
-            let keep = shown(sizes, pinned: subviews.map { $0[Pinned.self] }, room: room)
-            let kept = zip(sizes, keep).filter(\.1).map(\.0)
-            let width = kept.map(\.width).reduce(0, +) + spacing * CGFloat(max(kept.count - 1, 0))
-            return CGSize(width: width, height: sizes.map(\.height).max() ?? 0)
-        }
-
-        func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
-            let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
-            let keep = shown(sizes, pinned: subviews.map { $0[Pinned.self] }, room: bounds.width)
-            var x = bounds.minX
-            for (index, subview) in subviews.enumerated() {
-                if keep[index] {
-                    subview.place(
-                        at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(sizes[index])
-                    )
-                    x += sizes[index].width + spacing
-                } else {
-                    subview.place(at: CGPoint(x: -10000, y: bounds.midY), anchor: .leading, proposal: .zero)
-                }
-            }
-        }
-    }
-
-    /// The sunken track the buttons sit in.
-    private struct Tray: View {
-        var body: some View {
-            let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
-            shape.fill(Theme.canvas)
-                .overlay(shape.strokeBorder(Theme.wellShade, lineWidth: 3).blur(radius: 2).clipShape(shape))
-                .overlay(shape.strokeBorder(Theme.hairline, lineWidth: 1))
-        }
-    }
-}
-
 // MARK: Object header
 
 /// An object page's header row: the title (one line, bold, never decorated), its version quiet beside it, the object's
-/// sub-pages as a `ButtonGroup`, and on the right whatever the page wants (status text, glyph buttons). A long title
+/// sub-pages as `SegmentedTabs`, and on the right whatever the page wants (status text, glyph buttons). A long title
 /// truncates; the group keeps the row and never drops to a strip of its own.
 struct ObjectHeader<Trailing: View>: View {
     let title: String
@@ -151,7 +31,7 @@ struct ObjectHeader<Trailing: View>: View {
             .frame(minWidth: 140, alignment: .leading)
             .layoutPriority(0)
             if !items.isEmpty {
-                ButtonGroup(items: items, selection: selection, select: select).layoutPriority(2)
+                SegmentedTabs(items: items, selection: selection, select: select).layoutPriority(2)
             }
             Spacer(minLength: 8)
             trailing().layoutPriority(1)
@@ -169,6 +49,30 @@ extension ObjectHeader where Trailing == EmptyView {
             title: title, version: version, versionHelp: versionHelp, items: items, selection: selection,
             select: select, trailing: { EmptyView() }
         )
+    }
+}
+
+// MARK: Rail footer
+
+/// The foot of a rail (design round 2, audit F-S7): nothing, or one row, 28 points, `fg3`, with a count or a few words
+/// on the left and at most one key on the right. Every view's rail ends this way, so the slot reads the same on all of
+/// them.
+struct RailFooter: View {
+    static let height: CGFloat = 28
+    let text: String
+    var key: String?
+
+    var body: some View {
+        HStack {
+            Text(text).foregroundStyle(Theme.fg3).lineLimit(1)
+            Spacer()
+            if let key { KeyCap(text: key) }
+        }
+        .font(Theme.ui(CalmType.meta))
+        .padding(.horizontal, Theme.Space.xl)
+        .frame(height: Self.height)
+        // The text sits a little above the island's edge, so the space under it matches the gutter.
+        .padding(.bottom, Theme.Space.hairline)
     }
 }
 
@@ -503,12 +407,8 @@ struct GroupGapHairline: View {
 }
 
 extension View {
-    /// A rail row's selection: Sessions' lit fill where `lit`, else the shared one.
-    @ViewBuilder func railSelected(_ selected: Bool, lit: Bool, radius: CGFloat = 9) -> some View {
-        if lit {
-            background { if selected { SessionSelFill(radius: radius) } }
-        } else {
-            heedSelected(selected, radius: radius)
-        }
+    /// A rail row's selection: the one shared sunken style (`lit` is what Sessions used to ask for its own fill).
+    func railSelected(_ selected: Bool, lit _: Bool, radius: CGFloat = 9) -> some View {
+        heedSelected(selected, radius: radius)
     }
 }

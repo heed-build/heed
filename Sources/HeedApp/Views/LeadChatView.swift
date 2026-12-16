@@ -361,22 +361,12 @@ private struct UpdateStyleToggle: View {
     var body: some View {
         HStack(spacing: 8) {
             Text("updates").font(Theme.ui(11)).foregroundStyle(Theme.fg4)
-            HStack(spacing: 2) {
-                ForEach(LeadUpdateStyle.allCases, id: \.self) { option in
-                    let on = option == style
-                    Text(option.title).font(Theme.ui(11.5, weight: on ? .semibold : .regular))
-                        .foregroundStyle(on ? Theme.fg : Theme.fg3)
-                        .padding(.horizontal, 9).frame(height: 22)
-                        .heedSelected(on, radius: 6)
-                        .contentShape(Rectangle())
-                        .tap(radius: 6, hover: !on) {
-                            model.perform(CommandInvocation(name: "lead.updates", arguments: [option.rawValue]))
-                        }
-                        .axID("lead-updates-\(option.rawValue)")
-                }
-            }
-            .padding(2)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.wellFill))
+            SegmentedTabs(
+                items: LeadUpdateStyle.allCases.map { SegmentedItem(id: $0.rawValue, title: $0.title) },
+                selection: style.rawValue, select: { id in
+                    model.perform(CommandInvocation(name: "lead.updates", arguments: [id]))
+                }, ax: "lead-updates"
+            )
         }
         .help("How the lead's status updates read")
     }

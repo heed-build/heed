@@ -79,7 +79,7 @@ struct SettingsRowRing: ViewModifier {
         content
             .background {
                 if focused == key {
-                    SelFill(radius: 10).padding(.horizontal, 4).padding(.vertical, 3)
+                    Sunken(radius: 10).padding(.horizontal, 4).padding(.vertical, 3)
                 }
             }
             .overlay {
@@ -133,10 +133,9 @@ struct SettingsStatusBar: View {
         }
         .font(Theme.ui(12.5))
         .foregroundStyle(Theme.fg3)
-        .padding(.leading, 7)
-        .padding(.trailing, 16)
-        .frame(height: 38)
-        .island(radius: 14)
+        .padding(.horizontal, 6)
+        .frame(height: CGFloat(Gutters.stripHeight))
+        .padding(.top, CGFloat(Gutters.islandsToStrip - Gutters.gap))
         .axID("settings-status")
     }
 

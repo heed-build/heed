@@ -30,10 +30,11 @@ private struct LitRow: ViewModifier {
     @State private var hovering = false
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.inset, style: .continuous)
         content
+            .heedSelected(selected, radius: Theme.Radius.inset)
             .background {
-                if selected { SessionSelFill(radius: 10) } else if hovering { shape.fill(Theme.raised) }
+                if !selected, hovering { shape.fill(Theme.raised) }
             }
             .contentShape(Rectangle())
             .onHover { hovering = $0 }
@@ -99,10 +100,8 @@ private struct SunkenWell: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         content
             .padding(inset)
-            .background(Theme.canvas.opacity(0.7))
+            .background { Sunken(radius: 14) }
             .clipShape(shape)
-            .overlay(shape.strokeBorder(Theme.hairline, lineWidth: 1))
-            .overlay(shape.strokeBorder(Theme.wellShade, lineWidth: 3).blur(radius: 3).clipShape(shape))
     }
 }
 
@@ -212,27 +211,19 @@ struct CalmChip: View {
     }
 }
 
-/// Views and sub-views as a segmented control: a raised track, the chosen segment lifted and bold.
+/// A short choice as segments: `SegmentedTabs` over any value. The chosen one is the sunken thumb.
 struct SegmentedControl<Value: Hashable>: View {
     let options: [(value: Value, title: String)]
     let selection: Value
     let choose: (Value) -> Void
 
     var body: some View {
-        HStack(spacing: 2) {
-            ForEach(options.indices, id: \.self) { index in
-                let option = options[index]
-                let on = option.value == selection
-                Text(option.title)
-                    .font(Theme.ui(12.5, weight: on ? .semibold : .regular))
-                    .foregroundStyle(on ? Theme.fg : Theme.fg3)
-                    .padding(.horizontal, 13).padding(.vertical, 4)
-                    .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(on ? Theme.raised2 : .clear))
-                    .tap { choose(option.value) }
-            }
-        }
-        .padding(3)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))
+        SegmentedTabs(
+            items: options.indices.map { SegmentedItem(id: "\($0)", title: options[$0].title) },
+            selection: options.firstIndex { $0.value == selection }.map(String.init), select: { id in
+                if let index = Int(id) { choose(options[index].value) }
+            }, ax: nil
+        )
         .fixedSize()
     }
 }
@@ -297,10 +288,11 @@ struct CalmButtonStyle: ButtonStyle {
             }
             .heedHover(radius: Theme.Radius.control, wash: wash, enabled: enabled, placement: .over)
             .overlay {
-                if configuration.isPressed, enabled {
-                    RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
-                        .fill(Theme.wellShade.opacity(0.5))
-                }
+                // Pressed: the sunken recipe, one step deeper, over the button's own fill.
+                if configuration.isPressed, enabled, kind != .primary { Sunken(
+                    radius: Theme.Radius.control,
+                    depth: .pressed
+                ) }
             }
             .heedFocusRing(focused, radius: Theme.Radius.control)
             .opacity(enabled ? 1 : 0.45)
@@ -376,7 +368,8 @@ struct ModePill: View {
     }
 }
 
-/// The top bar's single signal, "Needs you", as two joined segments: violet for asking, amber for blocked, each a glyph
+/// The top bar's single signal, "Needs you", a capsule of its own with two joined segments: violet for asking, amber
+/// for blocked, each a glyph
 /// and a count. The whole pill is one button; it opens the list it counts.
 struct NeedsYouPillView: View {
     let pill: NeedsYouPill
@@ -392,14 +385,15 @@ struct NeedsYouPillView: View {
                     Text(compact ? "\(part.count)" : part.text)
                 }
                 .foregroundStyle(tint)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 5)
+                .padding(.horizontal, 14)
+                .frame(height: CGFloat(SegmentedMetrics.trackHeight))
                 .background(tint.opacity(0.13))
             }
         }
         .font(Theme.ui(12.5, weight: .semibold))
         .lineLimit(1)
         .fixedSize()
+        .background { SegmentedTrack() }
         .clipShape(Capsule())
         .contentShape(Capsule())
         .tap(run)
@@ -420,7 +414,7 @@ extension AppView {
     }
 }
 
-/// A view's own tabs as a segmented control: each with a quiet count and its key (which F shows).
+/// A view's own tabs as `SegmentedTabs`: each with a quiet count and its key (which F shows).
 struct CalmTabs: View {
     struct Tab: Identifiable {
         let id: String
@@ -435,26 +429,10 @@ struct CalmTabs: View {
     let select: (String) -> Void
 
     var body: some View {
-        HStack(spacing: 2) {
-            ForEach(tabs) { tab in
-                let on = tab.id == active
-                HStack(spacing: 6) {
-                    Text(tab.title)
-                    if tab.count > 0 { Text("\(tab.count)").font(Theme.ui(12.5)).foregroundStyle(Theme.fg4) }
-                    if let key = tab.key { KeyCap(text: key) }
-                }
-                .font(Theme.ui(12.5, weight: on ? .semibold : .regular))
-                .foregroundStyle(on ? Theme.fg : Theme.fg3)
-                .padding(.horizontal, 13).padding(.vertical, 4)
-                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(on ? Theme.raised2 : .clear))
-                .contentShape(Rectangle())
-                .axID("pane-tab-\(tab.id)")
-                .tap { select(tab.id) }
-                .help(tab.help ?? tab.title)
-            }
-        }
-        .padding(3)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))
+        SegmentedTabs(
+            items: tabs.map { SegmentedItem(id: $0.id, title: $0.title, count: $0.count, key: $0.key, help: $0.help) },
+            selection: active, select: select
+        )
         .fixedSize()
     }
 }

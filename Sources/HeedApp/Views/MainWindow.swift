@@ -107,7 +107,7 @@ struct MainWindow: View {
             }
         }
         .padding(.horizontal, Theme.gap)
-        .padding(.bottom, Theme.gap)
+        .padding(.bottom, CGFloat(Gutters.stripToBottom))
         .background(WindowBackdrop())
         .overlay {
             if model.overlay == .diff { DiffOverlayView().shotRegion(.diffBody).padding(.top, 44).padding(.bottom, 28) }
@@ -121,6 +121,8 @@ struct MainWindow: View {
         // Key caps draw only while HINT is on; everything over the window below shows its keys always, as a dialog
         // or the keymap is about its keys.
         .environment(\.keyVisibility, KeyVisibility.chrome(in: model.mode))
+        // INSERT types into a terminal: the lists are not where the keys go, so a selection is sunken, not accent.
+        .environment(\.listFocused, model.mode != .insert)
         .environment(\.hintTyped, model.mode == .hint ? model.hintText : "")
         .overlayPreferenceValue(RailAnchorKey.self) { anchors in
             RailPopoverLayer(anchors: anchors)
@@ -309,34 +311,38 @@ struct TitleBar: View {
                     Text(model.view.tab.tabTitle).font(Theme.ui(14, weight: .semibold)).foregroundStyle(Theme.fg)
                     Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.fg3)
                 }
-                .padding(.horizontal, 10).padding(.vertical, 5)
-                .background(Capsule().fill(Theme.raised2))
+                .padding(.horizontal, CGFloat(SegmentedMetrics.sidePadding))
+                .frame(height: CGFloat(SegmentedMetrics.trackHeight))
+                .background { SegmentedTrack() }
             }
             .axID("view-tab-menu")
         }
         .shotRegion(.viewTabs)
     }
 
-    /// The views as names. The key beside each is HINT's to show.
+    /// The views as one capsule of tabs. The key beside each is HINT's to show.
     private var views: some View {
-        HStack(spacing: 4) {
-            ForEach(AppView.tabs, id: \.self) { view in
-                ViewTab(
-                    view: view, active: !model.settingsShown && model.view.tab == view,
-                    key: model.keyCap(for: view.tabCommand),
-                    dot: MainSwitcher.dot(view.rawValue, needsYou: model.switcherNeedsYou),
-                    badge: MainSwitcher.badge(view.rawValue, new: model.switcherNew)
+        SegmentedTabs(
+            items: AppView.tabs.map { view in
+                SegmentedItem(
+                    id: view.rawValue, title: view.tabTitle, glyph: MainSwitcher.item(view.rawValue)?.glyph,
+                    attention: MainSwitcher.dot(view.rawValue, needsYou: model.switcherNeedsYou),
+                    badge: MainSwitcher.badge(view.rawValue, new: model.switcherNew),
+                    key: model.keyCap(for: view.tabCommand), help: view.tabTitle
                 )
-                .axID("view-tab-\(view.rawValue)")
-                .tap { model.perform(CommandInvocation(name: view.tabCommand)) }
-            }
-        }
+            },
+            selection: model.settingsShown ? nil : model.view.tab.rawValue, select: { id in
+                if let view = AppView.tabs.first(where: { $0.rawValue == id }) {
+                    model.perform(CommandInvocation(name: view.tabCommand))
+                }
+            }, ax: "view-tab"
+        )
+        .fixedSize()
         .shotRegion(.viewTabs)
     }
 }
 
-/// Settings, at the right of the title bar: a cog, grey until Settings shows and blue while it does, when no view tab
-/// is lit.
+/// Settings, at the right of the title bar: a cog in a capsule of its own, accent while Settings shows.
 private struct SettingsCog: View {
     let active: Bool
     let key: String?
@@ -347,48 +353,13 @@ private struct SettingsCog: View {
         HStack(spacing: 4) {
             IconButton(
                 "gearshape\(active ? ".fill" : "")", title, command: active ? "settings.close" : "settings.open",
-                tint: active ? Theme.busy : nil, ax: "settings-cog", action: action
+                tint: active ? Theme.accent : nil, ax: "settings-cog", action: action
             )
             if let key { KeyCap(text: key) }
         }
-    }
-}
-
-/// One of the five views in the main switcher: its glyph and name, lifted and bold when it is the one shown, and an
-/// amber dot where something there needs you.
-private struct ViewTab: View {
-    let view: AppView
-    let active: Bool
-    let key: String?
-    let dot: Bool
-    /// What is new there: "3 NEW" beside the name, in the rail's own style.
-    var badge: Int?
-
-    var body: some View {
-        HStack(spacing: 7) {
-            if let item = MainSwitcher.item(view.rawValue) {
-                Image(systemName: item.glyph).font(.system(size: 12.5))
-                    .foregroundStyle(active ? Theme.fg : Theme.fg4)
-            }
-            Text(view.tabTitle).foregroundStyle(active ? Theme.fg : Theme.fg3)
-            if let badge {
-                Text("\(badge) NEW").font(Theme.mono(9.5)).foregroundStyle(Theme.fg3)
-                    .padding(.horizontal, 5).padding(.vertical, 1)
-                    .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.line))
-            }
-            if let key { KeyCap(text: key) }
-        }
-        .font(Theme.ui(13, weight: active ? .semibold : .regular))
-        .lineLimit(1)
-        .fixedSize()
-        .padding(.leading, 11)
-        .padding(.trailing, 13)
-        .frame(height: Gutters.switcherHeight)
-        .heedSelected(active, radius: 10)
-        .overlay(alignment: .topTrailing) {
-            if dot { Circle().fill(Theme.block).frame(width: 6, height: 6).padding(.top, 4).padding(.trailing, 5) }
-        }
-        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .padding(.horizontal, 3)
+        .frame(minWidth: CGFloat(SegmentedMetrics.trackHeight), minHeight: CGFloat(SegmentedMetrics.trackHeight))
+        .background { SegmentedTrack() }
     }
 }
 
@@ -454,10 +425,11 @@ struct StatusBar: View {
         }
         .font(Theme.ui(12.5))
         .foregroundStyle(Theme.fg3)
-        .padding(.leading, 7)
-        .padding(.trailing, 16)
-        .frame(height: 38)
-        .island(radius: 14)
+        .padding(.horizontal, 6)
+        .frame(height: CGFloat(Gutters.stripHeight))
+        // Plain text and keycaps on the canvas: no island, no line, no shadow. The mode pill is the one filled thing.
+        // It sits centred in the gap under the islands (`Gutters.foot`): 12 above, 32 here, 12 below.
+        .padding(.top, CGFloat(Gutters.islandsToStrip - Gutters.gap))
     }
 
     /// What you are looking at, then a flash or the first thing wrong with the config.

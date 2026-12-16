@@ -36,7 +36,7 @@ private struct RunningHeader: View {
         let goals = model.goals
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 14) {
-                ButtonGroup(
+                SegmentedTabs(
                     items: GoalSubPage.allCases.map { page in
                         ButtonGroupItem(
                             id: page.rawValue, title: page.title, key: model.keyText(for: page.command, in: "goals"),

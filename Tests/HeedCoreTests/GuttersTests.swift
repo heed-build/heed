@@ -49,10 +49,11 @@ struct GuttersTests {
     }
 
     @Test func aPageDoesNotAddAnInsetBesideItsIslandsOnTopOfTheGutter() throws {
-        // The dashboard's wells and the goal page's cards sit in the page's gutter: no horizontal padding of their own.
+        // The dashboard's wells sit inside the Insights island, a CalmSpace step in from its edge on every side (not the
+        // gutter's); the goal page's cards add no horizontal padding of their own.
         let dashboard = try source("Sources/HeedApp/Views/DashboardView.swift")
         #expect(!dashboard.contains(".padding(Theme.gap)"))
-        #expect(dashboard.contains(".padding(.vertical, Theme.gap)"))
+        #expect(dashboard.contains(".padding(CalmSpace.xl)"))
         let goal = try source("Sources/HeedApp/Views/GoalRunningView.swift")
         #expect(!goal.contains(".padding(.horizontal, 20).padding(.top, 6)"))
     }

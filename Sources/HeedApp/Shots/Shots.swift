@@ -992,6 +992,11 @@ enum Shots {
     /// Browse (`gb`): an org's open items with the thread beside them, and the quick jump with a big org's warning.
     static let browse: [Shot] = [
         Shot(id: "github/browse", keys: "gb"),
+        // The cursor off the list leaves the reader with nothing to show: the centred empty state.
+        Shot(id: "github/browse-nothing-selected", prepare: { model in
+            model.view = .browse
+            model.itemCursor[.browse] = 999
+        }),
         // For you: what waits on you, and what is new since you looked (the blue dots), as ordinary Browse lists.
         Shot(id: "github/browse-foryou", keys: "gF"),
         Shot(id: "github/browse-foryou-new", keys: "gFgF"),
@@ -1755,6 +1760,9 @@ enum Shots {
     /// Goals (`gG`), on the fake world's goals (`GoalFixtures`).
     static let goals: [Shot] = wizard + [
         Shot(id: "goals/goals", keys: "gG"),
+        // Goals in a narrow window (the list rail shut, the lead page in one column) and with none yet.
+        Shot(id: "goals/narrow", size: CGSize(width: 760, height: 900), keys: "gG"),
+        Shot(id: "goals/empty", keys: "gG", prepare: { $0.goals.apply(.empty) }),
         // Goals with no plan yet (nothing on it; sessions, a source and a tracker on it), an archived one that offers
         // deleting it, the dialog that names what goes, and the rail with the archived goal selected.
         Shot(id: "goals/noplan", prepare: { $0.loadGoalDeleteFixture(open: GoalsBrowser.emptyGoal) }),

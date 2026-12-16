@@ -11,14 +11,15 @@ struct GoalRunningView: View {
     var body: some View {
         if let running = model.runningGoal(goal) {
             VStack(alignment: .leading, spacing: 12) {
-                RunningHeader(running: running).shotRegion(.goalRunHeader).padding(.horizontal, 10)
+                RunningHeader(running: running).shotRegion(.goalRunHeader).padding(.horizontal, CalmSpace.xl)
                 switch model.goals.sub {
                 case .lead: LeadPage(running: running)
                 case .board: BoardPage(running: running).shotRegion(.goalBoardPage)
                 case .plan: GoalPlanPane(goal: goal).shotRegion(.goalPlanPage)
                 }
             }
-            .padding(.top, 6)
+            .padding(.top, CalmSpace.l)
+            .padding(.horizontal, CalmSpace.m)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else {
             NoPlanView(goal: goal)
@@ -101,17 +102,35 @@ private struct LeadPage: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 16) {
-            if model.goals.showSummary, let summary = model.summaryShown(running.board) {
-                ListScroll { SwarmSummaryView(board: running.board, summary: summary).shotRegion(.swarmSummary) }
-            } else if showsLegacy {
-                LegacyLeadFeed(running: running)
-            } else {
-                LeadChatView(swarm: running.board.swarm, goal: running.goal, running: running)
+        // Two columns (the chat and the side rail) while the page is wide; one under ~940 pt, the rail under the chat,
+        // so the chat never narrows to a character a line (`GoalsLayout`).
+        GeometryReader { geometry in
+            let one = GoalsLayout.columns(pageWidth: geometry.size.width) == .one
+            Group {
+                if one {
+                    VStack(alignment: .leading, spacing: 16) {
+                        chat.frame(minHeight: 280)
+                        GoalRightRail(running: running, compact: true).frame(height: 320)
+                    }
+                } else {
+                    HStack(alignment: .top, spacing: 16) {
+                        chat
+                        GoalRightRail(running: running)
+                    }
+                }
             }
-            GoalRightRail(running: running)
+            .padding(.bottom, 14)
         }
-        .padding(.bottom, 14)
+    }
+
+    @ViewBuilder private var chat: some View {
+        if model.goals.showSummary, let summary = model.summaryShown(running.board) {
+            ListScroll { SwarmSummaryView(board: running.board, summary: summary).shotRegion(.swarmSummary) }
+        } else if showsLegacy {
+            LegacyLeadFeed(running: running)
+        } else {
+            LeadChatView(swarm: running.board.swarm, goal: running.goal, running: running)
+        }
     }
 }
 

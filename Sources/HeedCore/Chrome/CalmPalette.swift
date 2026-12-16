@@ -337,12 +337,17 @@ public enum CalmType {
 
     public static let pageTitle = Step(size: 20, line: 26, weight: 600)
     public static let modalTitle = Step(size: 17, line: 22, weight: 600)
+    /// A figure on a dashboard tile.
+    public static let figure = Step(size: 28, line: 34, weight: 600)
     public static let paneTitle = Step(size: 15, line: 20, weight: 600)
     public static let sectionTitle = Step(size: 13.5, line: 18, weight: 600)
     public static let body = Step(size: 13, line: 19, weight: 400)
     public static let secondary = Step(size: 12.5, line: 18, weight: 400)
     public static let meta = Step(size: 12, line: 16, weight: 400)
     public static let key = Step(size: 11, line: 14, weight: 400)
+
+    /// A dashboard tile's height: its padding, a figure and a label of up to two lines. One height for all four.
+    public static let tileHeight = 2 * CalmSpace.xl + figure.line + CalmSpace.xs + 2 * secondary.line
 
     /// A header row and the sub-page button group inside it.
     public static let headerRowHeight = 40.0

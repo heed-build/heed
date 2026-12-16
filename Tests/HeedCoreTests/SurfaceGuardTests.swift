@@ -498,6 +498,25 @@ struct SurfaceGuardTests {
         }
     }
 
+    @Test func goalsIsARailIslandPlusOneContentIslandThatFallsToOneColumnWhenNarrow() throws {
+        let goals = try source("Sources/HeedApp/Views/GoalsView.swift")
+        #expect(goals.contains(".environment(\\.insideIsland, true)") && goals.contains(".island()"))
+        #expect(goals.contains("GoalsLayout.shutBelow") && goals.contains("GoalsLayout.columns("))
+        let running = try source("Sources/HeedApp/Views/GoalRunningView.swift")
+        #expect(running.contains("GoalsLayout.columns("), "the lead page never narrows its chat to a character a line")
+        // Empty states are the one centred pattern, not a bespoke placeholder.
+        #expect(goals.contains("EmptyState("))
+        let browse = try source("Sources/HeedApp/Views/BrowseView.swift")
+        #expect(browse.contains("title: \"Nothing selected\""))
+    }
+
+    @Test func insightsIsABareRailOnTheCanvasAndOneContentIsland() throws {
+        let bar = try source("Sources/HeedApp/Views/PaneBar.swift")
+        #expect(bar.contains(".bare()") && bar.contains(".environment(\\.insideIsland, true)"))
+        let dashboard = try source("Sources/HeedApp/Views/DashboardView.swift")
+        #expect(dashboard.contains("CalmType.tileHeight"), "the four tiles are one height")
+    }
+
     @Test func insightsPicksItsPageInACollapsibleRailNotAStrip() throws {
         let bar = try source("Sources/HeedApp/Views/PaneBar.swift")
         #expect(bar.contains("CollapsibleRail(id: \"insights\""))

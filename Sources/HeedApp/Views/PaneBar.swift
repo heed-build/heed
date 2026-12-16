@@ -29,12 +29,16 @@ struct InsightsRail: View {
                     .axID("pane-tab-\(tab.pane)")
             }
         }
+        .bare()
+        .subtitle(model.view == .dashboard ? "last \(DashboardText.range(model.dashboard.range))" : "")
+        // The page you are on, not the keyboard's cursor: sunken, as the other rails.
+        .environment(\.listFocused, false)
         .shotRegion(.historyPaneTabs)
     }
 }
 
-/// Every Insights view: the rail on the left, the page beside it, straight on the canvas. The dashboard draws its
-/// figures and charts in wells, a list page is its rows on the canvas with the detail as an island.
+/// Every Insights view: the bare rail on the canvas, and the page in one island beside it. The dashboard draws its
+/// figures and charts in wells inside it.
 struct InsightsPage<Content: View>: View {
     @Environment(AppModel.self) private var model
     @ViewBuilder let content: () -> Content
@@ -42,6 +46,8 @@ struct InsightsPage<Content: View>: View {
     var body: some View {
         HStack(spacing: Theme.gap) {
             InsightsRail().shotRegion(.historyPaneBar)
+            // The rail is bare on the canvas; ONE island holds the page (design round 2, `island-insights-3`). The
+            // pages' own islands draw nothing inside it, so a list page is its rows and detail split by hairlines.
             VStack(spacing: Theme.gap) {
                 if model.view == .telemetry {
                     HStack { Spacer(minLength: 0); TelemetryReceiverPill() }.padding(.horizontal, 6)
@@ -49,6 +55,8 @@ struct InsightsPage<Content: View>: View {
                 content()
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .environment(\.insideIsland, true)
+            .island()
         }
     }
 }

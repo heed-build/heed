@@ -119,7 +119,16 @@ struct BrowseView: View {
                         } else if let item {
                             BrowseReader(item: item).id(item.id).axID("browse-reader")
                         } else {
-                            Text("").frame(maxWidth: .infinity, maxHeight: .infinity)
+                            // Nothing picked: the one empty-state pattern, centred in this pane (not the island).
+                            EmptyState(
+                                title: "Nothing selected",
+                                detail: "Pick an item to see its detail, its checks and what you can do with it.",
+                                actions: [EmptyState.Action(
+                                    "Open it",
+                                    "browse.open",
+                                    key: model.keyText(for: "browse.open", in: "browse")
+                                )]
+                            )
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

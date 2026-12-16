@@ -14,10 +14,14 @@ write to it.
 
 ## Ask
 
+An empty Ask is one centred prompt: the heading, a sentence about what to ask, the box and up to three example questions, in the middle of the page. The Evidence column is hidden until there is something to cite. On the first question the box moves down to the foot of the chat, the examples go and the Evidence column opens (with Reduce Motion on, nothing travels: the two layouts crossfade).
+
+![An empty Ask: the prompt, the box and example questions, centred](../images/shots/recall/ask-empty.png)
+
 `i` opens the ask box, `↩` asks, `⎋` leaves it. The answer is written by your agent from the facts heed found, and every
-claim carries a number that points at one of them. The Evidence island on the right shows that fact as a card (the other facts the answer stands on are a second island under it, **Sources**, and a dock at the foot holds **Open session** and **Outdated or wrong?**, locked when they cannot apply). The chat is a bordered container that rings green while you type. The card holds: the
-decision, why it was made, the option that was rejected, when it held, what it touches, how sure heed is (settled when a
-merged pull request or your own words back it, seen once otherwise) and where it may go (private or public, with its org).
+claim carries a number that points at one of them. The Evidence column on the right of the same page shows that fact as a card, with **Sources** (the other facts the answer stands on) under it and **Open session** and **Outdated or wrong?** at the foot, locked when they cannot apply. The box rings blue while you type. The card holds: the
+decision, why it was made, the option that was rejected, when it held, what it touches, where it may go (private or public, with its org) and how sure heed is (settled when a
+merged pull request or your own words back it, seen once otherwise).
 `j` and `k` page through the facts. A number the facts do not contain is dropped from the answer, and a question that finds
 nothing says so without asking a model.
 

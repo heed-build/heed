@@ -633,14 +633,16 @@ struct SurfaceGuardTests {
         // Figures and the constellation are wells, "Remember when" is raised, the ask field is the bright one.
         #expect(view.components(separatedBy: ".well(radius: 12)").count - 1 == 2)
         #expect(view.contains(".raisedCard(radius: 12)"))
-        #expect(view.contains(".fieldSurface(radius: 12"))
-        // The component page: standing decisions a well, open loose ends and works with an island, no kicker.
+        #expect(view.contains(".fieldSurface(radius: 16"))
+        // The component page: standing decisions a well, open loose ends and works with a raised card, no kicker.
         let page = try #require(pages.range(of: "struct RecallComponentPageView"))
         let body = pages[page.lowerBound...].prefix(1800)
-        #expect(body.contains(".well(radius: 14)") && body.contains(".island(radius: 14)"))
+        #expect(body.contains(".well(radius: 14)") && body.contains(".raisedCard(radius: 14)"))
         #expect(!pages.contains("Text(\"Component · "))
-        #expect(view.contains("RecallEvidencePanel()"))
-        #expect(pages.contains("InsightsStack(") && pages.contains(".island()"))
+        // One content island next to the rail; the Evidence column is a column of it, never an island of its own.
+        #expect(view.components(separatedBy: ".island()").count - 1 == 1)
+        #expect(view.contains(".environment(\\.insideIsland, true)"))
+        #expect(pages.contains("RecallEvidencePanel()") && !pages.contains("InsightsStack(") && !pages.contains(".island()"))
     }
 
     @Test func headerFactsAndDashboardTilesGiveWayWholeNotClipped() throws {

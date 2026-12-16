@@ -115,6 +115,16 @@ struct CollapsibleRail<Actions: View, Expanded: View, Collapsed: View>: View {
     /// Pinned under the scrolling rows, over a hairline: what is always one click away (Browse's Autopilot).
     var footer: AnyView?
 
+    /// A quiet line under the title (Recall's org).
+    var subtitle: String?
+
+    /// The same rail with a quiet line under its title.
+    func subtitle(_ subtitle: String) -> Self {
+        var copy = self
+        copy.subtitle = subtitle
+        return copy
+    }
+
     /// The same rail, `width` wide while open.
     func width(_ width: CGFloat) -> Self {
         var copy = self
@@ -165,9 +175,12 @@ struct CollapsibleRail<Actions: View, Expanded: View, Collapsed: View>: View {
             if !shut, titleless {
                 actions()
             } else if !shut {
-                HStack(spacing: 6) {
-                    Text(title).font(Theme.ui(13.5, weight: .bold)).foregroundStyle(Theme.fg).lineLimit(1)
-                    if let count { Text("\(count)").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3) }
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(spacing: 6) {
+                        Text(title).font(Theme.ui(13.5, weight: .bold)).foregroundStyle(Theme.fg).lineLimit(1)
+                        if let count { Text("\(count)").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3) }
+                    }
+                    if let subtitle { Text(subtitle).font(Theme.ui(12)).foregroundStyle(Theme.fg3).lineLimit(1) }
                 }
                 Spacer(minLength: 4)
                 actions()

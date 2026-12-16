@@ -10,37 +10,37 @@ import Testing
 struct FrostedLightTests {
     // MARK: Dark and the old light are pinned
 
-    /// Every `HexPair` of `CalmPalette` as it was before Frosted: dark must never change in this work, and the old
-    /// light
-    /// is what the prototype's switch falls back to.
+    /// Every `HexPair` of `CalmPalette` as design round 2 set it (the warm light ladder, the one accent). A change here
+    /// is a
+    /// design change: edit the pair and say why in the commit.
     private static let pinned: [(String, HexPair, UInt32, UInt32)] = [
-        ("canvas", CalmPalette.canvas, 0x0A0B0D, 0xE4E7EB),
-        ("section", CalmPalette.section, 0x131519, 0xFFFFFF),
-        ("raised", CalmPalette.raised, 0x1A1D22, 0xF1F3F5),
-        ("raised2", CalmPalette.raised2, 0x21252B, 0xE3E6EA),
-        ("islandTop", CalmPalette.islandTop, 0x16191E, 0xFFFFFF),
-        ("islandMid", CalmPalette.islandMid, 0x0F1114, 0xF6F7F9),
-        ("flatTop", CalmPalette.flatTop, 0x121519, 0xFFFFFF),
-        ("flatMid", CalmPalette.flatMid, 0x111418, 0xFBFBFC),
-        ("well", CalmPalette.well, 0x060708, 0xDCE0E5),
-        ("cardTop", CalmPalette.cardTop, 0x1D2127, 0xFFFFFF),
-        ("cardBottom", CalmPalette.cardBottom, 0x15181D, 0xF3F5F7),
-        ("liftTop", CalmPalette.liftTop, 0x2A2E35, 0xFFFFFF),
-        ("liftBottom", CalmPalette.liftBottom, 0x1E2127, 0xEDEFF2),
-        ("field", CalmPalette.field, 0x22262C, 0xFFFFFF),
+        ("canvas", CalmPalette.canvas, 0x0A0B0D, 0xE9E8E4),
+        ("section", CalmPalette.section, 0x141619, 0xFAF9F7),
+        ("raised", CalmPalette.raised, 0x1F2226, 0xFFFFFF),
+        ("raised2", CalmPalette.raised2, 0x272B30, 0xEBEAE6),
+        ("islandTop", CalmPalette.islandTop, 0x141619, 0xFAF9F7),
+        ("islandMid", CalmPalette.islandMid, 0x141619, 0xFAF9F7),
+        ("flatTop", CalmPalette.flatTop, 0x141619, 0xFAF9F7),
+        ("flatMid", CalmPalette.flatMid, 0x141619, 0xFAF9F7),
+        ("well", CalmPalette.well, 0x0E0F11, 0xEDECE8),
+        ("cardTop", CalmPalette.cardTop, 0x1F2226, 0xFFFFFF),
+        ("cardBottom", CalmPalette.cardBottom, 0x1B1E22, 0xF8F7F4),
+        ("liftTop", CalmPalette.liftTop, 0x272B30, 0xFFFFFF),
+        ("liftBottom", CalmPalette.liftBottom, 0x1F2226, 0xF2F1EE),
+        ("field", CalmPalette.field, 0x1F2226, 0xFFFFFF),
         ("dockTop", CalmPalette.dockTop, 0x241F2E, 0xEFEBF6),
         ("dockBottom", CalmPalette.dockBottom, 0x18141F, 0xE4DFEE),
-        ("fg", CalmPalette.fg, 0xECEDEF, 0x15181B),
-        ("fg2", CalmPalette.fg2, 0xA9AEB6, 0x40464E),
-        ("fg3", CalmPalette.fg3, 0x7C838C, 0x5A616A),
-        ("fg4", CalmPalette.fg4, 0x565C64, 0x767D86),
+        ("fg", CalmPalette.fg, 0xE9EBEE, 0x17191C),
+        ("fg2", CalmPalette.fg2, 0xB2B7BE, 0x464B52),
+        ("fg3", CalmPalette.fg3, 0x868C94, 0x5A616A),
+        ("fg4", CalmPalette.fg4, 0x5E646B, 0x767D86),
         ("idInk", CalmPalette.idInk, 0xC9CDD3, 0x2C3238),
         ("busy", CalmPalette.busy, 0x67B0F9, 0x1560BD),
         ("block", CalmPalette.block, 0xF9BB51, 0x8F5A00),
         ("ask", CalmPalette.ask, 0xC79EF7, 0x7440C2),
         ("done", CalmPalette.done, 0x72D699, 0x1B7A43),
         ("err", CalmPalette.err, 0xF97770, 0xC0302A),
-        ("hint", CalmPalette.hint, 0x73DFDF, 0x0B7A7A),
+        ("hint", CalmPalette.hint, 0x73DFDF, 0x0A7272),
         ("ink", CalmPalette.ink, 0x101114, 0xFFFFFF),
         ("onAccent", CalmPalette.onAccent, 0x08150E, 0xFFFFFF),
         ("inverse", CalmPalette.inverse, 0xDFE3E8, 0x23272C),
@@ -48,14 +48,14 @@ struct FrostedLightTests {
         ("primaryBottom", CalmPalette.primaryBottom, 0x237A4D, 0x237A4D),
         ("primaryText", CalmPalette.primaryText, 0xF2FFF7, 0xF2FFF7),
         ("primaryRim", CalmPalette.primaryRim, 0x72D699, 0x72D699),
-        ("keyCap", CalmPalette.keyCap, 0x1A1D20, 0xFFFFFF),
-        ("keyCapBorder", CalmPalette.keyCapBorder, 0x373C43, 0xC2C8CF),
+        ("keyCap", CalmPalette.keyCap, 0x1E2125, 0xF2F1EE),
+        ("keyCapBorder", CalmPalette.keyCapBorder, 0x373C43, 0xD3D1CB),
         ("chart", CalmPalette.chart, 0x67B0F9, 0x2468C8),
         ("chartQuiet", CalmPalette.chartQuiet, 0x7C838C, 0x8A919A),
-        ("track", CalmPalette.track, 0x1E2227, 0xE8EBEE),
+        ("track", CalmPalette.track, 0x1E2227, 0xE6E4DF),
     ]
 
-    @Test("every dark colour of the calm palette is what it was before Frosted")
+    @Test("every dark colour of the calm palette is what the design set")
     func darkIsUnchanged() {
         #expect(Self.pinned.count == 39)
         for (name, pair, dark, _) in Self.pinned {
@@ -63,7 +63,7 @@ struct FrostedLightTests {
         }
     }
 
-    @Test("the light colours the switch falls back to are what they were")
+    @Test("every light colour of the calm palette is what the design set")
     func oldLightIsUnchanged() {
         for (name, pair, _, light) in Self.pinned {
             #expect(pair.light == light, "\(name).light moved")

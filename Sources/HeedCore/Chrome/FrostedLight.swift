@@ -151,14 +151,14 @@ public enum FrostedLight {
     public static func spec(_ material: CalmMaterial) -> GlassSpec {
         switch material {
         case .thin: GlassSpec(
-                material: .thin, tintAlpha: 0.64, darkBackdropAlpha: 0.88, solid: 0xECEFF7,
+                material: .thin, tintAlpha: 0.64, darkBackdropAlpha: 0.88, solid: 0xF6F5F1,
                 solidIncreaseContrast: 0xF7F9FD,
                 innerEdgeAlpha: 0.45, topHighlightAlpha: 0.85, outerHairlineAlpha: 0.16, outerHairlineAlphaSolid: 0.26,
                 outerLineAlphaIncreaseContrast: 0.70, outerLineWidthIncreaseContrast: 1,
                 shadows: shadows([(8, 24, 0.09)]), shadowsSolid: shadows([(6, 16, 0.08)])
             )
         case .regular: GlassSpec(
-                material: .regular, tintAlpha: 0.78, darkBackdropAlpha: 0.90, solid: 0xF1F4FA,
+                material: .regular, tintAlpha: 0.78, darkBackdropAlpha: 0.90, solid: 0xFAF9F7,
                 solidIncreaseContrast: 0xF7F9FD,
                 innerEdgeAlpha: 0.55, topHighlightAlpha: 0.95, outerHairlineAlpha: 0.20, outerHairlineAlphaSolid: 0.28,
                 outerLineAlphaIncreaseContrast: 0.70, outerLineWidthIncreaseContrast: 1,
@@ -166,7 +166,7 @@ public enum FrostedLight {
                 shadowsSolid: shadows([(1, 2, 0.10), (8, 20, 0.10)])
             )
         case .thick: GlassSpec(
-                material: .thick, tintAlpha: 0.92, darkBackdropAlpha: 0.96, solid: 0xFAFBFE,
+                material: .thick, tintAlpha: 0.92, darkBackdropAlpha: 0.96, solid: 0xFFFFFF,
                 solidIncreaseContrast: 0xFFFFFF,
                 innerEdgeAlpha: 0.70, topHighlightAlpha: 1, outerHairlineAlpha: 0.24, outerHairlineAlphaSolid: 0.32,
                 outerLineAlphaIncreaseContrast: 0.80, outerLineWidthIncreaseContrast: 1.5,
@@ -177,14 +177,14 @@ public enum FrostedLight {
     }
 
     /// The cool ink the shadows and hairlines are drawn in.
-    public static let shadowInk: UInt32 = 0x1E2864
-    public static let hairlineInk: UInt32 = 0x182050
+    public static let shadowInk: UInt32 = 0x1A1814
+    public static let hairlineInk: UInt32 = 0x14161A
 
     // MARK: Canvas and window
 
     /// What the window draws under the islands when it cannot show the desktop: Reduce Transparency and Increase
     /// Contrast. In glass the window is the system's own behind-window material, washed by `windowWash`.
-    public static func canvas(_ mode: FrostedMode) -> UInt32 { mode == .increaseContrast ? 0xCBD3E4 : 0xD9E0EE }
+    public static func canvas(_ mode: FrostedMode) -> UInt32 { mode == .increaseContrast ? 0xDAD8D3 : 0xE9E8E4 }
 
     /// A faint cool wash over the behind-window material, so the window reads as one even over a plain desktop.
     public static let windowWash: (hex: UInt32, alpha: Double) = (0xD4DCEC, 0.30)
@@ -198,8 +198,8 @@ public enum FrostedLight {
     public static func ramp(_ mode: FrostedMode) -> FrostedRamp {
         switch mode {
         case .glass, .reduceTransparency: FrostedRamp(
-                fg: ink(0x0A0E20, 0.96), fg2: ink(0x0E1328, 0.84), fg3: ink(0x0E1328, 0.72), fg4: ink(0x0E1328, 0.56),
-                idInk: 0x1D2336, busy: 0x1452C0, block: 0x855000, ask: 0x6330B8, done: 0x126A38, err: 0xAF2119,
+                fg: ink(0x0E1013, 0.96), fg2: ink(0x121417, 0.84), fg3: ink(0x121417, 0.72), fg4: ink(0x121417, 0.56),
+                idInk: 0x23272C, busy: 0x1452C0, block: 0x855000, ask: 0x6330B8, done: 0x126A38, err: 0xAF2119,
                 hint: 0x096363
             )
         case .increaseContrast: FrostedRamp(

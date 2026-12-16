@@ -21,6 +21,20 @@ struct GuttersTests {
         #expect(TitleBarGeometry.barHeight == Gutters.barHeight)
     }
 
+    @Test func theFootIsTwelveThirtyTwoTwelveAndTheStripHasNoSurface() throws {
+        #expect(Gutters.footHeight == 56)
+        #expect(Gutters.islandsToStrip == 12 && Gutters.stripHeight == 32 && Gutters.stripToBottom == 12)
+        let bar = try source("Sources/HeedApp/Views/MainWindow.swift")
+        let start = try #require(bar.range(of: "struct StatusBar: View"))
+        let end = try #require(bar.range(of: "/// What you are looking at, then a flash"))
+        let body = String(bar[start.lowerBound ..< end.lowerBound])
+        #expect(body.contains(".frame(height: CGFloat(Gutters.stripHeight))"))
+        #expect(!body.contains(".island("), "the status strip is plain text on the canvas")
+        let settings = try source("Sources/HeedApp/Views/Settings/SettingsRowKeys.swift")
+        let from = try #require(settings.range(of: "struct SettingsStatusBar"))
+        #expect(!settings[from.lowerBound...].contains(".island("))
+    }
+
     @Test func theThemeGapIsTheGutter() throws {
         #expect(try source("Sources/HeedApp/Theme/Theme.swift").contains("static let gap = CGFloat(Gutters.gap)"))
     }
@@ -30,8 +44,8 @@ struct GuttersTests {
         // The bar holds the gap under the switcher, so the stack around it has none, and the islands' stack has one.
         #expect(window.contains("VStack(spacing: 0) {\n            TitleBar()"))
         #expect(window.contains("VStack(spacing: Theme.gap) {\n                if model.tutor"))
-        #expect(window.contains(".padding(.horizontal, Theme.gap)\n        .padding(.bottom, Theme.gap)"))
-        #expect(window.contains(".frame(height: Gutters.switcherHeight)"))
+        #expect(window
+            .contains(".padding(.horizontal, Theme.gap)\n        .padding(.bottom, CGFloat(Gutters.stripToBottom))"))
     }
 
     @Test func aPageDoesNotAddAnInsetBesideItsIslandsOnTopOfTheGutter() throws {

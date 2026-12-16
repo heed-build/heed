@@ -1703,7 +1703,7 @@ final class AppModel {
         keyProblems = built.problems
         Palette.shared.apply(decoded)
         if !isFixture { AppearanceControl.apply(decoded.appearance, darkTerminal: decoded.darkTerminal) }
-        FrostedState.shared.apply(style: decoded.lightStyle, tint: decoded.frostedTint, remember: !isFixture)
+        FrostedState.shared.apply(tint: decoded.frostedTint, remember: !isFixture)
         if !isFixture {
             let shortcuts: [(GlobalHotKey.Name, String, () -> Void)] = [
                 (.startWork, decoded.globalStartWork, { [weak self] in self?.openStandaloneStartWork() }),

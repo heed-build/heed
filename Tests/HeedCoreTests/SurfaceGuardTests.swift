@@ -642,7 +642,8 @@ struct SurfaceGuardTests {
         // One content island next to the rail; the Evidence column is a column of it, never an island of its own.
         #expect(view.components(separatedBy: ".island()").count - 1 == 1)
         #expect(view.contains(".environment(\\.insideIsland, true)"))
-        #expect(pages.contains("RecallEvidencePanel()") && !pages.contains("InsightsStack(") && !pages.contains(".island()"))
+        #expect(pages.contains("RecallEvidencePanel()") && !pages.contains("InsightsStack(") && !pages
+            .contains(".island()"))
     }
 
     @Test func headerFactsAndDashboardTilesGiveWayWholeNotClipped() throws {

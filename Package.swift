@@ -45,7 +45,7 @@ targets.append(.executableTarget(
 
 let package = Package(
     name: "Heed",
-    platforms: [.macOS(.v15)],
+    platforms: [.macOS(.v26)],
     products: [
         .executable(name: "HeedApp", targets: ["HeedApp"]),
         .executable(name: "heed", targets: ["heed"]),

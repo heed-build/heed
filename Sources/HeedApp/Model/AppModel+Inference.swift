@@ -148,17 +148,16 @@ extension AppModel {
 enum LocalModels {
     static var availability: LocalModel {
         #if canImport(FoundationModels)
-            if #available(macOS 26, *) {
-                switch SystemLanguageModel.default.availability {
-                case .available: return .available
-                case .unavailable(.appleIntelligenceNotEnabled): return .notEnabled
-                case .unavailable(.modelNotReady): return .notReady
-                case .unavailable(.deviceNotEligible): return .notEligible
-                case .unavailable: return .unsupported
-                }
+            switch SystemLanguageModel.default.availability {
+            case .available: return .available
+            case .unavailable(.appleIntelligenceNotEnabled): return .notEnabled
+            case .unavailable(.modelNotReady): return .notReady
+            case .unavailable(.deviceNotEligible): return .notEligible
+            case .unavailable: return .unsupported
             }
+        #else
+            return .unsupported
         #endif
-        return .unsupported
     }
 
     /// Each field one of its options, in one structured answer at temperature 0.
@@ -166,29 +165,28 @@ enum LocalModels {
         let availability = availability
         guard availability.ready else { throw DeciderError.unavailable(availability.description) }
         #if canImport(FoundationModels)
-            if #available(macOS 26, *) {
-                let properties = prompt.fields.map { field in
-                    DynamicGenerationSchema.Property(
-                        name: field.name,
-                        schema: DynamicGenerationSchema(
-                            name: field.name, description: field.description, anyOf: field.options
-                        )
+            let properties = prompt.fields.map { field in
+                DynamicGenerationSchema.Property(
+                    name: field.name,
+                    schema: DynamicGenerationSchema(
+                        name: field.name, description: field.description, anyOf: field.options
                     )
-                }
-                let schema = try GenerationSchema(
-                    root: DynamicGenerationSchema(name: "Decision", properties: properties), dependencies: []
                 )
-                let session = LanguageModelSession(instructions: prompt.instructions)
-                let response = try await session.respond(
-                    to: prompt.prompt, schema: schema, options: GenerationOptions(temperature: 0)
-                )
-                var picks: [String: String] = [:]
-                for field in prompt.fields {
-                    picks[field.name] = try? response.content.value(String.self, forProperty: field.name)
-                }
-                return picks
             }
+            let schema = try GenerationSchema(
+                root: DynamicGenerationSchema(name: "Decision", properties: properties), dependencies: []
+            )
+            let session = LanguageModelSession(instructions: prompt.instructions)
+            let response = try await session.respond(
+                to: prompt.prompt, schema: schema, options: GenerationOptions(temperature: 0)
+            )
+            var picks: [String: String] = [:]
+            for field in prompt.fields {
+                picks[field.name] = try? response.content.value(String.self, forProperty: field.name)
+            }
+            return picks
+        #else
+            throw DeciderError.unavailable(LocalModel.unsupported.description)
         #endif
-        throw DeciderError.unavailable(LocalModel.unsupported.description)
     }
 }

@@ -7,11 +7,11 @@ import HeedCore
 /// Start work's smart guesses (`[start_work] smart_guesses`): Apple's on-device model, where the Mac has it. Everything
 /// it decides is in HeedCore (`StartWorkForm.question`, `apply`); this only asks the model.
 enum SmartGuesses {
-    /// The advisor, or nil where the model cannot run: before macOS 26, on a Mac without Apple Intelligence, while it
+    /// The advisor, or nil where the model cannot run: on a Mac without Apple Intelligence, while it
     /// is off or its model is still downloading.
     static func advisor() -> (any StartWorkAdvisor)? {
         #if canImport(FoundationModels)
-            if #available(macOS 26, *), case .available = SystemLanguageModel.default.availability {
+            if case .available = SystemLanguageModel.default.availability {
                 return FoundationModelsAdvisor()
             }
         #endif
@@ -21,7 +21,7 @@ enum SmartGuesses {
     /// The session namer on the same model, or nil where it cannot run.
     static func namer() -> (any SessionNamer)? {
         #if canImport(FoundationModels)
-            if #available(macOS 26, *), case .available = SystemLanguageModel.default.availability {
+            if case .available = SystemLanguageModel.default.availability {
                 return FoundationModelsNamer()
             }
         #endif
@@ -31,24 +31,22 @@ enum SmartGuesses {
     /// Whether the model can run here, as Settings says it.
     static var status: String {
         #if canImport(FoundationModels)
-            if #available(macOS 26, *) {
-                switch SystemLanguageModel.default.availability {
-                case .available: return "Apple's on-device model is ready."
-                case .unavailable(.appleIntelligenceNotEnabled): return "Turn on Apple Intelligence to use it."
-                case .unavailable(.modelNotReady): return "Apple's on-device model is still downloading."
-                case .unavailable(.deviceNotEligible): return "This Mac cannot run Apple's on-device model."
-                case .unavailable: return "Apple's on-device model is not available."
-                }
+            switch SystemLanguageModel.default.availability {
+            case .available: return "Apple's on-device model is ready."
+            case .unavailable(.appleIntelligenceNotEnabled): return "Turn on Apple Intelligence to use it."
+            case .unavailable(.modelNotReady): return "Apple's on-device model is still downloading."
+            case .unavailable(.deviceNotEligible): return "This Mac cannot run Apple's on-device model."
+            case .unavailable: return "Apple's on-device model is not available."
             }
+        #else
+            return "Needs a build with Apple's on-device model."
         #endif
-        return "Needs macOS 26 with Apple Intelligence."
     }
 }
 
 #if canImport(FoundationModels)
     /// Asks the on-device model one structured question per pause in typing: only the fields still open, the repo and
     /// prefix as fixed choices (a guided pattern makes generation fail, so the name is free text, cleaned afterwards).
-    @available(macOS 26, *)
     struct FoundationModelsAdvisor: StartWorkAdvisor {
         /// What the prefixes mean, for those the defaults have; others go by their name.
         private static let meanings = [
@@ -135,7 +133,6 @@ enum SmartGuesses {
     }
 
     /// Names a session on the on-device model: a free-text title, cleaned afterwards, and its kind from a fixed set.
-    @available(macOS 26, *)
     struct FoundationModelsNamer: SessionNamer {
         func name(_ question: SessionNaming.Question) async throws -> SessionNaming.Answer? {
             let schema = try GenerationSchema(

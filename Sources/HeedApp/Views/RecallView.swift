@@ -8,36 +8,43 @@ struct RecallView: View {
 
     var body: some View {
         let ui = model.recallUI
+        // The rail is one island and everything else is ONE content island (design round 2, `r3-recall-*`): the Ask
+        // page's Evidence column, a list's reader and a component's side are columns of it, split by hairlines.
         HStack(spacing: Theme.gap) {
-            RecallSidebar()
-            switch ui.page {
-            case .ask:
-                // The chat is a bordered container; INSERT rings it green. Evidence stands beside it as a stack.
-                RecallAskPage()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .section(focused: model.mode == .insert || model.recallUI.typing != nil, ring: Theme.done)
-                RecallEvidencePanel()
-            case .browse:
-                RecallHomePage()
-            case .components:
-                if ui.openedComponent != nil {
-                    RecallComponentPageView()
-                } else {
-                    RecallComponentsList()
-                }
-            case .gotchas:
-                RecallGotchas()
-            case .decisions, .neverTackled, .revisit, .changed, .howYouWork:
-                if ui.openedComponent != nil {
-                    RecallComponentPageView()
-                } else {
-                    // The list sits on the canvas; what is picked opens in the island beside it.
-                    RecallList().frame(width: 560)
-                    RecallDetail().island()
+            // The rail's lit row is the page you are on, not the keyboard's cursor: sunken.
+            RecallSidebar().environment(\.listFocused, false)
+            content(ui)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .environment(\.insideIsland, true)
+                .island()
+        }
+        .onAppear { model.enterRecall() }
+    }
+
+    @ViewBuilder private func content(_ ui: RecallModel) -> some View {
+        switch ui.page {
+        case .ask:
+            RecallAskPage()
+        case .browse:
+            RecallHomePage()
+        case .components:
+            if ui.openedComponent != nil { RecallComponentPageView() } else { RecallComponentsList() }
+        case .gotchas:
+            RecallGotchas()
+        case .decisions, .neverTackled, .revisit, .changed, .howYouWork:
+            if ui.openedComponent != nil {
+                RecallComponentPageView()
+            } else {
+                // The list and what is picked share the island, split by a hairline.
+                GeometryReader { geometry in
+                    HStack(spacing: 0) {
+                        RecallList().frame(width: (geometry.size.width * 0.43).rounded())
+                        Theme.hairline.frame(width: 1)
+                        RecallDetail().frame(maxWidth: .infinity)
+                    }
                 }
             }
         }
-        .onAppear { model.enterRecall() }
     }
 }
 
@@ -64,6 +71,14 @@ private struct RecallSidebar: View {
             row(.changed, ui)
             row(.howYouWork, ui)
         }
+        .subtitle(ui.orgTitle)
+        .footer(RailFooter(text: Self.orgs(ui)))
+    }
+
+    /// `1 of 3 orgs`: which org this is among the ones heed remembers.
+    static func orgs(_ ui: RecallModel) -> String {
+        let index = (ui.orgs.firstIndex(of: ui.org) ?? 0) + 1
+        return "\(index) of \(max(ui.orgs.count, 1)) org\(ui.orgs.count == 1 ? "" : "s")"
     }
 
     private func row(_ page: RecallModel.Page, _ ui: RecallModel) -> some View {
@@ -148,6 +163,20 @@ struct RecallOriginChip: View {
     }
 }
 
+/// A quiet suggested question: a pill that asks it on a click.
+struct RecallChip: View {
+    let text: String
+    let command: CommandInvocation
+
+    var body: some View {
+        Text(text).font(Theme.ui(13)).foregroundStyle(Theme.fg2).lineLimit(1)
+            .padding(.horizontal, 14).frame(height: 32)
+            .background(Capsule(style: .continuous).fill(Theme.raised))
+            .overlay(Capsule(style: .continuous).strokeBorder(Theme.hairline2))
+            .clickRuns(command)
+    }
+}
+
 /// How sure heed is: settled (green) or seen once (amber), and whose words it rests on.
 struct RecallConfidenceChip: View {
     let card: RecallCard
@@ -216,16 +245,13 @@ private struct RecallHomePage: View {
     private func suggestions(_ home: RecallHome) -> some View {
         let names = home.constellation.map(\.name)
         var questions: [String] = []
-        if names.indices.contains(0) { questions.append("Why does the \(names[0]) work this way?") }
+        if names.indices.contains(0) { questions.append("Why does \(names[0]) work this way?") }
         if names.indices.contains(1) { questions.append("What did we try and drop around \(names[1])?") }
         questions.append("What changed since last week?")
         if names.indices.contains(2) { questions.append("What is still open on \(names[2])?") }
         return FlowLayout(spacing: 10, lineSpacing: 10) {
             ForEach(questions, id: \.self) { question in
-                Text(question).font(Theme.ui(13)).foregroundStyle(Theme.fg2)
-                    .padding(.horizontal, 14).frame(height: 34)
-                    .raisedCard(radius: 9)
-                    .clickRuns(CommandInvocation(name: "recall.follow", arguments: [question]))
+                RecallChip(text: question, command: CommandInvocation(name: "recall.follow", arguments: [question]))
             }
         }
     }
@@ -354,12 +380,14 @@ struct RecallAskBox: View {
                     Text("Only \(ui.orgTitle)").font(Theme.ui(13, weight: .medium))
                 }
                 .foregroundStyle(ui.onlyOrg ? Theme.fg : Theme.fg3)
+                .padding(.horizontal, 12).frame(height: 30)
+                .background(Capsule(style: .continuous).fill(Theme.raised2))
                 .help(onlyLine(ui))
                 .clickRuns(CommandInvocation(name: "recall.only"))
-                KeyCap(text: model.keyText(for: "recall.ask", in: "recall"))
+                KeyCap(text: "↵")
             }
             .padding(.horizontal, 16).frame(height: large ? 56 : 50)
-            .fieldSurface(radius: 12, ring: ui.typing != nil ? Theme.paneActive : nil)
+            .fieldSurface(radius: 16, ring: ui.typing != nil ? Theme.paneActive : nil)
             .contentShape(Rectangle())
             // hover-exempt: text field: a click starts typing
             .onTapGesture { if ui.typing == nil { model.perform(CommandInvocation(name: "recall.ask")) } }

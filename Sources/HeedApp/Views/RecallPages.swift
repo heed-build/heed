@@ -7,44 +7,131 @@ import SwiftUI
 
 struct RecallAskPage: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let ui = model.recallUI
-        VStack(spacing: 0) {
-            ListScroll {
-                VStack(alignment: .leading, spacing: 22) {
-                    if ui.turns.isEmpty {
-                        empty
-                    }
-                    ForEach(ui.turns) { turn in
-                        switch turn {
-                        case let .you(_, text): you(text)
-                        case let .answer(_, answer, facts, followUps): answerView(answer, facts, followUps, ui)
-                        case let .note(_, text, facts): note(text, facts)
-                        }
-                    }
-                    if ui.working {
-                        HStack(spacing: 8) {
-                            ProgressView().controlSize(.small)
-                            Text("Reading what heed remembered…").font(Theme.ui(13)).foregroundStyle(Theme.fg3)
-                        }
-                    }
+        let phase = ui.askPhase
+        let still = reduceMotion || ShotMode.active
+        Group {
+            if reduceMotion {
+                // Reduce Motion: nothing travels and nothing changes width; the two layouts crossfade.
+                ZStack {
+                    layout(ui, phase, morphing: false)
+                        .id(phase.composerDocked)
+                        .transition(.opacity)
                 }
-                .padding(.horizontal, 30).padding(.top, 24).padding(.bottom, 12)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .animation(.easeInOut(duration: RecallMotion.reducedCrossfade), value: phase.composerDocked)
+            } else {
+                layout(ui, phase, morphing: !still)
             }
-            RecallAskBox().padding(.horizontal, 30).padding(.bottom, 16)
         }
     }
 
-    private var empty: some View {
-        VStack(alignment: .leading, spacing: 6) {
+    /// The island's content box: the chat column, and the Evidence column once a question was sent. The composer is
+    /// centred in the whole box while the chat is empty, and docked at the foot of the chat column after.
+    private func layout(_ ui: RecallModel, _ phase: RecallAskPhase, morphing: Bool) -> some View {
+        let open = phase.evidenceOpen
+        let width = CGFloat(RecallMotion.evidenceWidth)
+        return HStack(spacing: 0) {
+            chat(ui, phase, morphing: morphing).frame(maxWidth: .infinity, maxHeight: .infinity)
+            HStack(spacing: 0) {
+                Theme.hairline.frame(width: 1)
+                RecallEvidencePanel().frame(width: width - 1)
+            }
+            .frame(width: open ? width : 0, alignment: .leading)
+            .clipped()
+            .opacity(open ? 1 : 0)
+            .allowsHitTesting(open)
+            .animation(
+                morphing
+                    ? .easeInOut(duration: RecallMotion.evidenceDuration).delay(RecallMotion.evidenceDelay) : nil,
+                value: open
+            )
+        }
+    }
+
+    private func chat(_ ui: RecallModel, _ phase: RecallAskPhase, morphing: Bool) -> some View {
+        let docked = phase.composerDocked
+        let spring = Animation.spring(
+            duration: RecallMotion.composerSpringDuration, bounce: RecallMotion.composerSpringBounce
+        )
+        return ZStack {
+            thread(ui, docked: docked)
+            VStack(spacing: 18) {
+                if phase.headingShown {
+                    heading
+                        .transition(.asymmetric(
+                            insertion: .opacity,
+                            removal: (morphing
+                                ? AnyTransition.opacity.combined(with: .offset(y: -RecallMotion.headingRise))
+                                : .opacity)
+                                .animation(.easeOut(duration: RecallMotion.headingFade))
+                        ))
+                }
+                RecallAskBox(large: true)
+                if phase.chipsShown { examples(ui, phase) }
+            }
+            .padding(.horizontal, 30).padding(.bottom, docked ? 16 : 0)
+            .frame(maxWidth: docked ? .infinity : 700)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: docked ? .bottom : .center)
+            .animation(morphing ? spring : nil, value: docked)
+        }
+    }
+
+    private var heading: some View {
+        VStack(spacing: 8) {
             Text("Ask your history").font(Theme.ui(CalmType.pageTitle)).foregroundStyle(Theme.fg)
             Text(
                 "Why something is the way it is, what was tried and dropped, what is still open. Answers cite what they stand on."
             )
-            .prose(13.5).foregroundStyle(Theme.fg2)
+            .prose(13.5).foregroundStyle(Theme.fg2).multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(.bottom, 6)
+    }
+
+    /// Up to three quiet example prompts: they fade to 35% on the first key and go on the send.
+    private func examples(_ ui: RecallModel, _: RecallAskPhase) -> some View {
+        let questions = RecallExamples.questions(components: ui.home?.constellation.map(\.name) ?? [])
+        return FlowLayout(spacing: 10, lineSpacing: 10, centered: true) {
+            ForEach(questions, id: \.self) { question in
+                RecallChip(text: question, command: CommandInvocation(name: "recall.follow", arguments: [question]))
+            }
+        }
+        .opacity(RecallAskPhase.empty.chipsOpacity(typed: ui.typing))
+        .animation(.easeOut(duration: RecallMotion.chipsFade), value: ui.typing?.isEmpty ?? true)
+        .transition(.opacity)
+    }
+
+    /// The conversation, above the composer's dock. Hidden while the chat is empty.
+    private func thread(_ ui: RecallModel, docked: Bool) -> some View {
+        ListScroll {
+            VStack(alignment: .leading, spacing: 22) {
+                ForEach(ui.turns) { turn in
+                    switch turn {
+                    case let .you(_, text):
+                        you(text)
+                            .transition(.opacity.combined(with: .offset(y: reduceMotion ? 0 : RecallMotion.bubbleRise)))
+                    case let .answer(_, answer, facts, followUps): answerView(answer, facts, followUps, ui)
+                    case let .note(_, text, facts): note(text, facts)
+                    }
+                }
+                if ui.working {
+                    HStack(spacing: 8) {
+                        ProgressView().controlSize(.small)
+                        Text("Reading what heed remembered…").font(Theme.ui(13)).foregroundStyle(Theme.fg3)
+                    }
+                    .padding(.leading, 42)
+                }
+            }
+            .animation(.easeOut(duration: RecallMotion.bubbleDuration), value: ui.turns.count)
+            .padding(.horizontal, 30).padding(.top, 24).padding(.bottom, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.bottom, 88)
+        .opacity(docked ? 1 : 0)
+        .allowsHitTesting(docked)
     }
 
     private func you(_ text: String) -> some View {
@@ -80,16 +167,15 @@ struct RecallAskPage: View {
                         id: \.offset
                     ) { index, fact in
                         citation(fact, index: index, ui: ui)
+                            .transition(.opacity.animation(
+                                .easeOut(duration: RecallMotion.cardFade).delay(RecallMotion.cardDelay(index: index))
+                            ))
                     }
                 }
-                HStack(alignment: .center, spacing: 10) {
+                FlowLayout(spacing: 10, lineSpacing: 8) {
                     ForEach(Array(followUps.enumerated()), id: \.offset) { _, chip in
-                        Text(chip).font(Theme.ui(13)).foregroundStyle(Theme.fg2)
-                            .padding(.horizontal, 14).frame(height: 32)
-                            .raisedCard(radius: 9)
-                            .clickRuns(CommandInvocation(name: "recall.follow", arguments: [chip]))
+                        RecallChip(text: chip, command: CommandInvocation(name: "recall.follow", arguments: [chip]))
                     }
-                    Spacer(minLength: 0)
                 }
                 if let pending = ui.pendingCorrection, facts.contains(where: { $0.card?.id == pending }) {
                     Text(
@@ -114,8 +200,12 @@ struct RecallAskPage: View {
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .heedSelected(ui.evidenceIndex == shown, radius: 9)
         .well(radius: 9)
+        .overlay {
+            if ui.evidenceIndex == shown {
+                RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Theme.accent, lineWidth: 1.5)
+            }
+        }
         .contentShape(Rectangle())
         .tap { model.recallUI.evidenceIndex = shown }
     }
@@ -140,7 +230,6 @@ struct RecallAskPage: View {
             guard let whole = Range(match.range, in: text),
                   let inner = Range(match.range(at: 1), in: text) else { continue }
             parts.append(Text(String(text[last ..< whole.lowerBound])))
-            parts.append(Text(" ").font(.system(size: 4)))
             parts.append(Text(String(text[inner])).font(.system(size: 10, weight: .semibold))
                 .foregroundColor(Theme.busy).baselineOffset(7))
             last = whole.upperBound
@@ -173,9 +262,9 @@ enum RecallFactStyle {
 
 // MARK: Evidence
 
-/// Recall's right stack: the evidence under the cursor, the other sources the answer stands on (clamped), and the dock
-/// with Open session and Outdated or wrong? (boards review3 section 7). With nothing cited yet, one island says what
-/// will show.
+/// Recall's Evidence column, inside the content island (340 points, a hairline on its left): the fact under the cursor,
+/// the other sources the answer stands on, and at the foot Open session and Outdated or wrong? (boards review3 section
+/// 7). Open while a question is asked or answered; with nothing cited yet it says what will show.
 struct RecallEvidencePanel: View {
     @Environment(AppModel.self) private var model
 
@@ -183,28 +272,31 @@ struct RecallEvidencePanel: View {
         let ui = model.recallUI
         let facts = ui.shownFacts
         if let fact = ui.evidence {
-            let actions = InsightsDock.recall(
-                hasSession: (fact.card?.session ?? fact.session) != nil,
-                correctable: fact.card.map { $0.org == ui.org } ?? false
-            )
-            InsightsStack(
-                actions: actions,
-                dock: { ActionsDock(tab: tab(fact), actions: actions) },
-                entry: {
-                    VStack(alignment: .leading, spacing: 14) {
-                        StackTitle(
-                            title: "Evidence",
-                            note: facts.isEmpty ? nil : "\(min(ui.evidenceIndex, facts.count - 1) + 1) of \(facts.count)"
-                        )
-                        if let card = fact.card {
-                            RecallCardView(card: card, org: ui.org, docked: true)
-                        } else {
-                            factCard(fact, ui)
+            VStack(spacing: 0) {
+                ListScroll {
+                    VStack(alignment: .leading, spacing: 18) {
+                        VStack(alignment: .leading, spacing: 14) {
+                            StackTitle(
+                                title: "Evidence",
+                                note: facts.isEmpty
+                                    ? nil : "\(min(ui.evidenceIndex, facts.count - 1) + 1) of \(facts.count)"
+                            )
+                            if let card = fact.card {
+                                RecallCardView(card: card, org: ui.org, docked: true)
+                            } else {
+                                factCard(fact, ui)
+                            }
                         }
+                        sources(facts, ui)
                     }
-                },
-                clamped: { sources(facts, ui) }
-            )
+                    .padding(20)
+                }
+                Theme.hairline.frame(height: 1).padding(.horizontal, 20)
+                dock(InsightsDock.recall(
+                    hasSession: (fact.card?.session ?? fact.session) != nil,
+                    correctable: fact.card.map { $0.org == ui.org } ?? false
+                ))
+            }
         } else {
             VStack(alignment: .leading, spacing: 14) {
                 StackTitle(title: "Evidence")
@@ -215,21 +307,37 @@ struct RecallEvidencePanel: View {
                 Spacer(minLength: 0)
             }
             .padding(20)
-            .frame(width: InsightsStackLayout.width, alignment: .topLeading)
             .frame(maxHeight: .infinity, alignment: .topLeading)
-            .island()
         }
     }
 
-    /// `decision · settled`, `pull request`: what is in front, in the dock's tab.
-    private func tab(_ fact: RecallEvidenceItem) -> DockTab {
-        if let card = fact.card {
-            return InsightsDock.tab(
-                id: nil,
-                word: "decision · " + (card.confidence == .settled ? "settled" : "seen once")
-            )
+    /// Open session as a button, Outdated or wrong? as a quiet line under it, each with its key. A locked one keeps its
+    /// place, wears a lock and says why in its tooltip.
+    private func dock(_ actions: [DockAction]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(actions) { action in
+                let invocation = CommandInvocation(name: action.command, arguments: action.arguments)
+                let key = model.keyText(for: action.command, in: "recall")
+                let first = action.id == actions.first?.id
+                HStack(spacing: 8) {
+                    if !first { Spacer(minLength: 0) }
+                    if action.isLocked { Image(systemName: "lock").font(.system(size: 11)).foregroundStyle(Theme.fg3) }
+                    Text(action.label).font(Theme.ui(first ? 13 : 12.5, weight: first ? .medium : .regular))
+                        .foregroundStyle(first ? Theme.fg : Theme.fg3)
+                    KeyCap(text: key)
+                }
+                .padding(.horizontal, first ? 14 : 0).frame(height: first ? 34 : 26)
+                .background { if first { Capsule(style: .continuous).fill(Theme.raised) } }
+                .overlay { if first { Capsule(style: .continuous).strokeBorder(Theme.hairline2) } }
+                .frame(maxWidth: .infinity, alignment: first ? .leading : .trailing)
+                .fixedSize(horizontal: false, vertical: true)
+                .contentShape(Rectangle())
+                .tap(radius: 14, enabled: !action.isLocked) { model.clickHint(invocation) }
+                .help(action.locked ?? Clicks.help(invocation))
+                .axID("dock-\(action.command)")
+            }
         }
-        return InsightsDock.tab(id: nil, word: fact.label.lowercased())
+        .padding(.horizontal, 20).padding(.vertical, 14)
     }
 
     /// The other facts, one a line, a click brings one forward.
@@ -292,7 +400,7 @@ struct RecallCardView: View {
                     .foregroundStyle(Theme.fg3)
                 Spacer(minLength: 0)
                 RecallConfidenceChip(card: card)
-                RecallOriginChip(origin: card.origin, org: card.org)
+                if !docked { RecallOriginChip(origin: card.origin, org: card.org) }
             }
             Text(card.text).font(Theme.ui(18, weight: .semibold)).foregroundStyle(Theme.fg)
                 .fixedSize(horizontal: false, vertical: true)
@@ -316,6 +424,12 @@ struct RecallCardView: View {
                                 .clickRuns(CommandInvocation(name: "recall.component", arguments: [name]))
                         }
                     }
+                }
+            }
+            if docked {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Origin").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                    RecallOriginChip(origin: card.origin, org: card.org)
                 }
             }
             if card.supportedByOthers > 0 {
@@ -410,7 +524,7 @@ struct RecallComponentPageView: View {
                     HStack(alignment: .top, spacing: Theme.gap) {
                         decisions(page, ui).padding(20).frame(maxWidth: .infinity, alignment: .topLeading)
                             .well(radius: 14)
-                        side(page).padding(18).frame(width: 340, alignment: .topLeading).island(radius: 14)
+                        side(page).padding(18).frame(width: 340, alignment: .topLeading).raisedCard(radius: 14)
                     }
                 }
                 .padding(.horizontal, 30).padding(.vertical, 26)
@@ -584,7 +698,7 @@ struct RecallList: View {
 
     private func rowView(_ row: RecallRow) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Circle().fill(row.tone == .warn ? Theme.block : row.card != nil ? Theme.ask : Theme.fg4)
+            Circle().fill(row.tone == .warn ? Theme.err : row.card != nil ? Theme.ask : Theme.fg4)
                 .frame(width: 7, height: 7).padding(.top, 7)
             VStack(alignment: .leading, spacing: 3) {
                 Text(row.title).font(Theme.ui(14.5)).foregroundStyle(Theme.fg).lineLimit(2)

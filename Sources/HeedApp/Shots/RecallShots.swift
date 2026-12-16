@@ -9,6 +9,11 @@ extension Shots {
             id: "recall/ask",
             prepare: { $0.showRecallForShot(.ask, question: "Why do retries stop at five minutes?") }
         ),
+        Shot(id: "recall/ask-empty", prepare: { $0.showRecallForShot(.ask) }),
+        Shot(
+            id: "recall/ask-empty-typing",
+            prepare: { $0.showRecallForShot(.ask, typing: "Why does docs-builder retry") }
+        ),
         Shot(
             id: "recall/ask-scoped",
             prepare: { $0.showRecallForShot(.ask, question: "Why do we cap the retry wait?", component: "retry policy")

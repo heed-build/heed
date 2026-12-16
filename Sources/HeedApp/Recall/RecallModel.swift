@@ -111,6 +111,15 @@ final class RecallModel {
         return facts.indices.contains(evidenceIndex) ? facts[evidenceIndex] : nil
     }
 
+    /// Where the Ask page is: empty (centred), a question sent, or answered (`RecallAskPhase`).
+    var askPhase: RecallAskPhase {
+        let answered = turns.contains { turn in
+            if case .you = turn { return false }
+            return true
+        }
+        return RecallAskPhase(turns: turns.count, answered: answered)
+    }
+
     // MARK: The lists
 
     var rows: [RecallRow] {

@@ -141,7 +141,8 @@ struct InsightsDockTests {
         #expect(ledger.contains("InsightsDock.ledger(") && ledger.contains("InsightsStack("))
         #expect(!ledger.contains("keyHint(\"ledger.summarize\"") && !ledger.contains("FlowLayout(spacing: 18"))
         let pages = try source("Sources/HeedApp/Views/RecallPages.swift")
-        #expect(pages.contains("InsightsDock.recall(") && pages.contains("InsightsStack("))
+        // Recall draws the same actions inside its content island's Evidence column.
+        #expect(pages.contains("InsightsDock.recall(") && pages.contains("func dock(_ actions: [DockAction])"))
         // The evidence's actions are the dock's: the card keeps none of its own once docked.
         #expect(pages.contains("RecallCardView(card: card, org: ui.org, docked: true)"))
         #expect(pages.contains("if !docked {"))
@@ -159,10 +160,11 @@ struct InsightsDockTests {
         #expect(try !source("Sources/HeedApp/Views/MindmapView.swift").contains("hint(\"mindmap.session\""))
     }
 
-    @Test func recallsChatIsTheBorderedContainerThatRingsGreenInInsert() throws {
+    @Test func recallsComposerRingsWhileYouTypeAndTheChatIsNotItsOwnSection() throws {
+        let pages = try source("Sources/HeedApp/Views/RecallPages.swift")
         let view = try source("Sources/HeedApp/Views/RecallView.swift")
-        #expect(view
-            .contains(".section(focused: model.mode == .insert || model.recallUI.typing != nil, ring: Theme.done)"))
+        #expect(view.contains("ring: ui.typing != nil ? Theme.paneActive : nil"))
+        #expect(!pages.contains(".section(") && !view.contains(".section("))
     }
 
     @Test func theStackClampsItsSecondIslandAbovetheDockAndFadesWhereItIsCut() throws {

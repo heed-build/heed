@@ -102,9 +102,21 @@ extension View {
     }
 }
 
+/// Set by a view that is itself one island: an `island()` below it draws nothing of its own (never an island in an
+/// island), so a view written to be an island can sit inside one.
+private struct InsideIslandKey: EnvironmentKey { static let defaultValue = false }
+
+extension EnvironmentValues {
+    var insideIsland: Bool {
+        get { self[InsideIslandKey.self] }
+        set { self[InsideIslandKey.self] = newValue }
+    }
+}
+
 private struct IslandSurface: ViewModifier {
     let radius: CGFloat
     let flat: Bool
+    @Environment(\.insideIsland) private var inside
     /// The glass this island is in Frosted light (`FrostedLight`); dark and the old light ignore it.
     var material: CalmMaterial = .regular
     @Environment(\.colorScheme) private var scheme
@@ -112,7 +124,9 @@ private struct IslandSurface: ViewModifier {
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if FrostedLive.isActive(scheme) {
+        if inside {
+            content
+        } else if FrostedLive.isActive(scheme) {
             content.glassSurface(material: material, radius: radius, mode: FrostedLive.state.mode)
         } else {
             legacy(content)

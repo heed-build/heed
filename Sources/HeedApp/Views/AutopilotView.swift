@@ -101,6 +101,7 @@ struct AutopilotCanDoView: View {
                 CapabilityDetail(capability: picked, nudge: AutopilotNudges.best(picked, in: nudges))
                     .frame(width: geometry.size.width >= 1300 ? 440 : max(340, geometry.size.width * 0.34))
                     .island()
+                    .overlay(alignment: .leading) { Theme.hairline.frame(width: 1) }
                     .shotRegion(.autopilotDetail)
             }
         }

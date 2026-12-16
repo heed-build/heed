@@ -10,8 +10,6 @@ import SwiftUI
 struct FacetFilterBar: View {
     /// The control's height: the one number the field, its tokens' row and the `+` share.
     static let height: CGFloat = SessionsControls.height
-    /// The search row of a card that holds the field and its chips.
-    static let embeddedHeight: CGFloat = 40
 
     @Environment(AppModel.self) private var model
     let view: AppView
@@ -24,11 +22,10 @@ struct FacetFilterBar: View {
     var suffix: String?
     /// What the count counts, said after it in the filter row: `8 ended`, `5 entries`.
     var noun: String?
-    /// Inside a card that has the field's surface already (Browse's): no surface, no divider and no `+` of its own, the
-    /// card's `trailing` control instead, and a taller row.
+    /// One piece of a field that has the surface, the glyph and the chips already (Browse's): only the typed text (or
+    /// the placeholder) and the count, and no suggestion list: the field draws that under itself.
     var embedded = false
     var placeholder: String?
-    var trailing: AnyView?
     @State private var menu = false
     @State private var facet: String?
 
@@ -58,12 +55,20 @@ struct FacetFilterBar: View {
 
     // MARK: Pieces
 
-    private func control(_ scope: FilterScope, _ query: FacetQuery, typing: Bool) -> some View {
+    private func control(_ scope: FilterScope, _ query: FacetQuery, typing: Bool) -> AnyView {
         let total = model.filterTotal(view)
         let narrowed = !query.isEmpty || !kept.isEmpty
         let said = noun.map { " " + $0 } ?? ""
         let reading = "\(model.filterMatches) of \(total)" + said
-        return HStack(spacing: 0) {
+        if embedded {
+            return AnyView(HStack(spacing: 8) {
+                content(scope, query, typing: typing)
+                if typing || narrowed { countSlot(reading, widest: "\(total) of \(total)" + said, lit: true) }
+            }
+            .contentShape(Rectangle())
+            .tap { if !typing { model.perform(CommandInvocation(name: "session.filter")) } })
+        }
+        return AnyView(HStack(spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(Theme.fg3)
                 ForEach(kept) { keptChip($0) }
@@ -86,21 +91,17 @@ struct FacetFilterBar: View {
                 // Never idle: a count beside an empty field is a second number for the header's one.
                 countSlot(reading, widest: "\(total) of \(total)" + said, lit: true)
             }
-            if embedded {
-                if let trailing { trailing }
-            } else {
-                Rectangle().fill(Theme.hairline).frame(width: 1, height: 18)
-                addButton
-            }
+            Rectangle().fill(Theme.hairline).frame(width: 1, height: 18)
+            addButton
         }
-        .frame(height: embedded ? Self.embeddedHeight : Self.height)
-        .modifier(FieldFrame(on: !embedded, ring: typing ? Theme.filter : nil))
+        .frame(height: Self.height)
+        .modifier(FieldFrame(on: true, ring: typing ? Theme.filter : nil))
         .overlay(alignment: .topLeading) {
             if typing, let list = model.filterSuggestions {
                 FilterList(list: list)
-                    .offset(y: (embedded ? Self.embeddedHeight : Self.height) + 6)
+                    .offset(y: Self.height + 6)
             }
-        }
+        })
     }
 
     /// The tokens, then the text. Typing at the end of the text shows the finished tokens as tokens; the rest of the
@@ -173,7 +174,7 @@ private struct FieldFrame: ViewModifier {
 
 /// The completion list under the field: a heading, the lines (field or value, with what it is or how many rows hold
 /// it) and the keys. A click takes a line; ⇥ takes the chosen one.
-private struct FilterList: View {
+struct FilterList: View {
     @Environment(AppModel.self) private var model
     let list: FilterSuggestions
 

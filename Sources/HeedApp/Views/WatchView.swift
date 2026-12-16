@@ -131,6 +131,7 @@ struct WatchView: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: geometry.size.height, alignment: .top)
                 .island()
+                .overlay(alignment: .leading) { Theme.hairline.frame(width: 1) }
             }
             // Sized to what it is given: a list taller than the window must not grow the row (shots draw it
             // unscrolled).

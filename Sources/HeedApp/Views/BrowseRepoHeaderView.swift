@@ -1,35 +1,49 @@
 import HeedCore
 import SwiftUI
 
-/// Two rows over a repo's lists: the sub-pages as a button group (Issues & PRs, Worktrees, Autopilot, How we work), and
-/// under it the repo's tile and name (20 pt) with, at the right, how it stands as one group of quiet glyph-led items
-/// (the branch against origin, merging, green, the hosts that also have it) beside its actions as glyphs, each with its
-/// key in the tooltip (boards review3). The list under it gets the height.
+/// The head of Browse's one content island: the title with how many (the scope's tile and name at 20 pt, the count
+/// quiet beside it), at the right how the repo stands and its actions as glyphs (boards review3); under it the
+/// sub-views as the tab capsule (Issues & PRs, Worktrees, Autopilot, How we work) and, on the issues list, the query's
+/// field. Half and third widths drop the facts and put the field under the tabs.
 struct BrowseRepoHeader: View {
     @Environment(AppModel.self) private var model
-    /// Half and third widths: the facts go, the tabs and the actions stay.
-    var compact = false
+    let layout: BrowseLayout
+    /// The issues and PRs list is under it: it has the filter field.
+    let issues: Bool
+
+    private var compact: Bool { layout != .wide }
 
     var body: some View {
         let scope = model.browse.scope
         let onWorktrees = model.view == .repos
-        let onAutopilot = model.view.isAutopilotTab
+        let onAutopilot = model.view.isAutopilotTab || model.view == .watch || model.view == .autopilotDone
         let onNotes = model.view == .notes
         let record = repoRecord(scope)
         let selected = onWorktrees ? BrowseTab.worktrees : onAutopilot ? .autopilot : onNotes ? .notes : .issues
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 0) {
-                SegmentedTabs(items: items(scope), selection: selected.rawValue) { model.openBrowseTab($0) }
-                Spacer(minLength: 8)
-            }
+        let tabs = SegmentedTabs(items: items(scope), selection: selected.rawValue) { model.openBrowseTab($0) }
+        VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 14) {
                 title(scope)
+                if issues { BrowseCount(part: .figures) }
                 Spacer(minLength: 8)
                 if !compact, let record { facts(record) }
-                actions(record, onWorktrees: onWorktrees)
+                actions(record, onWorktrees: onWorktrees, issues: issues)
+            }
+            if compact || !issues {
+                HStack(spacing: 0) {
+                    tabs
+                    Spacer(minLength: 8)
+                }
+                if issues { BrowseFilterField() }
+            } else {
+                // The tabs keep their width; the field takes the rest of the row.
+                HStack(alignment: .top, spacing: 14) {
+                    tabs.fixedSize()
+                    BrowseFilterField()
+                }
             }
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 14)
         .shotRegion(.repoHeader)
     }
 
@@ -143,8 +157,9 @@ struct BrowseRepoHeader: View {
         }
     }
 
-    private func actions(_ record: RepoRecord?, onWorktrees: Bool) -> some View {
+    private func actions(_ record: RepoRecord?, onWorktrees: Bool, issues: Bool) -> some View {
         HStack(spacing: 2) {
+            if issues { IconButton("arrow.up.arrow.down", "Sort", command: "browse.sort", size: .prominent) }
             IconButton(
                 "arrow.clockwise",
                 "Refresh",

@@ -231,7 +231,7 @@ struct BrowseBulkPanel: View {
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .island(radius: 12)
+        .overlay(alignment: .top) { Theme.hairline.frame(height: 1) }
     }
 
     private func button(_ title: String, _ command: String, primary: Bool = false, dimmed: Bool = false) -> some View {

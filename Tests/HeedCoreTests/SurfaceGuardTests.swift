@@ -544,12 +544,16 @@ struct SurfaceGuardTests {
         let tag = try #require(view.range(of: "struct TypeTag: View"))
         let body = view[tag.lowerBound...].prefix(700)
         #expect(body.contains("Image(systemName:") && !body.contains("\"IS\"") && !body.contains("\"PR\""))
-        // The filter row: the input first, then the chips.
-        let row = try #require(view.range(of: "struct BrowseFilterCard: View"))
-        let wide = view[row.lowerBound...].prefix(1100)
-        let input = try #require(wide.range(of: "FacetFilterBar("))
-        let chips = try #require(wide.range(of: "BrowseHeader()"))
-        #expect(input.lowerBound < chips.lowerBound)
+        // The filter is one field: the glyph, the chips, then the input, under one surface; what it offers opens from
+        // the field's own edge (the alignment guide puts it 8 points under it), never a card in a card.
+        let row = try #require(view.range(of: "struct BrowseFilterField: View"))
+        let field = view[row.lowerBound...].prefix(2600)
+        #expect(field.contains(".fieldSurface(radius: 12"))
+        #expect(field.contains("BrowseHeader(") && field.contains("FacetFilterBar("))
+        #expect(field.contains(".alignmentGuide(.bottom) { $0[.top] - 8 }"))
+        #expect(!view.contains("struct BrowseFilterCard"))
+        let chipBody = try #require(view.range(of: "private func chip(_ name: String"))
+        #expect(!view[chipBody.lowerBound...].prefix(1200).contains("active:"), "every chip is one tint")
         // The autopilot tab: raised cards for what it does, wells for what runs and what was done.
         let autopilot = try source("Sources/HeedApp/Views/AutopilotBrowseViews.swift")
         #expect(autopilot.contains(".raisedCard(radius: 12, accent:") && autopilot.contains(".well()"))
@@ -651,5 +655,26 @@ struct SurfaceGuardTests {
         let charts = try source("Sources/HeedApp/Theme/Charts.swift")
         #expect(charts.contains("minWidth: 40, idealWidth: 150, maxWidth: 150"))
         #expect(!charts.contains(".frame(width: 150, height: 44)"))
+    }
+
+    @Test func browseIsOneContentIslandWhoseHeaderHoldsTheTabsAndTheField() throws {
+        let view = try source("Sources/HeedApp/Views/BrowseView.swift")
+        // Exactly one island for the content (the rail has its own); the list and the reader are split by a hairline.
+        let content = try #require(view.range(of: "@ViewBuilder private func content("))
+        let end = try #require(view.range(of: "private func listAndReader("))
+        let region = view[content.lowerBound ..< end.lowerBound]
+        #expect(region.components(separatedBy: ".island()").count == 2, "one island around header, list and reader")
+        #expect(region.contains(".environment(\\.insideIsland, true)"))
+        let split = view[end.lowerBound...].prefix(2200)
+        #expect(split.contains("HStack(alignment: .top, spacing: 0)") && split
+            .contains("Theme.hairline.frame(width: 1)"))
+        #expect(!split.contains(".island("), "the reader and the bulk panel are not islands of their own")
+        let header = try source("Sources/HeedApp/Views/BrowseRepoHeaderView.swift")
+        #expect(header.contains("BrowseFilterField()") && header.contains("BrowseCount(part: .figures)"))
+        // The age column is right-aligned and the readiness column keeps its width when a row has none.
+        #expect(view.contains("readinessColumn") && view.contains("ageColumn"))
+        // A nested island draws nothing: never an island in an island.
+        let surfaces = try source("Sources/HeedApp/Theme/Surfaces.swift")
+        #expect(surfaces.contains("@Environment(\\.insideIsland) private var inside"))
     }
 }

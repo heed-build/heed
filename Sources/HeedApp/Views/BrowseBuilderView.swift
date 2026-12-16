@@ -8,21 +8,14 @@ struct BrowseBuilderView: View {
     let builder: BrowseBuilder
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            Theme.scrim.opacity(0.22)
-            Group {
-                switch builder.stage {
-                case .fields: FieldsCard(builder: builder)
-                case let .values(field): ValuesCard(builder: builder, field: field)
-                case .raw: RawCard(builder: builder)
-                case .save: SaveCard(builder: builder)
-                }
+        // Wide and half widths: the card opens under the filter field (`BrowseFilterField`), anchored to it, with no
+        // veil. At a third there is no room for that: a sheet across the window.
+        if sheet {
+            ZStack(alignment: .topLeading) {
+                Theme.scrim.opacity(0.22)
+                BrowseBuilderCard(builder: builder, anchored: false)
+                    .padding(.leading, 12).padding(.trailing, 12).padding(.top, 62)
             }
-            .island(radius: 14)
-            .shadow(color: Theme.shadow(0.5), radius: 30)
-            .padding(.leading, sheet ? 12 : builder.stage == .fields ? 340 : 470).padding(.trailing, sheet ? 12 : 0)
-            .padding(.top, sheet ? 62 : 152)
-            .shotRegion(.browseBuilder)
         }
     }
 
@@ -30,13 +23,49 @@ struct BrowseBuilderView: View {
     private var sheet: Bool { model.browse.layout == .third }
 }
 
+/// The builder's current card (fields, a field's values, the raw query, Save as query) on its own surface and shadow.
+/// Anchored under the filter field it is as wide as the field; as a sheet it keeps its own width.
+struct BrowseBuilderCard: View {
+    let builder: BrowseBuilder
+    let anchored: Bool
+
+    var body: some View {
+        Group {
+            switch builder.stage {
+            case .fields: FieldsCard(builder: builder)
+            case let .values(field): ValuesCard(builder: builder, field: field)
+            case .raw: RawCard(builder: builder)
+            case .save: SaveCard(builder: builder)
+            }
+        }
+        .environment(\.browseCardAnchored, anchored)
+        // Drawn on the window, not inside the island it hangs from: its own surface and its own shadow (the
+        // environment is reset above the surface, which reads it from outside).
+        .island(radius: Theme.Radius.section)
+        .environment(\.insideIsland, false)
+        .shadow(color: Theme.shadow(0.5), radius: 24, y: 8)
+        .shotRegion(.browseBuilder)
+    }
+}
+
+private struct BrowseCardAnchoredKey: EnvironmentKey { static let defaultValue = false }
+
+private extension EnvironmentValues {
+    var browseCardAnchored: Bool {
+        get { self[BrowseCardAnchoredKey.self] }
+        set { self[BrowseCardAnchoredKey.self] = newValue }
+    }
+}
+
 /// A card's width: fixed on a wide window, the whole sheet on a third-width one.
 struct BrowseCardWidth: ViewModifier {
     @Environment(AppModel.self) private var model
+    @Environment(\.browseCardAnchored) private var anchored
     let width: CGFloat
 
     func body(content: Content) -> some View {
-        if model.browse.layout == .third { content.frame(maxWidth: .infinity) } else { content.frame(width: width) }
+        if anchored || model.browse.layout == .third { content.frame(maxWidth: .infinity) }
+        else { content.frame(width: width) }
     }
 }
 
@@ -106,6 +135,7 @@ private struct TokenChip: View {
 
 private struct FieldsCard: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.browseCardAnchored) private var anchored
     let builder: BrowseBuilder
 
     var body: some View {
@@ -123,16 +153,20 @@ private struct FieldsCard: View {
                 row(field, index: index, selected: index == builder.cursor && !builder.isWords)
             }
             Theme.line.frame(height: 1).padding(.top, 6)
-            HStack {
-                if builder.input.isEmpty {
+            HStack(spacing: 14) {
+                if anchored {
+                    // What is typed is in the field above; the card keeps the keys.
+                    HStack(spacing: 6) { cap("↑↓"); Text("choose").foregroundStyle(Theme.fg2) }
+                    HStack(spacing: 6) { cap("↵"); Text("add").foregroundStyle(Theme.fg2) }
+                } else if builder.input.isEmpty {
                     Text("Type words or a filter name").font(Theme.ui(13)).foregroundStyle(Theme.fg3)
                 } else {
                     CaretText(input: builder.input).font(Theme.ui(13.5))
                 }
                 Spacer()
-                cap("esc")
-                Text("close").font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
+                HStack(spacing: 6) { cap("esc"); Text("close").foregroundStyle(Theme.fg2) }
             }
+            .font(Theme.ui(12.5))
             .padding(.horizontal, 20).padding(.vertical, 11)
         }
         .browseCardWidth(780)

@@ -209,10 +209,13 @@ private struct Tiles: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 6)
-            SparkLine(values: spark)
-                .hoverTip(summary + ": " + spark
-                    .map { $0.map { String(format: "%g", ($0 * 10).rounded() / 10) } ?? "–" }
-                    .joined(separator: ", "))
+            // One point (or none) is not a line: the number and its label take the room.
+            if SparkRuns.hasLine(spark) {
+                SparkLine(values: spark)
+                    .hoverTip(summary + ": " + spark
+                        .map { $0.map { String(format: "%g", ($0 * 10).rounded() / 10) } ?? "–" }
+                        .joined(separator: ", "))
+            }
         }
         .padding(CalmSpace.xl)
         // Every tile is the same height whatever its label says (design audit finding 9).
@@ -373,7 +376,6 @@ private struct ShippedPanel: View {
 
     private func card(_ item: Dashboard.Shipped, isCursor: Bool) -> some View {
         let repo = item.pull?.repo
-        let edge = repo.map { $0.color.swatch } ?? Theme.fg3
         let details = [
             repo?.name, item.agent, item.took.map(DashboardWords.duration),
             DashboardWords.day(item.mergedAt, now: Clock.now),
@@ -388,15 +390,11 @@ private struct ShippedPanel: View {
             }
             Text(details).font(Theme.mono(11)).foregroundStyle(Theme.fg3).lineLimit(1)
         }
-        .padding(.leading, 14)
-        .padding(.trailing, 10)
+        .padding(.horizontal, 12)
         .padding(.vertical, 9)
         .frame(maxWidth: .infinity, alignment: .leading)
         .heedSelected(isCursor, radius: 8)
         .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.canvas.opacity(0.6)))
-        .overlay(alignment: .leading) {
-            Capsule().fill(edge).frame(width: 2.5).padding(.vertical, 8).padding(.leading, 5)
-        }
     }
 }
 

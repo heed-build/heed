@@ -193,9 +193,12 @@ struct GoalsListBody: View {
                 Color.clear.frame(height: 76)
             }
         } else if goals.sections.isEmpty {
-            Text(goals.snapshot.goals.isEmpty ? "No goals yet" : "No goals match")
-                .font(Theme.mono(12)).foregroundStyle(Theme.fg4)
-                .frame(maxWidth: .infinity).padding(.vertical, 30)
+            // With no goals at all the content island already says so; the rail keeps only the filter's miss.
+            if !goals.snapshot.goals.isEmpty {
+                Text("No goals match")
+                    .font(Theme.mono(12)).foregroundStyle(Theme.fg4)
+                    .frame(maxWidth: .infinity).padding(.vertical, 30)
+            }
         } else {
             VStack(spacing: 0) {
                 ForEach(Array(goals.sections.enumerated()), id: \.element.id) { position, section in

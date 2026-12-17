@@ -61,9 +61,9 @@ struct MainWindow: View {
                             switch model.view {
                             case .sessions:
                                 if model.railShown {
-                                    SessionRail().flatIsland(material: .thin).shotRegion(.rail)
+                                    SessionRail().railIsland().shotRegion(.rail)
                                 } else {
-                                    Sidebar(width: geometry.size.width < 1000 ? 260 : 330).flatIsland(material: .thin)
+                                    Sidebar(width: geometry.size.width < 1000 ? 260 : 330).railIsland()
                                         .shotRegion(.sidebar)
                                 }
                                 if let ask = model.askSelected {
@@ -226,7 +226,8 @@ struct TitleBar: View {
         GeometryReader { geometry in
             // Narrow windows keep only the active view's name and drop the words of the pill.
             let compact = geometry.size.width < 1180
-            HStack(spacing: 0) {
+            // One glass container for the bar: the tabs' selection thumb and the cog render together.
+            GlassGroup { HStack(spacing: 0) {
                 // Room for the window's own traffic lights, which sit on this row's centre line.
                 Color.clear.frame(
                     width: TitleBarGeometry.tabsLeading(fullScreen: TitleBarButtons.shared.fullScreen) - 6, height: 1
@@ -244,7 +245,7 @@ struct TitleBar: View {
                 }
                 .padding(.leading, compact ? 6 : 10)
                 .shotRegion(.settingsCog)
-            }
+            } }
             .frame(maxHeight: .infinity)
         }
         .font(Theme.ui(12))
@@ -359,7 +360,8 @@ private struct SettingsCog: View {
         }
         .padding(.horizontal, 3)
         .frame(minWidth: CGFloat(SegmentedMetrics.trackHeight), minHeight: CGFloat(SegmentedMetrics.trackHeight))
-        .background { SegmentedTrack() }
+        // Glass when glass is on (one container with the view tabs); the raised track otherwise.
+        .chromeGlass(in: Capsule(style: .continuous)) { SegmentedTrack() }
     }
 }
 

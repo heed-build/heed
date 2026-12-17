@@ -146,17 +146,22 @@ changes with it, so heed turns light at sunrise if your Mac does. Heed remembers
 before it has read the file. Terminal panes follow the appearance too; **Always dark terminals** (`[ui] dark_terminal`) keeps
 them dark when heed is light, as most terminal programs expect.
 
-Light mode is **frosted**: layers of glass over your desktop. The sessions list, the islands, the terminal section, dialogs and
-popovers each carry a white tint over a blur of what is behind the window. A selected row is pressed into the surface (a sunken
-well) and turns the solid accent blue only while the keyboard is on that list. There is one light theme: the `[ui] light_style`
-setting of earlier versions (`frosted` or `classic`) is gone, and a config that still names it loads as before, showing the
-frosted theme. Dark mode is unchanged by any of this.
+Heed is **frosted** in both appearances: the window lets your desktop show through its canvas, and the navigation rails (Sessions,
+Browse, Goals, Recall) are real Liquid Glass islands floating over it. The islands you read and work in (the lists, the reader, the
+terminal section) stay solid, and so does every row: glass is only for the chrome. The title bar's view tabs and the Settings cog are
+glass too, and the selected tab slides from one view to the next as a single piece of glass. Recall's composer is glass that travels
+from the middle of the page to the dock when you ask. A page that scrolls under its header (Browse, a goal's pages) fades out softly
+at the header's edge rather than being cut by a line. With **Reduce Motion** on, nothing slides: the tab and the composer crossfade.
+A selected row is pressed into the surface (a sunken well) and turns the solid accent blue only while the keyboard is on that list.
+There is one light theme: the `[ui] light_style` setting of earlier versions (`frosted` or `classic`) is gone, and a config that
+still names it loads as before.
 
-**Frosted tint over the desktop** (`[ui] frosted_tint`) is `auto`, `light` or `dark`. `auto`
-and `light` use the light tint. Heed cannot see the desktop behind its window, so `dark` is for a dark or saturated wallpaper:
-it adds white so the text keeps its contrast. If you turn on **Reduce Transparency** or **Increase Contrast** in macOS, the
-glass becomes solid and light, with firmer edges and darker text; heed follows both while it runs. Text colours are the one thing
-that may need a relaunch to catch up.
+**Frosted tint over the desktop** (`[ui] frosted_tint`) is `auto`, `light` or `dark`, and governs both appearances. `auto` and `light`
+use the light tint. Heed cannot see the desktop behind its window, so `dark` is for a dark or saturated wallpaper: it adds more of
+the tint under the text so it keeps its contrast. If you turn on **Reduce Transparency** or **Increase Contrast** in macOS, every
+glass surface becomes solid, with firmer edges and darker text, and the window stops showing the desktop; heed follows both while it
+runs. Text colours are the one thing that may need a relaunch to catch up. Small grey text on glass is never fainter than the secondary
+text colour.
 
 Light mode is the same layout, not a second design. Sections are white cards on a canvas a step darker, lifted by a soft shadow
 where dark mode uses an inset edge; the sunken well is a light inset; a row that waits for you tints amber or violet with a soft

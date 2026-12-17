@@ -212,7 +212,7 @@ private struct RailSurface: ViewModifier {
     let bare: Bool
 
     @ViewBuilder func body(content: Content) -> some View {
-        if bare { content } else { content.island() }
+        if bare { content } else { content.railIsland(material: .regular) }
     }
 }
 

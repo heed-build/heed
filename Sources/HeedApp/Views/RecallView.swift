@@ -356,17 +356,30 @@ private struct RecallHomePage: View {
 struct RecallAskBox: View {
     @Environment(AppModel.self) private var model
     var large = false
+    /// Set on the Ask page's composer: its field is glass (while glass is on), morphing within this namespace.
+    var glassSpace: Namespace.ID?
     @FocusState private var focused: Bool
+    @Environment(\.insideGlass) private var insideGlass
+    @Environment(\.frostedTick) private var tick
+
+    private var glass: Bool {
+        glassSpace != nil && GlassPlan.chromeIsGlass(
+            enabled: FrostedLive.state.enabled, mode: FrostedLive.state.mode, insideGlass: insideGlass
+        )
+    }
 
     var body: some View {
         let ui = model.recallUI
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
-                if large { Image(systemName: "magnifyingglass").font(.system(size: 14)).foregroundStyle(Theme.fg3) }
+                if large {
+                    Image(systemName: "magnifyingglass").font(.system(size: 14))
+                        .foregroundStyle(glass ? Theme.fg2 : Theme.fg3)
+                }
                 field(ui)
                 if let component = ui.component {
                     HStack(spacing: 6) {
-                        Text("component").foregroundStyle(Theme.fg3)
+                        Text("component").foregroundStyle(glass ? Theme.fg2 : Theme.fg3)
                         Text(component).foregroundStyle(Theme.fg2)
                         IconButton("xmark", "Clear the scope", command: "recall.scope.clear", size: .inline)
                             .frame(width: 16, height: 16)
@@ -379,7 +392,7 @@ struct RecallAskBox: View {
                     Image(systemName: ui.onlyOrg ? "lock" : "lock.open").font(.system(size: 11))
                     Text("Only \(ui.orgTitle)").font(Theme.ui(13, weight: .medium))
                 }
-                .foregroundStyle(ui.onlyOrg ? Theme.fg : Theme.fg3)
+                .foregroundStyle(ui.onlyOrg ? Theme.fg : (glass ? Theme.fg2 : Theme.fg3))
                 .padding(.horizontal, 12).frame(height: 30)
                 .background(Capsule(style: .continuous).fill(Theme.raised2))
                 .help(onlyLine(ui))
@@ -387,7 +400,9 @@ struct RecallAskBox: View {
                 KeyCap(text: "↵")
             }
             .padding(.horizontal, 16).frame(height: large ? 56 : 50)
-            .fieldSurface(radius: 16, ring: ui.typing != nil ? Theme.paneActive : nil)
+            .composerSurface(
+                radius: 16, ring: ui.typing != nil ? Theme.paneActive : nil, glassSpace: glass ? glassSpace : nil
+            )
             .contentShape(Rectangle())
             // hover-exempt: text field: a click starts typing
             .onTapGesture { if ui.typing == nil { model.perform(CommandInvocation(name: "recall.ask")) } }

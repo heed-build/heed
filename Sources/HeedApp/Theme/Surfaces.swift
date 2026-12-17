@@ -71,13 +71,16 @@ extension Theme {
 
 extension View {
     /// An island: a pane or chrome, one flat section fill on the canvas with a hairline edge.
-    func island(radius: CGFloat = Theme.Radius.section, material: CalmMaterial = .regular) -> some View {
-        modifier(IslandSurface(radius: radius, flat: false, material: material))
+    /// `floating` is a dialog or popover that floats over everything: it keeps the material it had in light.
+    func island(
+        radius: CGFloat = Theme.Radius.section, material: CalmMaterial = .regular, floating: Bool = false
+    ) -> some View {
+        modifier(IslandSurface(radius: radius, role: floating ? .floating : .content, material: material))
     }
 
     /// A flat island (Sessions' rail): the same flat fill as an island, kept as its own name for the rail.
     func flatIsland(radius: CGFloat = Theme.Radius.section, material: CalmMaterial = .regular) -> some View {
-        modifier(IslandSurface(radius: radius, flat: true, material: material))
+        modifier(IslandSurface(radius: radius, role: .content, material: material))
     }
 
     /// The actions island: a plum body with an inset highlight and a shadow thrown upward, radius 16. `tabbed` squares
@@ -113,9 +116,9 @@ extension EnvironmentValues {
     }
 }
 
-private struct IslandSurface: ViewModifier {
+struct IslandSurface: ViewModifier {
     let radius: CGFloat
-    let flat: Bool
+    let role: IslandRole
     @Environment(\.insideIsland) private var inside
     /// The glass this island is in Frosted light (`FrostedLight`); dark and the old light ignore it.
     var material: CalmMaterial = .regular
@@ -126,10 +129,26 @@ private struct IslandSurface: ViewModifier {
     func body(content: Content) -> some View {
         if inside {
             content
-        } else if FrostedLive.isActive(scheme) {
-            content.glassSurface(material: material, radius: radius, mode: FrostedLive.state.mode)
         } else {
-            legacy(content)
+            let live = FrostedLive.state
+            switch GlassPlan.fill(role: role, enabled: live.enabled, dark: scheme == .dark, mode: live.mode) {
+            case .liquidGlass:
+                // A rail: the system's glass in a concentric shape, over the clear window. Nothing under it is glass.
+                let shape = islandGlassShape(radius: radius)
+                content
+                    .environment(\.insideGlass, true)
+                    .clipShape(shape)
+                    .glassEffect(.regular, in: shape)
+            case .materialGlass:
+                content.glassSurface(material: material, radius: radius, mode: .glass)
+            case .frostedSolid:
+                // Solid in light: the Reduce Transparency ladder, which is also what a content island is under glass.
+                content.glassSurface(
+                    material: material, radius: radius, mode: live.mode == .glass ? .reduceTransparency : live.mode
+                )
+            case .flat:
+                legacy(content)
+            }
         }
     }
 

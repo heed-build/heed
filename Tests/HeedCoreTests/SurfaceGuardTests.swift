@@ -657,7 +657,8 @@ struct SurfaceGuardTests {
         // Figures and the constellation are wells, "Remember when" is raised, the ask field is the bright one.
         #expect(view.components(separatedBy: ".well(radius: 12)").count - 1 == 2)
         #expect(view.contains(".raisedCard(radius: 12)"))
-        #expect(view.contains(".fieldSurface(radius: 16"))
+        // (the composer is glass while glass is on, `fieldSurface` otherwise: `composerSurface`)
+        #expect(view.contains(".composerSurface("))
         // The component page: standing decisions a well, open loose ends and works with a raised card, no kicker.
         let page = try #require(pages.range(of: "struct RecallComponentPageView"))
         let body = pages[page.lowerBound...].prefix(1800)

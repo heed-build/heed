@@ -41,34 +41,33 @@ struct BrowseView: View {
             // One island holds everything else: its header (the title with how many, the sub-views and the filter)
             // over the list and the reader, which share it and are split by a hairline. A reader pushed full width
             // has its own bar and no header.
-            VStack(spacing: 0) {
-                if !pushed {
-                    BrowseRepoHeader(
-                        layout: layout,
-                        issues: !worktrees && !notesTab && !autopilotTab && !autopilotQuery
+            // The header is a strip over the page: the list and the reader scroll under it with the system's soft
+            // scroll-edge fade (`headerStrip`).
+            Group {
+                if worktrees {
+                    sub(ReposView())
+                } else if notesTab {
+                    sub(NotesTabView())
+                } else if autopilotTab {
+                    sub(autopilotContent)
+                } else if model.view == .watch {
+                    WatchView()
+                } else if model.view == .autopilotDone {
+                    AutopilotDoneView()
+                } else {
+                    listAndReader(
+                        layout: layout, width: width - railWidth, rows: rows, cursor: cursor, picked: picked,
+                        item: item, pushed: pushed
                     )
-                    .zIndex(10)
-                    Theme.hairline.frame(height: 1)
                 }
-                Group {
-                    if worktrees {
-                        sub(ReposView())
-                    } else if notesTab {
-                        sub(NotesTabView())
-                    } else if autopilotTab {
-                        sub(autopilotContent)
-                    } else if model.view == .watch {
-                        WatchView()
-                    } else if model.view == .autopilotDone {
-                        AutopilotDoneView()
-                    } else {
-                        listAndReader(
-                            layout: layout, width: width - railWidth, rows: rows, cursor: cursor, picked: picked,
-                            item: item, pushed: pushed
-                        )
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .headerStrip(shown: !pushed) {
+                BrowseRepoHeader(
+                    layout: layout,
+                    issues: !worktrees && !notesTab && !autopilotTab && !autopilotQuery
+                )
+                .zIndex(10)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .environment(\.insideIsland, true)

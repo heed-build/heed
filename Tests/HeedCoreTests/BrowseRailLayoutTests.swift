@@ -19,10 +19,10 @@ struct BrowseRailLayoutTests {
 
     @Test func aChoiceBeatsTheHeightAndStays() {
         var state = RailCollapse.standard
-        state.toggleQueries(railHeight: 700)  // folded by default: opens
+        state.toggleQueries(railHeight: 700) // folded by default: opens
         #expect(!state.queriesFolded(railHeight: 700))
         #expect(!state.queriesFolded(railHeight: 400))
-        state.toggleQueries(railHeight: 1200)  // open: folds
+        state.toggleQueries(railHeight: 1200) // open: folds
         #expect(state.queriesFolded(railHeight: 1200))
         #expect(state.queriesFolded(railHeight: 2000))
         state.toggleQueries(railHeight: 1200)

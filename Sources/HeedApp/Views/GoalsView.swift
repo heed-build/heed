@@ -35,9 +35,6 @@ struct GoalsView: View {
                 // ONE content island holds the goal page (design round 2, `island-goals-1`): its header with the
                 // sub-page tabs, then the page. Nested islands draw nothing inside it.
                 VStack(spacing: 0) {
-                    if goals.pane == .unassigned || (goals.selected != nil && goals.pane != .overview) {
-                        GoalPaneHeader().padding(.horizontal, CalmSpace.xl).padding(.top, CalmSpace.l)
-                    }
                     Group {
                         if goals.pane == .unassigned {
                             UnassignedPane()
@@ -73,6 +70,13 @@ struct GoalsView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     .clipped()
+                    // The sub-page header is a strip: the page scrolls under it with the soft scroll-edge fade.
+                    .headerStrip(
+                        shown: goals.pane == .unassigned || (goals.selected != nil && goals.pane != .overview),
+                        hairline: false
+                    ) {
+                        GoalPaneHeader().padding(.horizontal, CalmSpace.xl).padding(.top, CalmSpace.l)
+                    }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .environment(\.insideIsland, true)

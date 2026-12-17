@@ -37,20 +37,43 @@ struct SegmentedTabs: View {
     let select: (String) -> Void
     /// The accessibility id prefix of an item (`pane-tab-<id>`); nil for a control whose ids are positions.
     var ax: String? = "pane-tab"
+    /// The selection thumb's glass morphs from one item to the next within this namespace.
+    @Namespace private var thumbSpace
+    @Environment(\.insideGlass) private var insideGlass
+    @Environment(\.frostedTick) private var tick
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// The thumb is glass while glass is on and nothing glass is above this control (a rail's is the sunken thumb).
+    private var glassThumb: Bool {
+        GlassPlan.chromeIsGlass(
+            enabled: FrostedLive.state.enabled,
+            mode: FrostedLive.state.mode,
+            insideGlass: insideGlass
+        )
+    }
 
     var body: some View {
-        DroppingRow(spacing: CGFloat(SegmentedMetrics.itemGap)) {
+        GlassGroup { row }
+            .clipped()
+            .padding(CGFloat(SegmentedMetrics.trackPadding))
+            .background { SegmentedTrack() }
+    }
+
+    private var row: some View {
+        let glass = glassThumb
+        return DroppingRow(spacing: CGFloat(SegmentedMetrics.itemGap)) {
             ForEach(items) { item in
-                SegmentedTabItem(item: item, on: item.id == selection)
+                SegmentedTabItem(item: item, on: item.id == selection, glass: glass, space: thumbSpace)
                     .axID(ax.map { "\($0)-\(item.id)" } ?? "")
                     .tap(radius: Theme.Radius.inset, hover: item.id != selection) { select(item.id) }
                     .help(item.help ?? item.title)
                     .layoutValue(key: DroppingRow.Pinned.self, value: item.id == selection)
             }
         }
-        .clipped()
-        .padding(CGFloat(SegmentedMetrics.trackPadding))
-        .background { SegmentedTrack() }
+        .animation(
+            GlassPlan.morphs(glass: glass, reduceMotion: reduceMotion) ? .snappy(duration: 0.28) : nil,
+            value: selection
+        )
     }
 }
 
@@ -66,16 +89,18 @@ struct SegmentedTrack: View {
 private struct SegmentedTabItem: View {
     let item: SegmentedItem
     let on: Bool
+    var glass = false
+    var space: Namespace.ID
 
     var body: some View {
         HStack(spacing: 7) {
             if let glyph = item.glyph {
                 Image(systemName: glyph).font(.system(size: 12.5))
-                    .foregroundStyle(on ? Theme.accent : Theme.fg3)
+                    .foregroundStyle(on ? Theme.accent : (glass ? Theme.fg2 : Theme.fg3))
             }
             Text(item.title)
             if let count = item.count, count > 0 {
-                Text("\(count)").font(Theme.ui(CalmType.meta)).foregroundStyle(Theme.fg3)
+                Text("\(count)").font(Theme.ui(CalmType.meta)).foregroundStyle(glass ? Theme.fg2 : Theme.fg3)
             }
             if item.live { Circle().fill(Theme.accent).frame(width: 6, height: 6) }
             if item.dot { Circle().fill(Theme.accent).frame(width: 6, height: 6) }
@@ -92,7 +117,17 @@ private struct SegmentedTabItem: View {
         .fixedSize()
         .padding(.horizontal, CGFloat(SegmentedMetrics.sidePadding))
         .frame(height: CGFloat(SegmentedMetrics.itemHeight))
-        .background { if on { Sunken(radius: Theme.Radius.inset + 2) } }
+        .background {
+            if on {
+                let shape = RoundedRectangle(cornerRadius: Theme.Radius.inset + 2, style: .continuous)
+                if glass {
+                    // One thumb, one glass: the same id in the next item morphs it across.
+                    Color.clear.glassEffect(.regular, in: shape).glassEffectID("selection", in: space)
+                } else {
+                    Sunken(radius: Theme.Radius.inset + 2)
+                }
+            }
+        }
         .overlay(alignment: .topTrailing) {
             if item.attention {
                 Circle().fill(Theme.block).frame(width: 6, height: 6).padding(.top, 5).padding(.trailing, 6)

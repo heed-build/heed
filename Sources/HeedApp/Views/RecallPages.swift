@@ -8,6 +8,8 @@ import SwiftUI
 struct RecallAskPage: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The composer is one glass shape that travels from the centre to the dock inside the send spring.
+    @Namespace private var composerSpace
 
     var body: some View {
         let ui = model.recallUI
@@ -56,7 +58,7 @@ struct RecallAskPage: View {
         let spring = Animation.spring(
             duration: RecallMotion.composerSpringDuration, bounce: RecallMotion.composerSpringBounce
         )
-        return ZStack {
+        return GlassGroup { ZStack {
             thread(ui, docked: docked)
             VStack(spacing: 18) {
                 if phase.headingShown {
@@ -69,14 +71,14 @@ struct RecallAskPage: View {
                                 .animation(.easeOut(duration: RecallMotion.headingFade))
                         ))
                 }
-                RecallAskBox(large: true)
+                RecallAskBox(large: true, glassSpace: composerSpace)
                 if phase.chipsShown { examples(ui, phase) }
             }
             .padding(.horizontal, 30).padding(.bottom, docked ? 16 : 0)
             .frame(maxWidth: docked ? .infinity : 700)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: docked ? .bottom : .center)
             .animation(morphing ? spring : nil, value: docked)
-        }
+        } }
     }
 
     private var heading: some View {

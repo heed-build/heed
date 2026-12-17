@@ -75,9 +75,13 @@ private struct SectionSurface: ViewModifier {
     func body(content: Content) -> some View {
         if FrostedLive.isActive(scheme) {
             let shape = RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous)
-            content.glassSurface(material: material, radius: Theme.Radius.section, mode: FrostedLive.state.mode)
-                .overlay { if focused { shape.strokeBorder(ring, lineWidth: 1.5) } }
-                .allowsHitTesting(true)
+            // A section is a content island: solid, never the material.
+            let live = FrostedLive.state.mode
+            content.glassSurface(
+                material: material, radius: Theme.Radius.section, mode: live == .glass ? .reduceTransparency : live
+            )
+            .overlay { if focused { shape.strokeBorder(ring, lineWidth: 1.5) } }
+            .allowsHitTesting(true)
         } else {
             legacy(content)
         }

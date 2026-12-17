@@ -69,9 +69,9 @@ struct RailIslandsGuardTests {
 
     @Test func sessionsIslandsAreFlatAndTheHiddenRailLeavesAStripAndTheChatRailIsCards() throws {
         let window = try source("Sources/HeedApp/Views/MainWindow.swift")
-        // Frosted light gives the sessions list the thin glass; it is still a flat island.
-        #expect(window.contains("SessionRail().flatIsland(material: .thin)"))
-        #expect(window.contains(".flatIsland(material: .thin)\n"))
+        // Sessions' rail and its sidebar are rail islands: real glass in Frosted, the flat island's solids otherwise.
+        #expect(window.contains("SessionRail().railIsland()"))
+        #expect(window.contains(".railIsland()\n"))
         #expect(window.contains("InspectorStrip()"))
         let strip = try source("Sources/HeedApp/Views/InspectorStrip.swift")
         #expect(strip.contains("static let width: CGFloat = 64"))

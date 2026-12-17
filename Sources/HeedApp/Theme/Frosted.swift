@@ -3,9 +3,10 @@ import HeedCore
 import os
 import SwiftUI
 
-// The Frosted light theme, app side (prototype; the numbers and the contrast proofs live in `HeedCore/Chrome/
-// FrostedLight.swift`). Light appearance only: a dark appearance never reaches anything here, so dark draws exactly
-// what it drew before.
+// The Frosted theme, app side (the numbers and the contrast proofs live in `HeedCore/Chrome/FrostedLight.swift`; where
+// real Liquid Glass is drawn is `HeedCore/Chrome/GlassPlan.swift` and `Theme/LiquidGlass.swift`). The light surfaces
+// below (the material islands, the solids) are light only: a dark appearance draws what it always drew. What is
+// both-appearance is the clear window and the rails' glass: dark is frosted too.
 //
 // Frosted is the one light theme. `[ui] frosted_tint` (auto | light | dark) chooses its tint; an env var overrides it
 // for a run, as `HEED_APPEARANCE` does (a debug switch, never saved):
@@ -118,13 +119,13 @@ final class FrostedState {
         return byte(color.redComponent) << 16 | byte(color.greenComponent) << 8 | byte(color.blueComponent)
     }
 
-    /// The main window shows the desktop through its glass only when Frosted draws glass in a light appearance;
+    /// The main window shows the desktop through its canvas only while Frosted draws glass, in either appearance;
     /// otherwise it is the opaque window it always was.
     func syncWindows() {
         for window in NSApp.windows where window.identifier == AppModel.mainWindowID {
-            let dark = window.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            // Both appearances: the rails are glass over the desktop in light and in dark (`GlassPlan`).
             let state = FrostedLive.state
-            let clear = FrostedLight.isActive(enabled: state.enabled, dark: dark) && state.mode == .glass
+            let clear = GlassPlan.windowShowsDesktop(enabled: state.enabled, mode: state.mode)
             window.isOpaque = !clear
             window.backgroundColor = clear ? .clear : NSColor(Theme.bg)
         }
@@ -355,23 +356,24 @@ extension View {
     }
 }
 
-/// What the window draws under its islands: the canvas, as it always was, in dark and in the old light; in Frosted
-/// light the system's own behind-window material with a faint cool wash, or the solid canvas of the fallbacks.
+/// What the window draws under its islands: the canvas, as it always was, when a display option asks for solids; with
+/// Frosted glass on, in light and in dark, the system's own behind-window material with a faint wash (cool in light,
+/// deep
+/// in dark), which is what the rails' glass floats over.
 struct WindowBackdrop: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.frostedTick) private var tick
 
     var body: some View {
-        if FrostedLive.isActive(scheme) {
-            let mode = FrostedLive.state.mode
-            if mode == .glass {
-                ZStack {
-                    VisualEffect(material: .underWindowBackground)
-                    Color(hex: FrostedLight.windowWash.hex).opacity(FrostedLight.windowWash.alpha)
-                }
-            } else {
-                Color(hex: FrostedLight.canvas(mode))
+        let live = FrostedLive.state
+        if GlassPlan.windowShowsDesktop(enabled: live.enabled, mode: live.mode) {
+            let wash = GlassPlan.windowWash(dark: scheme == .dark)
+            ZStack {
+                VisualEffect(material: .underWindowBackground)
+                Color(hex: wash.hex).opacity(wash.alpha)
             }
+        } else if FrostedLive.isActive(scheme) {
+            Color(hex: FrostedLight.canvas(live.mode))
         } else {
             Theme.canvas
         }

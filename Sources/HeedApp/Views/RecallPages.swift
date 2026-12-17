@@ -202,12 +202,7 @@ struct RecallAskPage: View {
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .well(radius: 9)
-        .overlay {
-            if ui.evidenceIndex == shown {
-                RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Theme.accent, lineWidth: 1.5)
-            }
-        }
+        .modifier(CitationSurface(selected: ui.evidenceIndex == shown))
         .contentShape(Rectangle())
         .tap { model.recallUI.evidenceIndex = shown }
     }
@@ -830,6 +825,19 @@ struct RecallDetail: View {
             Text("Open How we work").calmButtonLabel(.secondary).clickRuns(CommandInvocation(name: "recall.notes"))
             Text("Notes are edited in the repo's How we work tab. They are context for agents, never a permission.")
                 .prose(12.5).foregroundStyle(Theme.fg2).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// A citation card: raised while it waits, the sunken selection while it is the one shown.
+private struct CitationSurface: ViewModifier {
+    let selected: Bool
+
+    func body(content: Content) -> some View {
+        if selected {
+            content.heedSelected(true, radius: 9)
+        } else {
+            content.raisedCard(radius: 9)
         }
     }
 }

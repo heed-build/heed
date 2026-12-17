@@ -1,18 +1,17 @@
 /// How Settings' rail draws the page that is shown. The sunken well on a bare canvas does not reach 3:1 as a shape, so
 /// a selected item is never carried by the well alone: its text is full strength and heavier, and with Increase
-/// Contrast on the well gives way to an outline (or, while the keyboard is on the tree, the accent fill the selection
-/// language already has).
+/// Contrast on the well gives way to an outline.
 public struct SettingsNavLook: Equatable, Sendable {
     /// The item's text is semibold.
     public let bold: Bool
     /// The item's text is the full-strength ink, not the quiet one.
     public let fullInk: Bool
-    /// The accent outline, drawn when Increase Contrast is on and the item is not the accent-filled one.
+    /// The accent outline, drawn when Increase Contrast is on.
     public let outlined: Bool
 
-    public static func of(selected: Bool, keyboard: Bool, increaseContrast: Bool) -> SettingsNavLook {
+    public static func of(selected: Bool, increaseContrast: Bool) -> SettingsNavLook {
         guard selected else { return SettingsNavLook(bold: false, fullInk: false, outlined: false) }
-        return SettingsNavLook(bold: true, fullInk: true, outlined: increaseContrast && !keyboard)
+        return SettingsNavLook(bold: true, fullInk: true, outlined: increaseContrast)
     }
 }
 

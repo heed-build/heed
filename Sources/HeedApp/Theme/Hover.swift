@@ -45,13 +45,13 @@ extension View {
         modifier(HeedHover(radius: radius, wash: wash, outset: outset, enabled: enabled, placement: placement))
     }
 
-    /// The one selection language: a selected row, a keyboard cursor in a list, a current rail item. Sunken
-    /// (`Sunken`), and the solid accent while the keyboard is on the lists (`listFocused`), no border, no bar.
-    /// `emphasis: false` is for a chosen segment or option, which is sunken whatever has the keyboard. Every list, rail
-    /// and card selection goes through this, and
-    /// `SurfaceGuardTests` fails a view that draws its own. Keyboard focus is a different fact: `heedFocusRing`.
-    func heedSelected(_ selected: Bool, radius: CGFloat = 10, emphasis: Bool = true) -> some View {
-        modifier(SelectedRow(selected: selected, radius: radius, emphasis: emphasis))
+    /// The one selection language: a selected row, a keyboard cursor in a list, a current rail item, a chosen segment
+    /// or option. Always the sunken well (`Sunken`), in both themes, whether or not the list has the keyboard: no
+    /// solid accent fill, no border, no bar. The keyboard shows on the row's glyph and key cap (`listFocused`), and on
+    /// a field with `heedFocusRing`. Every list, rail and card selection goes through this, and `SurfaceGuardTests`
+    /// fails a view that draws its own.
+    func heedSelected(_ selected: Bool, radius: CGFloat = 10) -> some View {
+        modifier(SelectedRow(selected: selected, radius: radius))
     }
 
     /// A row picked in select mode: the amber tint in the row's own shape, with a check in the glyph column. No band,
@@ -120,60 +120,27 @@ struct Sunken: View {
     }
 }
 
-/// The selection fill of a list row: sunken, and the solid accent while its list has the keyboard.
-struct SelectionFill: View {
-    var radius: CGFloat
-    var focused: Bool
-
-    var body: some View {
-        if focused {
-            RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Theme.accent)
-                .shadow(color: Theme.accent.opacity(0.28), radius: 2, y: 1)
-        } else {
-            Sunken(radius: radius)
-        }
-    }
-}
-
 private struct ListFocusKey: EnvironmentKey { static let defaultValue = true }
 
 extension EnvironmentValues {
-    /// Whether the keyboard is on the lists of the window right now: a selected row is the solid accent while it is,
-    /// and
-    /// sunken when it is not (INSERT types into a terminal, so the lists are not where the keys go). Set once at the
-    /// window's root.
+    /// Whether the keyboard is on the lists of the window right now (INSERT types into a terminal, so it is not).
+    /// A selected row stays sunken either way; while this is true the accent marks its glyph and key cap or number.
+    /// Set once at the window's root.
     var listFocused: Bool {
         get { self[ListFocusKey.self] }
         set { self[ListFocusKey.self] = newValue }
     }
 }
 
-/// A row's selection: the fill behind it and, on the accent, the content drawn in the opposite scheme so its text and
-/// glyphs keep their contrast on it. The text of a selected row sits half a point lower, as a pressed thing does.
+/// A row's selection: the sunken well behind it, and its text half a point lower, as a pressed thing does.
 struct SelectedRow: ViewModifier {
     var selected: Bool
     var radius: CGFloat
-    var emphasis: Bool
-    @Environment(\.listFocused) private var listFocused
-    @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        let solid = selected && emphasis && listFocused
-        // On the accent every colour of the row gives way to one ink (white on the light theme's blue, near black on
-        // the
-        // dark theme's): the opposite scheme, no hue, a step toward that ink, so even the quiet text holds up.
-        if solid {
-            content
-                .environment(\.colorScheme, scheme == .dark ? .light : .dark)
-                .saturation(0)
-                .brightness(scheme == .dark ? -0.3 : 0.3)
-                .offset(y: 0.5)
-                .background { SelectionFill(radius: radius, focused: true) }
-        } else {
-            content
-                .offset(y: selected ? 0.5 : 0)
-                .background { if selected { SelectionFill(radius: radius, focused: false) } }
-        }
+        content
+            .offset(y: selected ? 0.5 : 0)
+            .background { if selected { Sunken(radius: radius) } }
     }
 }
 

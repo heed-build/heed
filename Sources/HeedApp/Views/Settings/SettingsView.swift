@@ -546,7 +546,7 @@ struct SettingsSidebar: View {
     private func navLook(_ node: SettingsNode) -> SettingsNavLook {
         let cursorHere = focused && cursor == node
         return SettingsNavLook.of(
-            selected: isSelected(node) || cursorHere, keyboard: focused, increaseContrast: increaseContrast
+            selected: isSelected(node) || cursorHere, increaseContrast: increaseContrast
         )
     }
 

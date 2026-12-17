@@ -271,9 +271,10 @@ struct SurfaceGuardTests {
         )
         #expect(!surfaces.contains("struct SelFill"), "the raised selection fill is back")
         // The selected fill draws no outline of its own: the sunken style's hairline is inside its shape.
-        let selection = try #require(hover.range(of: "struct SelectionFill: View"))
         let selected = try #require(hover.range(of: "struct SelectedRow: ViewModifier"))
-        #expect(!String(hover[selection.lowerBound ..< selected.lowerBound]).contains("strokeBorder(Theme.fg"))
+        #expect(!String(hover[selected.lowerBound...]).contains("strokeBorder(Theme.fg"))
+        // Selection is always sunken: the solid accent branch and its parameter are gone.
+        #expect(!hover.contains("SelectionFill") && !hover.contains("emphasis:") && !hover.contains("Theme.accent)"))
         for path in ["Sources/HeedApp/Theme/Calm.swift"] {
             let lit = try source(path)
             let row = try #require(lit.range(of: "private struct LitRow"))

@@ -158,12 +158,9 @@ struct CalmPaletteTests {
         #expect(Gutters.switcherHeight == SegmentedMetrics.trackHeight)
     }
 
-    @Test("the accent is the design's blue and its selected-row text holds 4.5")
+    @Test("the accent is the design's blue")
     func accent() {
         #expect(CalmPalette.accent.light == 0x2457D6 && CalmPalette.accent.dark == 0x79AEFF)
-        for appearance in PaletteAppearance.allCases {
-            #expect(Contrast.ratio(CalmPalette.onAccentFill.hex(appearance), CalmPalette.accent.hex(appearance)) >= 4.5)
-        }
         // Attention is amber, never the accent.
         #expect(CalmPalette.block.light != CalmPalette.accent.light)
     }

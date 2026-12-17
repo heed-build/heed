@@ -19,6 +19,10 @@ on:
         description: "Dry run: build, sign and notarize, keep the zip and dmg on the run, release nothing"
         type: boolean
         default: false
+      fast:
+        description: "Fast path: do not wait for ci on the commit and do not test here (pull requests are checked before they merge); the release build, signing and notarizing still run"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -91,6 +95,12 @@ jobs:
       - name: ci passed on this commit
         id: ci
         run: |
+          # The fast path (the owner's choice) trusts the pull request checks: no waiting for ci and no tests here. The
+          # step that tests only runs when this step says tested=no, so leaving the output unset skips it too.
+          if [ "${{ inputs.fast }}" = "true" ]; then
+            echo "fast path: not waiting for ci on $GITHUB_SHA and not testing here"
+            exit 0
+          fi
           deadline=$((SECONDS + 3600))
           state() {
             gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=$1" \

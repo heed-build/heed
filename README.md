@@ -201,7 +201,7 @@ release, run the **release** workflow (`gh workflow run release`, optionally `-f
 signs it with the Developer ID (hardened runtime, `scripts/sign.sh`), has Apple notarize it and staples the ticket,
 builds the drag-to-Applications disk image (`scripts/dmg.sh`, laid out by dmgbuild over `packaging/dmg/`) and has it
 notarized and stapled too (`scripts/notarize.sh`), attaches `Heed-arm64.dmg`, `Heed-arm64.zip` and their sha256 files
-to the draft, checks they are all there, and only then publishes the draft, which tags the commit it built. A rejected notarization stops it before anything is attached. `-f dry_run=true` does all
+to the draft, checks they are all there, and only then publishes the draft, which tags the commit it built. A rejected notarization stops it before anything is attached. By default the run waits (up to an hour) for ci to pass on the commit it releases; `-f fast=true` does not wait and does not test, for when macOS runners are scarce and the pull requests were already checked. `-f dry_run=true` does all
 but the release, from any branch, and keeps the notarized zip and disk image on the run. It then writes the cask
 (`packaging/homebrew/heed.rb`) to [heed-build/homebrew-tap](https://github.com/heed-build/homebrew-tap) with
 `scripts/bump-tap.sh`; the **tap** workflow redoes that by hand. `install.sh` installs from the latest release. The signing and notarization secrets come from `scripts/release-secrets.sh`. The **notary** workflow asks Apple how

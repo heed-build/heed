@@ -1,5 +1,6 @@
 import AppKit
 import GhosttyKit
+import HeedCore
 
 /// The one libghostty app instance. Owns the Ghostty config and the runtime callbacks; surfaces are created from it.
 ///
@@ -45,34 +46,10 @@ public final class GhosttyRuntime {
     }
 
     /// Pane settings that keep a terminal in step with the design: the pane background, padding and the mono face.
-    /// Dark keeps Ghostty's own palette; light brings one that reads on white (GitHub's light terminal colours).
+    /// The colours come from `TerminalPalette` (HeedCore): dark keeps Ghostty's own 16, light brings a set that reads
+    /// on white.
     static func overrides(dark: Bool) -> String {
-        let colors = dark ? """
-        background = 0c0d0f
-        foreground = cfd3d8
-        """ : """
-        background = ffffff
-        foreground = 24292f
-        cursor-color = 24292f
-        selection-background = cfe0f7
-        selection-foreground = 24292f
-        palette = 0=#24292f
-        palette = 1=#cf222e
-        palette = 2=#116329
-        palette = 3=#4d2d00
-        palette = 4=#0969da
-        palette = 5=#8250df
-        palette = 6=#1b7c83
-        palette = 7=#6e7781
-        palette = 8=#57606a
-        palette = 9=#a40e26
-        palette = 10=#1a7f37
-        palette = 11=#633c01
-        palette = 12=#218bff
-        palette = 13=#a475f9
-        palette = 14=#3192aa
-        palette = 15=#8c959f
-        """
+        let colors = TerminalPalette.scheme(dark: dark).ghosttyColors
         return colors + """
 
         font-family = JetBrains Mono

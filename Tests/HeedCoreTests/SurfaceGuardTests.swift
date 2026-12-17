@@ -34,7 +34,7 @@ enum SurfaceLint {
         "Sources/HeedApp/Views/BrowseReadViews.swift": 1,
         "Sources/HeedApp/Views/BrowseRunViews.swift": 4,
         "Sources/HeedApp/Views/BrowseView.swift": 1,
-        "Sources/HeedApp/Views/CenterArea.swift": 2,
+        "Sources/HeedApp/Views/CenterArea.swift": 3, // the pane, and its ring margin behind it
         "Sources/HeedApp/Views/DiffView.swift": 5,
         "Sources/HeedApp/Views/FacetFilterBar.swift": 1,
         "Sources/HeedApp/Views/FeedbackViews.swift": 4,

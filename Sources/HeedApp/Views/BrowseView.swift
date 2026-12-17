@@ -1118,7 +1118,8 @@ struct BrowseCount: View {
                     Text(verbatim: BrowseNumber.compact(total)).font(Theme.ui(13)).foregroundStyle(Theme.fg2)
                         .help(BrowseNumber.exact(total))
                 }
-                Text(capped ? "open · last \(browse.cap)" : "open").font(Theme.ui(13)).foregroundStyle(Theme.fg3)
+                Text(capped ? "open · last \(browse.cap)" : "open").font(Theme.ui(13))
+                    .foregroundStyle(Theme.glassInk(.fg3))
                     .lineLimit(1)
                 if browse.settings.maxAgeDays > 0, !browse.query.hasOwnActivity {
                     Text(browse.query.showOlder ? "Back to \(browse.cap) ▸" : "Show older ▸")

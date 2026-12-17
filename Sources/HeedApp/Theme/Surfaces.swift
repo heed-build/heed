@@ -135,10 +135,17 @@ struct IslandSurface: ViewModifier {
             case .liquidGlass:
                 // A rail: the system's glass in a concentric shape, over the clear window. Nothing under it is glass.
                 let shape = islandGlassShape(radius: radius)
+                let tint = GlassPlan.railTint(dark: scheme == .dark)
                 content
                     .environment(\.insideGlass, true)
                     .clipShape(shape)
-                    .glassEffect(.regular, in: shape)
+                    .glassEffect(
+                        .regular.tint(tint.accent ? Theme.accent.opacity(tint.alpha) : Color(
+                            hex: 0x8C9AC8,
+                            opacity: tint.alpha
+                        )),
+                        in: shape
+                    )
             case .materialGlass:
                 content.glassSurface(material: material, radius: radius, mode: .glass)
             case .frostedSolid:

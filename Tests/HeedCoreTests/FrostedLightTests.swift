@@ -10,23 +10,24 @@ import Testing
 struct FrostedLightTests {
     // MARK: Dark and the old light are pinned
 
-    /// Every `HexPair` of `CalmPalette` as design round 2 set it (the warm light ladder, the one accent). A change here
+    /// Every `HexPair` of `CalmPalette` as design round 2 set it (the light ladder, neutral to faintly cool since the
+    /// glass pass, the one accent). A change here
     /// is a
     /// design change: edit the pair and say why in the commit.
     private static let pinned: [(String, HexPair, UInt32, UInt32)] = [
-        ("canvas", CalmPalette.canvas, 0x0A0B0D, 0xE9E8E4),
-        ("section", CalmPalette.section, 0x141619, 0xFAF9F7),
+        ("canvas", CalmPalette.canvas, 0x0A0B0D, 0xE8E9EC),
+        ("section", CalmPalette.section, 0x141619, 0xFAFAFB),
         ("raised", CalmPalette.raised, 0x1F2226, 0xFFFFFF),
-        ("raised2", CalmPalette.raised2, 0x272B30, 0xEBEAE6),
-        ("islandTop", CalmPalette.islandTop, 0x141619, 0xFAF9F7),
-        ("islandMid", CalmPalette.islandMid, 0x141619, 0xFAF9F7),
-        ("flatTop", CalmPalette.flatTop, 0x141619, 0xFAF9F7),
-        ("flatMid", CalmPalette.flatMid, 0x141619, 0xFAF9F7),
-        ("well", CalmPalette.well, 0x0E0F11, 0xEDECE8),
+        ("raised2", CalmPalette.raised2, 0x272B30, 0xEAEBEE),
+        ("islandTop", CalmPalette.islandTop, 0x141619, 0xFAFAFB),
+        ("islandMid", CalmPalette.islandMid, 0x141619, 0xFAFAFB),
+        ("flatTop", CalmPalette.flatTop, 0x141619, 0xFAFAFB),
+        ("flatMid", CalmPalette.flatMid, 0x141619, 0xFAFAFB),
+        ("well", CalmPalette.well, 0x0E0F11, 0xECEDF0),
         ("cardTop", CalmPalette.cardTop, 0x1F2226, 0xFFFFFF),
-        ("cardBottom", CalmPalette.cardBottom, 0x1B1E22, 0xF8F7F4),
+        ("cardBottom", CalmPalette.cardBottom, 0x1B1E22, 0xF7F8F9),
         ("liftTop", CalmPalette.liftTop, 0x272B30, 0xFFFFFF),
-        ("liftBottom", CalmPalette.liftBottom, 0x1F2226, 0xF2F1EE),
+        ("liftBottom", CalmPalette.liftBottom, 0x1F2226, 0xF1F2F4),
         ("field", CalmPalette.field, 0x1F2226, 0xFFFFFF),
         ("dockTop", CalmPalette.dockTop, 0x241F2E, 0xEFEBF6),
         ("dockBottom", CalmPalette.dockBottom, 0x18141F, 0xE4DFEE),
@@ -48,7 +49,7 @@ struct FrostedLightTests {
         ("primaryBottom", CalmPalette.primaryBottom, 0x237A4D, 0x237A4D),
         ("primaryText", CalmPalette.primaryText, 0xF2FFF7, 0xF2FFF7),
         ("primaryRim", CalmPalette.primaryRim, 0x72D699, 0x72D699),
-        ("keyCap", CalmPalette.keyCap, 0x1E2125, 0xF2F1EE),
+        ("keyCap", CalmPalette.keyCap, 0x1E2125, 0xF1F2F4),
         ("keyCapBorder", CalmPalette.keyCapBorder, 0x373C43, 0xD3D1CB),
         ("chart", CalmPalette.chart, 0x67B0F9, 0x2468C8),
         ("chartQuiet", CalmPalette.chartQuiet, 0x7C838C, 0x8A919A),

@@ -514,16 +514,25 @@ private struct PaneView: View {
             }
         }
         .background(Theme.pane)
-        // The terminal is an AppKit view with square corners: clipping to the section's shape keeps it, and the ring
-        // below, inside the same shape.
+        // The terminal is an AppKit view with square corners: clipping to the section's shape keeps it.
         .clipShape(shape)
-        // Green only on the pane your keys go to (INSERT); in NORMAL no pane takes input, so the focused one is quiet.
-        .overlay {
-            if active, model.mode == .insert {
-                shape.strokeBorder(Theme.done, lineWidth: 1.5)
-            } else if active {
-                shape.strokeBorder(Theme.fg4.opacity(0.5), lineWidth: 1)
+        // The ring has a margin of its own around the pane (`PaneChrome.ringWidth`), drawn behind it: an AppKit
+        // terminal
+        // paints over a SwiftUI overlay, so a ring laid on top never showed in INSERT. The blue ring is only on the
+        // pane
+        // your keys go to (INSERT); in NORMAL the focused pane has a quiet hairline, any other none.
+        .padding(CGFloat(PaneChrome.ringWidth))
+        .background {
+            let ring = PaneChrome.ring(paneFocused: active, insert: model.mode == .insert)
+            ZStack {
+                shape.fill(Theme.pane)
+                switch ring {
+                case .input: shape.strokeBorder(Theme.busy, lineWidth: CGFloat(PaneChrome.ringWidth))
+                case .quiet: shape.strokeBorder(Theme.fg4.opacity(0.5), lineWidth: 1)
+                case .none: EmptyView()
+                }
             }
+            .allowsHitTesting(false)
         }
         .overlay(alignment: .topLeading) {
             if let hint = model.hintLabel(for: .pane(pane.id)) { HintBadge(label: hint).padding(30) }

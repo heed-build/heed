@@ -74,11 +74,45 @@ public enum GlassPlan {
     /// Whether a selection or the composer morphs: needs glass, and Reduce Motion crossfades instead.
     public static func morphs(glass: Bool, reduceMotion: Bool) -> Bool { glass && !reduceMotion }
 
+    /// How pronounced the glass is, 0 (the old, nearly opaque wash) to 1 (the desktop shows through most): the one
+    /// knob.
+    /// It sets how strong the window's wash is, how visible the rails' tint is and the canvas's tonal gradient.
+    public static let strength = 0.7
+
     /// The window's wash over the behind-window material, so it reads as one over a plain desktop: the cool light wash
-    /// in light, a deep ink in dark.
-    public static func windowWash(dark: Bool) -> (hex: UInt32, alpha: Double) {
-        dark ? (0x0B0D16, 0.50) : FrostedLight.windowWash
+    /// in light, a deep ink in dark. The stronger the glass, the lighter the wash, so more of the desktop is blurred
+    /// through.
+    public static func windowWash(dark: Bool, strength: Double = GlassPlan.strength) -> (hex: UInt32, alpha: Double) {
+        let s = min(max(strength, 0), 1)
+        return dark ? (0x0B0D16, 0.56 - 0.30 * s) : (FrostedLight.windowWash.hex, 0.34 - 0.22 * s)
     }
+
+    /// A vertical tonal gradient over the wash (lighter at the top, deeper at the bottom), so the canvas has depth
+    /// even over a flat desktop. `top` and `bottom` are ink hex with an alpha each.
+    public static func canvasGradient(dark: Bool, strength: Double = GlassPlan.strength) -> CanvasGradient {
+        let s = min(max(strength, 0), 1)
+        if dark {
+            return CanvasGradient(topHex: 0x7C88B8, topAlpha: 0.10 * s, bottomHex: 0x000000, bottomAlpha: 0.22 * s)
+        }
+        return CanvasGradient(topHex: 0xFFFFFF, topAlpha: 0.30 * s, bottomHex: 0x5B6A8C, bottomAlpha: 0.14 * s)
+    }
+
+    public struct CanvasGradient: Equatable, Sendable {
+        public var topHex: UInt32
+        public var topAlpha: Double
+        public var bottomHex: UInt32
+        public var bottomAlpha: Double
+    }
+
+    /// The tint a rail's glass takes (the accent in light, a cool neutral in dark): a light one, so the rail reads as
+    /// glass and not as a pale panel.
+    public static func railTint(dark: Bool, strength: Double = GlassPlan.strength) -> (accent: Bool, alpha: Double) {
+        let s = min(max(strength, 0), 1)
+        return dark ? (false, 0.06 + 0.10 * s) : (true, 0.04 + 0.08 * s)
+    }
+
+    /// The selection thumb's tint: low, so the label above it keeps its contrast on both themes.
+    public static let thumbTintAlpha = 0.05
 
     /// Small text on glass must be this strong: measured (`r3-glass-a11y`) light `fg3` on glass fails 4.5:1, `fg2`
     /// holds. Returns the lowest ink step a label may use on glass.

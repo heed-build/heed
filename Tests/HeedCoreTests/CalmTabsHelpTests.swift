@@ -190,3 +190,13 @@ struct LeaderPanelTests {
         #expect(LeaderPanel.title(forPending: "q") == "then")
     }
 }
+
+struct PaneRingTests {
+    @Test func theInputRingIsOnlyOnTheFocusedPaneInInsert() {
+        #expect(PaneChrome.ring(paneFocused: true, insert: true) == .input)
+        #expect(PaneChrome.ring(paneFocused: true, insert: false) == .quiet)
+        #expect(PaneChrome.ring(paneFocused: false, insert: true) == .none)
+        #expect(PaneChrome.ring(paneFocused: false, insert: false) == .none)
+        #expect(PaneChrome.ringWidth == 1.5)
+    }
+}

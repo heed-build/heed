@@ -96,11 +96,11 @@ private struct SegmentedTabItem: View {
         HStack(spacing: 7) {
             if let glyph = item.glyph {
                 Image(systemName: glyph).font(.system(size: 12.5))
-                    .foregroundStyle(on ? Theme.accent : (glass ? Theme.fg2 : Theme.fg3))
+                    .foregroundStyle(on ? Theme.accent : Theme.glassInk(.fg3, onGlass: glass))
             }
             Text(item.title)
             if let count = item.count, count > 0 {
-                Text("\(count)").font(Theme.ui(CalmType.meta)).foregroundStyle(glass ? Theme.fg2 : Theme.fg3)
+                Text("\(count)").font(Theme.ui(CalmType.meta)).foregroundStyle(Theme.glassInk(.fg3, onGlass: glass))
             }
             if item.live { Circle().fill(Theme.accent).frame(width: 6, height: 6) }
             if item.dot { Circle().fill(Theme.accent).frame(width: 6, height: 6) }
@@ -117,23 +117,37 @@ private struct SegmentedTabItem: View {
         .fixedSize()
         .padding(.horizontal, CGFloat(SegmentedMetrics.sidePadding))
         .frame(height: CGFloat(SegmentedMetrics.itemHeight))
-        .background {
-            if on {
-                let shape = RoundedRectangle(cornerRadius: Theme.Radius.inset + 2, style: .continuous)
-                if glass {
-                    // One thumb, one glass: the same id in the next item morphs it across.
-                    Color.clear.glassEffect(.regular, in: shape).glassEffectID("selection", in: space)
-                } else {
-                    Sunken(radius: Theme.Radius.inset + 2)
-                }
-            }
-        }
+        .modifier(SelectionThumb(on: on, glass: glass, space: space))
         .overlay(alignment: .topTrailing) {
             if item.attention {
                 Circle().fill(Theme.block).frame(width: 6, height: 6).padding(.top, 5).padding(.trailing, 6)
             }
         }
         .contentShape(Rectangle())
+    }
+}
+
+/// The chosen item's thumb. On glass the glass is the item's own (`glassEffect` on the item, not on a clear view in its
+/// background): the label is the glass's content and is drawn above it. As a sibling in the container the glass was
+/// rendered over the label, which left an empty capsule. A low tint keeps the label's contrast in both themes.
+private struct SelectionThumb: ViewModifier {
+    let on: Bool
+    let glass: Bool
+    var space: Namespace.ID
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.inset + 2, style: .continuous)
+        if on, glass {
+            // One thumb, one glass: the same id in the next item morphs it across.
+            content
+                .glassEffect(.regular.tint(Theme.accent.opacity(GlassPlan.thumbTintAlpha)), in: shape)
+                .glassEffectID("selection", in: space)
+        } else if on {
+            content.background { Sunken(radius: Theme.Radius.inset + 2) }
+        } else {
+            content
+        }
     }
 }
 

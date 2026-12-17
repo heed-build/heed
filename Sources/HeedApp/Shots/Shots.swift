@@ -573,6 +573,11 @@ enum Shots {
         Shot(id: "sessions/delete-confirm", keys: "dd", crop: .confirm),
         Shot(id: "sessions/handoff-confirm", keys: typed(":agent.switch codex") + "<CR>", crop: .confirm),
         Shot(id: "sessions/resume", crop: .dialog, prepare: { $0.showResumeForFixture() }),
+        // The session's agent ran out of its limit: the strip offers a handover; gE opens the picker; p reads the
+        // brief.
+        Shot(id: "sessions/handover-offer", crop: .resumeBanner, cropPadding: 0, prepare: ranOut),
+        Shot(id: "sessions/handover-picker", keys: "gE", crop: .dialog, prepare: ranOut),
+        Shot(id: "sessions/handover-preview", crop: .dialog, prepare: { handoverPreview($0) }),
         Shot(id: "sessions/away", keys: "gZ", crop: .dialog),
         Shot(id: "sessions/filter-typing", keys: "/docs", crop: .statusBar, cropPadding: 0),
         // The one control (design/calm, "Filter control"): at rest, a field being typed in, and its values.
@@ -621,6 +626,50 @@ enum Shots {
             }
         }
         if let first = ids.first { model.select(sessionID: first) }
+    }
+
+    /// The first session's agent hit its usage limit.
+    static func ranOut(_ model: AppModel) {
+        guard var session = model.sessions.first(where: { $0.id == "s1" }) else { return }
+        session.state = ObservedState(.limited, reason: "You've hit your session limit · resets 6:20pm")
+        model.commit(.sessionUpserted(session))
+        model.select(sessionID: session.id)
+    }
+
+    /// The brief of a handover from claude to codex, built from made-up facts, in the preview sheet.
+    static func handoverPreview(_ model: AppModel) {
+        var input = HandoverInput(
+            from: "claude", to: "codex", title: "Fix broken anchors", task: "Fix broken anchors in the redirect pages"
+        )
+        input.branch = "fix/anchors"
+        input.directory = "~/code/wt/docs-toolkit/fix-anchors"
+        input.note = "Start with the failing test; leave the CSS alone."
+        input.stall = LimitSignal(
+            agent: "claude", kind: .usage, line: "You've hit your session limit · resets 6:20pm",
+            resetsAt: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+        var transcript = TranscriptDigest(agent: "claude", path: "~/.claude/projects/-Users-me-fix-anchors/3f2a.jsonl")
+        transcript.turns = [
+            .init(.user, "Fix broken anchors in the redirect pages"),
+            .init(.assistant, "I fixed the slug code in redirects.yml and added a test. One link check still fails."),
+        ]
+        transcript.recentTools = ["Edit docs/redirects.yml", "Bash mise run test"]
+        transcript.toolTotals = [.init("Edit", 4), .init("Bash", 3)]
+        transcript.filesTouched = ["docs/redirects.yml", "tests/anchors.test.ts"]
+        input.transcript = transcript
+        var git = GitFacts(branch: "fix/anchors")
+        git.base = "origin/main"
+        git.upstream = "origin/fix/anchors"
+        git.ahead = 1
+        git.changed = [" M docs/redirects.yml", " M tests/anchors.test.ts"]
+        git.changedCount = 2
+        git.diffStat = [" docs/redirects.yml | 6 +++---", " 2 files changed, 9 insertions(+), 3 deletions(-)"]
+        git.commits = ["a1b2c3d Fix the slug code"]
+        git.commitCount = 1
+        input.git = git
+        model.handoverPreview = AppModel.HandoverPreview(
+            sessionID: "s1", agent: "codex", text: HandoverBrief.build(input).text
+        )
     }
 
     /// An idle session whose agent pane sends hook messages without a token, as one an older heed started does.

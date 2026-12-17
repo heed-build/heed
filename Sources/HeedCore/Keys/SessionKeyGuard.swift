@@ -16,6 +16,7 @@ public enum SessionKeyGuard {
     /// `gI` and `gU`. (`ctrl-o` closes a reader or goes back: it works anywhere.)
     public static let sessionCommands: Set<String> = [
         "session.pin", "session.park", "agent.switch", "overlay.diff", "links.pick", "issue.add", "pr.track",
+        "session.handover",
     ]
 
     /// Chrome that exists only in Sessions: the inspector, the session list and its titles.

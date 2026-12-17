@@ -9,7 +9,10 @@ public enum DefaultKeys {
         ("gg", "row.first"), ("G", "row.last"), ("/", "session.filter"),
         ("<C-d>", "row.halfpage.down"), ("<C-u>", "row.halfpage.up"), ("}", "group.next"), ("{", "group.prev"),
         ("h", "pane.left"), ("l", "pane.right"),
-        ("o", "work.start"), ("O", "work.again"), ("gc", "chat.new"), ("gA", "agent.switch"), (
+        ("o", "work.start"), ("O", "work.again"), ("gc", "chat.new"), ("gA", "agent.switch"),
+        // Hand the session's work to a different agent in a new session (the strip over a session that ran out of its
+        // limit offers it).
+        ("gE", "session.handover"), (
             "ga",
             "session.attention"
         ),
@@ -430,6 +433,7 @@ public enum DefaultKeys {
         ("<CR>", "session.agent"), ("T", "sessions.sort"),
         // The banner over a session whose agent is not running: pick its conversation up, start over, or leave it.
         ("gu", "agent.resume"), ("gf", "agent.fresh"), ("gq", "agent.resume.dismiss"), ("gY", "agent.resume.copy"),
+
         // A session heed cannot hear: restart its agent in a pane with this run's token.
         ("gk", "session.reconnect"), ("zG", "sessions.group"), ("za", "sessions.fold"), (
             "zR",

@@ -499,6 +499,14 @@ public enum MenuBar {
                     "work.again"
                 ),
                 handoff,
+                session("Hand over to…", "session.handover"),
+                item(
+                    "Preview handover brief…",
+                    "session.handover.preview",
+                    enabled: facts.session?.canHandover ?? false,
+                    target: sessionTarget
+                ),
+                session("Copy handover brief", "session.handover.copy"),
                 session("Promote to work…", "chat.promote"),
                 .separator,
                 session("Go to its goal", "goal.jump"),

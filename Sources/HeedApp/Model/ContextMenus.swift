@@ -24,6 +24,7 @@ extension AppModel {
         facts.copyBlocked = resumeBlocked(.copy, for: session)
         facts.unheard = session.unheard != nil
         facts.handoffAgents = handoffAgents(for: session)
+        facts.canHandover = session.agent != "shell" && session.host == nil
         facts.chat = session.isChat
         facts.scratch = session.chat?.kind == .scratch && session.location.isLocal
         facts.goal = goals.bySession[id]?.title

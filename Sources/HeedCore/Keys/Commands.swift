@@ -108,7 +108,8 @@ public enum Commands {
             .move
         ),
         .init(
-            "agent.resume.dismiss", "hide the \"agent is not running\" banner for this session until heed restarts",
+            "agent.resume.dismiss",
+            "hide the banner over this session (\"agent is not running\", or the offer to hand over) until heed restarts",
             .move
         ),
         .init(
@@ -1449,7 +1450,8 @@ public enum Commands {
         .init("select.open", "open the worktree's session, importing it when it has none", .selection),
         .init("select.shell", "open a shell, in a new tab, in the worktree under the cursor", .selection),
         .init("select.reveal", "show the worktree under the cursor in Finder", .selection),
-    ] + WizardKeys.commands + RecallKeys.commands + PersonaKeys.commands + PanelKeys.commands + HelperKeys
+    ] + WizardKeys.commands + RecallKeys.commands + PersonaKeys.commands + PanelKeys.commands + HandoverKeys
+        .commands + HelperKeys
         .commands + SettingsKeys.commands + StatusKeys.commands + RailKeys.commands + GlanceKeys
         .commands + SessionsMenuKeys.commands
 

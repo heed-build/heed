@@ -130,6 +130,9 @@ public enum CommandCompletions {
         case "agent": context.agents.map { ($0, "start work with \($0)") }
         case "agent.switch": Handoff.candidates(agents: context.agents, current: context.currentAgent)
             .map { ($0, "hand the session to \($0)") }
+        case "handover", "session.handover", "session.handover.preview", "session.handover.copy":
+            Handoff.candidates(agents: context.agents, current: context.currentAgent)
+                .map { ($0, "hand the session's work to \($0)") }
         case "swarm.task.swap": context.agents.map { ($0, "hand the task to \($0)") }
         case "swarm.task.host": [("local", "this Mac"), ("-", "where the swarm runs")]
             + context.hosts.map { ($0, "run it on @\($0)") }

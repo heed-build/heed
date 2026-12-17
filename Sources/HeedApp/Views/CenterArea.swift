@@ -12,7 +12,8 @@ struct CenterArea: View {
         var edges = PaneEdges.all
         let session = model.currentSession
         if PaneChrome.showsTabBar(tabCount: model.currentTabs.count) || session?.unheard != nil
-            || session.flatMap({ model.resumeBanner(for: $0) }) != nil { edges.remove(.top) }
+            || session.flatMap({ model.resumeBanner(for: $0) }) != nil
+            || session.flatMap({ model.handoverOffer(for: $0) }) != nil { edges.remove(.top) }
         let foot = session.map { model.helperLine(for: $0) != nil
             || (model.view == .sessions && model.panelFootLine(for: $0) != nil)
         } ?? false
@@ -28,6 +29,8 @@ struct CenterArea: View {
             // conversation can be picked up again.
             if let session = model.currentSession, let unheard = session.unheard {
                 UnheardStrip(session: session.id, unheard: unheard).id(session.id)
+            } else if let session = model.currentSession, let offer = model.handoverOffer(for: session) {
+                HandoverOfferStrip(offer: offer).id(session.id)
             } else if let session = model.currentSession, let offer = model.resumeBanner(for: session) {
                 ResumeBannerStrip(offer: offer).id(session.id)
             }

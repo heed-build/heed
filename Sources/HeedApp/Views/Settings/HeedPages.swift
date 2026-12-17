@@ -54,6 +54,9 @@ struct GeneralPage: View {
             SettingRow("sessions.name_sessions") {
                 ConfigSwitch(path: ["sessions", "name_sessions"], isOn: work.nameSessions)
             }
+            SettingRow("sessions.offer_handover") {
+                ConfigSwitch(path: ["sessions", "offer_handover"], isOn: work.offerHandover)
+            }
             SettingRow("sessions.claude_inbox") {
                 ConfigSwitch(path: ["sessions", "claude_inbox"], isOn: work.channels.claudeInbox)
             }

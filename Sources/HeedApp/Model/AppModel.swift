@@ -763,13 +763,21 @@ final class AppModel {
             return
         }
         guard let rail = named ?? RailCollapse.rail(forView: view.rawValue) else { return }
+        // Browse's Queries folds by the rail's height until you choose: its toggle reads what is drawn.
+        if rail == RailCollapse.groupKey(rail: "browse", group: "queries") {
+            railCollapse.toggleQueries(railHeight: browse.railHeight)
+            return
+        }
         railCollapse.toggle(rail)
     }
 
     func isRailCollapsed(_ rail: String) -> Bool { railCollapse.isCollapsed(rail) }
 
     /// A foldable group of a rail (`RailGroupLabel`), folded by its header; kept with the rails' state.
-    func isRailGroupFolded(rail: String, group: String) -> Bool { railCollapse.isGroupFolded(rail: rail, group: group) }
+    func isRailGroupFolded(rail: String, group: String) -> Bool {
+        if rail == "browse", group == "queries" { return railCollapse.queriesFolded(railHeight: browse.railHeight) }
+        return railCollapse.isGroupFolded(rail: rail, group: group)
+    }
 
     /// What waits on you in each of the main switcher's views, by `AppView` raw value: the dot on its item.
     var switcherNeedsYou: [String: Int] {

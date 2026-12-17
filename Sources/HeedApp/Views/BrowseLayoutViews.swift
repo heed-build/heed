@@ -136,7 +136,7 @@ struct BrowseCompactRow: View {
     }
 }
 
-/// Third width: the rail's content as a sheet over the list: the saved queries, then the scopes. A click goes there;
+/// Third width: the rail's content as a sheet over the list: the scopes, then the saved queries. A click goes there;
 /// ⌘K (or the search) types to find any org or repo.
 struct BrowseJumpSheet: View {
     @Environment(AppModel.self) private var model
@@ -160,23 +160,23 @@ struct BrowseJumpSheet: View {
                     model.browse.jumpSheet = false
                     model.perform(CommandInvocation(name: "browse.scope"))
                 }
-                section("Queries")
-                ForEach(Array(browse.queries.enumerated()), id: \.element.id) { index, saved in
-                    row(active: browse.jumpCursor == index, count: browse.count(of: saved), index: index) {
-                        Image(systemName: saved.glyph.symbol).font(.system(size: 14)).foregroundStyle(saved.tint.color)
-                            .frame(width: 24)
-                        Text(saved.name).font(Theme.ui(15.5))
-                    }
-                }
                 section("Scopes")
-                ForEach(Array(browse.railScopes.rows.enumerated()), id: \.element.id) { offset, entry in
+                ForEach(Array(browse.railScopes.rows.enumerated()), id: \.element.id) { index, entry in
                     let scope = entry.scope
-                    let index = browse.queries.count + offset
                     row(active: browse.jumpCursor == index, count: browse.count(of: scope), index: index) {
                         chevron(entry)
                         scopeMark(scope)
                         Text(entry.title).font(Theme.ui(entry.indent ? 14.5 : 15.5))
                             .foregroundStyle(entry.indent ? Theme.fg2 : Theme.fg)
+                    }
+                }
+                section("Queries")
+                ForEach(Array(browse.queries.enumerated()), id: \.element.id) { offset, saved in
+                    let index = browse.railScopes.rows.count + offset
+                    row(active: browse.jumpCursor == index, count: browse.count(of: saved), index: index) {
+                        Image(systemName: saved.glyph.symbol).font(.system(size: 14)).foregroundStyle(saved.tint.color)
+                            .frame(width: 24)
+                        Text(saved.name).font(Theme.ui(15.5))
                     }
                 }
             }

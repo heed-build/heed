@@ -92,7 +92,12 @@ Three panes, left to right (the first screen above shows them; this is the rail 
 ![The rail with Queries and Repos folded, each showing how many rows it hides](../images/shots/github/browse-rail-folded.png)
 
 
-- **The rail.** Queries first (For you, then the queries you keep), then your repos, with Autopilot pinned at the foot, where it stays while the rest scrolls. The button in its header, or `zl`, folds it to glyphs with a dot where something is new, and it stays folded after a relaunch. Each of its groups (Queries, Repos) folds on its own too: click the header, and a folded group shows how many rows it hides (`4 ›`). Which groups are folded is kept on this Mac.
+- **The rail.** Your repos lead and fill the rail (All checkouts, then the orgs and repos), and scroll when there are many. Clamped at the foot, under a hairline, are **Queries** (For you, then the queries you keep) and Autopilot; they stay where they are while the repos scroll. Queries folds on its header, and a window shorter than about 900 points folds it until you open it (a choice you make stays); open, its rows take at most 40% of the rail and scroll inside past that. Keys and clicks follow the same order, repos then queries then Autopilot. The button in the rail's header, or `zl`, folds the whole rail to glyphs with a dot where something is new, and it stays folded after a relaunch. Each group (Repos, Queries) folds on its own too: click the header, and a folded group shows how many rows it hides (`4 ›`). Which groups are folded is kept on this Mac.
+
+![The rail in a tall window: repos on top, Queries open over Autopilot at the foot](../images/shots/github/browse-rail-tall.png)
+
+![The rail in a short window: Queries folded to its header over Autopilot](../images/shots/github/browse-rail-short.png)
+
 - **The list.** Above it, one card holds the query: the search row on top, with its hint (`/` searches GitHub, typing filters this list) and an options button (sort, show older, refresh, keep the query), and under it the query as chips (the scope, the type, the age and each filter you added) with **+ filter** last. A chip that is the list's standing default is quiet; one you added or changed is blue, with its ✕. At half and third widths the chips wrap under the search row. One row per issue or pull request, a branch glyph for a pull request and a dotted circle for an issue, newest update first. A list of one repo leaves the repo's pill off
   its rows, since the header names it; a list of several repos (All checkouts, an org, a query of your own) keeps it.
 - **The reader.** The thread under the cursor, as GitHub renders it, with heed's read, and under it the dock: the agent buttons, pinned at the foot. On a pull request the thread also lists its checks: one line for what passed, then only the ones that failed or still run.
@@ -135,7 +140,7 @@ and clicking another org opens that one without closing the first. The chevron a
 leaves the scope alone. An org opens by itself the first time you go there; once you close it, it stays closed.
 Which orgs are open is kept on this Mac. `za` opens or closes the org you are in, and `]o` and `[o` step through the
 scopes. A scope joins the rail when you go there, and the rail keeps it. The half-width icon rail keeps its one square
-per scope, and the sheet at a third width shows the same tree as the rail.
+per scope, and the sheet at a third width shows the same tree as the rail, scopes first and the saved queries after them.
 
 ![The rail with acme and globex open: Only my 4 repos leads under acme and is the scope](../images/shots/github/browse-rail-expanded.png)
 

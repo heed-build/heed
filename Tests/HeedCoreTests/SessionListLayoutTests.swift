@@ -239,11 +239,16 @@ struct SessionListLayoutTests {
         let browse = try source("Sources/HeedApp/Views/BrowseView.swift")
         for group in ["\"queries\"", "\"repos\""] {
             #expect(browse.contains("\(group), ") || browse.contains("\(group),\n"), "\(group)")
-            #expect(
-                browse.contains("group(\n                \(group)") || browse.contains("group(\(group)"),
-                "\(group)"
-            )
+            #expect(browse.contains("group(\n            \(group)") || browse.contains("group(\(group)"), "\(group)")
         }
+        // The rail's order, top to bottom: Repos in the scrolling body, then Queries and Autopilot clamped in the foot.
+        let body = try #require(browse.range(of: "CollapsibleRail(id: \"browse\""))
+        let repos = try #require(browse.range(of: "group(\"repos\"", range: body.lowerBound ..< browse.endIndex))
+        let foot = try #require(browse.range(of: ".footer(clampedFoot)"))
+        let queries = try #require(browse.range(of: "queriesGroup\n            autopilotFoot"))
+        #expect(repos.lowerBound < foot.lowerBound)
+        #expect(!browse[body.lowerBound ..< foot.lowerBound].contains("group(\n            \"queries\""))
+        #expect(queries.lowerBound > foot.lowerBound)
         let wayfinding = try source("Sources/HeedApp/Theme/Wayfinding.swift")
         #expect(wayfinding.contains("FoldSlot(folded: folded, count: fold.count)"))
         #expect(wayfinding.contains("GroupGapHairline("))

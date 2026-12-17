@@ -114,8 +114,11 @@ final class BrowseModel {
     var reading = false
     /// Third width: the scope chip's jump sheet (queries and scopes).
     var jumpSheet = false
-    /// Third width: the row the keys are on in the jump sheet (queries first, then scopes).
+    /// Third width: the row the keys are on in the jump sheet (scopes first, then queries).
     var jumpCursor = 0
+    /// How tall the rail is drawn (0 until measured): Queries folds by it until you choose, and its rows are capped by
+    /// it.
+    var railHeight: Double = 0
     /// The last key press that scrolled the reader (ctrl-e, ctrl-y): the reader scrolls when `seq` changes.
     var readerScroll = ReaderScrollRequest()
     /// When each saved query's count was last asked of GitHub, so the rail's refresh is slow.

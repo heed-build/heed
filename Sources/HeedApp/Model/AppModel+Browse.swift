@@ -391,15 +391,15 @@ extension AppModel {
 
     // MARK: The jump sheet (third width)
 
-    /// What the sheet lists, in the order it draws: the saved queries, then the rail's scopes.
+    /// What the sheet lists, in the order it draws: the rail's scopes, then the saved queries (the rail's order).
     private var browseJumpRowCount: Int { browse.queries.count + browse.railScopes.rows.count }
 
     /// The sheet opens with the keys on the row that is on now: the active query, else the scope.
     func openBrowseJumpSheet() {
         let queries = browse.queries
         let rows = browse.railScopes.rows
-        let active = queries.firstIndex { $0.id == browse.activeQuery }
-            ?? rows.firstIndex { $0.scope == browse.scope }.map { queries.count + $0 }
+        let active = queries.firstIndex { $0.id == browse.activeQuery }.map { rows.count + $0 }
+            ?? rows.firstIndex { $0.scope == browse.scope }
         browse.jumpCursor = BrowseJumpKeys.start(active: active)
         browse.jumpSheet = true
     }
@@ -408,17 +408,15 @@ extension AppModel {
     func chooseBrowseJump(_ index: Int) {
         browse.jumpSheet = false
         let queries = browse.queries
-        if queries.indices.contains(index) {
-            browse.run(queries[index])
-            return browseOpenedQuery(query: true)
-        }
         let rows = browse.railScopes.rows
-        guard rows.indices.contains(index - queries.count) else { return }
-        // An org still opens or closes as in the rail.
-        if case let .org(org) = rows[index - queries.count].scope { browse.clickOrg(org) } else {
-            browse.go(to: rows[index - queries.count].scope)
+        if rows.indices.contains(index) {
+            // An org still opens or closes as in the rail.
+            if case let .org(org) = rows[index].scope { browse.clickOrg(org) } else { browse.go(to: rows[index].scope) }
+            return browseOpenedQuery()
         }
-        browseOpenedQuery()
+        guard queries.indices.contains(index - rows.count) else { return }
+        browse.run(queries[index - rows.count])
+        browseOpenedQuery(query: true)
     }
 
     /// A key while the sheet is up: j k and the arrows move, ↩ goes there, ⎋ and q close, `/` types to find.

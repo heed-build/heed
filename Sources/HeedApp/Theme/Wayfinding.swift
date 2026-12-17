@@ -112,11 +112,20 @@ struct CollapsibleRail<Actions: View, Expanded: View, Collapsed: View>: View {
     /// `+`), and `bar` sits under it, above the scrolling rows (a controls bar).
     var titleless = false
     var bar: AnyView?
+    /// On the canvas with no island of its own (design round 2, Insights option 3): the rows sit quiet on it.
+    var onCanvas = false
     /// Pinned under the scrolling rows, over a hairline: what is always one click away (Browse's Autopilot).
     var footer: AnyView?
 
     /// A quiet line under the title (Recall's org).
     var subtitle: String?
+
+    /// The same rail bare on the canvas: no island around it.
+    func bare() -> Self {
+        var copy = self
+        copy.onCanvas = true
+        return copy
+    }
 
     /// The same rail with a quiet line under its title.
     func subtitle(_ subtitle: String) -> Self {
@@ -166,7 +175,7 @@ struct CollapsibleRail<Actions: View, Expanded: View, Collapsed: View>: View {
         .environment(\.railCollapsed, shut)
         .frame(width: shut ? Self.shutWidth : openWidth)
         .frame(maxHeight: .infinity, alignment: .top)
-        .island()
+        .modifier(RailSurface(bare: onCanvas))
         .axID("rail-\(id)")
     }
 
@@ -180,7 +189,8 @@ struct CollapsibleRail<Actions: View, Expanded: View, Collapsed: View>: View {
                         Text(title).font(Theme.ui(13.5, weight: .bold)).foregroundStyle(Theme.fg).lineLimit(1)
                         if let count { Text("\(count)").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3) }
                     }
-                    if let subtitle { Text(subtitle).font(Theme.ui(12)).foregroundStyle(Theme.fg3).lineLimit(1) }
+                    if let subtitle,
+                       !subtitle.isEmpty { Text(subtitle).font(Theme.ui(12)).foregroundStyle(Theme.fg3).lineLimit(1) }
                 }
                 Spacer(minLength: 4)
                 actions()
@@ -194,6 +204,15 @@ struct CollapsibleRail<Actions: View, Expanded: View, Collapsed: View>: View {
         .padding(.trailing, shut ? 0 : titleless ? 10 : 12)
         .padding(.top, titleless ? 10 : 8)
         .padding(.bottom, titleless ? 8 : 6)
+    }
+}
+
+/// A rail's surface: an island, or nothing when it is bare on the canvas.
+private struct RailSurface: ViewModifier {
+    let bare: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if bare { content } else { content.island() }
     }
 }
 

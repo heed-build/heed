@@ -400,7 +400,7 @@ struct GoalGlanceCard: View {
                 }
                 Text("\(facts.done) of \(facts.total) parts done").font(Theme.mono(11)).foregroundStyle(Theme.fg3)
             }
-            Text([entry.repo, "last activity " + Clock.relative(entry.goal.updatedAt)]
+            Text([entry.repo, "last activity \(AgeFormat.compact(from: entry.goal.updatedAt, to: Clock.now)) ago"]
                 .compactMap(\.self).joined(separator: " · "))
                 .font(Theme.mono(11)).foregroundStyle(Theme.fg4)
         }

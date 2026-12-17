@@ -13,53 +13,57 @@ struct DashboardView: View {
         let board = browser.board
         GeometryReader { geometry in
             let wide = geometry.size.width >= 1150
-            ListScroll {
-                VStack(alignment: .leading, spacing: Theme.gap) {
-                    headline(board, range: browser.range).shotRegion(.dashboardHeadline)
-                        .padding(.horizontal, 8)
-                    if board.isEmpty, board.shipped.isEmpty {
-                        Text(empty(browser))
-                            .font(Theme.ui(12.5))
-                            .foregroundStyle(Theme.fg3)
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .padding(.vertical, 40)
-                    } else {
-                        Tiles(board: board).shotRegion(.dashboardTiles)
-                        if wide {
-                            HStack(alignment: .top, spacing: Theme.gap) {
-                                WeeksPanel(board: board).shotRegion(.dashboardWeeks)
+            VStack(spacing: 0) {
+                // The island's header: the sentence and the range switch, over a hairline.
+                headline(board, range: browser.range).shotRegion(.dashboardHeadline)
+                    .padding(.horizontal, CalmSpace.xl).padding(.vertical, CalmSpace.l)
+                Theme.hairline.frame(height: 1)
+                ListScroll {
+                    VStack(alignment: .leading, spacing: CalmSpace.l) {
+                        if board.isEmpty, board.shipped.isEmpty {
+                            Text(empty(browser))
+                                .font(Theme.ui(12.5))
+                                .foregroundStyle(Theme.fg3)
+                                .frame(maxWidth: .infinity, alignment: .center)
+                                .padding(.vertical, 40)
+                        } else {
+                            Tiles(board: board).shotRegion(.dashboardTiles)
+                            if wide {
+                                HStack(alignment: .top, spacing: Theme.gap) {
+                                    WeeksPanel(board: board).shotRegion(.dashboardWeeks)
+                                    CalendarPanel(board: board).shotRegion(.dashboardCalendar)
+                                        .frame(width: 352)
+                                }
+                                .frame(height: 262)
+                                HStack(alignment: .top, spacing: Theme.gap) {
+                                    ShippedPanel(board: board, cursor: browser.cursor).shotRegion(.dashboardShipped)
+                                        .frame(width: (geometry.size.width - 2 * CalmSpace.xl - 2 * Theme.gap) * 0.4)
+                                    AgentsPanel(board: board).shotRegion(.dashboardAgents)
+                                    RepoTimePanel(board: board).shotRegion(.dashboardRepos)
+                                }
+                                .fixedSize(horizontal: false, vertical: true)
+                                HStack(alignment: .top, spacing: Theme.gap) {
+                                    BestsPanel(board: board).shotRegion(.dashboardBests)
+                                    GoalsPanel(moved: browser.moved, next: browser.next, days: board.days)
+                                        .shotRegion(.dashboardGoals)
+                                }
+                                .fixedSize(horizontal: false, vertical: true)
+                            } else {
+                                WeeksPanel(board: board).shotRegion(.dashboardWeeks).frame(height: 262)
                                 CalendarPanel(board: board).shotRegion(.dashboardCalendar)
-                                    .frame(width: 352)
-                            }
-                            .frame(height: 262)
-                            HStack(alignment: .top, spacing: Theme.gap) {
                                 ShippedPanel(board: board, cursor: browser.cursor).shotRegion(.dashboardShipped)
-                                    .frame(width: (geometry.size.width - 2 * Theme.gap - 2 * Theme.gap) * 0.4)
                                 AgentsPanel(board: board).shotRegion(.dashboardAgents)
                                 RepoTimePanel(board: board).shotRegion(.dashboardRepos)
-                            }
-                            .fixedSize(horizontal: false, vertical: true)
-                            HStack(alignment: .top, spacing: Theme.gap) {
                                 BestsPanel(board: board).shotRegion(.dashboardBests)
                                 GoalsPanel(moved: browser.moved, next: browser.next, days: board.days)
                                     .shotRegion(.dashboardGoals)
                             }
-                            .fixedSize(horizontal: false, vertical: true)
-                        } else {
-                            WeeksPanel(board: board).shotRegion(.dashboardWeeks).frame(height: 262)
-                            CalendarPanel(board: board).shotRegion(.dashboardCalendar)
-                            ShippedPanel(board: board, cursor: browser.cursor).shotRegion(.dashboardShipped)
-                            AgentsPanel(board: board).shotRegion(.dashboardAgents)
-                            RepoTimePanel(board: board).shotRegion(.dashboardRepos)
-                            BestsPanel(board: board).shotRegion(.dashboardBests)
-                            GoalsPanel(moved: browser.moved, next: browser.next, days: board.days)
-                                .shotRegion(.dashboardGoals)
                         }
                     }
+                    // The wells sit a CalmSpace step in from the island's edge, the same on every side.
+                    .padding(CalmSpace.xl)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
-                // The wells reach the page's edges: the gutter beside them is the one the page already sits in.
-                .padding(.vertical, Theme.gap)
-                .frame(maxWidth: .infinity, alignment: .topLeading)
             }
         }
     }
@@ -179,7 +183,7 @@ private struct Tiles: View {
                 )
             }
         }
-        .fixedSize(horizontal: false, vertical: true)
+        .frame(height: CalmType.tileHeight)
     }
 
     private func tile(
@@ -194,14 +198,14 @@ private struct Tiles: View {
         HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(value).font(Theme.ui(30, weight: .semibold)).foregroundStyle(Theme.fg)
+                    Text(value).font(Theme.ui(CalmType.figure)).foregroundStyle(Theme.fg)
                     if let delta {
-                        Text(delta).font(Theme.ui(12.5, weight: .medium))
+                        Text(delta).font(Theme.ui(CalmType.secondary).weight(.medium))
                             .foregroundStyle(delta.hasPrefix("=") ? Theme.fg3 : good ? Theme.done : Theme.err)
                     }
                 }
                 .lineLimit(1).fixedSize()
-                Text(label).font(Theme.ui(13)).foregroundStyle(Theme.fg3).lineLimit(3)
+                Text(label).font(Theme.ui(CalmType.secondary)).foregroundStyle(Theme.fg3).lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 6)
@@ -210,9 +214,9 @@ private struct Tiles: View {
                     .map { $0.map { String(format: "%g", ($0 * 10).rounded() / 10) } ?? "–" }
                     .joined(separator: ", "))
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 16)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(CalmSpace.xl)
+        // Every tile is the same height whatever its label says (design audit finding 9).
+        .frame(maxWidth: .infinity, minHeight: CalmType.tileHeight, maxHeight: CalmType.tileHeight, alignment: .leading)
         .well()
     }
 }

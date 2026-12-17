@@ -9,6 +9,8 @@ import SwiftUI
 struct GoalRightRail: View {
     @Environment(AppModel.self) private var model
     let running: AppModel.RunningGoal
+    /// One column: the rail takes the width it is given instead of its own 340.
+    var compact = false
 
     var body: some View {
         let goals = model.goals
@@ -33,7 +35,8 @@ struct GoalRightRail: View {
             }
             GoalDock(running: running)
         }
-        .frame(width: 340)
+        .frame(width: compact ? nil : CGFloat(GoalsLayout.railWidth))
+        .frame(maxWidth: compact ? .infinity : nil)
         .overlayPreferenceValue(WorkerRowKey.self) { anchor in
             // The worker beside the rail, outside the scroll that would clip it, its notch on the row it is about.
             GeometryReader { proxy in

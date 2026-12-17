@@ -29,13 +29,14 @@ struct GoalsView: View {
         let goals = model.goals
         return GeometryReader { geometry in
             HStack(spacing: Theme.gap) {
-                GoalList()
+                GoalList(forceShut: geometry.size.width < GoalsLayout.shutBelow)
                     .frame(height: geometry.size.height)
                     .shotRegion(.goalsList)
-                // The header and the page sit on the canvas: data is in wells, objects you act on are raised cards.
-                VStack(spacing: Theme.gap) {
+                // ONE content island holds the goal page (design round 2, `island-goals-1`): its header with the
+                // sub-page tabs, then the page. Nested islands draw nothing inside it.
+                VStack(spacing: 0) {
                     if goals.pane == .unassigned || (goals.selected != nil && goals.pane != .overview) {
-                        GoalPaneHeader().padding(.horizontal, 10).padding(.top, 6)
+                        GoalPaneHeader().padding(.horizontal, CalmSpace.xl).padding(.top, CalmSpace.l)
                     }
                     Group {
                         if goals.pane == .unassigned {
@@ -48,14 +49,24 @@ struct GoalsView: View {
                             case .evaluations: GoalEvaluationsPane(goal: goal)
                             }
                         } else {
+                            // Centred in the island's box (the one empty-state pattern).
                             EmptyState(
                                 title: goals.snapshot.goals.isEmpty ? "No goals yet" : "Nothing matches",
                                 detail: goals.unavailable
                                     ? "goals.sqlite could not be opened, so goals are not kept. The log says why."
                                     : "A goal is long-running work that sessions, chats and PRs belong to, with a GOAL.md "
                                     + "every agent on it reads first.",
-                                actions: [EmptyState.Action("New goal", "goal.new")],
-                                pointer: EmptyState.Action("Goals", "tutor", arguments: ["goals"]),
+                                actions: [EmptyState.Action(
+                                    "New goal",
+                                    "goal.new",
+                                    key: model.keyText(for: "goal.new", in: "goals")
+                                )],
+                                pointer: EmptyState.Action(
+                                    "Goals",
+                                    "tutor",
+                                    arguments: ["goals"],
+                                    key: model.keyText(for: "tutor", in: "goals")
+                                ),
                                 pointerText: "New here? The tutor shows"
                             )
                         }
@@ -63,7 +74,9 @@ struct GoalsView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     .clipped()
                 }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .environment(\.insideIsland, true)
+                .island()
                 .frame(height: geometry.size.height, alignment: .top)
             }
         }
@@ -76,13 +89,15 @@ struct GoalsView: View {
 /// groups by state, the Unassigned row at the foot. Shut, it is the state glyphs alone, with `!` where one needs you.
 private struct GoalList: View {
     @Environment(AppModel.self) private var model
+    /// The window is narrow: the rail is its glyphs, whatever was chosen.
+    var forceShut = false
 
     var body: some View {
         let goals = model.goals
         // The keys of the pane that is open: a goal's action shows only where its key acts on the goal.
         let scope = goals.scope
-        let shut = model.isRailCollapsed("goals")
-        CollapsibleRail(id: "goals", title: "Goals", count: goals.snapshot.goals.count, actions: {
+        let shut = forceShut || model.isRailCollapsed("goals")
+        CollapsibleRail(id: "goals", title: "Goals", count: goals.snapshot.goals.count, forceShut: forceShut, actions: {
             GoalsFilterField()
             IconButton("plus", "New goal", command: "goal.new", scope: scope, style: .bordered, ax: "goals-new")
         }, content: {
@@ -155,45 +170,61 @@ private struct GoalDocPane: View {
 
     var body: some View {
         let goals = model.goals
-        HStack(alignment: .top, spacing: 24) {
-            // A reading page: on the canvas, in a column that reads, with nothing around it.
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Text("GOAL.md").font(Theme.ui(CalmType.pageTitle))
-                    Text("v\(goal.version) · \(goal.updatedAt.formatted(.dateTime.day().month(.abbreviated)))")
-                        .font(Theme.mono(12)).foregroundStyle(Theme.fg3)
-                    Spacer(minLength: 12)
-                    if goals.draft != nil {
-                        KeyHint(keys: "<Esc>", label: "save", color: Theme.fg2)
-                        Text("Cancel").font(Theme.ui(12)).foregroundStyle(Theme.fg2)
-                            .tap { model.endGoalEditing() }
-                    } else {
-                        KeyHint("goal.edit", scope: goals.scope, label: "edit", color: Theme.fg2)
-                        KeyHint("goal.doc", scope: goals.scope, label: "overview", color: Theme.fg2)
-                    }
-                }
-                if goals.draft != nil {
-                    GoalEditor()
-                } else if let doc = goals.snapshot.docs[goal.id] {
-                    ListScroll { RenderedGoal(doc: doc).frame(maxWidth: .infinity, alignment: .leading) }
-                }
-                Text(Paths.tilde(goals.files.doc(goal.id).path))
-                    .font(Theme.mono(11)).foregroundStyle(Theme.fg3).lineLimit(1).truncationMode(.head)
-                    .help("Agents on this goal are told to read this file first")
-            }
-            .padding(.leading, 8)
-            .frame(maxWidth: 760, maxHeight: .infinity, alignment: .topLeading)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            ListScroll {
+        GeometryReader { geometry in
+            let one = GoalsLayout.columns(pageWidth: geometry.size.width) == .one
+            let side = ListScroll {
                 VStack(alignment: .leading, spacing: 16) {
                     GoalProposals(goal: goal).shotRegion(.goalProposals)
                     GoalVersions(goal: goal).shotRegion(.goalVersions)
                 }
             }
-            .frame(width: 360)
+            Group {
+                if one {
+                    VStack(alignment: .leading, spacing: 16) {
+                        reading(goal, goals).frame(minHeight: 260)
+                        side.frame(height: 240)
+                    }
+                } else {
+                    HStack(alignment: .top, spacing: 24) {
+                        reading(goal, goals)
+                            .frame(maxWidth: 760, maxHeight: .infinity, alignment: .topLeading)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        side.frame(width: 360)
+                    }
+                }
+            }
+            .padding(.horizontal, CalmSpace.m)
+            .padding(.top, CalmSpace.m)
         }
-        .padding(.horizontal, 8)
-        .padding(.top, 8)
+    }
+
+    /// A reading page: in a column that reads, with nothing around it.
+    private func reading(_ goal: HeedGoal, _ goals: GoalsBrowser) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text("GOAL.md").font(Theme.ui(CalmType.pageTitle))
+                Text("v\(goal.version) · \(goal.updatedAt.formatted(.dateTime.day().month(.abbreviated)))")
+                    .font(Theme.mono(12)).foregroundStyle(Theme.fg3)
+                Spacer(minLength: 12)
+                if goals.draft != nil {
+                    KeyHint(keys: "<Esc>", label: "save", color: Theme.fg2)
+                    Text("Cancel").font(Theme.ui(12)).foregroundStyle(Theme.fg2)
+                        .tap { model.endGoalEditing() }
+                } else {
+                    KeyHint("goal.edit", scope: goals.scope, label: "edit", color: Theme.fg2)
+                    KeyHint("goal.doc", scope: goals.scope, label: "overview", color: Theme.fg2)
+                }
+            }
+            if goals.draft != nil {
+                GoalEditor()
+            } else if let doc = goals.snapshot.docs[goal.id] {
+                ListScroll { RenderedGoal(doc: doc).frame(maxWidth: .infinity, alignment: .leading) }
+            }
+            Text(Paths.tilde(goals.files.doc(goal.id).path))
+                .font(Theme.mono(11)).foregroundStyle(Theme.fg3).lineLimit(1).truncationMode(.head)
+                .help("Agents on this goal are told to read this file first")
+        }
+        .padding(.leading, 8)
     }
 }
 

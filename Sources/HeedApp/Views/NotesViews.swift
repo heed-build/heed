@@ -413,7 +413,7 @@ struct NotesAddedCard: View {
             KeyCap(text: model.keyText(for: command, in: "sessions"))
         }
         .padding(.horizontal, 12).padding(.vertical, 5)
-        .heedSelected(filled, radius: 7, emphasis: false)
+        .heedSelected(filled, radius: 7)
         .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(filled ? Theme.hairline2 : .clear))
         .clickRuns(CommandInvocation(name: command))
     }

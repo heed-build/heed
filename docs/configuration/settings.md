@@ -152,7 +152,7 @@ terminal section) stay solid, and so does every row: glass is only for the chrom
 glass too, and the selected tab slides from one view to the next as a single piece of glass. Recall's composer is glass that travels
 from the middle of the page to the dock when you ask. A page that scrolls under its header (Browse, a goal's pages) fades out softly
 at the header's edge rather than being cut by a line. With **Reduce Motion** on, nothing slides: the tab and the composer crossfade.
-A selected row is pressed into the surface (a sunken well) and turns the solid accent blue only while the keyboard is on that list.
+A selected row is pressed into the surface (a sunken well), in both themes and whether or not the list has the keyboard. While the keyboard is on the list, the accent blue marks the row's key cap or number.
 There is one light theme: the `[ui] light_style` setting of earlier versions (`frosted` or `classic`) is gone, and a config that
 still names it loads as before.
 

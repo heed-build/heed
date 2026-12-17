@@ -678,10 +678,14 @@ struct SessionIDChip: View {
     var typed = ""
     /// The cursor's row: its key reads a little stronger.
     var selected = false
+    /// The keyboard is on the lists: the cursor row's key takes the accent, as the sunken well alone does not say it.
+    @Environment(\.listFocused) private var listFocused
 
     var body: some View {
         let matches = typed.isEmpty || id.hasPrefix(typed.lowercased())
-        let edge: Color = hint ? Theme.hint.opacity(0.35) : Theme.fg.opacity(selected ? 0.22 : 0.10)
+        let keyed = selected && listFocused
+        let edge: Color = hint ? Theme.hint.opacity(0.35) : keyed ? Theme.accentRow.opacity(0.55)
+            : Theme.fg.opacity(selected ? 0.22 : 0.10)
         // A keycap: a quiet filled capsule with a hairline. In HINT the same capsule takes HINT's colour, and the typed
         // letters fade and the rest reads in full (`HintTypedText`, as every hint label does).
         Group {
@@ -692,7 +696,7 @@ struct SessionIDChip: View {
             }
         }
         .font(Theme.mono(SessionIDChip.fontSize, weight: .semibold))
-        .foregroundStyle(hint ? Theme.hint : selected ? Theme.fg : Theme.idInk)
+        .foregroundStyle(hint ? Theme.hint : keyed ? Theme.accentRow : selected ? Theme.fg : Theme.idInk)
         .padding(.horizontal, 6)
         .padding(.vertical, 1)
         .background(Capsule().fill(hint ? Theme.hint.opacity(0.12) : Theme.fg.opacity(selected ? 0.13 : 0.06)))

@@ -4,23 +4,20 @@ import Testing
 
 @Suite struct SettingsNavLookTests {
     @Test func aSelectedItemIsHeavierAndFullInkWhateverTheWellDoes() {
-        for keyboard in [false, true] {
-            for contrast in [false, true] {
-                let look = SettingsNavLook.of(selected: true, keyboard: keyboard, increaseContrast: contrast)
-                #expect(look.bold && look.fullInk)
-            }
+        for contrast in [false, true] {
+            let look = SettingsNavLook.of(selected: true, increaseContrast: contrast)
+            #expect(look.bold && look.fullInk)
         }
     }
 
     @Test func anItemThatIsNotSelectedStaysQuiet() {
-        let look = SettingsNavLook.of(selected: false, keyboard: true, increaseContrast: true)
+        let look = SettingsNavLook.of(selected: false, increaseContrast: true)
         #expect(look == SettingsNavLook(bold: false, fullInk: false, outlined: false))
     }
 
-    @Test func increaseContrastOutlinesTheWellButNotTheAccentFill() {
-        #expect(SettingsNavLook.of(selected: true, keyboard: false, increaseContrast: true).outlined)
-        #expect(!SettingsNavLook.of(selected: true, keyboard: true, increaseContrast: true).outlined)
-        #expect(!SettingsNavLook.of(selected: true, keyboard: false, increaseContrast: false).outlined)
+    @Test func increaseContrastOutlinesTheWell() {
+        #expect(SettingsNavLook.of(selected: true, increaseContrast: true).outlined)
+        #expect(!SettingsNavLook.of(selected: true, increaseContrast: false).outlined)
     }
 
     @Test func columnsFollowTheWidth() {

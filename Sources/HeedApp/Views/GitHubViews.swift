@@ -446,12 +446,14 @@ struct RowNumber: View {
     let cursor: Int
     /// In HINT the row's label is the only one: the relative number keeps its place and is not drawn.
     @Environment(\.keyVisibility) private var visibility
+    /// The keyboard is on the lists: the cursor row's number takes the accent.
+    @Environment(\.listFocused) private var listFocused
 
     var body: some View {
         Text("\(index == cursor ? index + 1 : abs(index - cursor))")
             .opacity(visibility == .revealed ? 0 : 1)
             .font(Theme.mono(11, weight: index == cursor ? .bold : .regular))
-            .foregroundStyle(index == cursor ? Theme.fg : Theme.fg3)
+            .foregroundStyle(index == cursor ? (listFocused ? Theme.accentRow : Theme.fg) : Theme.fg3)
             .frame(width: 24, alignment: .trailing)
     }
 }

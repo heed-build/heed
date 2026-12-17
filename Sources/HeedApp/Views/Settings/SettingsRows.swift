@@ -718,7 +718,7 @@ struct ChipToggles: View {
                         .foregroundStyle(on ? Theme.fg : Theme.fg3)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
-                        .heedSelected(on, radius: 6, emphasis: false)
+                        .heedSelected(on, radius: 6)
                         .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous)
                             .strokeBorder(on ? Theme.hairline2 : Theme.hairline))
                 }

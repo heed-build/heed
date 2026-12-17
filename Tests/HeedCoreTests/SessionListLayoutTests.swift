@@ -103,14 +103,15 @@ struct SessionListLayoutTests {
         #expect(String(github[row.lowerBound...].prefix(700)).contains("visibility == .revealed ? 0 : 1"))
     }
 
-    @Test func theSelectedRowIsTheOneSunkenStyleAndTurnsAccentOnlyWhileTheListHasTheKeyboard() throws {
+    @Test func theSelectedRowIsTheOneSunkenStyleWhetherOrNotTheListHasTheKeyboard() throws {
         let hover = try source("Sources/HeedApp/Theme/Hover.swift")
         for part in [
             "struct Sunken: View", "Theme.sunkFill", "Theme.sunkShade", "Theme.sunkEdge", "Theme.sunkRim",
-            "Theme.pressFill", "var listFocused: Bool", ".offset(y: 0.5)", "Theme.accent",
+            "Theme.pressFill", "var listFocused: Bool", ".offset(y: selected ? 0.5 : 0)",
         ] {
             #expect(hover.contains(part), "\(part)")
         }
+        #expect(!hover.contains("Theme.accent"), "a selected row went back to the accent fill")
         #expect(
             !FileManager.default
                 .fileExists(atPath: root.appendingPathComponent("Sources/HeedApp/Theme/SessionSelection.swift").path),

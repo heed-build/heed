@@ -54,10 +54,11 @@ enum Theme {
             ? NSColor(white: 1, alpha: 0.10) : NSColor(white: 0, alpha: 0.14)
     })
 
-    /// The accent: the solid selection of a list that has the keyboard, an "on" toggle, the live count and the current
-    /// tab's glyph. Text and marks on it are `onAccentFill`.
+    /// The accent: the mark of the keyboard on a selected row's key cap and number, an "on" toggle, the live count and
+    /// the current tab's glyph. Never a row's fill: a selected row is always sunken.
     static let accent = Color(CalmPalette.accent)
-    static let onAccentFill = Color(CalmPalette.onAccentFill)
+    /// The accent as text on a selected row's sunken well (`CalmPalette.accentOnRow`).
+    static let accentRow = Color(CalmPalette.accentOnRow)
 
     // The sunken style (`Sunken`), one light from the top left: the well's fill, the shade falling inside it from the
     // top left, the hairline inside its edge and the rim of light under it; and one step deeper for a pressed thing.

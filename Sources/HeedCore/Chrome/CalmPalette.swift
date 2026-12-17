@@ -131,11 +131,13 @@ public enum CalmPalette {
     /// text and not as a chip.
     public static let idInk = HexPair(dark: 0xC9CDD3, light: 0x2C3238)
 
-    /// The accent (design round 2): the one blue of a focused selection, a toggle that is on, the live count, a link.
+    /// The accent (design round 2): the one blue of the keyboard's mark on a selected row (key cap, number), a
+    /// toggle that is on, the live count, a link.
     /// Not a state hue: `busy` keeps saying "working", and attention is amber (`block`).
     public static let accent = HexPair(dark: 0x79AEFF, light: 0x2457D6)
-    /// Text and marks on a solid accent fill.
-    public static let onAccentFill = HexPair(dark: 0x0C0E10, light: 0xFFFFFF)
+    /// The accent as text on a selected row's sunken well, where the light theme's blue is darkened to hold 4.5:1
+    /// (the plain accent reads 3.9 there).
+    public static let accentOnRow = HexPair(dark: 0x79AEFF, light: 0x1F4DC0)
 
     /// State hues. In light they are the same hues darkened until they read as text on white.
     public static let busy = HexPair(dark: 0x67B0F9, light: 0x1560BD)
@@ -292,7 +294,13 @@ public enum CalmPalette {
         }
         add("pill ink on normal", ink, inverse, .text)
         add("button text on busy", onAccent, busy, .text)
-        add("selected row text on the accent", onAccentFill, accent, .text)
+        // A selected row is always the sunken well: its fill with the inner shade over it (the lightest the shade
+        // darkens a light well is the 14% laid here; dark's is deeper still, so this holds it too).
+        let sunkRow = HexPair(dark: 0x0A0B0D, light: well.light)
+        let sunkShade = HexPair(dark: 0x000000, light: 0x141414)
+        add("fg on a selected row", fg, sunkRow, tint: (sunkShade, 0.14), .text)
+        add("fg2 on a selected row", fg2, sunkRow, tint: (sunkShade, 0.14), .text)
+        add("accent on a selected row", accentOnRow, sunkRow, tint: (sunkShade, 0.14), .text)
         add("accent text on section", accent, section, .text)
         add("accent text on well", accent, well, .quiet(dark: 4.5, light: 4.4))
         add("button text on done", onAccent, done, .text)

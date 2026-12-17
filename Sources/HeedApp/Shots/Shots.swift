@@ -1008,6 +1008,16 @@ enum Shots {
                 ))
             }
         }),
+        // The rail's order: Repos fill the top, Queries are clamped over Autopilot at the foot. A tall window keeps
+        // Queries open (its rows capped at 40% of the rail); a short one folds them until you open them.
+        Shot(
+            id: "github/browse-rail-tall", size: CGSize(width: 1440, height: 1100), keys: "gb", crop: .browseRail,
+            cropPadding: 0
+        ),
+        Shot(
+            id: "github/browse-rail-short", size: CGSize(width: 1440, height: 680), keys: "gb", crop: .browseRail,
+            cropPadding: 0
+        ),
         // A repo: its header over the list and the reader, the tabs, how it stands, the actions as glyphs.
         Shot(id: "github/browse-repo", keys: "gb", prepare: { model in
             model.browse.go(to: .repo(Repo(org: "acme", name: "docs-toolkit")))

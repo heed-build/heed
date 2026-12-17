@@ -386,23 +386,16 @@ struct BrowseRail: View {
 
     var body: some View {
         let browse = model.browse
+        // Top to bottom: Repos (the navigation, it fills and scrolls), then Queries clamped over Autopilot at the foot.
+        // The keys' focus follows that order (`BrowseRailLayout.groupOrder`).
         CollapsibleRail(id: "browse", title: "Browse", forceShut: compact) {
-            group(
-                "queries", "Queries", count: browse.queries.count + 1, first: true, trailing: AnyView(queriesTrailing)
-            ) {
-                forYouRow
-                if forYouShown, !shut {
-                    ForEach(BrowseForYou.Kind.allCases) { kind in forYouEntry(kind) }
-                }
-                ForEach(browse.queries) { saved in queryRow(saved) }
-            }
             let rail = browse.railScopes
             let shown = showEmptyRepos
                 ? (rows: rail.rows, hidden: 0)
                 : BrowseRailScopes.hidingEmpty(
                     rail.rows, count: { model.browse.count(of: $0) }, keeping: model.browse.scope
                 )
-            group("repos", "Repos", count: shown.rows.count + 1, trailing: AnyView(reposTrailing)) {
+            group("repos", "Repos", count: shown.rows.count + 1, first: true, trailing: AnyView(reposTrailing)) {
                 allCheckoutsRow
                 // Shut, the rail keeps its one square per scope: no chevron, no "Only my N repos" row, no toggle row.
                 ForEach(shown.rows.filter { !shut || !$0.scope.isOwnRepos }) { row in scopeRow(row) }
@@ -416,7 +409,41 @@ struct BrowseRail: View {
             }
             foot
         }
-        .footer(autopilotFoot)
+        .footer(clampedFoot)
+        .onGeometryChange(for: Double.self) { Double($0.size.height) } action: { model.browse.railHeight = $0 }
+    }
+
+    /// Pinned under the repos: Queries (folds, its rows capped to a share of the rail) over Autopilot.
+    private var clampedFoot: some View {
+        VStack(spacing: 2) {
+            queriesGroup
+            autopilotFoot
+        }
+    }
+
+    @ViewBuilder private var queriesGroup: some View {
+        let browse = model.browse
+        group(
+            "queries", "Queries", count: browse.queries.count + 1, first: true, trailing: AnyView(queriesTrailing)
+        ) {
+            let rows = VStack(spacing: 2) {
+                forYouRow
+                if forYouShown, !shut {
+                    ForEach(BrowseForYou.Kind.allCases) { kind in forYouEntry(kind) }
+                }
+                ForEach(browse.queries) { saved in queryRow(saved) }
+            }
+            if let cap = BrowseRailLayout.queriesMaxHeight(railHeight: browse.railHeight) {
+                // Whole while it fits under the cap, else the cap with the rows scrolling inside.
+                ViewThatFits(in: .vertical) {
+                    rows
+                    Scrolling { rows }.frame(height: cap)
+                }
+                .frame(maxHeight: cap, alignment: .top)
+            } else {
+                rows
+            }
+        }
     }
 
     /// One group of the rail: its header folds it (the whole header is the hit area, the state is kept per list), and

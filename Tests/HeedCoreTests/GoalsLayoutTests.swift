@@ -30,3 +30,14 @@ import Testing
         #expect(CalmType.tileHeight == 106)
     }
 }
+
+@Suite struct SparkRunsTests {
+    @Test func aLineNeedsTwoNeighbouringPoints() {
+        #expect(SparkRuns.hasLine([1, 2]))
+        #expect(SparkRuns.hasLine([nil, 1, 2, nil]))
+        #expect(!SparkRuns.hasLine([]))
+        #expect(!SparkRuns.hasLine([3]))
+        #expect(!SparkRuns.hasLine([1, nil, 2]), "points split by a gap are dots, not a line")
+        #expect(!SparkRuns.hasLine([nil, nil, 4]))
+    }
+}

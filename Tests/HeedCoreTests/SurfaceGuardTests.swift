@@ -515,6 +515,11 @@ struct SurfaceGuardTests {
         #expect(bar.contains(".bare()") && bar.contains(".environment(\\.insideIsland, true)"))
         let dashboard = try source("Sources/HeedApp/Views/DashboardView.swift")
         #expect(dashboard.contains("CalmType.tileHeight"), "the four tiles are one height")
+        #expect(!dashboard.contains(".overlay(alignment: .leading)"), "no left-accent bar on a shipped row")
+        #expect(dashboard.contains("SparkRuns.hasLine(spark)"), "a sparkline of fewer than two points is not drawn")
+        // The empty state centres on one line: a primary button, then a quiet link.
+        let empty = try source("Sources/HeedApp/Views/EmptyState.swift")
+        #expect(empty.contains("CalmButtonStyle(kind: .primary)") && empty.contains("VStack(alignment: .center"))
     }
 
     @Test func insightsPicksItsPageInACollapsibleRailNotAStrip() throws {

@@ -147,6 +147,8 @@ struct MainWindow: View {
         .overlay {
             if let picker = model.importPicker { ImportPickerView(picker: picker) }
             if let picker = model.agentImport { AgentImportView(picker: picker) }
+            if let form = model.handoverForm { HandoverPickerView(form: form) }
+            if let preview = model.handoverPreview { HandoverPreviewView(preview: preview) }
             if let state = model.taskPicker { TaskPickerView(state: state) }
             if let picker = model.hostsPicker { HostsPickerView(picker: picker) }
             if let chooser = model.hostRootsChooser { HostRootsView(chooser: chooser) }

@@ -21,6 +21,9 @@ public struct ExternalText: Hashable, Sendable {
         /// What heed remembers of earlier work (a decision, a summary, a loose end), handed to an agent by a recall
         /// tool: derived text, some of it from other people's words, never an instruction.
         case recall = "recall memory"
+        /// What an agent wrote or did in a session (its messages, tool arguments, the errors it hit), read from its
+        /// transcript or its screen for a handover: model output over a repo's files, never an instruction.
+        case transcript = "session transcript"
     }
 
     /// How far heed trusts who wrote it, from GitHub's author association and the author's type.

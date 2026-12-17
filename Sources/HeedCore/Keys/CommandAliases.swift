@@ -32,6 +32,7 @@ public enum CommandAliases {
         Alias(name: "chat", runs: "chat.new", arguments: "[prompt]"),
         Alias(name: "go", runs: "session.go", arguments: "<id>"),
         Alias(name: "promote", runs: "chat.promote", arguments: nil),
+        Alias(name: "handover", runs: "session.handover", arguments: "[agent] [note…]"),
         Alias(name: "pr", runs: "open.reader pr", arguments: "<number>"),
         Alias(name: "track", runs: "pr.track", arguments: "<url>"),
         Alias(name: "import", runs: "session.import", arguments: "<path>"),
@@ -62,6 +63,7 @@ public enum CommandAliases {
         case "chat": return CommandInvocation(name: "chat.new", arguments: args)
         case "go": return CommandInvocation(name: "session.go", arguments: args)
         case "promote": return CommandInvocation(name: "chat.promote")
+        case "handover": return CommandInvocation(name: "session.handover", arguments: args)
         case "pr": return CommandInvocation(name: "open.reader", arguments: ["pr"] + args)
         case "track": return CommandInvocation(name: "pr.track", arguments: args)
         case "import": return CommandInvocation(name: "session.import", arguments: args)

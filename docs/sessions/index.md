@@ -121,6 +121,7 @@ and the switcher dot, and a click goes to the next one.
 - [Pin, park, close, delete](pin-park-close-delete.md): what each one keeps.
 - [Resuming sessions](resume.md): how sessions come back when heed starts.
 - [Handing off](handoff.md): give a session to another agent when one hits its limit.
+- [Handing over](handover.md): move a session's work to a different agent in a new session, with a brief of what is done.
 - [Chats](chats.md): sessions with no repo, for talking to an agent.
 - [Away](away.md): what happened while you were gone.
 - [Agents that outlive heed](zmx.md): zmx keeps agents running when heed quits.

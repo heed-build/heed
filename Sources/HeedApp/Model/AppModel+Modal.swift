@@ -23,11 +23,14 @@ extension AppModel {
         case repoSetup(RepoSetupWizard)
         case pathImport(PathImport)
         case addRepo(AddRepoForm)
+        case handover(HandoverForm)
+        case handoverPreview(AppModel.HandoverPreview)
 
         enum Kind: Hashable, Sendable, CaseIterable {
             case startWork, resume, firstRun, nudge, confirmation, importPicker, agentImport, taskPicker
             case hostsPicker
             case hostRootsChooser, linkPicker, runReader, pilotExplain, awaySummary, repoSetup, pathImport, addRepo
+            case handover, handoverPreview
         }
 
         var kind: Kind {
@@ -49,6 +52,8 @@ extension AppModel {
             case .repoSetup: .repoSetup
             case .pathImport: .pathImport
             case .addRepo: .addRepo
+            case .handover: .handover
+            case .handoverPreview: .handoverPreview
             }
         }
     }

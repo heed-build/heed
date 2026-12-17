@@ -114,6 +114,9 @@ public struct Session: Identifiable, Hashable, Sendable, Codable {
     /// external contributor. Reopening it, making its worktree again and resuming it hold back the same setup its
     /// first start held back. Nil for every other session, and for those recorded before heed kept it.
     public var origin: SessionOrigin?
+    /// Its work was handed over to another agent in a new session, or it took work over from one (`Handover`): the
+    /// link, kept on both sessions.
+    public var handover: HandoverLink?
 
     /// When you last touched it, or when it started.
     public var touched: Date { lastTouched ?? createdAt }
@@ -208,7 +211,8 @@ public struct Session: Identifiable, Hashable, Sendable, Codable {
     private enum CodingKeys: String, CodingKey {
         case id, title, prompt, repos, branch, agent, agentSessionID, state, activity, trackedPRs, pinned, parked,
              lastActivity, createdAt, timeline, branches, worktreePaths, untrackedPRs, host, issues, hiddenIssues,
-             notes, usage, chat, lastMessage, kind, lastTouched, titleBy, titleSeen, namings, shortID, origin
+             notes, usage, chat, lastMessage, kind, lastTouched, titleBy, titleSeen, namings, shortID, origin,
+             handover
     }
 
     /// Sessions cached before branches were followed still load.
@@ -248,6 +252,7 @@ public struct Session: Identifiable, Hashable, Sendable, Codable {
         shortID = try container.decodeIfPresent(String.self, forKey: .shortID)
         // A session from before heed kept it has none: it behaves as it did.
         origin = try container.decodeIfPresent(SessionOrigin.self, forKey: .origin)
+        handover = try container.decodeIfPresent(HandoverLink.self, forKey: .handover)
         workspace = try container.decodeIfPresent(ChatFolder.self, forKey: .chat).map(Workspace.chat) ?? .worktrees
     }
 
@@ -285,6 +290,7 @@ public struct Session: Identifiable, Hashable, Sendable, Codable {
         if namings > 0 { try container.encode(namings, forKey: .namings) }
         try container.encodeIfPresent(shortID, forKey: .shortID)
         try container.encodeIfPresent(origin, forKey: .origin)
+        try container.encodeIfPresent(handover, forKey: .handover)
         try container.encodeIfPresent(chat, forKey: .chat)
     }
 

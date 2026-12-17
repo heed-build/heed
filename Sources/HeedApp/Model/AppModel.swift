@@ -440,6 +440,10 @@ final class AppModel {
     var agentPresence = AgentPresence()
     var conversationChecks = ConversationChecks()
     var resumeBannerDismissed: Set<String> = []
+    /// Sessions whose handover offer you dismissed, until heed restarts.
+    var handoverDismissed: Set<String> = []
+    /// A handover's brief for an agent that takes its prompt typed, until the agent is idle (`deliverHandoverBrief`).
+    var handoverTyping: [String: Prompt] = [:]
     /// What Settings says when the session key could not be read or kept this run (`SessionKeyRead`); nil when it was.
     var sessionKeyNotice: String?
 
@@ -1930,6 +1934,11 @@ final class AppModel {
                     if notes { self.deliverNotes(id, explicit: false) }
                 }
             }
+            if turn.continues, handoverTyping[session.id] != nil, let layout = layouts[session.id],
+               let (_, paneID) = agentPane(in: layout)
+            {
+                deliverHandoverBrief(session: session.id, pane: paneID)
+            }
             if turn.continues, pendingContinue.remove(session.id) != nil,
                let layout = layouts[session.id], let (_, paneID) = agentPane(in: layout)
             {
@@ -2788,7 +2797,10 @@ final class AppModel {
         mode != .normal || confirmation != nil || importPicker != nil || agentImport != nil || taskPicker != nil
             || hostsPicker != nil
             || linkPicker != nil || pathImport != nil || startWork != nil || resume != nil || firstRun != nil
-            || hostRootsChooser != nil || awaySummary != nil || runReader != nil || pilotExplain != nil
+            || hostRootsChooser != nil || awaySummary != nil || runReader != nil || pilotExplain != nil ||
+            handoverForm !=
+            nil
+            || handoverPreview != nil
             || overlay != nil || filtering || tutor != nil || repoSetup != nil || nudge != nil || addRepoDialog != nil
             || browse.palette != nil || browse.builder != nil || browse.orgBuilder != nil || browse.runs.input != nil
             || browse.bulk != nil || browse.jumpSheet || howWeWork.sheet != nil
@@ -3193,6 +3205,14 @@ final class AppModel {
             answerAgentImport(stroke)
             return true
         }
+        if handoverPreview != nil {
+            answerHandoverPreview(stroke)
+            return true
+        }
+        if handoverForm != nil {
+            answerHandover(stroke)
+            return true
+        }
         if taskPicker != nil {
             answerTaskPicker(stroke)
             return true
@@ -3581,7 +3601,12 @@ final class AppModel {
         case "agent.fresh": resumeAgent(command.target, fresh: true)
         case "agent.resume.copy": copyResumeCommand(command.target)
         case "session.reconnect": reconnect(command.target)
-        case "agent.resume.dismiss": dismissResumeBanner(command.target)
+        case "agent.resume.dismiss":
+            dismissResumeBanner(command.target)
+            dismissHandoverOffer(command.target)
+        case "session.handover": handOver(command)
+        case "session.handover.preview": handoverBrief(command, copy: false)
+        case "session.handover.copy": handoverBrief(command, copy: true)
         case "work.again":
             // Again from a session that started from external work: the new one holds its setup back too.
             openStartWork(
@@ -5054,8 +5079,14 @@ final class AppModel {
             return ([], [], [scratch ? "remove its scratch folder \(Paths.tilde(chat.path))"
                     : "\(Paths.tilde(chat.path)) stays: heed never removes a folder you picked"])
         }
-        let mine = worktrees.filter { !$0.isMain && session.owns($0) }
-        let (removals, kept) = planRemoval(mine, sessionsFollow: false)
+        // A worktree another session works in (a handover's new session) is not this session's to remove.
+        let shared = worktrees.filter { worktree in
+            !worktree.isMain && session.owns(worktree)
+                && sessions.contains { $0.id != session.id && $0.owns(worktree) && !$0.isChat }
+        }
+        let mine = worktrees.filter { !$0.isMain && session.owns($0) && !shared.contains($0) }
+        var (removals, kept) = planRemoval(mine, sessionsFollow: false)
+        kept += shared.map { "\($0.repo.name)/\($0.branch ?? $0.path): another session works in it" }
         let lines = removals.map { removal in
             "remove \(removal.worktree.repo.name)/\(removal.worktree.branch ?? "")"
                 + (removal.deleteBranch ? " and its local branch" : "") + Self.saving(removal)

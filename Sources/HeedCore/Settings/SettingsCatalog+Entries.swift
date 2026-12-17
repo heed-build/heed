@@ -121,6 +121,12 @@ extension SettingsCatalog {
                 + "you give it stays.", since: "0.38.0"
         ) { .bool($0.work.nameSessions) },
         global(
+            "sessions.offer_handover", .general, "Sessions", "Offer to hand over",
+            "When a session's agent runs out of its usage limit or credit, a strip over it offers to hand the work to "
+                + "another agent in a new session in the same worktree. It only offers: nothing starts without you.",
+            since: "0.55.0"
+        ) { .bool($0.work.offerHandover) },
+        global(
             "sessions.claude_inbox", .general, "Sessions", "Send to Claude through its inbox",
             "What heed sends a Claude session (feedback, notes, the continue prompt) goes to its cross-session inbox "
                 + "instead of being typed: it waits there while the agent works and can never approve a prompt. "

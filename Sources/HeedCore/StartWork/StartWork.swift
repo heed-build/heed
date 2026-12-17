@@ -33,6 +33,9 @@ public struct WorkSettings: Hashable, Sendable, Codable {
     public var shellSplit = false
     /// Heed names sessions as their work goes (`[sessions] name_sessions`).
     public var nameSessions = true
+    /// A strip over a session whose agent ran out of its limit offers to hand its work to another agent
+    /// (`[sessions] offer_handover`). It only offers: nothing starts without you.
+    public var offerHandover = true
     /// How heed hands agents what it would otherwise type: Claude's inbox, codex's queue (`[sessions] claude_inbox`,
     /// `codex_queue`).
     public var channels = ChannelSettings()

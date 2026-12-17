@@ -112,6 +112,8 @@ public enum ContextMenus {
         public var unheard = false
         /// The agents it can be handed to (`agent.switch`): every configured one but its own.
         public var handoffAgents: [String] = []
+        /// Its work can be handed over to a different agent in a new session (`session.handover`): it has an agent.
+        public var canHandover = false
         /// A chat: no repo, worktree or branch, so nothing that reads one (diff, PRs, the pilot, the repo) applies.
         public var chat = false
         /// A chat in a scratch folder heed made here: deleting it removes the folder.
@@ -194,6 +196,12 @@ public enum ContextMenus {
         ])
         if facts.chat { menu.section([item("Promote to work…", "chat.promote")]) }
         menu.submenu("Hand off to…", handoffItems(facts.handoffAgents, target: target))
+        if facts.canHandover {
+            menu.section([
+                item("Hand over to…", "session.handover"),
+                item("Copy handover brief", "session.handover.copy"),
+            ])
+        }
         if repo, !facts.panelPersonas.isEmpty {
             menu.submenu("Ask the panel…", panelItems(facts.panelPersonas, target: target))
         }

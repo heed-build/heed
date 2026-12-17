@@ -146,6 +146,10 @@ changes with it, so heed turns light at sunrise if your Mac does. Heed remembers
 before it has read the file. Terminal panes follow the appearance too; **Always dark terminals** (`[ui] dark_terminal`) keeps
 them dark when heed is light, as most terminal programs expect.
 
+In light, a pane uses a palette made for a white background (defined once, in `TerminalPalette`): red `#cf222e`, green `#1a7f37`,
+yellow `#9a6700`, blue `#0969da`, magenta `#8250df`, cyan `#1b7c83`, each with a more vivid bright variant. Every one of them keeps at
+least 4.5:1 contrast on the pane, and faint text 3:1. Programs that print their own 24-bit colours are drawn as they asked.
+
 Heed is **frosted** in both appearances: the window lets your desktop show through its canvas, and the navigation rails (Sessions,
 Browse, Goals, Recall) are real Liquid Glass islands floating over it. The islands you read and work in (the lists, the reader, the
 terminal section) stay solid, and so does every row: glass is only for the chrome. The title bar's view tabs and the Settings cog are

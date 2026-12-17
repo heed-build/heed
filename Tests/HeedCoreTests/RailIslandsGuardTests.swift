@@ -85,8 +85,12 @@ struct RailIslandsGuardTests {
 
     @Test func theInsertRingIsOnlyOnTheFocusedPane() throws {
         let center = try source("Sources/HeedApp/Views/CenterArea.swift")
-        let ring = try #require(center.range(of: "if active, model.mode == .insert {"))
-        #expect(center[ring.lowerBound...].prefix(120).contains("Theme.done"))
-        #expect(center.components(separatedBy: "Theme.done, lineWidth: 1.5").count - 1 == 1)
+        // The ring comes from the tested rule, and is drawn in a margin behind the pane: an AppKit terminal paints over
+        // a SwiftUI overlay, so an overlay ring never showed in INSERT.
+        let ring = try #require(center.range(of: "PaneChrome.ring(paneFocused: active, insert: model.mode == .insert)"))
+        #expect(center[ring.lowerBound...].prefix(600).contains("case .input: shape.strokeBorder(Theme.busy"))
+        #expect(center.contains(".padding(CGFloat(PaneChrome.ringWidth))"))
+        #expect(center.components(separatedBy: "strokeBorder(Theme.busy, lineWidth: CGFloat(PaneChrome.ringWidth))")
+            .count - 1 == 1)
     }
 }

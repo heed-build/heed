@@ -371,6 +371,15 @@ struct WindowBackdrop: View {
             ZStack {
                 VisualEffect(material: .underWindowBackground)
                 Color(hex: wash.hex).opacity(wash.alpha)
+                // A tonal gradient, so the canvas has depth (and the glass something to refract) over any desktop.
+                let tone = GlassPlan.canvasGradient(dark: scheme == .dark)
+                LinearGradient(
+                    colors: [
+                        Color(hex: tone.topHex, opacity: tone.topAlpha),
+                        Color(hex: tone.bottomHex, opacity: tone.bottomAlpha),
+                    ],
+                    startPoint: .top, endPoint: .bottom
+                )
             }
         } else if FrostedLive.isActive(scheme) {
             Color(hex: FrostedLight.canvas(live.mode))

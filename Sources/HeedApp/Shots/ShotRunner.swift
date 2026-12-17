@@ -73,6 +73,9 @@ enum ShotRunner {
     /// The instant every shot is taken at, so ages and dates never move.
     static let instant = ISO8601DateFormatter().date(from: "2026-10-13T09:41:00+02:00")!
 
+    /// `HEED_SHOTS_GLASS=1`: render with real glass (see `run`). Never set by `mise run shots`.
+    static var glassRequested: Bool { ProcessInfo.processInfo.environment["HEED_SHOTS_GLASS"] == "1" }
+
     static var requested: Bool { ProcessInfo.processInfo.environment["HEED_SHOTS"] != nil }
 
     static func run() async {
@@ -83,7 +86,9 @@ enum ShotRunner {
         NSApp.appearance = ShotMode.appearance
         // Frosted light: an offscreen render has no desktop for a material to sample, so light shots draw the Reduce
         // Transparency solids. Dark shots never read this.
-        FrostedState.shared.force(.reduceTransparency)
+        // HEED_SHOTS_GLASS=1 (a debug look, never in docs generation) keeps real glass on and draws the window over a
+        // stand-in desktop, through AppKit, so the glass materials can be looked at.
+        if glassRequested { FrostedState.shared.refresh() } else { FrostedState.shared.force(.reduceTransparency) }
         HeedContext.pinProcess {
             $0.pinnedNow = instant
             // The fake world lives in /Users/you: paths split at its roots, as they would on a real Mac.
@@ -177,6 +182,23 @@ enum ShotRunner {
             return
         }
         let frames = ShotFrames()
+        if glassRequested {
+            // A stand-in desktop under the (clear) window: something for the glass to refract. Unproven offscreen: an
+            // AppKit cache of a window may not include the system's glass compositing.
+            let desktop = LinearGradient(
+                colors: [Color(hex: 0x2B5C9E), Color(hex: 0xE58A4B), Color(hex: 0x7A3E8C)],
+                startPoint: .topLeading, endPoint: .bottomTrailing
+            )
+            let glass = ZStack {
+                desktop
+                ShotFrame(highlight: shot.highlight, frames: frames) { subject(shot, model: model) }
+            }
+            .environment(model).environment(\.colorScheme, ShotMode.colorScheme)
+            var image = try await hostedImage(glass, size: shot.size, settle: true)
+            if let crop = shot.crop { image = try cropped(image, to: crop, frames: frames, shot: shot) }
+            try write(image, shot: shot, into: directory)
+            return
+        }
         let view = ShotFrame(highlight: shot.highlight, frames: frames) {
             subject(shot, model: model)
         }

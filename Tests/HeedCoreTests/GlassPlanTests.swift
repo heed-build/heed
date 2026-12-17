@@ -72,8 +72,37 @@ struct GlassPlanTests {
     }
 
     @Test func theWindowWashIsCoolInLightAndDeepInDark() {
-        #expect(GlassPlan.windowWash(dark: false) == FrostedLight.windowWash)
+        #expect(GlassPlan.windowWash(dark: false).hex == FrostedLight.windowWash.hex)
         let dark = GlassPlan.windowWash(dark: true)
         #expect(dark.hex == 0x0B0D16 && dark.alpha > 0 && dark.alpha < 1)
+    }
+}
+
+@Suite("The glass strength is one knob")
+struct GlassStrengthTests {
+    @Test func aStrongerGlassWashesTheWindowLess() {
+        for dark in [false, true] {
+            let weak = GlassPlan.windowWash(dark: dark, strength: 0).alpha
+            let strong = GlassPlan.windowWash(dark: dark, strength: 1).alpha
+            #expect(strong < weak && strong > 0 && weak < 1)
+            #expect(GlassPlan.windowWash(dark: dark, strength: 9).alpha == strong)
+        }
+    }
+
+    @Test func theTonalGradientAndRailTintGrowWithStrength() {
+        for dark in [false, true] {
+            #expect(GlassPlan.canvasGradient(dark: dark, strength: 0).topAlpha == 0)
+            #expect(GlassPlan.canvasGradient(dark: dark, strength: 1).bottomAlpha > 0)
+            #expect(GlassPlan.railTint(dark: dark, strength: 1).alpha > GlassPlan.railTint(dark: dark, strength: 0)
+                .alpha)
+            #expect(GlassPlan.railTint(dark: dark).alpha < 0.2)
+        }
+        #expect(GlassPlan.thumbTintAlpha <= 0.1)
+    }
+
+    @Test func theDefaultKeepsTheDesktopVisibleButTheWashReal() {
+        #expect(GlassPlan.windowWash(dark: false).alpha < FrostedLight.windowWash.alpha)
+        #expect(GlassPlan.windowWash(dark: false).alpha >= 0.1)
+        #expect(GlassPlan.windowWash(dark: true).alpha >= 0.2)
     }
 }

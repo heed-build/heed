@@ -91,6 +91,16 @@ enum Theme {
     static let idInk = Color.frosted(CalmPalette.idInk, hue: { $0.idInk })
     /// The faintest text: ages, counts and other things you only read when you look for them.
     static let fg4 = Color.frosted(CalmPalette.fg4, ink: { $0.fg4 })
+    /// A secondary ink as drawn where glass is (`GlassPlan.faintestInkOnGlass`): `fg3` and `fg4` are raised to `fg2`.
+    static func glassInk(_ ink: GlassPlan.Ink, onGlass: Bool = true) -> Color {
+        switch onGlass ? GlassPlan.inkOnGlass(ink) : ink {
+        case .fg: fg
+        case .fg2: fg2
+        case .fg3: fg3
+        case .fg4: fg4
+        }
+    }
+
     static let dim = Color(dark: 0x7B828A, light: 0x6A717A)
     static let pane = Color(dark: 0x0C0D0F, light: 0xFFFFFF)
     static let paneHeader = Color(dark: 0x121316, light: 0xF1F2F4)

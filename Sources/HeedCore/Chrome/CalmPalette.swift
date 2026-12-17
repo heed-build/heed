@@ -92,27 +92,27 @@ public enum HexColor {
 public enum CalmPalette {
     // Surfaces. Dark is a darker canvas with raised sections on it; light is the reverse, white sections on a canvas a
     // step darker, lifted by a soft shadow rather than an inset edge.
-    public static let canvas = HexPair(dark: 0x0A0B0D, light: 0xE9E8E4)
-    public static let section = HexPair(dark: 0x141619, light: 0xFAF9F7)
+    public static let canvas = HexPair(dark: 0x0A0B0D, light: 0xE8E9EC)
+    public static let section = HexPair(dark: 0x141619, light: 0xFAFAFB)
     public static let raised = HexPair(dark: 0x1F2226, light: 0xFFFFFF)
-    public static let raised2 = HexPair(dark: 0x272B30, light: 0xEBEAE6)
+    public static let raised2 = HexPair(dark: 0x272B30, light: 0xEAEBEE)
     /// A selected row: the second raised step in both appearances.
     public static let selected = raised2
 
     // The five surfaces of the views system. An island (a rail, a pane, the status bar) fades from a lighter top to the
     // canvas; a flat island (Sessions only) holds its tone over the first three quarters; a well is sunken and holds
     // data; a raised card is an object you act on. Light keeps the order: white on top of a canvas a step darker.
-    public static let islandTop = HexPair(dark: 0x141619, light: 0xFAF9F7)
-    public static let islandMid = HexPair(dark: 0x141619, light: 0xFAF9F7)
-    public static let flatTop = HexPair(dark: 0x141619, light: 0xFAF9F7)
-    public static let flatMid = HexPair(dark: 0x141619, light: 0xFAF9F7)
-    public static let well = HexPair(dark: 0x0E0F11, light: 0xEDECE8)
+    public static let islandTop = HexPair(dark: 0x141619, light: 0xFAFAFB)
+    public static let islandMid = HexPair(dark: 0x141619, light: 0xFAFAFB)
+    public static let flatTop = HexPair(dark: 0x141619, light: 0xFAFAFB)
+    public static let flatMid = HexPair(dark: 0x141619, light: 0xFAFAFB)
+    public static let well = HexPair(dark: 0x0E0F11, light: 0xECEDF0)
     public static let cardTop = HexPair(dark: 0x1F2226, light: 0xFFFFFF)
-    public static let cardBottom = HexPair(dark: 0x1B1E22, light: 0xF8F7F4)
+    public static let cardBottom = HexPair(dark: 0x1B1E22, light: 0xF7F8F9)
     /// What a chosen item of a switcher, a button group or a rail is lifted onto: a short gradient, brighter at the
     /// top.
     public static let liftTop = HexPair(dark: 0x272B30, light: 0xFFFFFF)
-    public static let liftBottom = HexPair(dark: 0x1F2226, light: 0xF2F1EE)
+    public static let liftBottom = HexPair(dark: 0x1F2226, light: 0xF1F2F4)
     /// A text field's fill: a step lighter than a raised control, with a clearer edge, so a field reads as one you type
     /// in.
     public static let field = HexPair(dark: 0x1F2226, light: 0xFFFFFF)
@@ -164,7 +164,7 @@ public enum CalmPalette {
     public static let primaryRim = HexPair(dark: 0x72D699, light: 0x72D699)
     public static let primaryRimOpacity = 0.35
 
-    public static let keyCap = HexPair(dark: 0x1E2125, light: 0xF2F1EE)
+    public static let keyCap = HexPair(dark: 0x1E2125, light: 0xF1F2F4)
     public static let keyCapBorder = HexPair(dark: 0x373C43, light: 0xD3D1CB)
 
     // The dashboard's graphs: one hue for magnitude, a quiet one for the earlier period, and the track that is empty.

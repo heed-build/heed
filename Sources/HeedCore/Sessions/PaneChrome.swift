@@ -18,6 +18,19 @@ public enum PaneChrome {
     /// The `+` after the last tab.
     public static let newTab = Tool(command: "tab.new", title: "New tab")
 
+    /// The ring around a terminal pane: the input ring while INSERT sends keys to it, a quiet hairline on the focused
+    /// pane otherwise, none on any other.
+    public enum Ring: Equatable, Sendable { case none, quiet, input }
+
+    /// Drawn in a margin of this width the pane keeps on every side (an AppKit terminal paints over a SwiftUI overlay,
+    /// so the ring has its own space and the terminal never covers it).
+    public static let ringWidth = 1.5
+
+    public static func ring(paneFocused: Bool, insert: Bool) -> Ring {
+        guard paneFocused else { return .none }
+        return insert ? .input : .quiet
+    }
+
     public static func showsTabBar(tabCount: Int) -> Bool { tabCount > 1 }
 
     /// The controls in the focused pane's header: only while there is no tab bar.

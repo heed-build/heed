@@ -267,7 +267,7 @@ struct GlassFill<S: InsettableShape>: View {
     var body: some View {
         if mode == .glass {
             ZStack {
-                if ShotMode.simGlass { SimBackdrop(blur: 22).clipShape(shape) } else {
+                if ShotMode.simGlass { SimBackdrop(blur: 36).clipShape(shape) } else {
                     VisualEffect(material: spec.material.nsMaterial, radii: radii)
                 }
                 shape.fill(Color.white.opacity(spec.fillAlpha(.glass, darkBackdrop: FrostedLive.state.darkDesktop)))

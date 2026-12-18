@@ -42,18 +42,16 @@ struct StandInDesktop: View {
     private var fields: [Field] {
         dark
             ? [
-                Field(id: 0, hex: 0x4A38B8, x: 0.10, y: 0.12, size: 0.80, alpha: 0.95),
-                Field(id: 1, hex: 0x0E8F9A, x: 0.88, y: 0.18, size: 0.70, alpha: 0.85),
-                Field(id: 2, hex: 0xC23C8A, x: 0.78, y: 0.92, size: 0.75, alpha: 0.85),
-                Field(id: 3, hex: 0x2B62D8, x: 0.18, y: 0.95, size: 0.65, alpha: 0.85),
-                Field(id: 4, hex: 0xE8843F, x: 0.52, y: 0.58, size: 0.30, alpha: 0.55),
+                Field(id: 0, hex: 0x1E2A44, x: 0.15, y: 0.10, size: 0.80, alpha: 0.80),
+                Field(id: 1, hex: 0x16303A, x: 0.90, y: 0.25, size: 0.70, alpha: 0.65),
+                Field(id: 2, hex: 0x2A2440, x: 0.80, y: 0.95, size: 0.75, alpha: 0.60),
+                Field(id: 3, hex: 0x1A2540, x: 0.20, y: 0.95, size: 0.65, alpha: 0.65),
             ]
             : [
-                Field(id: 0, hex: 0xF7C9D4, x: 0.08, y: 0.15, size: 0.75, alpha: 0.95),
-                Field(id: 1, hex: 0x8FBCFF, x: 0.90, y: 0.10, size: 0.75, alpha: 0.95),
-                Field(id: 2, hex: 0xC4A0FF, x: 0.82, y: 0.95, size: 0.80, alpha: 0.90),
-                Field(id: 3, hex: 0xFBE3B0, x: 0.12, y: 0.95, size: 0.65, alpha: 0.90),
-                Field(id: 4, hex: 0x86E3CF, x: 0.52, y: 0.52, size: 0.35, alpha: 0.65),
+                Field(id: 0, hex: 0xE9E2DC, x: 0.10, y: 0.15, size: 0.75, alpha: 0.90),
+                Field(id: 1, hex: 0xD3DEEC, x: 0.90, y: 0.10, size: 0.75, alpha: 0.90),
+                Field(id: 2, hex: 0xDDD8EC, x: 0.82, y: 0.95, size: 0.80, alpha: 0.80),
+                Field(id: 3, hex: 0xE6DFD3, x: 0.12, y: 0.95, size: 0.65, alpha: 0.80),
             ]
     }
 
@@ -63,8 +61,8 @@ struct StandInDesktop: View {
             ZStack {
                 LinearGradient(
                     colors: dark
-                        ? [Color(hex: 0x16133A), Color(hex: 0x0A2C3C)]
-                        : [Color(hex: 0xF6EAF4), Color(hex: 0xDCEAFB)],
+                        ? [Color(hex: 0x0D1018), Color(hex: 0x080B10)]
+                        : [Color(hex: 0xEFEDEA), Color(hex: 0xDFE6EE)],
                     startPoint: .topLeading, endPoint: .bottomTrailing
                 )
                 ForEach(fields) { field in
@@ -91,7 +89,7 @@ struct SimBackdrop: View {
                 let frame = proxy.frame(in: .global)
                 StandInDesktop(dark: desktop.dark)
                     .frame(width: desktop.size.width, height: desktop.size.height)
-                    .saturation(1.1)
+                    .saturation(1.0)
                     .blur(radius: blur)
                     .offset(x: desktop.origin.x - frame.minX, y: desktop.origin.y - frame.minY)
                     .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
@@ -130,11 +128,11 @@ private struct SimGlassModifier<S: Shape>: ViewModifier {
                         radius: 14,
                         y: 5
                     )
-                    SimBackdrop(blur: 26).clipShape(shape)
-                    shape.fill(dark ? Color(hex: 0x0B0D16).opacity(0.46) : Color.white.opacity(0.30))
+                    SimBackdrop(blur: 40).clipShape(shape)
+                    shape.fill(dark ? Color(hex: 0x0B0D16).opacity(0.78) : Color.white.opacity(0.66))
                     if let tint { shape.fill(tint) }
                     shape.fill(LinearGradient(
-                        colors: [Color.white.opacity(dark ? 0.07 : 0.22), .clear],
+                        colors: [Color.white.opacity(dark ? 0.05 : 0.18), .clear],
                         startPoint: .top, endPoint: .center
                     ))
                 }
@@ -143,10 +141,10 @@ private struct SimGlassModifier<S: Shape>: ViewModifier {
                 shape.stroke(
                     LinearGradient(
                         stops: [
-                            .init(color: .white.opacity(dark ? 0.55 : 0.95), location: 0),
-                            .init(color: .white.opacity(dark ? 0.10 : 0.30), location: 0.35),
-                            .init(color: .white.opacity(dark ? 0.08 : 0.22), location: 0.7),
-                            .init(color: .white.opacity(dark ? 0.30 : 0.70), location: 1),
+                            .init(color: .white.opacity(dark ? 0.32 : 0.80), location: 0),
+                            .init(color: .white.opacity(dark ? 0.07 : 0.22), location: 0.35),
+                            .init(color: .white.opacity(dark ? 0.05 : 0.16), location: 0.7),
+                            .init(color: .white.opacity(dark ? 0.18 : 0.50), location: 1),
                         ],
                         startPoint: .topLeading, endPoint: .bottomTrailing
                     ),

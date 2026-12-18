@@ -3896,7 +3896,9 @@ final class AppModel {
              "helper.tile.prev", "helper.menu.next", "helper.menu.prev", "helper.menu.pick", "helper.menu.close",
              "helper.dismiss":
             performHelper(command)
-        case "view.browse", "browse.open", "browse.scope", "browse.scope.next", "browse.scope.prev",
+        case "view.browse", "sessions.repos.open", "sessions.worktrees.open", "browse.open", "browse.scope",
+             "browse.scope.next",
+             "browse.scope.prev",
              "browse.scope.toggle", "browse.repos.order", "browse.repos.refresh", "browse.foryou", "browse.seen.all",
              "browse.query.next", "browse.query.prev", "browse.query.save", "browse.older", "browse.refresh",
              "browse.sort", "browse.filter.add", "browse.filter.remove", "browse.query.rename", "browse.query.delete",
@@ -4490,8 +4492,19 @@ final class AppModel {
     private func performSessionsMenu(_ command: CommandInvocation) {
         switch command.name {
         case "sessions.menu":
-            guard let control = command.arguments.first.flatMap({ SessionsView.Control(rawValue: $0.lowercased()) })
-            else { return flash = "open group, sort or view" }
+            let word = command.arguments.first?.lowercased()
+            if word == "filter" {
+                if railPopover == .sessionsFilter {
+                    railPopover = nil
+                } else {
+                    glance = GlanceState()
+                    railModal = nil
+                    railPopover = .sessionsFilter
+                }
+                return
+            }
+            guard let control = word.flatMap({ SessionsView.Control(rawValue: $0) })
+            else { return flash = "open group, sort, filter or view" }
             if railPopover == .sessionsMenu(control) {
                 railPopover = nil
             } else {
@@ -4500,8 +4513,14 @@ final class AppModel {
                 railPopover = .sessionsMenu(control)
             }
         default:
+            guard let number = command.arguments.first.flatMap({ Int($0) }) else { return }
+            if railPopover == .sessionsFilter {
+                // The Filter menu stays open: a state toggles in the filter, and the chips and the count follow.
+                let states = sessionFilterStates
+                guard states.indices.contains(number - 1) else { return }
+                return toggleFilter(.sessions, "state", states[number - 1].value)
+            }
             guard case let .sessionsMenu(control)? = railPopover,
-                  let number = command.arguments.first.flatMap({ Int($0) }),
                   let choice = control.choice(number, in: sessionsView) else { return }
             railPopover = nil
             perform(CommandInvocation(name: control.command, arguments: [choice.argument]))

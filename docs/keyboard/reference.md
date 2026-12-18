@@ -262,8 +262,10 @@ This page is generated from the code (`mise run shots`).
 | `glance.pulls` | `zP`, `zP` (glancepulls) | the session's open PRs from its row: a row each with its checks and comments |
 | `glance.repos` | `zB`, `zB` (glancerepos) | the session's other repos from its row: the prompt it was given and each repo's state (again: close it) |
 | `rowcard.show` | `zI` | the focused session row's card: what it is doing, summary, prompt, repos and PRs |
-| `sessions.menu` `<group|sort|view>` |  | open the Group, Sort or View choices under the sessions filter (again: close them) |
+| `sessions.menu` `<group|sort|filter|view>` |  | open the Group, Sort, Filter or View choices in the bar at the foot of the Sessions rail (again: close them) |
 | `sessions.reverse` | `r` (sessionsmenu) | turn the sessions' sort order round |
+| `sessions.repos.open` | `zb` (sessions), `zb` (sessionshelper), `zb` (sessionshelpers), `zb` (sessionspanel), `zb` (sessionspanelchat), `zb` (sessionspanelpr), `zb` (sessionspromote), `zb` (sessionsside), `zb` (sessionstoolchain) | open Browse on All checkouts, Issues & PRs: the repos button at the foot of the Sessions rail |
+| `sessions.worktrees.open` | `zW` (sessions), `zW` (sessionshelper), `zW` (sessionshelpers), `zW` (sessionspanel), `zW` (sessionspanelchat), `zW` (sessionspanelpr), `zW` (sessionspromote), `zW` (sessionsside), `zW` (sessionstoolchain) | open Browse on All checkouts, Worktrees: every worktree, grouped by repo (the worktrees button at the foot of the Sessions rail) |
 
 ## Modes
 

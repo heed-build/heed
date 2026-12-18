@@ -237,6 +237,12 @@ extension AppModel {
         refreshBrowseCheckouts()
         switch command.name {
         case "view.browse": view = .browse
+        case "sessions.repos.open":
+            // The rail's All checkouts, on Issues & PRs: what a click on that row does.
+            view = .browse
+            browse.go(to: nil)
+            browseOpenedQuery()
+        case "sessions.worktrees.open": showWorktrees(of: nil)
         case "browse.open":
             guard let item = browseSelected else { return }
             // Half and third widths: the reader is pushed over the list, and esc goes back.

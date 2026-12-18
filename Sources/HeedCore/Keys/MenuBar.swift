@@ -543,6 +543,8 @@ public enum MenuBar {
             return Menu("View", [
                 view("Sessions", "view.sessions", "sessions"),
                 view("Browse", "view.browse", "browse"),
+                item("Repos (Browse, All checkouts)", "sessions.repos.open"),
+                item("All worktrees (Browse, All checkouts)", "sessions.worktrees.open"),
                 view("Goals", "view.goals", "goals"),
                 view("Recall", "view.recall", "recall"),
                 view("Pull requests", "view.prs", "prs"),
@@ -603,7 +605,7 @@ public enum MenuBar {
                     ("Next state chip", "glance.chip"), ("Make it green or Get it merged", "glance.act"),
                     ("Open in Browse", "glance.browse"), ("Filter the repos…", "glance.filter"),
                 ], in: ["glancepulls", "glancerepos"]),
-                scopedInvocations("In the Group, Sort and View choices", [
+                scopedInvocations("In the Group, Sort and Filter choices", [
                     ("Take the first choice", "sessions.menu.pick 1"), ("Take the second", "sessions.menu.pick 2"),
                     ("Take the third", "sessions.menu.pick 3"), ("Take the fourth", "sessions.menu.pick 4"),
                 ], in: ["sessionsmenu"]),

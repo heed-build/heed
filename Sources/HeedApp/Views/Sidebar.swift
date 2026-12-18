@@ -12,11 +12,16 @@ struct Sidebar: View {
                 count: model.sessions.count,
                 waiting: list.groups.values.count(where: { $0 == .needsYou }),
                 working: list.groups.values.count(where: { $0 == .working }),
+                matches: list.ordered.count,
+                filtered: model.sessionsFiltered,
                 newMenu: newMenu
             )
-            FacetFilterBar(view: .sessions, stacked: true, plus: false, railGrid: true)
+            FacetFilterBar(view: .sessions, stacked: true, plus: false, railGrid: true, chipsBelow: true)
                 .padding(.horizontal, CGFloat(RailGrid.inset))
                 .padding(.bottom, 10)
+            SessionFilterChips()
+                .padding(.horizontal, CGFloat(RailGrid.inset))
+                .padding(.bottom, 8)
 
             if model.sessions.isEmpty {
                 // Centred where the sessions would be, rather than under an empty list.
@@ -29,13 +34,10 @@ struct Sidebar: View {
                     pointerText: "New to heed?"
                 )
             } else {
-                controls
                 sessionList(list)
             }
-            RailFooter(
-                text: "\(model.repos.count) repos · \(model.worktreeCount) worktrees",
-                key: model.keyText(for: "view.browse")
-            )
+            // The one bar, clamped to the foot: it also holds the repo and worktree counts the footer had.
+            SessionsBottomBar(width: width)
         }
         .frame(width: width)
     }
@@ -51,10 +53,6 @@ struct Sidebar: View {
             }
         }
     }
-
-    /// Group, Sort and View, one button group under the filter: each opens its choices, which are the commands
-    /// `sessions.group` (`zG`), `sessions.sort` (`T`) and `sessions.rows` (`zR`) too.
-    private var controls: some View { SessionsControls() }
 
     private func sessionList(_ list: SessionList) -> some View {
         // Select mode: the picks, read once for the whole list.

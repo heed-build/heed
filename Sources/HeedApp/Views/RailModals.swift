@@ -52,7 +52,7 @@ struct RailPopoverLayer: View {
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                             .padding(.leading, max(rect.minX - 6, 8))
                         }
-                    case .sessionsMenu:
+                    case .sessionsMenu, .sessionsFilter:
                         // Drawn by its own popover under the buttons.
                         EmptyView()
                     case .ports:

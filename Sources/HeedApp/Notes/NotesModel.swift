@@ -27,6 +27,9 @@ final class NotesModel {
         let id: String
         let repo: String
         let line: String
+        /// The note's own words, and how many sessions showed the pattern (0 for a note you wrote).
+        var text = ""
+        var sessions = 0
         let at: Date
 
         /// What the card says; a dismissal holds only while it is the same (it was seen in one more session: new card).
@@ -63,7 +66,11 @@ final class NotesModel {
 
     func announce(_ notes: [Note], in repo: String) {
         for note in notes where !added.contains(where: { $0.id == note.id }) {
-            added.append(Added(id: note.id, repo: repo, line: NotesPage.addedLine(note), at: note.addedAt))
+            added.append(Added(
+                id: note.id, repo: repo, line: NotesPage.addedLine(note), text: note.text,
+                sessions: note.sessions.count,
+                at: note.addedAt
+            ))
         }
         if added.count > 5 { added.removeFirst(added.count - 5) }
     }

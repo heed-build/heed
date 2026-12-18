@@ -91,7 +91,7 @@ extension SettingsCatalog {
         ) { .text($0.appearance.rawValue) },
         global(
             "ui.frosted_tint", .general, "Appearance", "Frosted tint over the desktop",
-            "Auto and Light desktop use the light tint. Dark desktop adds more white, for a dark or saturated wallpaper.",
+            "Auto and Light desktop use the light tint. Dark desktop adds more white, for a dark or saturated wallpaper. Solid turns the glass off.",
             since: "0.55.0", example: "frosted_tint = \"auto\""
         ) { .text($0.frostedTint.rawValue) },
         global(

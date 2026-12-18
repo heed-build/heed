@@ -69,6 +69,9 @@ final class FrostedState {
     @ObservationIgnored private var appearance: NSKeyValueObservation?
     /// The screenshot renderer has no desktop for a material to sample: it draws the Reduce Transparency fallback.
     @ObservationIgnored private var forced: FrostedMode?
+    /// The `solid` tint: no glass. Read at launch from the last choice, before config.toml has been read.
+    @ObservationIgnored private var solid =
+        UserDefaults.standard.string(forKey: "frostedTint") == FrostedTint.solid.rawValue
 
     /// At launch: read the display options and the accent, then follow them.
     func start() {
@@ -91,8 +94,9 @@ final class FrostedState {
         // Auto cannot see the desktop behind the window, so it takes the light tint.
         let darkDesktop = FrostedLive.envDarkDesktop ?? (tint == .dark)
         FrostedLive.update { $0.darkDesktop = darkDesktop }
+        solid = tint == .solid
         tick += 1
-        syncWindows()
+        refresh()
     }
 
     /// The screenshot runner's: light shots are drawn with the Reduce Transparency solids.
@@ -106,7 +110,7 @@ final class FrostedState {
         let mode = forced ?? FrostedLight.mode(AccessibilityDisplay(
             reduceTransparency: workspace.accessibilityDisplayShouldReduceTransparency,
             increaseContrast: workspace.accessibilityDisplayShouldIncreaseContrast
-        ))
+        ), solid: solid)
         let accent = Self.systemAccent()
         if FrostedLive.update({ $0.mode = mode; $0.accent = accent }) { tick += 1 }
         syncWindows()

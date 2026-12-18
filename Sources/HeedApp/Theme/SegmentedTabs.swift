@@ -140,9 +140,13 @@ private struct SelectionThumb: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.inset + 2, style: .continuous)
         if on, glass {
             // One thumb, one glass: the same id in the next item morphs it across.
-            content
-                .glassEffect(.regular.tint(Theme.accent.opacity(GlassPlan.thumbTintAlpha)), in: shape)
-                .glassEffectID("selection", in: space)
+            if ShotMode.simGlass {
+                content.simGlass(in: shape, tint: Theme.accent.opacity(GlassPlan.thumbTintAlpha))
+            } else {
+                content
+                    .glassEffect(.regular.tint(Theme.accent.opacity(GlassPlan.thumbTintAlpha)), in: shape)
+                    .glassEffectID("selection", in: space)
+            }
         } else if on {
             content.background { Sunken(radius: Theme.Radius.inset + 2) }
         } else {

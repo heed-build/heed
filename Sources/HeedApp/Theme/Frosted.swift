@@ -267,7 +267,9 @@ struct GlassFill<S: InsettableShape>: View {
     var body: some View {
         if mode == .glass {
             ZStack {
-                VisualEffect(material: spec.material.nsMaterial, radii: radii)
+                if ShotMode.simGlass { SimBackdrop(blur: 36).clipShape(shape) } else {
+                    VisualEffect(material: spec.material.nsMaterial, radii: radii)
+                }
                 shape.fill(Color.white.opacity(spec.fillAlpha(.glass, darkBackdrop: FrostedLive.state.darkDesktop)))
             }
             .allowsHitTesting(false)
@@ -369,7 +371,7 @@ struct WindowBackdrop: View {
         if GlassPlan.windowShowsDesktop(enabled: live.enabled, mode: live.mode) {
             let wash = GlassPlan.windowWash(dark: scheme == .dark)
             ZStack {
-                VisualEffect(material: .underWindowBackground)
+                if ShotMode.simGlass { SimBackdrop(blur: 30) } else { VisualEffect(material: .underWindowBackground) }
                 Color(hex: wash.hex).opacity(wash.alpha)
                 // A tonal gradient, so the canvas has depth (and the glass something to refract) over any desktop.
                 let tone = GlassPlan.canvasGradient(dark: scheme == .dark)

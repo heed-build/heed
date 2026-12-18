@@ -421,17 +421,24 @@ struct RailGroupLabel: View {
 struct GroupGapHairline: View {
     let gap: CGFloat
     var hairline = true
+    /// How far in from each edge it starts and ends; the Sessions rail passes `RailGrid.inset`, the edges of its wells.
+    var inset = CGFloat(SessionListLayout.hairlineInset)
+    /// Fading to nothing at the right, or the same colour edge to edge.
+    var fades = true
 
     var body: some View {
         Color.clear.frame(height: gap)
             .overlay {
                 if hairline {
                     LinearGradient(
-                        colors: [Theme.fg.opacity(SessionListLayout.hairlineAlpha), .clear],
+                        colors: [
+                            Theme.fg.opacity(SessionListLayout.hairlineAlpha),
+                            fades ? .clear : Theme.fg.opacity(SessionListLayout.hairlineAlpha),
+                        ],
                         startPoint: .leading, endPoint: .trailing
                     )
                     .frame(height: SessionListLayout.hairlineHeight)
-                    .padding(.horizontal, SessionListLayout.hairlineInset)
+                    .padding(.horizontal, inset)
                     .allowsHitTesting(false)
                 }
             }

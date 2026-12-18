@@ -30,9 +30,9 @@ private struct LitRow: ViewModifier {
     @State private var hovering = false
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.Radius.inset, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.railWell, style: .continuous)
         content
-            .heedSelected(selected, radius: Theme.Radius.inset)
+            .heedSelected(selected, radius: Theme.Radius.railWell)
             .background {
                 if !selected, hovering { shape.fill(Theme.raised) }
             }

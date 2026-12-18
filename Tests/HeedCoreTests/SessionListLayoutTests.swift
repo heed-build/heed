@@ -51,12 +51,12 @@ struct SessionListLayoutTests {
         #expect(header.contains("size: SessionListLayout.tileSize"))
         #expect(header.contains(".frame(width: SessionListLayout.tileSize, height: SessionListLayout.tileSize)"))
         #expect(!header.contains("scaleEffect"))
-        #expect(header.contains(".padding(.horizontal, SessionListLayout.leadingInset)"))
+        #expect(header.contains(".padding(.horizontal, CGFloat(RailGrid.contentPad))"))
         let sidebar = try source("Sources/HeedApp/Views/Sidebar.swift")
         let row = try #require(sidebar.range(of: "struct SessionRow"))
         let rowBody = String(sidebar[row.lowerBound...].prefix(6000))
         #expect(rowBody.contains(".frame(width: SessionListLayout.glyphColumn)"))
-        #expect(rowBody.contains(".padding(.leading, SessionListLayout.leadingInset)"))
+        #expect(rowBody.contains(".padding(.horizontal, CGFloat(RailGrid.contentPad))"))
     }
 
     @Test func theHeaderHasItsChevronAtTheRightWithTheCountBesideItOnlyWhenFolded() throws {
@@ -82,7 +82,7 @@ struct SessionListLayoutTests {
         let start = try #require(calm.range(of: "private struct LitRow"))
         let end = try #require(calm.range(of: "/// The shape of a pane inside a section"))
         let body = String(calm[start.lowerBound ..< end.lowerBound])
-        #expect(body.contains(".heedSelected(selected, radius: Theme.Radius.inset)"))
+        #expect(body.contains(".heedSelected(selected, radius: Theme.Radius.railWell)"))
         #expect(!body.contains("Theme.block") && !body.contains("Theme.ask") && !body.contains("LinearGradient"))
     }
 
@@ -133,7 +133,7 @@ struct SessionListLayoutTests {
         let fn = try #require(sidebar.range(of: "private func groupHeader"))
         let body = String(sidebar[fn.lowerBound...].prefix(1200))
         let spacer = try #require(body.range(of: "GroupGapHairline("))
-        let tap = try #require(body.range(of: ".tap(radius: SessionListLayout.hoverRadius)"))
+        let tap = try #require(body.range(of: ".tap(radius: CGFloat(RailGrid.wellRadius))"))
         // The spacer comes before, and outside, the view that takes the hover and the tap.
         #expect(spacer.lowerBound < tap.lowerBound)
         #expect(!body[..<spacer.lowerBound].contains(".tap("))
@@ -143,7 +143,6 @@ struct SessionListLayoutTests {
         #expect(SessionListLayout.hasHairline(first: false))
         #expect(!SessionListLayout.hasHairline(first: true))
         #expect(SessionListLayout.hairlineHeight == 1)
-        #expect(SessionListLayout.hairlineInset == 10)
         #expect(SessionListLayout.hairlineAlpha == 0.12)
         // Centred in the gap, Quiet (20) and Dense (18).
         #expect(SessionListLayout.hairlineOffset(gap: SessionListLayout.groupGap) == 9.5)
@@ -154,7 +153,7 @@ struct SessionListLayoutTests {
         #expect(body.contains("SessionListLayout.hairlineAlpha"))
         #expect(body.contains("startPoint: .leading, endPoint: .trailing"))
         #expect(body.contains(".frame(height: SessionListLayout.hairlineHeight)"))
-        #expect(body.contains(".padding(.horizontal, SessionListLayout.hairlineInset)"))
+        #expect(body.contains(".padding(.horizontal, inset)"))
         let sidebar = try source("Sources/HeedApp/Views/Sidebar.swift")
         #expect(sidebar.contains("hairline: SessionListLayout.hasHairline(first: first)"))
     }
@@ -194,7 +193,7 @@ struct SessionListLayoutTests {
         #expect(!head2.contains("Control.view.command"))
         let sidebar = try source("Sources/HeedApp/Views/Sidebar.swift")
         #expect(sidebar.contains("SessionsRailHeader("))
-        #expect(sidebar.contains("FacetFilterBar(view: .sessions, stacked: true, plus: false)"))
+        #expect(sidebar.contains("FacetFilterBar(view: .sessions, stacked: true, plus: false, railGrid: true)"))
         #expect(sidebar.contains("RailFooter("))
         #expect(sidebar.contains("style: .bordered"))
     }

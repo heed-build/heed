@@ -50,5 +50,5 @@ the fake world, and `mise run tutor-check` sets `HEED_TUTOR_CHECK`.
 | `HEED_OUTSIDE` | With a fixture, show the Dock badge and the menu bar item, and ask before quitting, as the live app does |
 | `HEED_SNAPSHOT` | Render the window to this PNG and quit (`HEED_SNAPSHOT_KEYS`, `_SIZE`, `_DELAY`, `_SETTLE`) |
 | `HEED_SHOTS` | Render every docs screenshot into this folder and quit (`HEED_SHOTS_ONLY`, `HEED_DOCS`) |
-| `HEED_SHOTS_GLASS` | With `HEED_SHOTS`: keep real glass on and draw over a stand-in desktop, to look at the glass (never in docs generation) |
+| `HEED_SHOTS_GLASS` | With `HEED_SHOTS`: draw the window over a generated stand-in desktop with a simulation of Liquid Glass (`Theme/SimGlass.swift`: blurred desktop, tint, rim), for the landing page's glass shots. A simulation: real glass is drawn by the window server and cannot be captured without Screen Recording. `HEED_SHOTS_DESKTOP=<pt>` sets the desktop margin round the hero. Never in docs generation |
 | `HEED_TUTOR_CHECK` | Play every tutor lesson with the real keys and report steps that do not tick off |

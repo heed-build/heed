@@ -73,7 +73,7 @@ enum ShotRunner {
     /// The instant every shot is taken at, so ages and dates never move.
     static let instant = ISO8601DateFormatter().date(from: "2026-10-13T09:41:00+02:00")!
 
-    /// `HEED_SHOTS_GLASS=1`: render with real glass (see `run`). Never set by `mise run shots`.
+    /// `HEED_SHOTS_GLASS=1`: render simulated glass over a stand-in desktop (see `run`). Never set by `mise run shots`.
     static var glassRequested: Bool { ProcessInfo.processInfo.environment["HEED_SHOTS_GLASS"] == "1" }
 
     static var requested: Bool { ProcessInfo.processInfo.environment["HEED_SHOTS"] != nil }
@@ -86,9 +86,9 @@ enum ShotRunner {
         NSApp.appearance = ShotMode.appearance
         // Frosted light: an offscreen render has no desktop for a material to sample, so light shots draw the Reduce
         // Transparency solids. Dark shots never read this.
-        // HEED_SHOTS_GLASS=1 (a debug look, never in docs generation) keeps real glass on and draws the window over a
-        // stand-in desktop, through AppKit, so the glass materials can be looked at.
-        if glassRequested { FrostedState.shared.refresh() } else { FrostedState.shared.force(.reduceTransparency) }
+        // HEED_SHOTS_GLASS=1 (never in docs generation) draws the glass paths and simulates what only the window
+        // server draws, over a stand-in desktop: see SimGlass.swift.
+        if glassRequested { FrostedState.shared.force(.glass) } else { FrostedState.shared.force(.reduceTransparency) }
         HeedContext.pinProcess {
             $0.pinnedNow = instant
             // The fake world lives in /Users/you: paths split at its roots, as they would on a real Mac.
@@ -182,32 +182,51 @@ enum ShotRunner {
             return
         }
         let frames = ShotFrames()
-        if glassRequested {
-            // A stand-in desktop under the (clear) window: something for the glass to refract. Unproven offscreen: an
-            // AppKit cache of a window may not include the system's glass compositing.
-            let desktop = LinearGradient(
-                colors: [Color(hex: 0x2B5C9E), Color(hex: 0xE58A4B), Color(hex: 0x7A3E8C)],
-                startPoint: .topLeading, endPoint: .bottomTrailing
-            )
-            let glass = ZStack {
-                desktop
-                ShotFrame(highlight: shot.highlight, frames: frames) { subject(shot, model: model) }
-            }
-            .environment(model).environment(\.colorScheme, ShotMode.colorScheme)
-            var image = try await hostedImage(glass, size: shot.size, settle: true)
-            if let crop = shot.crop { image = try cropped(image, to: crop, frames: frames, shot: shot) }
-            try write(image, shot: shot, into: directory)
-            return
-        }
-        let view = ShotFrame(highlight: shot.highlight, frames: frames) {
+        let plain = ShotFrame(highlight: shot.highlight, frames: frames) {
             subject(shot, model: model)
         }
         .frame(width: shot.size.width, height: shot.size.height)
         .environment(model)
         .environment(\.colorScheme, ShotMode.colorScheme)
+        // Simulated glass (HEED_SHOTS_GLASS=1): the window over a generated stand-in desktop, see SimGlass.swift.
+        let margin = glassRequested ? desktopMargin(shot) : 0
+        capturedMargin = margin
+        let canvas = CGSize(width: shot.size.width + margin * 2, height: shot.size.height + margin * 2)
+        let view = Group {
+            if glassRequested {
+                ZStack {
+                    StandInDesktop(dark: !ShotMode.light).frame(width: canvas.width, height: canvas.height)
+                    if margin > 0 {
+                        // The window's shadow, only outside it (the glass is translucent: a shadow under it would
+                        // show).
+                        RoundedRectangle(cornerRadius: 10).fill(Color.black)
+                            .frame(width: shot.size.width, height: shot.size.height)
+                            .shadow(color: .black.opacity(0.42), radius: 36, y: 22)
+                            .compositingGroup()
+                            .mask {
+                                ZStack {
+                                    Rectangle()
+                                    RoundedRectangle(cornerRadius: 10)
+                                        .frame(width: shot.size.width, height: shot.size.height)
+                                        .blendMode(.destinationOut)
+                                }
+                                .compositingGroup()
+                            }
+                    }
+                    plain
+                }
+                .environment(
+                    \.simDesktop,
+                    SimDesktop(dark: !ShotMode.light, size: canvas, origin: CGPoint(x: -margin, y: -margin))
+                )
+                .frame(width: canvas.width, height: canvas.height)
+            } else {
+                plain
+            }
+        }
 
         let renderer = ImageRenderer(content: view)
-        renderer.proposedSize = ProposedViewSize(shot.size)
+        renderer.proposedSize = ProposedViewSize(canvas)
         var drawn = rasterize(renderer)
         // ImageRenderer cannot draw a web view: a pass asks for the readers' pages it shows, ThreadSnapshots renders
         // them in a real web view offscreen, and the next pass draws those pictures (twice more at most, for pages
@@ -215,7 +234,7 @@ enum ShotRunner {
         for _ in 0 ..< 3 {
             guard await ThreadSnapshots.shared.render() else { break }
             let again = ImageRenderer(content: view)
-            again.proposedSize = ProposedViewSize(shot.size)
+            again.proposedSize = ProposedViewSize(canvas)
             drawn = rasterize(again)
         }
         guard var image = drawn else { throw Failure(description: "nothing rendered") }
@@ -230,7 +249,11 @@ enum ShotRunner {
         guard let rect = frames.rects[region] else { throw Failure(description: "region \(region) not on screen") }
         let padded = rect.insetBy(dx: -shot.cropPadding, dy: -shot.cropPadding)
             .intersection(CGRect(origin: .zero, size: shot.size))
-        let pixels = CGRect(x: padded.minX * 2, y: padded.minY * 2, width: padded.width * 2, height: padded.height * 2)
+        let origin = capturedMargin
+        let pixels = CGRect(
+            x: (padded.minX + origin) * 2, y: (padded.minY + origin) * 2, width: padded.width * 2,
+            height: padded.height * 2
+        )
         guard let cut = image.cropping(to: pixels.integral) else { throw Failure(description: "crop failed") }
         return cut
     }
@@ -253,6 +276,17 @@ enum ShotRunner {
         }
         return image
     }
+
+    /// Desktop shown around the window in a glass shot: the hero only (`HEED_SHOTS_DESKTOP` overrides, in points).
+    private static func desktopMargin(_ shot: Shot) -> CGFloat {
+        if let text = ProcessInfo.processInfo.environment["HEED_SHOTS_DESKTOP"], let value = Double(text) {
+            return CGFloat(value)
+        }
+        return shot.id == "landing/main" ? 72 : 0
+    }
+
+    /// The margin a glass capture has around the window (points), which a crop adds to its offsets.
+    private static var capturedMargin: CGFloat = 0
 
     private static func hostedImage(_ view: some View, size: CGSize, settle: Bool) async throws -> CGImage {
         let hosting = NSHostingView(rootView: view.frame(width: size.width, height: size.height))

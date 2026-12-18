@@ -75,7 +75,7 @@ extension View {
     @ViewBuilder func composerSurface(radius: CGFloat, ring: Color?, glassSpace: Namespace.ID?) -> some View {
         if let glassSpace {
             let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-            glassEffect(.regular, in: shape).glassEffectID("composer", in: glassSpace)
+            glassOrSim(in: shape) { $0.glassEffect(.regular, in: shape).glassEffectID("composer", in: glassSpace) }
                 .overlay { if let ring { shape.strokeBorder(ring, lineWidth: 1.5) } }
         } else {
             fieldSurface(radius: radius, ring: ring)
@@ -105,6 +105,13 @@ extension View {
     }
 }
 
+private extension View {
+    /// `real` in the app; the simulation in a simulated-glass shot.
+    @ViewBuilder func glassOrSim(in shape: some Shape, real: (Self) -> some View) -> some View {
+        if ShotMode.simGlass { simGlass(in: shape) } else { real(self) }
+    }
+}
+
 /// The concentric shape of a glass island: the corners follow the container's, never smaller than `radius`.
 func islandGlassShape(radius: CGFloat) -> ConcentricRectangle {
     ConcentricRectangle(corners: .concentric(minimum: .fixed(radius)), isUniform: true)
@@ -125,7 +132,9 @@ private struct ChromeGlass<S: Shape, Solid: View>: ViewModifier {
             mode: FrostedLive.state.mode,
             insideGlass: insideGlass
         ) {
-            if let id, let namespace {
+            if ShotMode.simGlass {
+                content.simGlass(in: shape)
+            } else if let id, let namespace {
                 content.glassEffect(.regular, in: shape).glassEffectID(id, in: namespace)
             } else {
                 content.glassEffect(.regular, in: shape)

@@ -214,10 +214,15 @@ struct SessionListLayoutTests {
         #expect(body.contains("selected"))
         // After the age, in the title line, quiet and dense alike: one place, no overlay.
         let line = try #require(sidebar.range(of: "private var titleLine"))
-        let title = String(sidebar[line.lowerBound...].prefix(2400))
+        let title = String(sidebar[line.lowerBound...].prefix(6000))
         let age = try #require(title.range(of: "            age\n"))
         let id = try #require(title.range(of: "            idChip\n"))
         #expect(age.lowerBound < id.lowerBound)
+        // The calm row: external glyph, then one PR glyph, then the age; no pips, counts or `+N` pill.
+        let external = try #require(title.range(of: "ExternalMark("))
+        let pull = try #require(title.range(of: "PullMarkGlyph("))
+        #expect(external.lowerBound < pull.lowerBound && pull.lowerBound < age.lowerBound)
+        #expect(!sidebar.contains("PullStrip") && !sidebar.contains("RepoPill") && !sidebar.contains("denseGlance"))
         #expect(!sidebar.contains(".overlay(alignment: .bottomTrailing) {\n            // Under the age"))
         #expect(CalmPalette.idInk.dark == 0xC9CDD3)
     }

@@ -30,15 +30,20 @@ the note in every agent and `c` in Claude only, `+` lists the org's other repos 
 
 ### When heed adds one
 
-Heed says so in the right rail of the session it saw it in: a card, "Added to how we work here", with the note and how
-many sessions it was seen in. There is nothing to approve, and the note is already on and read by agents. Hover any
+| | |
+|---|---|
+| When it appears | When heed saw the same behaviour in 3 sessions of the repo (the number in Settings) and added it as a note. The card stays for two days. |
+| What to do | Normally nothing: the note is already on. Edit it if it is wrong, Undo it if it is not how you work. |
+| To get rid of it | Dismiss (the cross, `zN`) hides the card for this session. The note stays on. |
+
+Heed says so in the right rail of the session it saw it in: a card, "Added to how we work here", titled with how many sessions it was seen in ("Heed added a note from 3 sessions"), and the note. Edit has the visual weight; Undo is quiet. There is nothing to approve, and the note is already on and read by agents. Hover any
 button to see what it does and its key.
 
 | Control | Key | What it does |
 |---|---|---|
 | Edit | `ze` | Opens the note's sheet: change the sentence, the repos that read it (this repo, or others of the org) and who reads it (all agents, or Claude only). |
 | Undo | `zu` | Removes the note. It says it was not how you work: heed does not add the same pattern again. |
-| More (the dots) | | **Open How we work here** (`zn`) opens the repo's tab, with every note, what is noticed and what agents read. **Dismiss** (`zN`) hides the card. |
+| More (the dots) | | **Open How we work here** (`zn`) opens the repo's tab, with every note, what is noticed and what agents read. **Dismiss** (`zN`) hides the card, as does the cross. |
 
 Dismiss hides the card for this session. It comes back only if the card changes (the pattern was seen in one more session). The note stays on and agents still read it; other sessions of the repo still show the card.
 

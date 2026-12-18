@@ -380,6 +380,7 @@ struct NoteSheetView: View {
 /// - Edit opens the note's sheet (the sentence, which repos and which agents read it); the note stays on while you
 /// edit.
 /// - Undo removes the note, and heed does not add the same pattern again (it is how you say it is not how you work).
+/// - The cross dismisses (the same as the menu's Dismiss).
 /// - "..." opens a menu: the repo's How we work page (every note, what is noticed, what agents read), and Dismiss,
 ///   which hides the card for this session until it changes while the note stays on and is read.
 struct NotesAddedCard: View {
@@ -394,17 +395,20 @@ struct NotesAddedCard: View {
         VStack(alignment: .leading, spacing: 9) {
             HStack(spacing: 8) {
                 Image(systemName: "doc.text").font(.system(size: 13)).foregroundStyle(Theme.busy)
-                Text("Added to how we work here").font(Theme.ui(13.5, weight: .semibold)).lineLimit(1)
+                Text(RailCardCopy.noteTitle(sessions: card.sessions)).font(Theme.ui(13.5, weight: .semibold))
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 IconMenu("ellipsis", Self.moreTitle, scope: "sessions", size: .inline, ax: "notes-card-more") {
                     entry("Open How we work here", "notes.open")
                     entry("Dismiss", "notes.card.dismiss")
                 }
+                IconButton(
+                    "xmark", RailCardCopy.dismissNoteTitle, command: "notes.card.dismiss", scope: "sessions",
+                    size: .inline, ax: "notes-card-dismiss"
+                )
             }
-            Text(card.line).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2).lineLimit(3).fixedSize(
-                horizontal: false,
-                vertical: true
-            )
+            Text(card.text.isEmpty ? card.line : card.text).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
+                .lineLimit(3).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
                 action("Edit", Self.editTitle, "notes.card.edit", filled: true)
                 action("Undo", Self.undoTitle, "notes.card.undo", filled: false)

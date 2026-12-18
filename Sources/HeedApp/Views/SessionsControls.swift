@@ -33,7 +33,7 @@ struct SessionsRailHeader<NewMenu: View>: View {
             }
             newMenu
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, CGFloat(RailGrid.contentEdge))
         .padding(.top, 14)
         .padding(.bottom, 10)
     }
@@ -74,9 +74,10 @@ struct SessionsControls: View {
         }
         .padding(2)
         .frame(height: Self.height)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.hairline2))
-        .padding(.horizontal, 16)
+        .background(RoundedRectangle(cornerRadius: CGFloat(RailGrid.wellRadius), style: .continuous).fill(Theme.raised))
+        .overlay(RoundedRectangle(cornerRadius: CGFloat(RailGrid.wellRadius), style: .continuous)
+            .strokeBorder(Theme.hairline2))
+        .padding(.horizontal, CGFloat(RailGrid.inset))
         .padding(.bottom, 4)
         .axID("sessions-controls")
     }
@@ -96,7 +97,7 @@ struct SessionsControls: View {
             }
         }
         .foregroundStyle(changed ? Theme.filter : open ? Theme.fg : Theme.fg2)
-        .padding(.horizontal, 6)
+        .padding(.horizontal, CGFloat(CalmSpace.s))
         .frame(maxWidth: .infinity, minHeight: Self.height - 4, maxHeight: Self.height - 4)
         .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
             .fill(changed ? Theme.filter.opacity(0.14) : open ? Theme.canvas : .clear))
@@ -177,7 +178,7 @@ struct SessionSelectionBar: View {
         let count = model.selectedSessionIDs.count
         HStack(spacing: 2) {
             Text("\(count) selected").font(Theme.ui(12.5, weight: .semibold)).foregroundStyle(Theme.block)
-                .lineLimit(1).padding(.leading, 10)
+                .lineLimit(1).padding(.leading, CGFloat(CalmSpace.m))
             Spacer(minLength: 4)
             button(.pin, title: "Pin or unpin the selected sessions (\(model.keyText(for: "select.pin")))")
             button(.delete, title: "Delete the selected sessions")
@@ -186,9 +187,11 @@ struct SessionSelectionBar: View {
         }
         .padding(2)
         .frame(height: 38)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.block.opacity(0.08)))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.block.opacity(0.28)))
-        .padding(.horizontal, 16)
+        .background(RoundedRectangle(cornerRadius: CGFloat(RailGrid.wellRadius), style: .continuous)
+            .fill(Theme.block.opacity(0.08)))
+        .overlay(RoundedRectangle(cornerRadius: CGFloat(RailGrid.wellRadius), style: .continuous)
+            .strokeBorder(Theme.block.opacity(0.28)))
+        .padding(.horizontal, CGFloat(RailGrid.inset))
         .padding(.bottom, 4)
         .axID("sessions-selection")
     }
@@ -274,9 +277,14 @@ struct SessionGroupHeader: View {
     /// group, so a folded header says so.
     var needing = 0
     var blocked = 0
+    @Environment(\.keyVisibility) private var keyVisibility
 
     var body: some View {
         HStack(spacing: SessionListLayout.glyphGap) {
+            // Where a row shows its relative number the glyph column starts later; the tile follows it.
+            if keyVisibility == .always {
+                Color.clear.frame(width: CGFloat(RailGrid.numberSlot - SessionListLayout.glyphGap), height: 1)
+            }
             tileView.frame(width: SessionListLayout.glyphColumn)
             Text(title)
                 .font(Theme.ui(SessionListLayout.headerTitleSize, weight: .semibold)).foregroundStyle(nameColor)
@@ -293,7 +301,7 @@ struct SessionGroupHeader: View {
             }
             chevron
         }
-        .padding(.horizontal, SessionListLayout.leadingInset)
+        .padding(.horizontal, CGFloat(RailGrid.contentPad))
         // The header is just its row. The space above a group is a spacer in the sidebar, outside the hit and hover
         // area.
         .frame(height: dense ? SessionListLayout.headerHeightDense : SessionListLayout.headerHeight)
@@ -337,7 +345,7 @@ struct SessionGroupHeader: View {
         if let folded {
             Image(systemName: folded ? "chevron.right" : "chevron.down")
                 .font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.fg3)
-                .frame(width: FoldSlot.openWidth)
+                .frame(width: FoldSlot.openWidth, alignment: .trailing)
         } else {
             Color.clear.frame(width: FoldSlot.openWidth, height: 1)
         }

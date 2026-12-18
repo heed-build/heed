@@ -28,6 +28,8 @@ struct FacetFilterBar: View {
     var placeholder: String?
     /// The `+` in the field. The sessions rail leaves it out: its Filter cell opens the same menu.
     var plus = true
+    /// In the Sessions rail's grid (`RailGrid`): the field's text starts at the content edge and it rounds like a well.
+    var railGrid = false
     @State private var menu = false
     @State private var facet: String?
 
@@ -76,7 +78,7 @@ struct FacetFilterBar: View {
                 ForEach(kept) { keptChip($0) }
                 content(scope, query, typing: typing)
             }
-            .padding(.leading, 12)
+            .padding(.leading, railGrid ? CGFloat(RailGrid.contentPad) : 12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
             .tap { if !typing { model.perform(CommandInvocation(name: "session.filter")) } }
@@ -99,7 +101,11 @@ struct FacetFilterBar: View {
             }
         }
         .frame(height: Self.height)
-        .modifier(FieldFrame(on: true, ring: typing ? Theme.filter : nil))
+        .modifier(FieldFrame(
+            on: true,
+            ring: typing ? Theme.filter : nil,
+            radius: railGrid ? CGFloat(RailGrid.wellRadius) : 10
+        ))
         .overlay(alignment: .topLeading) {
             if typing, let list = model.filterSuggestions {
                 FilterList(list: list)
@@ -170,9 +176,10 @@ struct FacetFilterBar: View {
 private struct FieldFrame: ViewModifier {
     let on: Bool
     let ring: Color?
+    var radius: CGFloat = 10
 
     func body(content: Content) -> some View {
-        if on { content.fieldSurface(ring: ring) } else { content }
+        if on { content.fieldSurface(radius: radius, ring: ring) } else { content }
     }
 }
 

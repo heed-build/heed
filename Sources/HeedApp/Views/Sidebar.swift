@@ -14,8 +14,8 @@ struct Sidebar: View {
                 working: list.groups.values.count(where: { $0 == .working }),
                 newMenu: newMenu
             )
-            FacetFilterBar(view: .sessions, stacked: true, plus: false)
-                .padding(.horizontal, 16)
+            FacetFilterBar(view: .sessions, stacked: true, plus: false, railGrid: true)
+                .padding(.horizontal, CGFloat(RailGrid.inset))
                 .padding(.bottom, 10)
 
             if model.sessions.isEmpty {
@@ -185,11 +185,12 @@ struct Sidebar: View {
             // The space above a group is a spacer with a hairline in it, outside the header's hit and hover area.
             GroupGapHairline(
                 gap: SessionListLayout.gapAbove(first: first, dense: dense),
-                hairline: SessionListLayout.hasHairline(first: first)
+                hairline: SessionListLayout.hasHairline(first: first),
+                inset: CGFloat(RailGrid.inset), fades: false
             )
             header(section, count: count, folded: folded, dense: dense)
-                .padding(.horizontal, 6)
-                .tap(radius: SessionListLayout.hoverRadius) { if section.foldable { model.toggleFold(section.id) } }
+                .padding(.horizontal, CGFloat(RailGrid.inset))
+                .tap(radius: CGFloat(RailGrid.wellRadius)) { if section.foldable { model.toggleFold(section.id) } }
                 .help(section.foldable ? (section.collapsed ? "Open the group" : "Fold the group") : "")
             Color.clear.frame(height: dense ? 0 : 2)
         }
@@ -313,9 +314,9 @@ struct SessionRow: View {
                     .foregroundStyle(isCursor ? Theme.ink : Theme.fg3)
                     .padding(.horizontal, 4)
                     .background(RoundedRectangle(cornerRadius: 4).fill(isCursor ? Theme.inverse : .clear))
-                    .frame(width: 22, alignment: .trailing)
+                    .frame(width: CGFloat(RailGrid.numberWidth), alignment: .trailing)
                     .padding(.top, 1)
-                    .padding(.trailing, 10 - SessionListLayout.glyphGap)
+                    .padding(.trailing, CGFloat(RailGrid.numberGap - SessionListLayout.glyphGap))
             }
             // Unheard: the state is the last one heed heard, so it draws as a guess.
             if let picked {
@@ -332,20 +333,21 @@ struct SessionRow: View {
                 if !folded { phraseLine }
             }
         }
-        .padding(.leading, SessionListLayout.leadingInset)
-        .padding(.trailing, 12)
+        .padding(.horizontal, CGFloat(RailGrid.contentPad))
         .padding(.vertical, folded ? 0 : 10)
         .frame(height: folded ? 28 : nil)
         .opacity(quiet && !isCursor ? 0.6 : 1)
         .litRow(selected: isCursor)
         .background {
             if picked == true {
-                RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.block.opacity(0.13))
+                RoundedRectangle(cornerRadius: CGFloat(RailGrid.wellRadius), style: .continuous)
+                    .fill(Theme.block.opacity(0.13))
             }
         }
         .overlay {
             if picked == true {
-                RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.block.opacity(0.4))
+                RoundedRectangle(cornerRadius: CGFloat(RailGrid.wellRadius), style: .continuous)
+                    .strokeBorder(Theme.block.opacity(0.4))
             }
         }
         // A session on a host gets a rail in the host's colour: dashed while the link is down, dimmed when offline.
@@ -355,16 +357,19 @@ struct SessionRow: View {
                 if hostLink?.isConnected == false {
                     Rectangle().stroke(palette.swatch, style: StrokeStyle(lineWidth: 3, dash: [4, 4]))
                         .frame(width: 1.5).padding(.vertical, 4).opacity(0.7)
+                        .padding(.leading, CGFloat(RailGrid.ruleInset))
                 } else {
-                    palette.swatch.frame(width: 3).padding(.vertical, 4)
+                    palette.swatch.frame(width: CGFloat(RailGrid.ruleWidth)).padding(.vertical, 4)
+                        .padding(.leading, CGFloat(RailGrid.ruleInset))
                 }
             } else if session.isChat {
                 // A chat's rail is neutral: it belongs to no repo.
-                Theme.fg3.opacity(0.5).frame(width: 3).padding(.vertical, 4)
+                Theme.fg3.opacity(0.5).frame(width: CGFloat(RailGrid.ruleWidth)).padding(.vertical, 4)
+                    .padding(.leading, CGFloat(RailGrid.ruleInset))
             }
         }
         .opacity(isOffline ? 0.55 : 1)
-        .padding(.horizontal, 6)
+        .padding(.horizontal, CGFloat(RailGrid.inset))
         .shotRegion(.sessionRow, item: session.id)
     }
 
@@ -580,9 +585,19 @@ struct PendingChips: View {
     }
 }
 
+/// Where a child row's text starts inside its surface: under the parent's title, so a child sits in the parent's
+/// columns (the relative number's slot included while numbers show).
+enum RailGridChild {
+    static func leading(keys: KeyVisibility) -> CGFloat {
+        CGFloat(RailGrid.childLeading(glyphColumn: SessionListLayout.glyphColumn, glyphGap: SessionListLayout.glyphGap)
+            + (keys == .always ? RailGrid.numberSlot : 0))
+    }
+}
+
 /// A run working for a session, under its row: `↳`, the goal and PR in heed's blue, how long, then who runs it and
 /// the last line of its screen.
 struct RunChildRow: View {
+    @Environment(\.keyVisibility) private var keyVisibility
     let run: PilotRun
     let lastLine: String?
 
@@ -608,18 +623,21 @@ struct RunChildRow: View {
             }
         }
         .lineLimit(1)
-        .padding(.leading, 40)
-        .padding(.trailing, 12)
+        .padding(.leading, RailGridChild.leading(keys: keyVisibility))
+        .padding(.trailing, CGFloat(RailGrid.contentPad))
         .padding(.vertical, 6)
-        .background(Theme.busy.opacity(0.05))
+        .background(RoundedRectangle(cornerRadius: CGFloat(RailGrid.wellRadius), style: .continuous)
+            .fill(Theme.busy.opacity(0.05)))
         .overlay(alignment: .leading) {
-            Theme.busy.opacity(0.5).frame(width: 2).padding(.vertical, 2).padding(.leading, 32)
+            Theme.busy.opacity(0.5).frame(width: 2).padding(.vertical, 2).padding(.leading, CGFloat(RailGrid.ruleInset))
         }
+        .padding(.horizontal, CGFloat(RailGrid.inset))
     }
 }
 
 /// A helper working on one of a session's PRs, under the session: what it is and what it does now.
 struct HelperChildRow: View {
+    @Environment(\.keyVisibility) private var keyVisibility
     let helper: HelperRun
 
     var body: some View {
@@ -646,13 +664,15 @@ struct HelperChildRow: View {
             }
         }
         .lineLimit(1)
-        .padding(.leading, 40)
-        .padding(.trailing, 12)
+        .padding(.leading, RailGridChild.leading(keys: keyVisibility))
+        .padding(.trailing, CGFloat(RailGrid.contentPad))
         .padding(.vertical, 6)
-        .background(Theme.busy.opacity(0.05))
+        .background(RoundedRectangle(cornerRadius: CGFloat(RailGrid.wellRadius), style: .continuous)
+            .fill(Theme.busy.opacity(0.05)))
         .overlay(alignment: .leading) {
-            Theme.busy.opacity(0.5).frame(width: 2).padding(.vertical, 2).padding(.leading, 32)
+            Theme.busy.opacity(0.5).frame(width: 2).padding(.vertical, 2).padding(.leading, CGFloat(RailGrid.ruleInset))
         }
+        .padding(.horizontal, CGFloat(RailGrid.inset))
     }
 }
 

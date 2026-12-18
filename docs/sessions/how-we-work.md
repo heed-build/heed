@@ -31,8 +31,24 @@ the note in every agent and `c` in Claude only, `+` lists the org's other repos 
 ### When heed adds one
 
 Heed says so in the right rail of the session it saw it in: a card, "Added to how we work here", with the note and how
-many sessions it was seen in. There is nothing to approve. `ze` edits it, `zu` takes it back, `zN` hides the card, and
-`zn` opens the repo's tab. The card stays for two days or until you hide it.
+many sessions it was seen in. There is nothing to approve, and the note is already on and read by agents. Hover any
+button to see what it does and its key.
+
+| Control | Key | What it does |
+|---|---|---|
+| Edit | `ze` | Opens the note's sheet: change the sentence, the repos that read it (this repo, or others of the org) and who reads it (all agents, or Claude only). |
+| Undo | `zu` | Removes the note. It says it was not how you work: heed does not add the same pattern again. |
+| More (the dots) | | **Open How we work here** (`zn`) opens the repo's tab, with every note, what is noticed and what agents read. **Dismiss** (`zN`) hides the card. |
+
+Dismiss hides the card for this session. It comes back only if the card changes (the pattern was seen in one more session). The note stays on and agents still read it; other sessions of the repo still show the card.
+
+The card stays for two days or until you dismiss it. Heed keeps what you dismissed in `rail-card-dismissals.json` in its
+Application Support folder (the session, the kind of card and a hash of what it said), so a dismissed card stays gone
+after a restart.
+
+There is no button yet to confirm a note, to open the sessions it was seen in, or to turn it into a rule or a skill: the
+note is on from the moment it is added, and the repo's tab is where you switch one off (`space`), narrow it to Claude, or
+remove it.
 
 ![The right rail's card for a note heed added](../images/shots/sessions/how-we-work-added.png)
 

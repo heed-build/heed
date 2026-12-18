@@ -375,28 +375,39 @@ struct NoteSheetView: View {
 
 // MARK: The rail's card
 
-/// "Added to how we work here": what heed added for you, in the right rail, with Edit and Undo. No banner: it sits
-/// where
-/// the session's other cards are until you act on it or hide it.
+/// "Added to how we work here": what heed added for you, in the right rail. It sits where the session's other cards
+/// are until you act on it or dismiss it. Every control names what it does on hover (and its key):
+/// - Edit opens the note's sheet (the sentence, which repos and which agents read it); the note stays on while you
+/// edit.
+/// - Undo removes the note, and heed does not add the same pattern again (it is how you say it is not how you work).
+/// - "..." opens a menu: the repo's How we work page (every note, what is noticed, what agents read), and Dismiss,
+///   which hides the card for this session until it changes while the note stays on and is read.
 struct NotesAddedCard: View {
     @Environment(AppModel.self) private var model
     let card: NotesModel.Added
+
+    static let editTitle = "Edit this note: its wording, the repos and the agents that read it"
+    static let undoTitle = "Undo: remove this note, and heed will not add it again"
+    static let moreTitle = "More: open How we work here, or dismiss this card"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack(spacing: 8) {
                 Image(systemName: "doc.text").font(.system(size: 13)).foregroundStyle(Theme.busy)
-                Text("Added to how we work here").font(Theme.ui(13.5, weight: .semibold))
+                Text("Added to how we work here").font(Theme.ui(13.5, weight: .semibold)).lineLimit(1)
                 Spacer(minLength: 0)
-                IconButton("ellipsis", "Open the notes", command: "notes.open", size: .inline)
+                IconMenu("ellipsis", Self.moreTitle, scope: "sessions", size: .inline, ax: "notes-card-more") {
+                    entry("Open How we work here", "notes.open")
+                    entry("Dismiss", "notes.card.dismiss")
+                }
             }
             Text(card.line).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2).lineLimit(3).fixedSize(
                 horizontal: false,
                 vertical: true
             )
             HStack(spacing: 8) {
-                action("Edit", "notes.card.edit", filled: true)
-                action("Undo", "notes.card.undo", filled: false)
+                action("Edit", Self.editTitle, "notes.card.edit", filled: true)
+                action("Undo", Self.undoTitle, "notes.card.undo", filled: false)
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
@@ -407,14 +418,23 @@ struct NotesAddedCard: View {
         .shotRegion(.notesCard)
     }
 
-    private func action(_ title: String, _ command: String, filled: Bool) -> some View {
-        HStack(spacing: 6) {
+    private func entry(_ title: String, _ command: String) -> some View {
+        Button("\(title)  \(model.keyText(for: command, in: "sessions"))") {
+            model.perform(CommandInvocation(name: command))
+        }
+    }
+
+    private func action(_ title: String, _ help: String, _ command: String, filled: Bool) -> some View {
+        let key = model.keyText(for: command, in: "sessions")
+        return HStack(spacing: 6) {
             Text(title).font(Theme.ui(12.5, weight: .medium))
-            KeyCap(text: model.keyText(for: command, in: "sessions"))
+            KeyCap(text: key)
         }
         .padding(.horizontal, 12).padding(.vertical, 5)
         .heedSelected(filled, radius: 7)
         .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(filled ? Theme.hairline2 : .clear))
         .clickRuns(CommandInvocation(name: command))
+        .help(IconButtonSpec.tooltip(title: help, key: key))
+        .accessibilityLabel(help)
     }
 }

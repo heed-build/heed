@@ -1,11 +1,13 @@
-import AppKit
 import HeedCore
 import SwiftUI
 
 /// "Undoes a decision": the right rail's call-out for a session whose change reverses a settled decision. A heading,
 /// one line, and glyph-only buttons with no default among them: restore (the agent puts the decision back), replace
-/// (changed on purpose, so the old decision gives way) and a menu (Not related, Open). Hover names each glyph; F
-/// reveals the keys. Silent when nothing conflicts: nothing draws.
+/// (changed on purpose, so the old decision gives way), a menu (Not related, Open, Dismiss). Every button is an
+/// `IconButton` or `IconMenu`, so hover names it (and its key); F reveals
+/// the
+/// keys. Dismiss hides the call-out for this session until it changes and keeps the decision. Silent when nothing
+/// conflicts: nothing draws.
 struct UndoesCard: View {
     @Environment(AppModel.self) private var model
     let flag: UndoesFlag
@@ -17,10 +19,11 @@ struct UndoesCard: View {
                 Image(systemName: "hand.raised.fill").font(.system(size: 13)).foregroundStyle(Theme.block)
                     .padding(.top, 4)
                 Text("Undoes a decision").font(Theme.ui(13.5, weight: .semibold)).padding(.top, 3)
+                    .lineLimit(1).layoutPriority(1)
                 Spacer(minLength: 0)
-                glyph("arrow.uturn.backward", "Restore it: the agent puts the decision back", "undoes.restore")
-                glyph("arrow.left.arrow.right", "Changed on purpose: the old decision gives way", "undoes.replace")
-                menuGlyph
+                decide("arrow.uturn.backward", Self.restoreTitle, "undoes.restore")
+                decide("arrow.left.arrow.right", Self.replaceTitle, "undoes.replace")
+                more
             }
             (Text(flag.text) + Text(" · " + flag.agreedLabel(now: Clock.now)).foregroundColor(Theme.fg3))
                 .font(Theme.ui(13)).foregroundStyle(Theme.fg).lineLimit(opened ? nil : 3)
@@ -53,35 +56,30 @@ struct UndoesCard: View {
             .font(Theme.ui(12)).fixedSize(horizontal: false, vertical: true)
     }
 
-    private func button(_ symbol: String) -> some View {
-        Image(systemName: symbol).font(.system(size: 13, weight: .regular)).foregroundStyle(Theme.fg2)
-            .frame(width: 30, height: 30)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised2))
-            .contentShape(Rectangle())
-    }
+    static let restoreTitle = "Restore the decision: tell the agent to put it back"
+    static let replaceTitle = "Replace the decision: this change is on purpose"
+    static let moreTitle = "More: not related, open the decision, dismiss"
 
-    private func glyph(_ symbol: String, _ help: String, _ command: String) -> some View {
+    /// A decision button with its key under it while keys are shown.
+    private func decide(_ symbol: String, _ title: String, _ command: String) -> some View {
         VStack(spacing: 2) {
-            button(symbol).tap { model.perform(CommandInvocation(name: command)) }.help(help)
+            IconButton(symbol, title, command: command, scope: "sessions", style: .bordered, ax: command)
             KeyCap(text: model.keyText(for: command, in: "sessions"))
         }
-        .accessibilityLabel(help)
     }
 
-    private var menuGlyph: some View {
-        // Its two items show their own keys in the menu.
-        button("ellipsis").tap(showMenu).help("More: not related, or open the decision").accessibilityLabel("More")
+    /// Not related (a false alarm, remembered), Open (the decision in full) and Dismiss (hide it for this session).
+    private var more: some View {
+        IconMenu("ellipsis", Self.moreTitle, scope: "sessions", style: .bordered, ax: "undoes-more") {
+            entry("Not related", "undoes.notrelated")
+            entry(opened ? "Close the decision" : "Open the decision", "undoes.open")
+            entry("Dismiss", "undoes.dismiss")
+        }
     }
 
-    /// Not related (a false alarm, remembered) and Open (the decision in full).
-    private func showMenu() {
-        let menu = RightClickMenu.menu(
-            [
-                .item(MenuItem("Not related", CommandInvocation(name: "undoes.notrelated"))),
-                .item(MenuItem(opened ? "Close the decision" : "Open", CommandInvocation(name: "undoes.open"))),
-            ],
-            model: model
-        )
-        menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+    private func entry(_ title: String, _ command: String) -> some View {
+        Button("\(title)  \(model.keyText(for: command, in: "sessions"))") {
+            model.perform(CommandInvocation(name: command))
+        }
     }
 }

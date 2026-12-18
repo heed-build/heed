@@ -85,6 +85,7 @@ public enum MenuBar {
         "undoes.replace": "the glyph buttons of the Undoes a decision call-out in the right rail, and their keys",
         "undoes.notrelated": "the glyph buttons of the Undoes a decision call-out in the right rail, and their keys",
         "undoes.open": "the glyph buttons of the Undoes a decision call-out in the right rail, and their keys",
+        "undoes.dismiss": "the glyph buttons of the Undoes a decision call-out in the right rail, and their keys",
         "notes.sheet.done": "the buttons and switches of How we work, and their keys in it",
         "notes.sheet.edit": "the buttons and switches of How we work, and their keys in it",
         "notes.sheet.every": "the buttons and switches of How we work, and their keys in it",

@@ -28,6 +28,9 @@ final class NotesModel {
         let repo: String
         let line: String
         let at: Date
+
+        /// What the card says; a dismissal holds only while it is the same (it was seen in one more session: new card).
+        var fingerprint: String { RailCardDismissals.fingerprint(id, line) }
     }
 
     @ObservationIgnored let book: NotesBook
@@ -68,8 +71,8 @@ final class NotesModel {
     func dismiss(_ id: String) { added.removeAll { $0.id == id } }
 
     /// The note to show in the card for a session in `repos`: the newest one added in the last two days.
-    func card(for repos: [String], now: Date) -> Added? {
-        added.last { repos.contains($0.repo) && now.timeIntervalSince($0.at) < 2 * 86400 }
+    func card(for repos: [String], now: Date, hiding hidden: (Added) -> Bool = { _ in false }) -> Added? {
+        added.last { repos.contains($0.repo) && now.timeIntervalSince($0.at) < 2 * 86400 && !hidden($0) }
     }
 
     // MARK: What heed typed

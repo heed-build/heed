@@ -10,14 +10,20 @@ right rail under Summary. It says which decision, and leaves the choice to you.
 ![The right rail with the Undoes a decision call-out under Summary](../images/shots/sessions/undoes-decision.png)
 
 The call-out is a heading, one line (the decision and when it was agreed) and three buttons that are only glyphs.
-None of them is the default: heed does not know whether the change or the decision is right. Hover a button to see its
-name, and press <kbd>F</kbd> to show the keys.
+None of them is the default: heed does not know whether the change or the decision is right. Hover a button
+to see what it does and its key, and press <kbd>F</kbd> to show the keys.
 
 | Button | Key | What it does |
 |---|---|---|
 | Restore | `zk` | Tells the agent, through its inbox, which decision the change undoes, with the decision and why it was agreed. The agent puts it back, or says why it should change. |
 | Replace | `zc` | The change is on purpose. The old decision is marked replaced by this session, and stops counting as settled. |
-| More | | **Not related** (`zq`) records a false alarm, so heed does not flag that pair again. **Open** (`zC`) shows the decision in full: why, what was turned down, and the words it was found in. |
+| More | | **Not related** (`zq`) records a false alarm, so heed does not flag that pair again. **Open** (`zC`) shows the decision in full: why, what was turned down, and the words it was found in. **Dismiss** (`zX`) hides the call-out for this session. |
+
+Dismiss hides the call-out for this session. It comes back only if the call-out changes (another decision, or the same one reworded). The decision is kept, nothing is recorded about the pair, and the other sessions are not affected.
+
+Dismissing is not an answer: use it when you have seen the call-out and want it out of the way. Heed keeps what you
+dismissed in `rail-card-dismissals.json` in its Application Support folder, as the session, the kind of card and a hash
+of what it said, so a dismissed call-out stays gone after a restart.
 
 ![The call-out with the decision open](../images/shots/sessions/undoes-decision-open.png)
 

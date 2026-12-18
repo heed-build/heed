@@ -347,6 +347,8 @@ final class AppModel {
     var howWeWork = NotesModel()
     /// A session's change that undoes a settled decision: the right rail's call-out (AppModel+Undoes).
     let undoes = UndoesModel()
+    /// The right rail's cards you dismissed, per session, until they change (RailDismissalsModel).
+    let railDismissals: RailDismissalsModel
     /// The helpers heed runs on your behalf over ACP, and what their splits show (AppModel+Helpers).
     let helpers = HelpersModel()
     /// The goal lead's chat (L0 spike, `HEED_LEAD_CHAT=1`) and the lead sessions its tools answer for, by session id.
@@ -958,6 +960,7 @@ final class AppModel {
         hunch = HunchModel(fixture: isFixture)
         mindmap = MindmapModel(fixture: isFixture)
         recall = RecallLibrary(directory: isFixture ? nil : RecallIndex.defaultDirectory())
+        railDismissals = RailDismissalsModel(url: isFixture ? nil : RailCardDismissals.defaultURL())
         standup = StandupModel(fixture: isFixture)
         telemetry = TelemetryBrowser(fixture: isFixture)
         audit = AuditBrowser(fixture: isFixture)
@@ -3642,7 +3645,8 @@ final class AppModel {
              "notes.sheet.done", "notes.sheet.edit", "notes.sheet.every", "notes.sheet.claude", "notes.sheet.repos",
              "notes.sheet.repo", "notes.sheet.remove":
             performNotes(command)
-        case "undoes.restore", "undoes.replace", "undoes.notrelated", "undoes.open": performUndoes(command)
+        case "undoes.restore", "undoes.replace", "undoes.notrelated", "undoes.open", "undoes.dismiss":
+            performUndoes(command)
         case "cleanup.rules": perform(CommandInvocation(name: "settings.open", arguments: ["worktrees"]))
         // From the bottom of the agent's tab, `pane.down` goes on to the Runs card; any move off the card goes back.
         case "pane.left": leaveRuns(); updateTab { $0.focus(.left) }
@@ -5104,6 +5108,7 @@ final class AppModel {
 
     func deleteSession(_ id: String, removals: [SweepPlan.Removal], kept: [String]) {
         if !isFixture { removeSessionFiles(id) }
+        railDismissals.forget(session: id)
         if let session = sessions.first(where: { $0.id == id }), let chat = session.chat, chat.kind == .scratch,
            session.location.isLocal, !isFixture
         {

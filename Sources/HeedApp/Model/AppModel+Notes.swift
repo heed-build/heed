@@ -268,9 +268,24 @@ extension AppModel {
 
     // MARK: The rail's card
 
+    /// The note the session's rail card shows: the newest one added lately, unless you dismissed that card for this
+    /// session and it has not changed since.
+    func notesCard(for session: Session) -> NotesModel.Added? {
+        howWeWork.card(for: session.repos.map(\.slug), now: Clock.now) {
+            railDismissals.isDismissed(.noteAdded, session: session.id, fingerprint: $0.fingerprint)
+        }
+    }
+
+    /// Hides the card for this session until it changes. The note stays on and is still read: only the card goes.
+    private func dismissNoteCard(_ card: NotesModel.Added, in session: Session) {
+        railDismissals.dismiss(.noteAdded, session: session.id, fingerprint: card.fingerprint)
+        flash = "card hidden for this session; the note stays on"
+    }
+
     private func performNoteCard(_ command: CommandInvocation) {
-        let repos = currentSession?.repos.map(\.slug) ?? []
-        guard let card = howWeWork.card(for: repos, now: Clock.now) else { return flash = "nothing was added for you" }
+        guard let session = currentSession, let card = notesCard(for: session) else {
+            return flash = "nothing was added for you"
+        }
         switch command.name {
         case "howWeWork.card.edit": openNoteSheet(card.id, in: card.repo)
         case "howWeWork.card.undo":
@@ -278,7 +293,7 @@ extension AppModel {
             guard !isFixture else { return flash = "fixture: no IO" }
             dropNote(card.id, in: card.repo)
             flash = "removed from how we work in \(card.repo)"
-        case "howWeWork.card.dismiss": howWeWork.dismiss(card.id)
+        case "howWeWork.card.dismiss": dismissNoteCard(card, in: session)
         default: break
         }
     }

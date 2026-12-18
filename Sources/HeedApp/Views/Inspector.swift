@@ -33,10 +33,10 @@ struct Inspector: View {
             ListScroll {
                 VStack(alignment: .leading, spacing: Theme.gap) {
                     if let origin = session.origin { ExternalOriginNote(origin: origin) }
-                    if let flag = model.undoes.flag(for: session.id) {
+                    if let flag = model.undoesCard(for: session.id) {
                         UndoesCard(flag: flag, opened: model.undoes.opened.contains(session.id))
                     }
-                    if let card = model.howWeWork.card(for: session.repos.map(\.slug), now: Clock.now) {
+                    if let card = model.notesCard(for: session) {
                         NotesAddedCard(card: card)
                     }
                     let links = model.links(of: session)
@@ -283,6 +283,7 @@ struct Inspector: View {
         .padding(.horizontal, 10).frame(height: 30)
         .contentShape(Rectangle())
         .tap(action)
+        .help(open ? "Fold \(title)" : "Show \(title)")
     }
 
     /// The height of `count` one-line rows in the anchored boxes.
@@ -395,6 +396,7 @@ struct Inspector: View {
                             NSWorkspace.shared.open(url)
                         }
                     }
+                    .help("Open GitHub's compare page for this branch, where you open the PR")
             }
         } else {
             Text("No PR or issue yet. PRs are found by branch name, or `heed pr add <url>` from the agent; issues by "
@@ -449,6 +451,7 @@ struct GoalCard: View {
             }
             .contentShape(Rectangle())
             .clickRuns(CommandInvocation(name: "goal.jump", target: target))
+            .help("Go to this session's goal")
             FlowLayout(spacing: 14, lineSpacing: 6) {
                 KeyHint("goal.attach", target: target, label: "move")
                 // Its x is Goals' own; here x closes the session.
@@ -1091,9 +1094,9 @@ private struct QuickSettings: View {
             if setting == .green {
                 field("Max rounds, then it shows stalled") {
                     HStack(spacing: 12) {
-                        Text("−").tap { model.setQuickRounds(by: -1) }
+                        Text("−").tap { model.setQuickRounds(by: -1) }.help("One round fewer")
                         Text(verbatim: "\(effective.maxRounds)").font(Theme.mono(12, weight: .semibold))
-                        Text("+").tap { model.setQuickRounds(by: 1) }
+                        Text("+").tap { model.setQuickRounds(by: 1) }.help("One round more")
                     }
                     .font(Theme.ui(13))
                     .padding(.horizontal, 12).frame(height: 28)
@@ -1109,6 +1112,7 @@ private struct QuickSettings: View {
                             name: "settings.open", arguments: ["pilot", setting == .green ? "green" : "merged"]
                         ))
                     }
+                    .help("Open the full settings for this")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

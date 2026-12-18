@@ -382,18 +382,18 @@ struct SessionRow: View {
                 .lineLimit(light == .none || folded ? 1 : 2)
                 .truncationMode(showsTitle ? .tail : .middle)
                 .layoutPriority(1)
-                .help(showsTitle ?
-                    (session.titleSeen ? session.worktreeName : "heed named it from what it is doing")
-                    : session.title)
+                .help(SessionRowTips.title(
+                    showsTitle
+                        ? (session.titleSeen ? session.worktreeName : "heed named it from what it is doing")
+                        : session.title,
+                    alsoTouching: extraRepoList
+                ))
+                // The repos popover (`zB`) points at the title now that the `+N` pill is gone.
+                .anchorPreference(key: RailAnchorKey.self, value: .bounds) {
+                    model.railPopover == .glanceRepos(session.id) ? ["glance": $0] : [:]
+                }
             if showsTitle, !session.titleSeen {
                 Circle().fill(Theme.busy).frame(width: 6, height: 6).help("heed gave it this name just now")
-            }
-            // Started from work by someone heed does not trust: its setup was held back, and a reopen holds it back
-            // too.
-            if let origin = session.origin {
-                ExternalMark(
-                    help: "Started from work by \(origin.work.who), an external contributor: no installs or setup ran."
-                )
             }
             Spacer(minLength: 4)
             if session.pinned {
@@ -402,7 +402,12 @@ struct SessionRow: View {
             }
             if let pinNumber { KeyCap(text: model.keyText(for: "pin.jump \(pinNumber)")) }
             if let host = session.host { HostChip(location: .host(host), color: hostColor) }
-            if folded { denseGlance }
+            // Started from work by someone heed does not trust: its setup was held back, and a reopen holds it back
+            // too. A grey glyph, no word: violet is "asking".
+            if let origin = session.origin {
+                ExternalMark(help: SessionRowTips.external(who: origin.work.who), word: "", tint: Theme.fg3)
+            }
+            PullMarkGlyph(session: session, info: model.rowPullMark(of: session, readyToMerge: readyToMerge))
             age
             idChip
         }
@@ -446,21 +451,18 @@ struct SessionRow: View {
         }
     }
 
-    /// Its repo's tile and name, then what its PRs are doing as pips or counts, the other repos as a pill, and the few
-    /// words that have no glyph (`SessionRowText.note`). No sentence says what a lit row, a PR or a helper already
-    /// shows.
+    /// Its repo's tile and name (not under its own repo's header), and the few words that have no glyph
+    /// (`SessionRowText.note`). Its PRs are one glyph at the right of the title line (`PullMarkGlyph`), the other repos
+    /// are in the title's tooltip. No sentence says what a lit row, a PR or a helper already shows.
     @ViewBuilder private var phraseLine: some View {
         let note = SessionRowText.note(.init(
             state: session.state.state, unheard: session.unheard != nil, agentless: agentless,
             activity: session.activity, reason: session.state.reason, stalledRounds: stalledRounds, heedLabel: label,
             closeReason: closeReason, readyToMerge: readyToMerge, helperOnIt: helperOnIt
         ))
-        let strip = session.chat == nil ? PullGlance.strip(model.glancePips(of: session)) : .empty
-        if hasPlace || note != nil || strip != .empty {
+        if hasPlace || note != nil {
             HStack(spacing: 8) {
                 place
-                if strip != .empty { PullStrip(session: session, strip: strip) }
-                if extraRepos > 0 { RepoPill(session: session) }
                 if let note {
                     Text(note.text).foregroundStyle(Self.color(note.tone)).lineLimit(1).truncationMode(.tail)
                 }
@@ -484,10 +486,10 @@ struct SessionRow: View {
     private var stalledRounds: Int? { if case let .stalled(rounds) = pilot { rounds } else { nil } }
 
     /// Where it works, on the second line only, never before the title: its best repo's tile and name
-    /// (`Session.placeRepo`), a chat's folder. Under its own repo's header the repo is not said again, and a session in
-    /// more repos has a pill of their tiles (`RepoPill`).
-    private var extraRepos: Int { session.chat == nil ? max(session.involvedRepos.count - 1, 0) : 0 }
-    private var hasPlace: Bool { session.chat != nil || (session.placeRepo != nil && !hidesRepo) || extraRepos > 0 }
+    /// (`Session.placeRepo`), a chat's folder. Under its own repo's header the repo is not said again. The repos it
+    /// touches beyond the first are in the title's tooltip (`SessionRowTips.title`).
+    private var extraRepoList: [Repo] { session.chat == nil ? Array(session.involvedRepos.dropFirst()) : [] }
+    private var hasPlace: Bool { session.chat != nil || (session.placeRepo != nil && !hidesRepo) }
 
     @ViewBuilder private var place: some View {
         if let chat = session.chat {
@@ -503,17 +505,6 @@ struct SessionRow: View {
 
     /// Dense: one 28 pt line, whoever has the cursor. Quiet's second line is gone; what it held that has a glyph stays.
     private var folded: Bool { rows == .dense }
-
-    /// Dense's PRs as bare glyphs, then the other repos as `+N`; a click on either opens its popover.
-    @ViewBuilder private var denseGlance: some View {
-        let strip = session.chat == nil ? PullGlance.strip(model.glancePips(of: session)) : .empty
-        if strip != .empty { PullStrip(session: session, strip: strip, bare: true) }
-        if extraRepos > 0 {
-            Text("+\(extraRepos)").font(Theme.ui(11.5)).foregroundStyle(Theme.fg3).fixedSize()
-                .tap(radius: 5) { model.openGlance(session, pulls: false) }
-                .help(RepoGlance.names(Array(session.involvedRepos.dropFirst())))
-        }
-    }
 
     private var isOffline: Bool { if case .offline = hostLink { true } else { false } }
 }

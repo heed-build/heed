@@ -25,8 +25,8 @@ Pinned a pin. Click a header, or fold with `za`.
 | **Chats** | [Chats](chats.md): sessions with no repo or worktree. One that asks or is blocked is in Needs you instead. |
 | **Parked** | Sessions you set aside with `zz`, and finished ones. |
 
-A session that started from work by an [external contributor](../github/browse.md#external-contributors) says `external`
-after its title, and its inspector says what heed did: it ran none of the setup, and a reopen runs none either.
+A session that started from work by an [external contributor](../github/browse.md#external-contributors) shows the grey `external` glyph
+before its age (hover for who and what heed did), and its inspector says what heed did: it ran none of the setup, and a reopen runs none either.
 
 ![A session started from an external contributor's work](../images/shots/sessions/external-origin.png)
 
@@ -36,12 +36,12 @@ events line and on a helper's line. With reduced motion on, the bars stand still
 different signs for three different things: those bars for an agent working, a ring for the app itself waiting on
 something (one to a pane, never one to a row) and a still question mark or hand for a session that waits on you.
 
-Each row has one shape: the session's state glyph, its title (`zt` shows worktree names instead; hover for the other) and,
-at the end, a pin and how long it has been since you touched it, in quiet grey: colour on a row means state, so only a
+Each row has one shape: the session's state glyph, its title (`zt` shows worktree names instead; hover for the other, and
+for the other repos the session touches) and, at the end, a pin, one glyph for its PRs, an `external` glyph when it started
+from an outside contributor's work, and how long it has been since you touched it, in quiet grey: colour on a row means state, so only a
 row that waits on you takes its state's colour on the age. A title heed just renamed has a small blue dot until the cursor
 has been on it. A second line shows only when there is something to say, and it says it without sentences: the session's repo (its tile and
-name), then its open PRs at a glance, then a pill for the other repos it touches. Words stay only where nothing else says
-it: `stalled after 3 rounds`, `can't hear it`, `agent not running`, `rate limited`, and why a session can close. A session with no repo record still shows the best it has: the repo of a PR it
+name) when the groups are not by repo. Words stay only where nothing else says it: `stalled after 3 rounds`, `can't hear it`, `agent not running`, `rate limited`, and why a session can close. A session with no repo record still shows the best it has: the repo of a PR it
 tracks, else its worktree's folder. Grouped by repo, the second line leaves out the repo its header names. The cursor's
 row has the same lines as any row; what the rows leave out is under the [inspector](inspector.md)'s summary. Pin keys
 (`'1`) and the numbers that count rows from the cursor show while keys do (`F`).
@@ -53,25 +53,36 @@ sentence about what it asks or wants. Nothing moves or pulses. The pane header o
 same words, and the right rail has the question. Heed does not repeat the agent's prompt: you answer it where it is, in
 the agent's own prompt in the terminal, and `gy` still lists every ask in one place.
 
-**PRs at a glance.** The second line draws the session's open PRs with no words. With up to three open PRs each has a pip
-in its most urgent state: a red cross for failing checks, a ring for checks running, a green merge glyph for ready to
-merge, and a quiet check for the rest. A comment count follows the pip when threads are open, in amber when changes were
-requested, and a small bolt on the pip means heed is working on that PR now. From four open PRs the pips become counts by
-state, in the order running, failing, comments, ready, with zero counts left out. Merged and closed PRs never show.
+**PRs at a glance.** One glyph at the right of the title stands for all of the session's PRs, in the state of the most
+pressing one (the same ranking Autopilot uses, so conflicts count). There is no number: the tooltip says how many.
 
-![A row with many open PRs: counts by state in place of pips](../images/shots/sessions/row-prs-many.png)
-Hovering names the states. A click, or `zP`, opens the PR popover: a row for each PR with its state glyph, number, title,
+| Glyph | Means |
+|---|---|
+| nothing | No open PR, and nothing merged that is still news |
+| grey pull-request glyph | A PR is open and nothing needs you: checks running or passed, in review, a draft, feedback sent |
+| the same, with a tiny green dot | A PR meets every merge requirement |
+| amber | Changes were requested or review threads are open: your turn |
+| red | A check failed, the PR conflicts with its base, or heed is stuck or stalled on it |
+| a plain check | Every PR is merged. Drawn only while the agent is not done, so a done row never shows two checks |
+
+The external glyph (a person with a shield) is grey, not violet: violet already means a session that asks you something.
+
+Hovering the PR glyph gives the summary first (`2 PRs · most pressing: #44 failing: lint`), then a line for each PR with its
+state, open comments, whether changes were requested and whether heed is on it (a PR heed is working on is also in
+Watching), or from four open PRs the counts by state. A click, or `zP`, opens the PR popover: a row for each PR with its state glyph, number, title,
 a short checks bar and its comment count; on the row under the cursor the glyph of the autopilot button (`a` runs it:
-Make it green or Get it merged, as the PR's card does). With many PRs the popover has state chips with the same counts
+Make it green or Get it merged, as the PR's card does). With many PRs the popover has state chips with the counts
 that filter the list (`c` cycles them), most urgent first, a fade, and Open all in Browse. `↩` reads the PR, `b` opens its
 repo in Browse.
 
-**Other repos.** A session in more than one repo shows a pill of their tiles and how many there are; hovering names the
-repos. A click, or `zB`, opens the repos popover: the prompt the session was given on one line, then a row for each other
+![A row with many open PRs: the popover's state chips](../images/shots/sessions/row-prs-many.png)
+
+**Other repos.** A session in more than one repo says so in its title's tooltip (`Also touches: ingest · markgraph`), in the
+[inspector](inspector.md)'s summary and on the row card (`zI`). `zB` opens the repos popover: the prompt the session was given on one line, then a row for each other
 repo with its state (`#1920 approved`, `3 files`, `↑2`, `clean`), most active first. With eight or more repos it gets a
 filter (`/`) and state chips (`c`), and Open all in Browse.
 
-![A row's PR pips and the PR popover: each PR with its state, number, title, checks bar and comments](../images/shots/sessions/prs-popover.png)
+![The PR popover: each PR with its state, number, title, checks bar and comments](../images/shots/sessions/prs-popover.png)
 
 ![A session with many PRs: the popover's state chips](../images/shots/sessions/prs-popover-many.png)
 
@@ -170,8 +181,8 @@ A goal's question notifies as an agent asking does ([Notifications](../outside-t
 ## Watching
 
 A session is in Watching while heed is doing something about one of its PRs: feedback sent and not yet addressed, get
-it green on `auto` with checks failing or threads open, or merging on and the PR on its way. A small bolt on that PR's pip
-says so, and hovering the pips names it; the cursor row shows everything. The agent's typing bars still show while it works
+it green on `auto` with checks failing or threads open, or merging on and the PR on its way. The PR glyph's
+tooltip says `heed is on it` for that PR; the cursor row shows everything. The agent's typing bars still show while it works
 on what heed sent.
 
 ![Watching and Stalled in the sidebar](../images/shots/sessions/watching.png)
@@ -180,7 +191,7 @@ on what heed sent.
 stays there until heed next does something on one of its PRs (sends feedback, updates the branch, merges). So a session
 you keep working in, that has PRs in flight, stays where you work. Its PRs still show their state on the row.
 
-**Pinned sessions stay pinned.** The bolt shows on a PR's pip whenever heed is getting it green or merged, and a
+**Pinned sessions stay pinned.** The PR glyph's tooltip says `heed is on it` whenever heed is getting a PR green or merged, and a
 stalled one still says so, typed in or not.
 
 **Needs you comes first.** An agent that asks or is blocked is in Needs you, whatever heed is doing. And a session you park (`zz`) stays in Parked while heed works on its PRs.
@@ -203,7 +214,7 @@ command too, with a key in the sidebar, and `:sessions.group`, `:sessions.sort` 
 |---|---|---|
 | Group | `zG` (`:sessions.group repo`) | **status** (the groups above), **repo** (each session's first repo), **goal** (the goal it serves; the rest last), **none** |
 | Sort | `T` (`:sessions.sort idle`) | Grouped by repo: **recent** (the repo used last first) or **name** (the repo's name, A to Z); the sessions in a group are always the ones you used last first. Otherwise: **auto** (`attention`: as they came, Parked last touched first), **idle** (longest first), **newest**, **name**; **Reverse** (`r`, `:sessions.reverse`) turns it round. `:sessions.sort touched` and `size` remain |
-| View | `zR` (`:sessions.rows dense`) | **Quiet**, two lines a row, or **Dense**: one 28 pt line with the state, the title, the PRs as bare glyphs, `+N` other repos, the age and the id last |
+| View | `zR` (`:sessions.rows dense`) | **Quiet**, two lines a row, or **Dense**: one 28 pt line with the state, the title, the PR glyph, the age and the id last |
 
 The id (`ka`, `mo`) is a quiet keycap, monospace in a capsule with a hairline (a little stronger on the row under the cursor), after the age, in one column at the right edge of every row, quiet and dense.
 A fading hairline in the gap above each group (not the first) separates the groups.

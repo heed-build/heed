@@ -303,6 +303,11 @@ enum Shots {
         Shot(id: "sessions/anatomy-center", crop: .center, cropPadding: 0),
         Shot(id: "sessions/anatomy-sidebar", crop: .sidebar, cropPadding: 0),
         Shot(id: "sessions/sidebar", size: CGSize(width: 1440, height: 640), crop: .sidebar),
+        // The calm row, Dense: the same glyphs on one 28 pt line.
+        Shot(
+            id: "sessions/sidebar-dense", size: CGSize(width: 1440, height: 640),
+            keys: typed(":sessions.rows dense") + "<CR>", crop: .sidebar
+        ),
         Shot(id: "sessions/watching", size: CGSize(width: 1440, height: 1000), keys: "jjj", crop: .sidebar),
         Shot(id: "sessions/rail", size: CGSize(width: 1440, height: 640), keys: "zs", crop: .rail),
         // Can close: a session whose PR merged and that has nothing left open, at the bottom for X.

@@ -39,4 +39,6 @@ cp "$root/docs/robots.txt" "$out/robots.txt"
 cp "$root/install.sh" "$out/install.sh"
 # docs-builder copies images, not fonts; the landing page and the theme need these.
 mkdir -p "$out/fonts" && cp "$root"/docs/fonts/*.woff2 "$out/fonts/"
+# A reference to a file that is not in the build (a 404 on the landing page) fails the build.
+python3 -I "$root/scripts/check-landing.py" "$out"
 echo "docs: finished $out (theme appended to ${css#"$out"/}, landing page applied)"

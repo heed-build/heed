@@ -4251,7 +4251,23 @@ final class AppModel {
     /// Every match for the command line, while it is open: for the line typed, not the one cycled to.
     var commandCompletions: [CommandCompletion] {
         guard mode == .command else { return [] }
-        return CommandCompletions.candidates(completionAnchor ?? commandText, completionContext)
+        let line = completionAnchor ?? commandText
+        // The names (before a space) need no context; building it reads every session, agent and goal.
+        return CommandCompletions.candidates(line, line.contains(" ") ? completionContext : CompletionContext())
+    }
+
+    /// The hint of each command in `:`'s list, indexed once per keymap, scope and mode (a row looked its own up, which
+    /// scanned every binding: 200 ms for the empty line).
+    @ObservationIgnored private var cachedKeyHints: (key: [AnyHashable], hints: CommandKeyHints)?
+
+    func commandKeyHints() -> CommandKeyHints {
+        let key: [AnyHashable] = [engine.keymapsGeneration, engine.scope, mode]
+        if let cached = cachedKeyHints, cached.key == key { return cached.hints }
+        let hints = CommandKeyHints(
+            keymaps: engine.keymaps, scoped: engine.scopedKeymaps, scope: engine.scope, mode: mode
+        )
+        cachedKeyHints = (key, hints)
+        return hints
     }
 
     /// What `:` completes arguments over: this session's tabs, PRs and issues, every session, pin, host and agent.

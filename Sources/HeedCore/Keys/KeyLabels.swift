@@ -75,3 +75,57 @@ public enum KeyLabels {
         return KeyCapText.of(first) + "…" + KeyCapText.of(last)
     }
 }
+
+/// `KeyLabels.label` for many commands at once: the tables are chosen and indexed by command once, so each lookup is a
+/// dictionary read. `label(for:)` returns what `KeyLabels.label` returns for the same keymaps, scope and mode (a test
+/// holds the two together). `:` shows a hint on every row, which, a `label` call each, parsed every binding of every
+/// table once per row.
+public struct CommandKeyHints: Sendable {
+    private struct Table: Sendable {
+        let context: String?
+        /// The first binding of each command line, as bound.
+        var exact: [String: [KeyStroke]] = [:]
+        /// Every binding by the command's name without arguments, in table order.
+        var family: [String: [[KeyStroke]]] = [:]
+    }
+
+    private let tables: [Table]
+
+    public init(keymaps: [Mode: Keymap], scoped: [String: Keymap], scope: String?, mode: Mode = .normal) {
+        typealias Bindings = [(keys: [KeyStroke], command: String)]
+        var chosen: [(bindings: Bindings, context: String?)] = []
+        let view = scope.flatMap { scoped[$0] }
+        if mode == .visual { chosen.append((keymaps[.visual]?.bindings ?? [], nil)) }
+        chosen.append((view?.bindings ?? [], nil))
+        let normal = keymaps[.normal]?.bindings ?? []
+        chosen.append((view.map { view in normal.filter { view.lookup($0.keys) == .none } } ?? normal, nil))
+        if mode != .visual { chosen.append((keymaps[.visual]?.bindings ?? [], Mode.visual.label)) }
+        for (name, keymap) in scoped.sorted(by: { $0.key < $1.key }) where name != scope {
+            chosen.append((keymap.bindings, name))
+        }
+        for other in [Mode.insert, .command, .hint] {
+            chosen.append((keymaps[other]?.bindings ?? [], other == mode ? nil : other.label))
+        }
+        tables = chosen.map { bindings, context in
+            var table = Table(context: context)
+            for binding in bindings {
+                if table.exact[binding.command] == nil { table.exact[binding.command] = binding.keys }
+                table.family[CommandInvocation(parsing: binding.command).name, default: []].append(binding.keys)
+            }
+            return table
+        }
+    }
+
+    public func label(for command: String) -> KeyLabels.Label? {
+        let bare = !command.contains(" ")
+        for table in tables {
+            if let exact = table.exact[command] {
+                return KeyLabels.Label(text: KeyLabels.text([exact]), context: table.context)
+            }
+            if bare, let family = table.family[command] {
+                return KeyLabels.Label(text: KeyLabels.text(family), context: table.context)
+            }
+        }
+        return nil
+    }
+}

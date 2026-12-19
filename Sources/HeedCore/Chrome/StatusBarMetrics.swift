@@ -20,8 +20,9 @@ public struct StatusBarContent: Equatable, Sendable {
     public var crumb: StatusCrumb?
     public var crumbText: String?
     public var sync: StatusSync?
-    /// The centre cluster's width, as drawn now (the app supplies it; the bar centres whatever it is).
-    public var centre: Double = 0
+    /// Whether the centre cluster has the Run split (a session with a worktree); the history glyph and the commands
+    /// button are always there.
+    public var hasRun = false
     /// The right column: a notice's text length (nil: none), the old diff block, the hints, a trailing position.
     public var noticeCharacters: Int?
     public var diff: StatusElements.Diff?
@@ -114,10 +115,19 @@ public enum StatusBarMetrics {
         return parts.reduce(0, +) + Double(max(parts.count - 1, 0)) * 22
     }
 
+    /// The centre cluster: the history glyph, the Run split (`Run` and a duration or a verdict), the commands button
+    /// and its key, 14 apart.
+    static func centre(_ content: StatusBarContent, _ dropped: Set<StatusBarLadder.Step>) -> Double {
+        var parts: [Double] = [24]
+        if content.hasRun { parts.append(dropped.contains(.runWord) ? 78 : 106) }
+        if !dropped.contains(.commands) { parts.append(24 + 2 + keycap(":")) }
+        return parts.reduce(0, +) + Double(parts.count - 1) * 14
+    }
+
     public static func widths(_ content: StatusBarContent, dropped: Set<StatusBarLadder.Step>) -> StatusBarLadder
         .Widths
     {
-        .init(left: left(content, dropped), centre: content.centre, right: right(content, dropped))
+        .init(left: left(content, dropped), centre: centre(content, dropped), right: right(content, dropped))
     }
 
     /// What drops, and where the columns land, in a bar `barWidth` wide.

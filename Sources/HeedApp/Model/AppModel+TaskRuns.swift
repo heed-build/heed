@@ -27,8 +27,12 @@ extension AppModel {
         return (path, session.location, session.repos.first.flatMap { settings.tasks[$0.slug] } ?? [])
     }
 
-    private static func taskPicker(_ result: TaskDiscovery.Result) -> Typeahead<TaskSpec> {
-        Typeahead(items: TaskPalette.ordered(result.tasks)) { [$0.name, $0.source.rawValue, $0.detail ?? ""] }
+    private static func taskPicker(_ result: TaskDiscovery.Result, recents: [String]) -> Typeahead<TaskSpec> {
+        Typeahead(items: TaskPalette.ordered(result.tasks, recents: recents)) { [
+            $0.name,
+            $0.source.rawValue,
+            $0.detail ?? "",
+        ] }
     }
 
     private func pickerState(
@@ -36,9 +40,34 @@ extension AppModel {
     ) -> TaskPickerState {
         let place = TaskPalette.place(directory: path, location: location)
         return TaskPickerState(
-            picker: Self.taskPicker(result), notes: result.notes, loading: loading, sessionID: session,
+            picker: Self.taskPicker(result, recents: recentTaskNames(session: session, path: path)),
+            notes: result.notes,
+            loading: loading, sessionID: session,
             folder: place.folder, place: place.where
         )
+    }
+
+    /// The names of the tasks this worktree ran, the latest first: the picker lists them before the rest.
+    func recentTaskNames(session: String, path: String) -> [String] {
+        let runs = (taskRuns[session]?.tabs ?? []).sorted { ($0.finished ?? $0.started) > ($1.finished ?? $1.started) }
+        var seen: [String] = runs.map(\.name)
+        let earlier = taskHistory.filter { $0.key.hasPrefix(path + "|") }
+            .compactMap { entry in entry.value.entries.first.map { (
+                name: entry.key.split(separator: "|", maxSplits: 2).last.map(String.init) ?? "",
+                at: $0.at
+            ) } }
+            .sorted { $0.at > $1.at }
+        for item in earlier where !item.name.isEmpty && !seen.contains(item.name) {
+            seen.append(item.name)
+        }
+        return seen
+    }
+
+    /// The picker's recents now.
+    var taskPickerRecents: [String] {
+        guard let state = taskPicker, let session = sessions.first(where: { $0.id == state.sessionID }),
+              let path = taskWorktree(of: session)?.path else { return [] }
+        return recentTaskNames(session: state.sessionID, path: path)
     }
 
     /// Why a session's tasks are off, or nil (`TaskGate`): it started from an external contributor's work.
@@ -135,6 +164,17 @@ extension AppModel {
         let run = taskPicker.flatMap { taskRuns[$0.sessionID] }?.tabs
             .first { $0.name == task.name && $0.source == task.source }
         return RunControl.badge(of: run, now: Clock.now)
+    }
+
+    /// What the picker's detail pane says about `task`: its command, what its last run printed and how its runs went.
+    func taskDetail(of task: TaskSpec) -> (command: String, tail: [String], history: TaskHistory?, running: Bool) {
+        guard let state = taskPicker, let session = sessions.first(where: { $0.id == state.sessionID }),
+              let path = taskWorktree(of: session)?.path
+        else { return (task.command, [], nil, false) }
+        let run = taskRuns[state.sessionID]?.tabs.first { $0.name == task.name && $0.source == task.source }
+        let tail = run.flatMap { output(of: $0) }.map { TaskPalette.tail(of: $0) } ?? []
+        let history = taskHistory[TaskPalette.historyKey(directory: path, source: task.source, name: task.name)]
+        return (task.command, tail, history, run?.isRunning == true)
     }
 
     /// Tasks set from outside discovery for the session under the cursor: the fake world's, for screenshots.
@@ -284,6 +324,12 @@ extension AppModel {
             var runs = runs
             runs.finish(pane: pane, code: code, at: Clock.now)
             taskRuns[session] = runs
+            if let run = runs.tabs.first(where: { $0.id == pane }), let finished = run.finished {
+                let key = TaskPalette.historyKey(directory: run.pane.directory, source: run.source, name: run.name)
+                taskHistory[key, default: TaskHistory()].record(
+                    .init(duration: finished.timeIntervalSince(run.started), exit: code, at: finished)
+                )
+            }
         }
     }
 
@@ -395,7 +441,7 @@ extension AppModel {
     }
 
     /// What the open run printed, as far back as its terminal keeps it.
-    private func output(of run: TaskRun) -> String? {
+    func output(of run: TaskRun) -> String? {
         TerminalSurfaces.shared.allText(paneID: run.id)
             ?? (ShotMode.active ? Fixtures.transcripts[run.id] : nil)
     }

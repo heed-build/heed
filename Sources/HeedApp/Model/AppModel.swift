@@ -9759,6 +9759,9 @@ final class AppModel {
         didSet { if taskRuns != oldValue { updateScope() } }
     }
 
+    /// How each task fared before, by `TaskPalette.historyKey`: the picker's detail pane shows it. Kept for the launch.
+    var taskHistory: [String: TaskHistory] = [:]
+
     /// The Runs card's `⋯` actions menu is open.
     var runsMenuOpen = false
 

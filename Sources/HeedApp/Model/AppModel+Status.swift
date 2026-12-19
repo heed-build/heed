@@ -67,6 +67,7 @@ extension AppModel {
         }
         // Reading the log is acting on what is on the card.
         notices.dismiss(errors: true, now: Date())
+        notices.markRead()
         noticeClock = Date()
         noticeFilter = .all
         noticeCursor = notices.listed(.all).first?.id

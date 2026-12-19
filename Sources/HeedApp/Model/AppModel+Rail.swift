@@ -12,6 +12,8 @@ enum RailPopover: Equatable {
     case glanceRepos(String)
     /// The Group, Sort or View choices under the sessions filter.
     case sessionsMenu(SessionsView.Control)
+    /// The Filter menu in the Sessions rail's bar.
+    case sessionsFilter
 }
 
 enum RailModal: Equatable {
@@ -70,7 +72,7 @@ extension AppModel {
         case .ports: return "railports"
         case .glancePulls: return "glancepulls"
         case .glanceRepos: return "glancerepos"
-        case .sessionsMenu: return "sessionsmenu"
+        case .sessionsMenu, .sessionsFilter: return "sessionsmenu"
         case nil: return nil
         }
     }

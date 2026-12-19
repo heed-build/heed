@@ -5,13 +5,16 @@ import SwiftUI
 // Filter and View, and the one header every group wears. What a cell offers and when it is tinted is
 // `SessionsView.Control`.
 
-/// The rail's head (design round 2, direction D): a title block, "Sessions · 15" over what waits and works, then a
-/// and the bordered `+`, the one primary action. The collapse button stays a quiet icon beside it. Filter and density
-/// live once, in the bar under the filter field.
+/// The rail's head (design round 2, direction D): a title block, "Sessions · 15" over what waits and works (while a
+/// filter narrows the list: "Sessions · 4 of 15" over "filtered"), then the quiet collapse and the bordered `+`, the
+/// one primary action. Group, sort, filter and density live once, in the bar at the foot of the rail.
 struct SessionsRailHeader<NewMenu: View>: View {
     let count: Int
     let waiting: Int
     let working: Int
+    /// What the filter leaves, and whether one narrows the list at all.
+    var matches: Int?
+    var filtered = false
     let newMenu: NewMenu
     @Environment(AppModel.self) private var model
 
@@ -20,9 +23,10 @@ struct SessionsRailHeader<NewMenu: View>: View {
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) {
                     Text("Sessions").font(Theme.ui(16, weight: .semibold)).foregroundStyle(Theme.fg)
-                    Text("· \(count)").font(Theme.ui(14)).foregroundStyle(Theme.fg3)
+                    Text("· \(SessionsBar.titleCount(matches: matches ?? count, total: count, filtered: filtered))")
+                        .font(Theme.ui(14)).foregroundStyle(Theme.fg3).monospacedDigit()
                 }
-                if let subtitle = SessionsView.countSubtitle(waiting: waiting, working: working) {
+                if let subtitle = SessionsBar.subtitle(filtered: filtered, waiting: waiting, working: working) {
                     Text(subtitle).font(Theme.ui(12)).foregroundStyle(Theme.fg3).lineLimit(1)
                         .axID("sessions-subtitle")
                 }
@@ -39,15 +43,19 @@ struct SessionsRailHeader<NewMenu: View>: View {
     }
 }
 
-/// One full-width segmented bar: each cell shows its glyph and its current value (`Status`, `Idle`, `All`), so the
-/// list's order reads without opening anything. A click opens the cell's choices under it; the open cell sits sunken.
-/// Filter opens the filter menu and says `All` until filters narrow the list, then how many. View
-/// has two values only, so it is one narrow last cell that flips quiet and dense on a click: its glyph is the mode. A
-/// cell whose value is not the default is tinted.
-struct SessionsControls: View {
+/// The numbers the bar and the fields beside it share.
+enum SessionsControls {
     /// The View cell's width: a glyph and nothing else.
     static let toggleWidth: CGFloat = 40
     static let height: CGFloat = 34
+}
+
+/// The one bar at the foot of the Sessions rail (design round 2, filters A): four quiet icon buttons on the left, Group
+/// by, Sort by, Filter (a count badge and a tint while filters narrow the list) and Density, and on the right the two
+/// buttons that leave for Browse, Repos and Worktrees, each with its count (a narrow rail keeps the glyphs). Each menu
+/// opens above its button. In select mode the bar gives way to what the picks can do.
+struct SessionsBottomBar: View {
+    var width: CGFloat = 330
 
     @Environment(AppModel.self) private var model
     @State private var filterMenu = false
@@ -63,93 +71,74 @@ struct SessionsControls: View {
 
     private var bar: some View {
         let view = model.sessionsView
-        return HStack(spacing: 0) {
-            cell(.group, view)
-            divider
-            cell(.sort, view)
-            divider
-            filterCell
-            divider
-            toggleCell(view)
-        }
-        .padding(2)
-        .frame(height: Self.height)
-        .background(RoundedRectangle(cornerRadius: CGFloat(RailGrid.wellRadius), style: .continuous).fill(Theme.raised))
-        .overlay(RoundedRectangle(cornerRadius: CGFloat(RailGrid.wellRadius), style: .continuous)
-            .strokeBorder(Theme.hairline2))
-        .padding(.horizontal, CGFloat(RailGrid.inset))
-        .padding(.bottom, 4)
-        .axID("sessions-controls")
-    }
-
-    private var divider: some View {
-        Rectangle().fill(Theme.hairline).frame(width: 1, height: 16)
-    }
-
-    private func isOpen(_ control: SessionsView.Control) -> Bool { model.railPopover == .sessionsMenu(control) }
-
-    /// One cell's face: glyph, then its word, tinted when `changed`; sunken while `open`.
-    private func face(_ symbol: String, _ word: String?, changed: Bool, open: Bool) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: symbol).font(.system(size: 12))
-            if let word {
-                Text(word).font(Theme.ui(13)).lineLimit(1).minimumScaleFactor(0.8)
-            }
-        }
-        .foregroundStyle(changed ? Theme.filter : open ? Theme.fg : Theme.fg2)
-        .padding(.horizontal, CGFloat(CalmSpace.s))
-        .frame(maxWidth: .infinity, minHeight: Self.height - 4, maxHeight: Self.height - 4)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
-            .fill(changed ? Theme.filter.opacity(0.14) : open ? Theme.canvas : .clear))
-        .contentShape(Rectangle())
-    }
-
-    private func cell(_ control: SessionsView.Control, _ view: SessionsView) -> some View {
-        face(Self.symbol(control), control.value(view), changed: control.isChanged(view), open: isOpen(control))
-            .tap(radius: 8) { model.perform(CommandInvocation(name: "sessions.menu", arguments: [control.rawValue])) }
-            .help(control.hover(view))
-            .axID("sessions-\(control.rawValue)")
-            .popover(isPresented: menuBinding(control), arrowEdge: .bottom) {
-                SessionsMenu(control: control).environment(model)
-            }
-    }
-
-    /// View: two values, so a click flips them. `sessions.rows` with no word is "the next one"; `:sessions.menu view`
-    /// still opens the two choices under this cell.
-    private func toggleCell(_ view: SessionsView) -> some View {
-        let control = SessionsView.Control.view
-        return face(
-            view.rows == .dense ? "line.3.horizontal" : "rectangle.grid.1x2", nil,
-            changed: control.isChanged(view), open: isOpen(control)
-        )
-        .frame(width: Self.toggleWidth)
-        .tap(radius: 8) { model.perform(CommandInvocation(name: control.command)) }
-        .help(view.rowsHover(key: model.keyText(for: control.command)))
-        .axID("sessions-view")
-        .popover(isPresented: menuBinding(control), arrowEdge: .bottom) {
-            SessionsMenu(control: control).environment(model)
-        }
-    }
-
-    /// Filter: the funnel and `All`, or how many filters narrow the list, tinted. It opens the one filter menu (the
-    /// field has no `+` of its own here).
-    private var filterCell: some View {
         let query = model.filterQuery(for: .sessions)
         let active = SessionsView.filterCount(
             tokens: query?.tokens.count ?? 0, hasText: !(query?.freeText.isEmpty ?? true)
         )
-        return face(
-            "line.3.horizontal.decrease.circle",
-            SessionsView.filterValue(active: active),
-            changed: active > 0,
-            open: filterMenu
-        )
-        .tap(radius: 8) { facet = nil; filterMenu.toggle() }
-        .help(active == 0 ? "Filter: all sessions" : "Filter: \(active) active")
-        .axID("sessions-filter")
-        .popover(isPresented: $filterMenu, arrowEdge: .bottom) {
-            FilterMenu(view: .sessions, facet: $facet).environment(model)
+        let counts = SessionsBar.showsCounts(width: Double(width))
+        return VStack(spacing: 0) {
+            Rectangle().fill(Theme.hairline).frame(height: 1)
+            HStack(spacing: 2) {
+                menuButton(.group, "rectangle.3.group", view)
+                menuButton(.sort, "arrow.up.arrow.down", view)
+                filterButton(active)
+                IconButton(
+                    view.rows == .dense ? "line.3.horizontal" : "rectangle.grid.1x2",
+                    view.rowsHover(key: model.keyText(for: "sessions.rows")),
+                    active: view.rows == .dense, ax: "sessions-view"
+                ) { model.perform(CommandInvocation(name: SessionsView.Control.view.command)) }
+                Spacer(minLength: 4)
+                let repos = model.repos.count
+                IconButton(
+                    "square.stack.3d.up",
+                    SessionsBar.reposTooltip(count: repos, key: model.keyText(for: "sessions.repos.open")),
+                    label: counts ? "\(repos)" : nil, ax: "sessions-repos"
+                ) { model.perform(CommandInvocation(name: "sessions.repos.open")) }
+                let trees = model.worktreeCount
+                IconButton(
+                    "arrow.triangle.branch",
+                    SessionsBar.worktreesTooltip(
+                        count: trees, key: model.keyText(for: "sessions.worktrees.open")
+                    ),
+                    label: counts ? "\(trees)" : nil, ax: "sessions-worktrees"
+                ) { model.perform(CommandInvocation(name: "sessions.worktrees.open")) }
+            }
+            .padding(.horizontal, CGFloat(RailGrid.inset))
+            .frame(height: 44)
         }
+        .axID("sessions-controls")
+    }
+
+    private func isOpen(_ control: SessionsView.Control) -> Bool { model.railPopover == .sessionsMenu(control) }
+
+    private func menuButton(_ control: SessionsView.Control, _ symbol: String, _ view: SessionsView) -> some View {
+        IconButton(
+            symbol, control.hover(view), command: control == .group ? "sessions.group" : "sessions.sort",
+            active: isOpen(control), ax: "sessions-\(control.rawValue)"
+        ) { model.perform(CommandInvocation(name: "sessions.menu", arguments: [control.rawValue])) }
+            .popover(isPresented: menuBinding(control), arrowEdge: .top) {
+                SessionsMenu(control: control).environment(model)
+            }
+    }
+
+    /// Filter: the funnel, tinted with a count badge while filters narrow the list. It opens the Filter menu, the
+    /// same one `:sessions.menu filter` does.
+    private func filterButton(_ active: Int) -> some View {
+        IconButton(
+            "line.3.horizontal.decrease", SessionsBar.filterHover(active: active),
+            tint: active > 0 ? Theme.filter : nil, active: model.railPopover == .sessionsFilter,
+            badge: SessionsBar.badge(active: active), ax: "sessions-filter"
+        ) { model.perform(CommandInvocation(name: "sessions.menu", arguments: ["filter"])) }
+            .popover(isPresented: filterBinding, arrowEdge: .top) {
+                SessionsFilterMenu(facet: $facet).environment(model)
+            }
+    }
+
+    private var filterBinding: Binding<Bool> {
+        Binding(
+            get: { model.railPopover == .sessionsFilter },
+            set: { if !$0, model.railPopover == .sessionsFilter { model.railPopover = nil; facet = nil } }
+        )
     }
 
     private func menuBinding(_ control: SessionsView.Control) -> Binding<Bool> {
@@ -158,12 +147,107 @@ struct SessionsControls: View {
             set: { if !$0, isOpen(control) { model.railPopover = nil } }
         )
     }
+}
 
-    private static func symbol(_ control: SessionsView.Control) -> String {
-        switch control {
-        case .group: "line.3.horizontal.decrease"
-        case .sort: "arrow.up.arrow.down"
-        case .view: "rectangle.grid.1x2"
+/// The Filter menu (filters A): SHOW ONLY the states, each with how many sessions hold it and its number key, then
+/// Repo, Agent and Kind as `any ›` rows that open their values, and Clear all. It toggles the same tokens the field
+/// types (`state:waiting`), so a filter set here reads in the chips and the field alike.
+struct SessionsFilterMenu: View {
+    @Environment(AppModel.self) private var model
+    @Binding var facet: String?
+
+    static let facets: [(key: String, title: String)] = [("repo", "Repo"), ("agent", "Agent"), ("kind", "Kind")]
+
+    var body: some View {
+        if facet != nil {
+            FilterMenu(view: .sessions, facet: $facet).environment(model)
+        } else {
+            menu
+        }
+    }
+
+    private var menu: some View {
+        let query = model.filterQuery(for: .sessions)
+        let states = model.sessionFilterStates
+        let active = SessionsView.filterCount(
+            tokens: query?.tokens.count ?? 0, hasText: !(query?.freeText.isEmpty ?? true)
+        )
+        return VStack(alignment: .leading, spacing: 0) {
+            Text("SHOW ONLY").font(Theme.ui(11, weight: .medium)).tracking(0.6).foregroundStyle(Theme.fg4)
+                .padding(.horizontal, 10).padding(.top, 4).padding(.bottom, 2)
+            ForEach(Array(states.enumerated()), id: \.element.value) { index, state in
+                let on = query?.values(of: "state").contains { $0.lowercased() == state.value.lowercased() } ?? false
+                HStack(spacing: 10) {
+                    Image(systemName: "checkmark").font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(Theme.busy).opacity(on ? 1 : 0).frame(width: 16)
+                    Text(state.value.capitalized).font(Theme.ui(13)).foregroundStyle(Theme.fg)
+                    Spacer(minLength: 4)
+                    Text("\(state.count)").font(Theme.ui(12)).foregroundStyle(Theme.fg3).monospacedDigit()
+                    KeyCap(text: "\(index + 1)")
+                }
+                .padding(.horizontal, 10).padding(.vertical, 6)
+                .heedSelected(on, radius: 8)
+                .contentShape(Rectangle())
+                .tap(radius: 8) { model.toggleFilter(.sessions, "state", state.value) }
+            }
+            Rectangle().fill(Theme.hairline).frame(height: 1).padding(.horizontal, 8).padding(.vertical, 4)
+            ForEach(Self.facets, id: \.key) { item in
+                let chosen = query?.values(of: item.key) ?? []
+                HStack(spacing: 8) {
+                    Text(item.title).font(Theme.ui(13)).foregroundStyle(Theme.fg).padding(.leading, 26)
+                    Spacer(minLength: 4)
+                    Text(chosen.isEmpty ? "any" : chosen.joined(separator: ", ")).font(Theme.ui(12))
+                        .foregroundStyle(chosen.isEmpty ? Theme.fg3 : Theme.filter).lineLimit(1)
+                    Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(Theme.fg3)
+                }
+                .padding(.horizontal, 10).padding(.vertical, 6)
+                .contentShape(Rectangle())
+                .tap(radius: 8) { facet = item.key }
+            }
+            Rectangle().fill(Theme.hairline).frame(height: 1).padding(.horizontal, 8).padding(.vertical, 4)
+            HStack(spacing: 8) {
+                Text("esc close").font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
+                Spacer(minLength: 4)
+                Text("Clear all").font(Theme.ui(12.5)).foregroundStyle(active > 0 ? Theme.fg : Theme.fg4)
+                    .contentShape(Rectangle())
+                    .tap(radius: 6) { if active > 0 { model.clearFilter(.sessions) } }
+            }
+            .padding(.horizontal, 10).padding(.vertical, 5)
+        }
+        .padding(6)
+        .frame(width: 260)
+    }
+}
+
+/// The filters that narrow the list, as removable chips under the field (`waiting ✕`) and a `clear` link. Shown only
+/// while a filter is active and the field is not being typed in.
+struct SessionFilterChips: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if let query = model.filterQuery(for: .sessions), !query.tokens.isEmpty,
+           !(model.filtering && model.view == .sessions)
+        {
+            HStack(spacing: 6) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(query.tokens) { token in
+                            FilterTokenChip(
+                                title: token.facet == "state" ? "" : token.facet, value: token.valueText
+                            ) { model.removeFilter(.sessions, token.facet) }
+                        }
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                Text("clear").font(Theme.ui(12)).foregroundStyle(Theme.fg2).underline().fixedSize()
+                    .contentShape(Rectangle())
+                    .tap(radius: 4) { model.clearFilter(.sessions) }
+                    .help("Clear every filter (\(model.keyText(for: "filter.clear")))")
+                    .axID("sessions-filter-clear")
+            }
+            .frame(height: 24)
+            .axID("sessions-filter-chips")
         }
     }
 }

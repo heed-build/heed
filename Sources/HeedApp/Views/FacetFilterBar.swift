@@ -30,6 +30,8 @@ struct FacetFilterBar: View {
     var plus = true
     /// In the Sessions rail's grid (`RailGrid`): the field's text starts at the content edge and it rounds like a well.
     var railGrid = false
+    /// The kept filters are chips under the field (`SessionFilterChips`), not tokens in it: the field holds the text.
+    var chipsBelow = false
     @State private var menu = false
     @State private var facet: String?
 
@@ -83,13 +85,16 @@ struct FacetFilterBar: View {
             .contentShape(Rectangle())
             .tap { if !typing { model.perform(CommandInvocation(name: "session.filter")) } }
             if view == .sessions {
-                // The rail shows a count only while something is typed: the header says how many there are.
-                if let typed = FilterCount.sessions(
+                // The rail shows a count only while something is typed: the header says how many there are. With the
+                // chips below, the header's "4 of 15" is the one count.
+                if !chipsBelow, let typed = FilterCount.sessions(
                     text: model.sessionFilter,
                     matches: model.filterMatches,
                     total: total
                 ) {
                     countSlot(typed, widest: typed, lit: true)
+                } else if chipsBelow, !typing, model.sessionFilter.trimmingCharacters(in: .whitespaces).isEmpty {
+                    KeyCap(text: model.keyText(for: "session.filter"), always: true).padding(.trailing, 10)
                 }
             } else if typing || narrowed {
                 // Never idle: a count beside an empty field is a second number for the header's one.
@@ -128,10 +133,10 @@ struct FacetFilterBar: View {
         } else if typing {
             CaretText(input: caret, caret: Theme.filter).lineLimit(1)
         } else {
-            ForEach(query.tokens) { chip($0, scope) }
+            if !chipsBelow { ForEach(query.tokens) { chip($0, scope) } }
             if !query.freeText.isEmpty {
                 Text(query.freeText).font(Theme.ui(13)).foregroundStyle(Theme.fg).lineLimit(1)
-            } else if query.tokens.isEmpty, kept.isEmpty {
+            } else if chipsBelow || query.tokens.isEmpty, kept.isEmpty {
                 Text(placeholder ?? scope.placeholder).font(Theme.ui(13)).foregroundStyle(Theme.fieldPlaceholder)
                     .lineLimit(1)
             }
@@ -305,7 +310,7 @@ struct FilterTokenChip: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Text(title).foregroundStyle(Theme.fg3)
+            if !title.isEmpty { Text(title).foregroundStyle(Theme.fg3) }
             Text(value).foregroundStyle(Theme.fg).lineLimit(1)
             IconButton("xmark", "Remove this filter", size: .inline, action: remove)
                 .frame(width: 16, height: 16)

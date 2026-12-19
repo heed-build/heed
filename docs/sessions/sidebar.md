@@ -8,7 +8,8 @@ The sidebar lists every open session. Grouped by status, whatever needs you is n
 
 ![The sidebar: pinned sessions, then those needing you, stalled, working, watching and parked](../images/shots/sessions/sidebar.png)
 
-Under the filter field, **Group**, **Sort** and **View** are one row of three glyph buttons ([below](#grouping-and-sorting)); the
+The bar at the foot of the rail holds **Group**, **Sort**, **Filter** and **Density** as four quiet glyph buttons, and the
+**Repos** and **Worktrees** buttons with their counts ([below](#grouping-and-sorting)); the
 bordered **+** button in the header runs what `o` does, and a right-click on it offers **new chat** (`gc`). Every group,
 special or repo, has the same header: a tile, its name in semibold, a chevron at the right and, only when sorted by idle, a
 quiet note on a repo's right (how long its quietest session has been left alone); Can close says `merged`. An open group
@@ -203,11 +204,14 @@ off it. What you do yourself (pin, park) and what needs you show at once.
 
 ## Grouping and sorting
 
-One segmented bar under the filter says how the list is grouped, sorted, filtered and drawn, and changes it. Each cell
-shows its glyph and its current value (`Status`, `Idle`, `All`); a cell whose value is not the default is tinted blue.
-Filter says `All` until something narrows the list, then how many filters do (`2 filters`), and opens the filter menu (the field has no `+` of its own; type `field:value` or press `⇥` to complete).
-View has only two values, so it is the narrow last cell: its glyph is the current mode and a click flips
-between quiet and dense (`zR`). A click on Group or Sort opens that cell's choices under it, the cell sunk while they are open; with keys shown (`F`) each choice has its number, and `r` reverses the sort. Each choice is a
+One bar, clamped to the foot of the rail, says how the list is grouped, sorted, filtered and drawn, and changes it. It
+holds four quiet glyph buttons on the left, each with a tooltip that names its key:
+
+- **Group by** and **Sort by** open their choices above the button, the button sunk while they are open; with keys shown (`F`) each choice has its number, and `r` reverses the sort.
+- **Filter** opens the [filter menu](filtering.md#the-filter-menu). While filters narrow the list the funnel is tinted blue and wears a count badge (`:sessions.menu filter` opens it from the keyboard).
+- **Density** is a toggle: its glyph is the current mode and a click flips between quiet and dense (`zR`), sunk while dense.
+
+On the right, **Repos** and **Worktrees** carry how many there are and leave for [Browse](../github/browse.md): **Repos** (`zb`, `:sessions.repos.open`) opens All checkouts on **Issues & PRs**, **Worktrees** (`zW`, `:sessions.worktrees.open`) opens All checkouts on the [Worktrees](../worktrees/index.md) tab, every worktree grouped by repo. On a narrow rail (a third of the window) the two keep their glyphs and drop the numbers; the tooltip still says them. Each choice is a
 command too, with a key in the sidebar, and `:sessions.group`, `:sessions.sort` and `:sessions.rows` complete their choices:
 
 | | Key | Choices |
@@ -268,7 +272,7 @@ confirmation, each to History as merged or closed, and `R` in History reopens on
 
 ![Can close at the bottom of the sidebar](../images/shots/sessions/can-close.png)
 
-The footer counts repos and worktrees; `gb` opens [Browse](../github/browse.md), whose second tab is [Worktrees](../worktrees/index.md).
+The Repos and Worktrees buttons at the foot count them; `gb` opens [Browse](../github/browse.md), whose second tab is [Worktrees](../worktrees/index.md).
 
 ## The rail
 

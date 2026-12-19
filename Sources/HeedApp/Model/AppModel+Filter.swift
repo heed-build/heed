@@ -159,6 +159,14 @@ extension AppModel {
         }
     }
 
+    /// Whether a filter (a token or text) narrows the sessions list.
+    var sessionsFiltered: Bool { !(filterQuery(for: .sessions)?.isEmpty ?? true) }
+
+    /// The Filter menu's SHOW ONLY rows: each state the sessions hold, with how many.
+    var sessionFilterStates: [(value: String, count: Int)] {
+        SessionsBar.stateRows(filterValues(.sessions, "state"))
+    }
+
     func toggleFilter(_ view: AppView, _ facet: String, _ value: String) {
         guard let query = filterQuery(for: view) else { return }
         setFilterText(view, query.toggling(facet, value).text)

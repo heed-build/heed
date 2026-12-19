@@ -254,6 +254,7 @@ This page is generated from the code (`mise run shots`).
 | `notices.log` | `gm`, `gm` (statuslog), `<Esc>` (statuslog) | the message log: everything the status card said this session, with its source and age (again: close it) |
 | `notices.details` | `gD` | the message log, open on the newest failure: what happened, why, the command, its output, what to do |
 | `worktree.menu` | `gp`, `gp` (statusworktree), `<Esc>` (statusworktree) | the status card's worktree menu: reveal, copy the path, a shell, the editor, update, push |
+| `worktree.sync` | `gz`, `gz` (statusworktree) | the status card's sync button: the worktree menu, on update or push (ahead, behind, changed files) |
 | `rail.pill` `[why|affects|how|repos]` | `zy`, `<Tab>` (railpill), `l` (railpill), `zy` (railpill) | the Summary's pills: open Why, Affects, How or the repos beside it; with none open, the first; again, the next |
 | `rail.ports` | `gx`, `gx` (railports) | the rail's Ports popover: each port's process, pid, status and age (again: close it) |
 | `rail.timeline` | `gV`, `gV` (railtimeline) | the timeline: the session's spine of events and each version of its summary (again: close it) |

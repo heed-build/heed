@@ -3997,7 +3997,7 @@ final class AppModel {
              "notices.row", "notices.toggle", "notices.fix", "notices.retry", "notices.diagnose", "notices.shell",
              "notices.items":
             performNotices(command)
-        case "worktree.menu", "worktree.reveal", "worktree.copy", "worktree.shell", "worktree.editor",
+        case "worktree.menu", "worktree.sync", "worktree.reveal", "worktree.copy", "worktree.shell", "worktree.editor",
              "worktree.update", "worktree.push", "worktree.row", "worktree.run":
             performWorktree(command)
         case "overlay.close":

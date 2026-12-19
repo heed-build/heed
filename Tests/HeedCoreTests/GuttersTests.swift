@@ -26,7 +26,7 @@ struct GuttersTests {
         #expect(Gutters.islandsToStrip == 12 && Gutters.stripHeight == 32 && Gutters.stripToBottom == 12)
         let bar = try source("Sources/HeedApp/Views/MainWindow.swift")
         let start = try #require(bar.range(of: "struct StatusBar: View"))
-        let end = try #require(bar.range(of: "/// What you are looking at, then a flash"))
+        let end = try #require(bar.range(of: "/// What you are looking at: the session"))
         let body = String(bar[start.lowerBound ..< end.lowerBound])
         #expect(body.contains(".frame(height: CGFloat(Gutters.stripHeight))"))
         #expect(!body.contains(".island("), "the status strip is plain text on the canvas")

@@ -225,10 +225,11 @@ extension AppModel {
     }
 
     func performWorktree(_ command: CommandInvocation) {
-        if command.name == "worktree.menu" {
+        if command.name == "worktree.menu" || command.name == "worktree.sync" {
             if statusPopover == .worktree { statusPopover = nil; return }
             guard statusWorktree != nil else { return say("no worktree here") }
-            worktreeMenuCursor = 0
+            // The sync button opens the same menu on what it is about: the first of update and push that can run.
+            worktreeMenuCursor = command.name == "worktree.sync" ? WorktreeMenu.syncCursor(worktreeMenuEntries) : 0
             statusPopover = .worktree
             return
         }

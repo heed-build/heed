@@ -32,6 +32,11 @@ public enum StatusKeys {
             "the status card's worktree menu: reveal, copy the path, a shell, the editor, update, push",
             .views
         ),
+        .init(
+            "worktree.sync",
+            "the status card's sync button: the worktree menu, on update or push (ahead, behind, changed files)",
+            .views
+        ),
         .init("worktree.reveal", "show the session's worktree in Finder", .selection),
         .init("worktree.copy", "copy the session's worktree path", .selection),
         .init("worktree.shell", "open a shell in the session's worktree, in a new tab", .selection),
@@ -67,7 +72,7 @@ public enum StatusKeys {
             ("j", "worktree.row 1"), ("k", "worktree.row -1"), ("<Down>", "worktree.row 1"),
             ("<Up>", "worktree.row -1"), ("<CR>", "worktree.run"), ("r", "worktree.reveal"), ("y", "worktree.copy"),
             ("s", "worktree.shell"), ("e", "worktree.editor"), ("U", "worktree.update"), ("P", "worktree.push"),
-            ("gp", "worktree.menu"), ("<Esc>", "worktree.menu"),
+            ("gp", "worktree.menu"), ("gz", "worktree.sync"), ("<Esc>", "worktree.menu"),
         ],
     ]
 }

@@ -31,13 +31,23 @@ which worktrees it holds.
 
 ![The inspector: the session's summary, its goal, its three PRs with checks and review, its issues, loose ends, agent events and worktrees](../images/shots/sessions/anatomy-inspector.png)
 
-The status card is a rounded bar with the mode as a coloured pill on the left (NORMAL, INSERT, VISUAL, COMMAND, HINT,
-FILTER), then what you are looking at: the session's repo, branch and PR, or the item under the cursor. On the right it
-shows the session's worktree and diff, at most two hints (`F keys`, `? help` in NORMAL) and the cursor's position in
-the list. A state that owns its keys, such as a confirmation, a picker or a VISUAL selection, shows its own line there
-instead.
+The status bar has no box of its own: it is text and keycaps on the canvas under the sections, in three columns. On the
+left, the mode as a coloured pill (NORMAL, INSERT, VISUAL, COMMAND, HINT, FILTER; each has its own colour), the session's
+two-letter key (`F` then the letters jumps to it), and a stepper, `k 3 of 14 j`: where the cursor is in the list. In
+NORMAL the stepper's ends are the `j` and `k` keys; in every other mode they are chevron buttons, because `j` and `k`
+are typed there. A short hairline sets the next group apart: where the session works, as `@mac`, the repo, the worktree
+folder and the PR number, then another hairline and the sync button. The names (repo, worktree) are set larger than
+the rest. The centre is the Run control, centred on the window, not on the free space. On the right, flush to the edge,
+the keys that matter in this mode, each with its keycap always showing (`F keys`, `? help` in NORMAL), the diff, and the
+position for views that have more to say about it. A state that owns its keys, such as a confirmation, a picker or a
+VISUAL selection, shows its own line there instead.
 
-![The status card: the mode, what you are looking at, the worktree, the diff and two hints](../images/shots/sessions/anatomy-status-bar.png)
+When the window narrows the bar gives way in a fixed order: first what keeps the centre centred (the PR number, the
+diff's file count, "of 14" becoming "/14", the folder name, the repo name), then, only when the bar would otherwise
+overflow, the message text, the hints' words, the Run word, the stepper's keys, the dirty dot, the PR, the hints, the
+diff and the sync button. The centre never overlaps the left column: it moves right instead.
+
+![The status bar: the mode, the session key and stepper, where the session works, the sync button, Run in the middle, the diff and the hints on the right](../images/shots/sessions/anatomy-status-bar.png)
 
 ### Messages
 
@@ -93,11 +103,15 @@ step of the first-run card that did not pass tell themselves this way.
 
 ### The worktree and the diff
 
-Before the hints, the card names where the session works: its worktree's path, cut from the left to fit, with `↑` for
-commits not pushed and `↓` for commits behind its upstream. Next to it, the diff: how many files the session changed
-against its base, and the lines added and removed. A click on the diff (or `gd`) opens it.
+The crumb on the left names where the session works: `@mac` for a session on a host, the repo, then the worktree's folder
+and the PR number. The branch is shown only when the worktree is no longer on the branch it was made for (and for a
+repo's main checkout, which has no folder of its own). The sync is its own quiet button beside it: its glyph is tinted
+by how far the worktree is from its upstream (blue for commits to push, amber for commits to pull), a dot says there are
+changes not yet committed, and its tooltip gives the numbers (`ahead 2, behind 0, 3 files changed`). On the right, the
+diff: how many files the session changed against its base, and the lines added and removed. A click on the diff (or
+`gd`) opens it.
 
-A click on the worktree, or `gp`, opens its menu: reveal it in Finder (`r`), copy its path (`y`), open a shell in it
+A click on the crumb, or `gp`, opens the worktree menu (the sync button, or `gz`, opens the same menu on update or push): reveal it in Finder (`r`), copy its path (`y`), open a shell in it
 (`s`, a new tab), open it in VS Code (`e`), update it (`U`) and push it (`P`). The last two only do what is safe:
 an update is a fast-forward to the upstream and nothing else (a branch that has diverged is left alone), and a push
 sends the session's own branch, never forced, never the repo's default branch. Each asks first.

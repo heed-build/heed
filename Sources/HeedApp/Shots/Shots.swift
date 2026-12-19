@@ -274,6 +274,14 @@ enum Shots {
         Shot(id: "sessions/anatomy", highlight: [.sidebar, .center, .inspector]),
         Shot(id: "sessions/anatomy-title-bar", crop: .titleBar, cropPadding: 0),
         Shot(id: "sessions/anatomy-status-bar", crop: .statusBar, cropPadding: 0),
+        // The bar at the three widths the design measured (1440, 1000, 720): what gives way as the window narrows.
+        Shot(
+            id: "sessions/status-bar-1440", size: CGSize(width: 1440, height: 720), crop: .statusBar, cropPadding: 0
+        ),
+        Shot(
+            id: "sessions/status-bar-1000", size: CGSize(width: 1000, height: 720), crop: .statusBar, cropPadding: 0
+        ),
+        Shot(id: "sessions/status-bar-720", size: CGSize(width: 720, height: 720), crop: .statusBar, cropPadding: 0),
         // The status card's messages: info, warning, error, the counts they fold into, and a message waiting while HINT
         // owns the bar; then the log the counts open, and the worktree menu.
         Shot(id: "sessions/status-notice-info", keys: "b", crop: .statusBar, cropPadding: 0),

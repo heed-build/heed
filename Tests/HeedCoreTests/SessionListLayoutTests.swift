@@ -193,7 +193,8 @@ struct SessionListLayoutTests {
         #expect(!head2.contains("Control.view.command"))
         let sidebar = try source("Sources/HeedApp/Views/Sidebar.swift")
         #expect(sidebar.contains("SessionsRailHeader("))
-        #expect(sidebar.contains("FacetFilterBar(view: .sessions, stacked: true, plus: false, railGrid: true, chipsBelow: true)"))
+        #expect(sidebar
+            .contains("FacetFilterBar(view: .sessions, stacked: true, plus: false, railGrid: true, chipsBelow: true)"))
         #expect(sidebar.contains("style: .bordered"))
     }
 

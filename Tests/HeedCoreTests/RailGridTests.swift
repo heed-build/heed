@@ -56,7 +56,7 @@ struct RailGridTests {
         let sidebar = try source("Sources/HeedApp/Views/Sidebar.swift")
         let cut = try #require(sidebar.range(of: "/// HINT mode's letter badge."))
         let controls = try source("Sources/HeedApp/Views/SessionsControls.swift")
-        let menu = try #require(controls.range(of: "/// A button's choices: a check on the current one"))
+        let menu = try #require(controls.range(of: "/// The Filter menu (filters A)"))
         let header = try #require(controls.range(of: "/// What the tile in a group header's glyph column draws."))
         let railHeader = String(controls[..<menu.lowerBound])
         return [
@@ -104,7 +104,8 @@ struct RailGridTests {
 
     @Test func theRailsBarsAndDividersShareTheWellsEdges() throws {
         let sidebar = try source("Sources/HeedApp/Views/Sidebar.swift")
-        #expect(sidebar.contains("FacetFilterBar(view: .sessions, stacked: true, plus: false, railGrid: true)"))
+        #expect(sidebar
+            .contains("FacetFilterBar(view: .sessions, stacked: true, plus: false, railGrid: true, chipsBelow: true)"))
         #expect(sidebar.contains("inset: CGFloat(RailGrid.inset), fades: false"))
         let controls = try source("Sources/HeedApp/Views/SessionsControls.swift")
         #expect(controls.components(separatedBy: ".padding(.horizontal, CGFloat(RailGrid.inset))").count == 3)

@@ -182,11 +182,13 @@ struct MainWindow: View {
         }
         .overlay(alignment: .bottomTrailing) {
             if let popover = model.statusPopover {
-                ZStack(alignment: .bottomTrailing) {
-                    // hover-exempt: a backdrop, not a control
-                    Color.clear.contentShape(Rectangle()).onTapGesture { model.statusPopover = nil }
+                ZStack(alignment: popover == .log ? .center : .bottomTrailing) {
+                    (popover == .log ? Theme.scrim.opacity(0.5) : Color.clear).contentShape(Rectangle())
+                        // hover-exempt: a backdrop, not a control
+                        .onTapGesture { model.statusPopover = nil }
                     switch popover {
-                    case .log: NoticeLogPopover().padding(.trailing, 12)
+                    // The message log is a modal over the window, centred; the worktree menu hangs over the bar's left.
+                    case .log: NoticeLogPopover()
                     case .worktree:
                         if let worktree = model.statusWorktree {
                             WorktreeMenuPopover(worktree: worktree)
@@ -194,7 +196,7 @@ struct MainWindow: View {
                         }
                     }
                 }
-                .padding(.bottom, 58)
+                .padding(.bottom, popover == .log ? 0 : 58)
             }
         }
         .overlay(alignment: .bottom) {
@@ -389,23 +391,14 @@ struct StatusBar: View {
         let content = barContent
         let resolved = StatusBarMetrics.resolve(content, barWidth: Double(barWidth))
         let dropped = resolved.dropped
-        // Three columns: the left section, the centre cluster (on the bar's centre) and what is flush right.
+        // Columns: the left section, the centre cluster (on the bar's centre), what hangs off the cluster's right
+        // (the diff, a message) and the hints flush right.
         return CentredBarLayout {
             leftSection(dropped)
-            if showsRun {
-                RunControlView(free: RunControl.centredFree(
-                    total: Double(barWidth), left: StatusBarLadder.padding + resolved.widths.left,
-                    right: StatusBarLadder.padding + resolved.widths.right
-                ))
-            } else {
-                Color.clear.frame(width: 0, height: 0)
-            }
-            rightSection(dropped)
+            StatusCentreCluster(dropped: dropped, showsRun: model.runControl != nil)
+            rightLead(dropped)
+            rightTrail(dropped)
         }
-    }
-
-    private var showsRun: Bool {
-        model.runControl != nil && model.mode != .command && model.mode != .hint && !model.filtering
     }
 
     /// The crumb, worktree and sync of the session in view, when it has a worktree and nothing owns the line.
@@ -437,7 +430,7 @@ struct StatusBar: View {
         content.crumb = parts?.crumb
         content.sync = parts?.sync
         if parts == nil { content.crumbText = model.titleContext.map { $0.main + ($0.lead ?? "") } ?? "" }
-        content.centre = showsRun ? 170 : 0
+        content.hasRun = model.runControl != nil
         content.noticeCharacters = model.currentNotice.map(\.text.count)
         content.diff = parts == nil || model.mode == .command ? nil : model.statusDiff
         content.hints = hintItems.map { .init(key: $0.key, label: $0.label) }
@@ -500,13 +493,20 @@ struct StatusBar: View {
 
     // MARK: Right
 
-    @ViewBuilder private func rightSection(_ dropped: Set<StatusBarLadder.Step>) -> some View {
+    /// What hangs off the cluster's right: the diff, then a message.
+    @ViewBuilder private func rightLead(_ dropped: Set<StatusBarLadder.Step>) -> some View {
         HStack(spacing: 22) {
-            notice
-            NoticeCounts()
             if sessionParts != nil, model.mode != .command, let diff = model.statusDiff, !dropped.contains(.diff) {
-                StatusDiffButton(diff: diff)
+                StatusDiffWell(diff: diff, dropped: dropped)
             }
+            notice
+        }
+        .lineLimit(1)
+    }
+
+    /// The hints, flush right, each with its keycap always showing; or the keys of a half-typed sequence.
+    @ViewBuilder private func rightTrail(_ dropped: Set<StatusBarLadder.Step>) -> some View {
+        HStack(spacing: 22) {
             if model.pendingKeys.isEmpty {
                 if !dropped.contains(.hintKeys) { hintsLine(dropped) }
             } else {
@@ -1199,85 +1199,158 @@ struct TaskPickerView: View {
         let picker = state.picker
         let matches = picker.matches
         let cursorTask = matches.indices.contains(picker.cursor) ? matches[picker.cursor] : nil
+        let recents = model.taskPickerRecents
         ZStack {
             // hover-exempt: backdrop: a click away dismisses
             Theme.scrim.opacity(0.5).onTapGesture { model.cancelTaskPicker() }
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(Theme.fg3)
-                    if picker.query.isEmpty {
-                        Text("Run a task").font(Theme.ui(14)).foregroundStyle(Theme.fg3)
-                    } else {
-                        CaretText(input: picker.input).font(Theme.mono(13))
+            // The list on the left, the selected task's details on the right, centred in the window.
+            HStack(alignment: .top, spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(Theme.fg3)
+                        if picker.query.isEmpty {
+                            Text("Run a task").font(Theme.ui(14)).foregroundStyle(Theme.fg3)
+                        } else {
+                            CaretText(input: picker.input).font(Theme.mono(13))
+                        }
+                        Spacer()
+                        if state.loading { Text("reading…").font(Theme.mono(11)).foregroundStyle(Theme.fg3) }
                     }
-                    Spacer()
-                    if state.loading { Text("reading…").font(Theme.mono(11)).foregroundStyle(Theme.fg3) }
-                }
-                .padding(.horizontal, 14)
-                .frame(height: 44)
-                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.bg3))
-                .padding(10)
-                HStack(spacing: 8) {
-                    Image(systemName: "folder").font(.system(size: 11)).foregroundStyle(Theme.fg3)
-                    Text(state.folder).font(Theme.mono(12)).foregroundStyle(Theme.fg2)
-                        .lineLimit(1).truncationMode(.head)
-                    Text("·").foregroundStyle(Theme.fg3)
-                    Text(state.place).font(Theme.ui(12)).foregroundStyle(Theme.fg2).lineLimit(1)
-                    Spacer()
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 8)
-                ScrollViewReader { proxy in
-                    ListScroll {
-                        ListStack(alignment: .leading, spacing: 0) {
-                            ForEach(Array(matches.enumerated()), id: \.offset) { index, task in
-                                if let heading = TaskPalette.heading(
-                                    for: task,
-                                    after: index > 0 ? matches[index - 1] : nil
-                                ) {
-                                    Text(heading).font(Theme.ui(12, weight: .medium)).foregroundStyle(Theme.fg2)
-                                        .padding(.horizontal, 20).padding(.top, index == 0 ? 2 : 12).padding(.bottom, 6)
+                    .padding(.horizontal, 14)
+                    .frame(height: 44)
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.bg3))
+                    .padding(10)
+                    HStack(spacing: 8) {
+                        Image(systemName: "folder").font(.system(size: 11)).foregroundStyle(Theme.fg3)
+                        Text(state.folder).font(Theme.mono(12)).foregroundStyle(Theme.fg2)
+                            .lineLimit(1).truncationMode(.head)
+                        Text("·").foregroundStyle(Theme.fg3)
+                        Text(state.place).font(Theme.ui(12)).foregroundStyle(Theme.fg2).lineLimit(1)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 8)
+                    ScrollViewReader { proxy in
+                        ListScroll {
+                            ListStack(alignment: .leading, spacing: 0) {
+                                ForEach(Array(matches.enumerated()), id: \.offset) { index, task in
+                                    if let heading = TaskPalette.heading(
+                                        for: task,
+                                        after: index > 0 ? matches[index - 1] : nil, recents: recents
+                                    ) {
+                                        Text(heading).font(Theme.ui(12, weight: .medium)).foregroundStyle(Theme.fg2)
+                                            .padding(.horizontal, 20).padding(.top, index == 0 ? 2 : 12).padding(
+                                                .bottom,
+                                                6
+                                            )
+                                    }
+                                    row(task, index: index, query: picker.query, selected: index == picker.cursor)
+                                        .id(index)
                                 }
-                                row(task, index: index, query: picker.query, selected: index == picker.cursor)
-                                    .id(index)
                             }
                         }
+                        .onChange(of: picker.cursor) { proxy.scrollTo(picker.cursor) }
                     }
-                    .onChange(of: picker.cursor) { proxy.scrollTo(picker.cursor) }
-                }
-                .frame(maxHeight: 420)
-                if matches.isEmpty, !state.loading {
-                    Text(picker.items.isEmpty ? "No tasks here." : "No task matches.")
-                        .font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
-                        .padding(.horizontal, 20).padding(.vertical, 10)
-                }
-                ForEach(state.notes, id: \.self) { note in
-                    Text(note).font(Theme.ui(12)).foregroundStyle(Theme.block)
-                        .padding(.horizontal, 20).padding(.vertical, 6)
-                }
-                HStack(spacing: 16) {
-                    if cursorTask?.opensInEditor == true {
-                        hint("↩", "open in VS Code")
-                    } else {
-                        hint("↩", "run in the card")
-                        hint("⇧↩", "in a tab")
+                    .frame(maxHeight: 420)
+                    if matches.isEmpty, !state.loading {
+                        Text(picker.items.isEmpty ? "No tasks here." : "No task matches.")
+                            .font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+                            .padding(.horizontal, 20).padding(.vertical, 10)
                     }
-                    hint("⌃r", "read again")
-                    hint("esc", "close")
-                    Spacer()
+                    ForEach(state.notes, id: \.self) { note in
+                        Text(note).font(Theme.ui(12)).foregroundStyle(Theme.block)
+                            .padding(.horizontal, 20).padding(.vertical, 6)
+                    }
+                    HStack(spacing: 16) {
+                        if cursorTask?.opensInEditor == true {
+                            hint("↩", "open in VS Code")
+                        } else {
+                            hint("↩", "run in the card")
+                            hint("⇧↩", "in a tab")
+                        }
+                        hint("⌃r", "read again")
+                        hint("esc", "close")
+                        Spacer()
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 12)
                 }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 12)
+                .frame(width: 460)
+                taskDetailPane(cursorTask)
             }
-            .frame(width: 640)
             .fixedSize(horizontal: false, vertical: true)
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.bg2))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.line))
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .shadow(color: Theme.shadow(0.5), radius: 30).shotRegion(.picker)
-            // Anchored to the footer's Run control: centred over it, opening upward from the status bar.
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            .padding(.bottom, 38 + Theme.gap * 2)
+        }
+    }
+
+    /// The selected task: its command, what its last run printed and how its runs have gone.
+    @ViewBuilder private func taskDetailPane(_ task: TaskSpec?) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if let task {
+                let detail = model.taskDetail(of: task)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(task.name).font(Theme.ui(14, weight: .semibold)).foregroundStyle(Theme.fg).lineLimit(1)
+                    Text(detail.command).font(Theme.mono(11.5)).foregroundStyle(Theme.fg2)
+                        .lineLimit(3).textSelection(.enabled)
+                        .padding(9).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.bg))
+                }
+                section(detail.running ? "Output so far" : "Last output") {
+                    if detail.tail.isEmpty {
+                        Text("Nothing has run here yet.").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                    } else {
+                        VStack(alignment: .leading, spacing: 1) {
+                            ForEach(Array(detail.tail.enumerated()), id: \.offset) { _, line in
+                                Text(line.isEmpty ? " " : line).font(Theme.mono(11)).foregroundStyle(Theme.fg2)
+                                    .lineLimit(1).truncationMode(.tail)
+                            }
+                        }
+                        .padding(9).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.bg))
+                    }
+                }
+                section("Duration") {
+                    if let history = detail.history, !history.entries.isEmpty {
+                        HStack(alignment: .bottom, spacing: 4) {
+                            ForEach(
+                                Array(zip(history.entries, history.heights).enumerated().reversed()),
+                                id: \.offset
+                            ) { _, pair in
+                                RoundedRectangle(cornerRadius: 2)
+                                    .fill(pair.0.exit == 0 ? Theme.done : pair.0.exit == nil ? Theme.fg3 : Theme.err)
+                                    .frame(width: 14, height: max(3, 36 * pair.1))
+                            }
+                            Spacer(minLength: 0)
+                            if let typical = history.typical {
+                                Text("usually \(RunControl.clock(typical))").font(Theme.ui(12))
+                                    .foregroundStyle(Theme.fg2)
+                            }
+                        }
+                        .frame(height: 38, alignment: .bottom)
+                    } else {
+                        Text("No runs yet.").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                    }
+                }
+            } else {
+                Text("Nothing selected.").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(16)
+        .frame(width: 380, alignment: .topLeading)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(Theme.fg.opacity(0.03))
+        .overlay(alignment: .leading) { Theme.line.frame(width: 1) }
+        .axID("task-detail")
+    }
+
+    private func section(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(Theme.ui(11.5, weight: .medium)).foregroundStyle(Theme.fg3)
+            content()
         }
     }
 

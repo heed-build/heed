@@ -84,15 +84,23 @@ when it passed, a red square when it failed.
 test = "dotnet test"
 ```
 
-The **Run control** in the middle of the status bar is the way in: `▶ Run · test ✓ 2m  !`. It shows in Sessions, where
-the bar names the session's worktree, and follows the session under the cursor. A click on **Run** opens the palette
-(`:task.run`, `!`). A click on the result (`test ✓ 2m`) runs the last task again in the Runs card (`:task.rerun`, `g!`).
-The result is the last run in the card: a green ✓ when it passed, a red ✕ when it failed (it stays until the next run,
-and a click on it opens the card at the failure with `:task.show`), `■` when it was stopped. While a run is going the
-control shows the working glyph, the task and its elapsed time, and **stop** (`:task.stop`); a click on the task brings
-the card into view. With no run yet it is just **Run**, and **no tasks** (dimmed) says the worktree offers none. When
-the bar is tight the control drops its key, then the task's name, then the age, and goes entirely before it would touch
-the branch or the path.
+The **Run button** in the middle of the status bar is the way in: a split button, `[▶ Run | ⌄]`, between the message
+history glyph and the commands button (`›_ :`). It shows in Sessions, where the bar names the session's worktree, and
+follows the session under the cursor. At rest it is a raised button and does not move; the glyph moves only when the
+pointer is over it, and while a run is going.
+
+- The left half, **▶ Run**, runs the task that ran last in the Runs card (`:task.rerun`, `g!`); when nothing has run yet
+  it opens the picker. This is a change from earlier versions, where a click opened the picker.
+- The right half, **⌄**, and `!` (`:task.run`) open the picker.
+- While a run is going the button is one sunken capsule with the working glyph and the elapsed time. A click brings the
+  Runs card into view (`:task.show`); with the pointer over it the glyph is a stop, and a click stops the run
+  (`:task.stop`).
+- After a run the button stays and holds the verdict and how long it took: a green ✓, a red ✕ or a grey square (stopped).
+  With the pointer over it, it says **Run again** and runs the same task again.
+- With no tasks in the worktree, or tasks held back for a session that began from an outside contributor's work, it is
+  dimmed and its tooltip says why.
+
+When the bar is tight the word Run goes first and the glyph stays, then the commands button.
 
 ![The Run control after a pass](../images/shots/sessions/run-control-passed.png)
 
@@ -100,12 +108,12 @@ the branch or the path.
 
 ![After a failure](../images/shots/sessions/run-control-failed.png)
 
-`!` (`:task.run`) opens **Run a task**: a palette over the session's worktree, opening upward from the Run control.
+`!` (`:task.run`) and the ⌄ half open **Run a task**: a picker centred in the window, the list on the left and the selected task's details on the right: its command, what its last run printed, and how long its recent runs took (a bar each, green for a pass, red for a failure, and what a pass usually takes). Tasks you ran before come first, under **Recent**; typing narrows the list by fuzzy match, and the list is the cached one, so it opens at once.
 
 ![Run a task](../images/shots/sessions/run-control-palette.png)
 
 Under the search field it shows the agent's working folder and where it is, this Mac or a host, so you know where a run
-goes. The list has three groups: **Pinned**, **Found in this worktree · <source>** and **Built in**. Each row has a chip for
+goes. The list has these groups: **Recent**, **Pinned**, **Found in this worktree · <source>** and **Built in**. Each row has a chip for
 where it comes from, and what heed finds is:
 
 - **mise**: the repo's own tasks from `mise tasks ls`, not global or hidden ones, run with `mise run`. A mise config

@@ -4,6 +4,14 @@ import Foundation
 /// Markup: `{dim}`, `{bold}`, `{green}`, `{blue}`, `{amber}`, `{red}`, `{violet}` start a style, `{/}` ends it.
 public extension Fixtures {
     static let transcripts: [String: String] = [
+        // The Run control's `test` in the picker's detail pane.
+        "rc-test": """
+        $ mise run test
+        Build succeeded.
+        Passed RedirectFileTests.FollowsOneHop
+        Passed AnchorMapTests.SlugAware
+        Passed 124 tests in 58 s
+        """,
         // The Runs card's tabs on the anchors session: a test that is running, one that failed, two that passed.
         "run-test-live": """
         {dim}[test]{/} dotnet test --no-restore

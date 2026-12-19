@@ -11,7 +11,7 @@ import Testing
             host: "mac", repo: "curb", folder: long ? "fix-redirect-loop-in-the-proxy" : "fix", pr: 44
         )
         content.sync = StatusSync(ahead: 2, changedFiles: 3)
-        content.centre = 150
+        content.hasRun = true
         content.diff = StatusElements.Diff(files: 4, added: 180, removed: 40)
         content.hints = [
             .init(key: "F", label: "keys"), .init(key: "?", label: "help"), .init(key: "⌘K", label: "go to"),
@@ -23,7 +23,7 @@ import Testing
         let resolved = StatusBarMetrics.resolve(content(), barWidth: 2000)
         #expect(resolved.dropped.isEmpty)
         #expect(resolved.placement.isCentred && !resolved.placement.overflow)
-        #expect(abs(resolved.placement.centreMinX + 75 - 1000) <= 0.75)
+        #expect(abs(resolved.placement.centreMinX + resolved.widths.centre / 2 - 1000) <= 0.75)
     }
 
     @Test func theClusterShiftsRightRatherThanOverlapTheLeftColumn() {

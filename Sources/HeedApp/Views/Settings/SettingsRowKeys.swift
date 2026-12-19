@@ -130,6 +130,7 @@ struct SettingsStatusBar: View {
                 Text(card.crumb).font(Theme.ui(13, weight: .semibold)).foregroundStyle(Theme.fg)
                     .lineLimit(1).truncationMode(.tail)
             }
+            StatusCentreCluster(dropped: [], showsRun: false)
             Color.clear.frame(width: 0, height: 0)
             HStack(spacing: 22) {
                 ForEach(Array(card.hints.enumerated()), id: \.offset) { _, hint in

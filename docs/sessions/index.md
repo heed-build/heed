@@ -37,8 +37,8 @@ two-letter key (`F` then the letters jumps to it), and a stepper, `k 3 of 14 j`:
 NORMAL the stepper's ends are the `j` and `k` keys; in every other mode they are chevron buttons, because `j` and `k`
 are typed there. A short hairline sets the next group apart: where the session works, as `@mac`, the repo, the worktree
 folder and the PR number, then another hairline and the sync button. The names (repo, worktree) are set larger than
-the rest. The centre is the Run control, centred on the window, not on the free space. On the right, flush to the edge,
-the keys that matter in this mode, each with its keycap always showing (`F keys`, `? help` in NORMAL), the diff, and the
+the rest. The centre is a cluster, centred on the window, not on the free space: the message history glyph, the Run split button and the commands button (`›_`, with `:` beside it). The diff hangs off the cluster's right edge. On the right, flush to the edge,
+the keys that matter in this mode, each with its keycap always showing (`F keys`, `? help` in NORMAL), and the
 position for views that have more to say about it. A state that owns its keys, such as a confirmation, a picker or a
 VISUAL selection, shows its own line there instead.
 
@@ -51,8 +51,10 @@ diff and the sync button. The centre never overlaps the left column: it moves ri
 
 ### Messages
 
-Whatever heed says to you (a key that is not bound, a config problem, a failed sync) shows as a pill beside the crumb,
-and then folds into a count on the right. Three kinds:
+Whatever heed says to you (a key that is not bound, a config problem, a failed sync) shows as a pill beside the diff,
+and is kept in the message history. The history glyph in the middle of the bar (the clock with an arrow) opens it. A dot
+on the glyph says there are messages you have not seen in the log, coloured by the worst of them: grey for info, amber
+for a warning, red for an error. Three kinds:
 
 - **Info** is grey and goes after about three seconds.
 - **A warning** is amber and goes after about six.
@@ -62,19 +64,19 @@ and then folds into a count on the right. Three kinds:
 
 ![A warning on the status card, from mise](../images/shots/sessions/status-notice-warning.png)
 
-![An error on the status card, with the counts of errors and warnings](../images/shots/sessions/status-notice-error.png)
+![An error on the status card, and its history glyph](../images/shots/sessions/status-notice-error.png)
 
-Once a message goes, the card keeps only counts: how many errors and warnings this session has had.
+Once a message goes, the glyph keeps its dot until you open the log.
 
-![The status card, quiet, with one error and two warnings counted](../images/shots/sessions/status-counts.png)
+![The status bar, quiet, with an unread error on the history glyph](../images/shots/sessions/status-counts.png)
 
 While another mode owns the bar (HINT, COMMAND and the `/` line), a message waits, and shows after.
 
-![HINT owns the bar: the counts stay, the message waits](../images/shots/sessions/status-notice-waiting.png)
+![HINT owns the bar: the dot stays, the message waits](../images/shots/sessions/status-notice-waiting.png)
 
-Click a count, or press `gm`, to open the message log: this session's messages, newest first, each with where it came
-from and how long ago. `⇥` switches between All, Errors and Warnings, `y` copies every message, `x` clears the log and
-the counts, and `⎋` closes it.
+Click the glyph, or press `gm`, to open the message log, a modal in the middle of the window: this session's messages,
+newest first, each with where it came from and how long ago. `⇥` switches between All, Errors and Warnings, `y` copies every message, `x` clears the log and
+the dot, and `⎋` closes it. With nothing said yet the log says so.
 
 ![The message log: five messages with their sources and ages, and the All, Errors and Warnings tabs](../images/shots/sessions/status-log.png)
 
@@ -107,9 +109,9 @@ The crumb on the left names where the session works: `@mac` for a session on a h
 and the PR number. The branch is shown only when the worktree is no longer on the branch it was made for (and for a
 repo's main checkout, which has no folder of its own). The sync is its own quiet button beside it: its glyph is tinted
 by how far the worktree is from its upstream (blue for commits to push, amber for commits to pull), a dot says there are
-changes not yet committed, and its tooltip gives the numbers (`ahead 2, behind 0, 3 files changed`). On the right, the
-diff: how many files the session changed against its base, and the lines added and removed. A click on the diff (or
-`gd`) opens it.
+changes not yet committed, and its tooltip gives the numbers (`ahead 2, behind 0, 3 files changed`). The diff sits in a sunken well right of the centre cluster: a git-diff glyph, a bar with the share of added lines,
+`+12.4k −980`, and a file glyph with how many files changed; there are no words, and its tooltip says them. With nothing
+changed the well is gone. A click on it (or `gd`) opens the diff.
 
 A click on the crumb, or `gp`, opens the worktree menu (the sync button, or `gz`, opens the same menu on update or push): reveal it in Finder (`r`), copy its path (`y`), open a shell in it
 (`s`, a new tab), open it in VS Code (`e`), update it (`U`) and push it (`P`). The last two only do what is safe:

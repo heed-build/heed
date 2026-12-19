@@ -1517,6 +1517,17 @@ enum Shots {
                     .init(name: "test", pane: "rc-test", exit: 0, ranFor: 60, endedAgo: 120, source: .config),
                     .init(name: "build", pane: "rc-build", exit: 1, ranFor: 30, endedAgo: 300, source: .config),
                 ], focused: false)
+                if let session = model.currentSession, let path = model.taskWorktree(of: session)?.path {
+                    var history = TaskHistory()
+                    for (index, took) in [52.0, 61, 58, 60, 55].enumerated() {
+                        history.record(.init(
+                            duration: took,
+                            exit: index == 2 ? 1 : 0,
+                            at: Date(timeIntervalSince1970: Double(index))
+                        ))
+                    }
+                    model.taskHistory[TaskPalette.historyKey(directory: path, source: .config, name: "test")] = history
+                }
             }
         }
     }

@@ -388,6 +388,30 @@ enum Shots {
         Shot(id: "sessions/helper-row", size: CGSize(width: 1440, height: 640), crop: .sidebar, prepare: {
             $0.loadHelperFixture()
         }),
+        // Round 2's rows: helpers stacked under a session (one-line children, the tree from the parent's state glyph),
+        // the
+        // status pills, and the other repos' tiles. Normal, condensed and a narrow rail.
+        Shot(
+            id: "sessions/rows-helpers", size: CGSize(width: 1440, height: 900), crop: .sidebar,
+            prepare: { $0.loadRowsV2Fixture() }
+        ),
+        Shot(
+            id: "sessions/rows-helpers-dense", size: CGSize(width: 1440, height: 900),
+            keys: typed(":sessions.rows dense") + "<CR>", crop: .sidebar, prepare: { $0.loadRowsV2Fixture() }
+        ),
+        Shot(
+            id: "sessions/rows-helpers-repo", size: CGSize(width: 1440, height: 900),
+            keys: typed(":sessions.group repo") + "<CR>", crop: .sidebar, prepare: { $0.loadRowsV2Fixture() }
+        ),
+        Shot(
+            id: "sessions/rows-helpers-repo-dense", size: CGSize(width: 1440, height: 900),
+            keys: typed(":sessions.group repo") + "<CR>" + typed(":sessions.rows dense") + "<CR>", crop: .sidebar,
+            prepare: { $0.loadRowsV2Fixture() }
+        ),
+        Shot(
+            id: "sessions/rows-narrow", size: CGSize(width: 980, height: 900), crop: .sidebar,
+            prepare: { $0.loadRowsV2Fixture() }
+        ),
         // Launched with "Start empty", or the agent exited and the shell lives on: the banner over the panes offers to
         // pick its conversation up again, and the row says so.
         Shot(id: "sessions/resume-later", prepare: resumeLater),

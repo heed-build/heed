@@ -3120,6 +3120,7 @@ final class AppModel {
         let targets: [HintTarget] = switch view {
         case .sessions:
             (currentTab?.tree.panes.map { HintTarget.pane($0.id) } ?? [])
+                + list.ordered.flatMap { sessionHelpers(for: $0) }.map { HintTarget.helper($0.id) }
         case .browse, .prs, .watch: itemIDs(view).indices.map { HintTarget.row(view, $0) }
         case .autopilotDone: autopilotDoneLines.indices.map { HintTarget.row(.autopilotDone, $0) }
         case .autopilot, .autopilotWhere, .autopilotRepo, .recall: []
@@ -5249,6 +5250,14 @@ final class AppModel {
         case let .session(id):
             select(sessionID: id)
             engine.enter(.normal)
+        case let .helper(id):
+            if let helper = helpers.run(id),
+               let session = sessions.first(where: { $0.id == helper.sessionID || $0.trackedPRs.contains(helper.ref) })
+            {
+                select(sessionID: session.id)
+                openHelper(id)
+            }
+            engine.enter(.normal)
         case let .pane(id):
             updateTab { $0.focused = id }
             engine.enter(thenInsert ? .insert : .normal)
@@ -7275,7 +7284,7 @@ final class AppModel {
     /// Ends a run: its last screen kept, its tab closed, its worktree and branch removed, the session's worktree
     /// brought up to what it pushed (when it has no changes of its own), and how it went recorded. `outcome` forces
     /// one (timed out, stopped); otherwise it is what the remote branch shows.
-    private func endRun(_ id: String, outcome forced: PilotRun.Outcome? = nil) {
+    func endRun(_ id: String, outcome forced: PilotRun.Outcome? = nil) {
         guard let live = liveRuns.removeValue(forKey: id) else { return }
         // Still the PR's run until its end is read: the next round waits for it (`deliver`).
         if var run = runs.first(where: { $0.id == id }), run.state == .running {
@@ -10515,6 +10524,8 @@ final class AppModel {
 enum HintTarget: Hashable {
     case session(String)
     case pane(String)
+    /// A helper under a session's row in the rail.
+    case helper(String)
     /// A row in a view's list, by position.
     case row(AppView, Int)
 }

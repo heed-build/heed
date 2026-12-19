@@ -377,6 +377,7 @@ struct NoteSheetView: View {
 
 /// "Added to how we work here": what heed added for you, in the right rail. It sits where the session's other cards
 /// are until you act on it or dismiss it. Every control names what it does on hover (and its key):
+/// - OK (the weight) accepts the card and hides it for this session; the note stays on and read, nothing is sent.
 /// - Edit opens the note's sheet (the sentence, which repos and which agents read it); the note stays on while you
 /// edit.
 /// - Undo removes the note, and heed does not add the same pattern again (it is how you say it is not how you work).
@@ -387,6 +388,7 @@ struct NotesAddedCard: View {
     @Environment(AppModel.self) private var model
     let card: NotesModel.Added
 
+    static let okTitle = "OK: accept and hide this card (the note stays on and agents keep reading it)"
     static let editTitle = "Edit this note: its wording, the repos and the agents that read it"
     static let undoTitle = "Undo: remove this note, and heed will not add it again"
     static let moreTitle = "More: open How we work here, or dismiss this card"
@@ -410,8 +412,9 @@ struct NotesAddedCard: View {
             Text(card.text.isEmpty ? card.line : card.text).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
                 .lineLimit(3).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
-                action("Edit", Self.editTitle, "notes.card.edit", filled: true)
-                action("Undo", Self.undoTitle, "notes.card.undo", filled: false)
+                action("OK", Self.okTitle, "notes.card.ok", primary: true)
+                action("Edit", Self.editTitle, "notes.card.edit")
+                action("Undo", Self.undoTitle, "notes.card.undo")
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
@@ -428,15 +431,13 @@ struct NotesAddedCard: View {
         }
     }
 
-    private func action(_ title: String, _ help: String, _ command: String, filled: Bool) -> some View {
+    private func action(_ title: String, _ help: String, _ command: String, primary: Bool = false) -> some View {
         let key = model.keyText(for: command, in: "sessions")
         return HStack(spacing: 6) {
-            Text(title).font(Theme.ui(12.5, weight: .medium))
+            Text(title)
             KeyCap(text: key)
         }
-        .padding(.horizontal, 12).padding(.vertical, 5)
-        .heedSelected(filled, radius: 7)
-        .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(filled ? Theme.hairline2 : .clear))
+        .calmButtonLabel(primary ? .primary : .quiet, small: true)
         .clickRuns(CommandInvocation(name: command))
         .help(IconButtonSpec.tooltip(title: help, key: key))
         .accessibilityLabel(help)

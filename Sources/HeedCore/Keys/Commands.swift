@@ -1371,11 +1371,21 @@ public enum Commands {
         .init("notes.more", "How we work: add notes after one more session", .selection),
         .init("notes.fewer", "How we work: add notes after one session fewer", .selection),
         .init("notes.auto", "How we work: heed adds notes by itself, on or off", .selection),
+        .init(
+            "notes.card.ok",
+            "the note heed just added for you (right rail): OK, accept and hide the card (the note stays on, nothing is sent)",
+            .selection
+        ),
         .init("notes.card.edit", "the note heed just added for you (right rail): edit it", .selection),
         .init("notes.card.undo", "the note heed just added for you (right rail): remove it", .selection),
         .init(
             "notes.card.dismiss",
             "the note heed just added for you (right rail): hide the card for this session until it changes (the note stays on)",
+            .selection
+        ),
+        .init(
+            "undoes.ok",
+            "the call-out Undoes a decision (right rail): OK, accept and hide it (the change stands, the decision is kept, nothing is sent)",
             .selection
         ),
         .init(

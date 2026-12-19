@@ -422,13 +422,13 @@ public enum DefaultKeys {
     ] + AutopilotTabs.keys
 
     static let sessions: [(String, String)] = [
-        // The note heed just added for you (the right rail's card): zn opens the repo's How we work, ze edits it, zu
-        // takes it back, zN hides the card for this session.
-        ("zn", "notes.open"), ("ze", "notes.card.edit"), ("zu", "notes.card.undo"), ("zN", "notes.card.dismiss"),
-        // The call-out Undoes a decision: zk keeps the decision (the agent puts it back), zc is a change on purpose
-        // (the decision gives way), zq a false alarm, zC the decision in full, zX hides the call-out for this session.
-        // zr was taken, and no key is
-        // the default.
+        // The note heed just added for you (the right rail's card): zn opens the repo's How we work, zj is OK (accept
+        // and hide the card), ze edits the note, zu takes it back, zN hides the card for this session.
+        ("zn", "notes.open"), ("zj", "notes.card.ok"), ("ze", "notes.card.edit"), ("zu", "notes.card.undo"),
+        ("zN", "notes.card.dismiss"), ("zd", "undoes.ok"),
+        // The call-out Undoes a decision: zd is OK (accept and hide it; the decision is kept), zk keeps the decision
+        // (the agent puts it back), zc is a change on purpose (the decision gives way), zq a false alarm, zC the
+        // decision in full, zX hides the call-out for this session. zr was taken, and no key is the default.
         ("zk", "undoes.restore"), ("zc", "undoes.replace"), ("zq", "undoes.notrelated"), ("zC", "undoes.open"),
         ("zX", "undoes.dismiss"),
         ("dd", "session.delete"), ("Iw", "session.import"), ("Ip", "session.import.path"),

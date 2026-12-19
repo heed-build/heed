@@ -185,8 +185,8 @@ extension AppModel {
 
     func performNotes(_ command: CommandInvocation) {
         let name = command.name
-        if name.hasPrefix("howWeWork.sheet.") { return performNoteSheet(command) }
-        if name.hasPrefix("howWeWork.card.") { return performNoteCard(command) }
+        if name.hasPrefix("notes.sheet.") { return performNoteSheet(command) }
+        if name.hasPrefix("notes.card.") { return performNoteCard(command) }
         guard !isFixture || ["notes.open", "notes.add", "notes.edit"].contains(name)
         else { return flash = "fixture: no IO" }
         switch name {
@@ -276,6 +276,12 @@ extension AppModel {
         }
     }
 
+    /// OK: the note stays as it is (on, read by agents), the card is accepted and hidden. Nothing is sent to anyone.
+    private func okNoteCard(_ card: NotesModel.Added, in session: Session) {
+        railDismissals.dismiss(.noteAdded, session: session.id, fingerprint: card.fingerprint)
+        flash = "OK: the note stays on and the card is hidden"
+    }
+
     /// Hides the card for this session until it changes. The note stays on and is still read: only the card goes.
     private func dismissNoteCard(_ card: NotesModel.Added, in session: Session) {
         railDismissals.dismiss(.noteAdded, session: session.id, fingerprint: card.fingerprint)
@@ -287,13 +293,14 @@ extension AppModel {
             return flash = "nothing was added for you"
         }
         switch command.name {
-        case "howWeWork.card.edit": openNoteSheet(card.id, in: card.repo)
-        case "howWeWork.card.undo":
+        case "notes.card.edit": openNoteSheet(card.id, in: card.repo)
+        case "notes.card.undo":
             howWeWork.dismiss(card.id)
             guard !isFixture else { return flash = "fixture: no IO" }
             dropNote(card.id, in: card.repo)
             flash = "removed from how we work in \(card.repo)"
-        case "howWeWork.card.dismiss": dismissNoteCard(card, in: session)
+        case "notes.card.dismiss": dismissNoteCard(card, in: session)
+        case "notes.card.ok": okNoteCard(card, in: session)
         default: break
         }
     }
@@ -347,12 +354,12 @@ extension AppModel {
     private func performNoteSheet(_ command: CommandInvocation) {
         guard var sheet = howWeWork.sheet else { return }
         switch command.name {
-        case "howWeWork.sheet.done": return finishNoteSheet()
-        case "howWeWork.sheet.edit": sheet.typing = true
-        case "howWeWork.sheet.every": sheet.audience = .everyAgent
-        case "howWeWork.sheet.claude": sheet.audience = .claudeOnly
-        case "howWeWork.sheet.repos": sheet.expanded.toggle()
-        case "howWeWork.sheet.repo":
+        case "notes.sheet.done": return finishNoteSheet()
+        case "notes.sheet.edit": sheet.typing = true
+        case "notes.sheet.every": sheet.audience = .everyAgent
+        case "notes.sheet.claude": sheet.audience = .claudeOnly
+        case "notes.sheet.repos": sheet.expanded.toggle()
+        case "notes.sheet.repo":
             if let index = command.arguments.first.flatMap(Int.init), sheet.others.indices.contains(index - 1) {
                 let slug = sheet.others[index - 1]
                 if let at = sheet.repos.firstIndex(of: slug) {
@@ -361,7 +368,7 @@ extension AppModel {
                     sheet.repos.append(slug)
                 }
             }
-        case "howWeWork.sheet.remove":
+        case "notes.sheet.remove":
             guard let id = sheet.noteID else { return howWeWork.sheet = nil }
             let text = sheet.box.text, repo = sheet.repo
             howWeWork.sheet = nil

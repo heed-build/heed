@@ -68,6 +68,9 @@ extension AppModel {
             return flash = "nothing here undoes a decision"
         }
         switch command.name {
+        case "undoes.ok":
+            railDismissals.dismiss(.undoes, session: flag.session, fingerprint: flag.fingerprint)
+            flash = "OK: the change stands as it is, the decision is kept and the card is hidden"
         case "undoes.restore": restoreDecision(flag, in: session)
         case "undoes.replace": replaceDecision(flag, in: session)
         case "undoes.notrelated": answerUndoes(flag, .notRelated)

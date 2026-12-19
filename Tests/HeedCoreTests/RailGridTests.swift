@@ -59,8 +59,9 @@ struct RailGridTests {
         let menu = try #require(controls.range(of: "/// The Filter menu (filters A)"))
         let header = try #require(controls.range(of: "/// What the tile in a group header's glyph column draws."))
         let railHeader = String(controls[..<menu.lowerBound])
-        return [
+        return try [
             ("Sidebar.swift", String(sidebar[..<cut.lowerBound])),
+            ("RowChildren.swift", source("Sources/HeedApp/Views/RowChildren.swift")),
             ("SessionsControls.swift (bars)", railHeader),
             ("SessionsControls.swift (group header)", String(controls[header.lowerBound...])),
         ]
@@ -96,10 +97,12 @@ struct RailGridTests {
         #expect(!sidebar.contains(".padding(.leading, 32)"))
         #expect(!sidebar.contains(".padding(.leading, 40)"))
         #expect(sidebar.contains(".padding(.leading, CGFloat(RailGrid.ruleInset))"))
-        // Children are inset like a row.
-        let child = try #require(sidebar.range(of: "struct RunChildRow"))
-        let rest = String(sidebar[child.lowerBound...])
-        #expect(rest.components(separatedBy: ".padding(.horizontal, CGFloat(RailGrid.inset))").count == 3)
+        // Children are inset like a row, and carry no left rule or accent bar: the tree line is the only mark.
+        let children = try source("Sources/HeedApp/Views/RowChildren.swift")
+        #expect(children.contains(".padding(.horizontal, CGFloat(RailGrid.inset))"))
+        #expect(children.contains(".padding(.leading, RailGridChild.leading(keys: keyVisibility))"))
+        #expect(!children.contains("overlay(alignment: .leading)"))
+        #expect(!children.contains("ruleWidth"))
     }
 
     @Test func theRailsBarsAndDividersShareTheWellsEdges() throws {

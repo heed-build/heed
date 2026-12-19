@@ -38,17 +38,17 @@ different signs for three different things: those bars for an agent working, a r
 something (one to a pane, never one to a row) and a still question mark or hand for a session that waits on you.
 
 Each row has one shape: the session's state glyph, its title (`zt` shows worktree names instead; hover for the other, and
-for the other repos the session touches) and, at the end, a pin, one glyph for its PRs, an `external` glyph when it started
-from an outside contributor's work, and how long it has been since you touched it, in quiet grey: colour on a row means state, so only a
-row that waits on you takes its state's colour on the age. A title heed just renamed has a small blue dot until the cursor
+for the other repos the session touches) and, at the end, a pin, the other repos' tiles, one glyph for its PRs, an `external` glyph when it started
+from an outside contributor's work, and how long it has been since you touched it, in quiet grey: colour on a row means state, so a
+row that waits on you takes a tinted pill (below) instead of the age. A title heed just renamed has a small blue dot until the cursor
 has been on it. A second line shows only when there is something to say, and it says it without sentences: the session's repo (its tile and
-name) when the groups are not by repo. Words stay only where nothing else says it: `stalled after 3 rounds`, `can't hear it`, `agent not running`, `rate limited`, and why a session can close. A session with no repo record still shows the best it has: the repo of a PR it
+name) when the groups are not by repo. Words stay only where nothing else says it: `can't hear it` and why a session can close (a stall, a rate limit and a stopped agent are pills). A session with no repo record still shows the best it has: the repo of a PR it
 tracks, else its worktree's folder. Grouped by repo, the second line leaves out the repo its header names. The cursor's
 row has the same lines as any row; what the rows leave out is under the [inspector](inspector.md)'s summary. Pin keys
 (`'1`) and the numbers that count rows from the cursor show while keys do (`F`).
 
 **A session that waits on you lights up.** A blocked session (its agent asks for a permission) shows a raised hand in amber,
-its row tints amber with a soft edge and its age says how long it has waited (`waiting 2 h`). A session that asks you
+its row tints amber with a soft edge and its pill says how long it has waited (a hand and `2h`). A session that asks you
 something shows the violet question mark and tints violet. The glyph and the colour say it, so the row carries no
 sentence about what it asks or wants. Nothing moves or pulses. The pane header of its agent carries the same hand and the
 same words, and the right rail has the question. Heed does not repeat the agent's prompt: you answer it where it is, in
@@ -65,6 +65,27 @@ pressing one (the same ranking Autopilot uses, so conflicts count). There is no 
 | amber | Changes were requested or review threads are open: your turn |
 | red | A check failed, the PR conflicts with its base, or heed is stuck or stalled on it |
 | a plain check | Every PR is merged. Drawn only while the agent is not done, so a done row never shows two checks |
+
+**The status pill.** In the age's place, a session that needs something draws a small pill: the state's icon and how long.
+Working and paused rows have none (the state glyph already says it); they show the quiet idle time as before.
+
+| Pill | Means |
+|---|---|
+| amber hand and `23h` | Waiting on a permission since then |
+| violet question mark and `2h` | Asking you something |
+| red `!` and `3h` | Stalled after its get-it-green rounds: the tooltip says `Stalled after 3 rounds, last output 3h ago` |
+| amber hourglass | Rate limited (amber, as the dashed ring of its state glyph) |
+| grey power glyph | Its agent is not running |
+
+The words are in the tooltip. On a narrow rail (260 pt or less) only the high-value states keep a pill, as an icon-only
+20 pt disc: waiting, asking, stalled and rate limited; a quiet PR glyph and the external glyph give way first when the
+title would otherwise fall under about 14 characters.
+
+**The other repos.** A session that touches more than one repo shows, before its PR glyph, only the additional repos' tiles,
+overlapped, up to three, with a small `+` when there are more: no text and no count. Hover lists them with their PR states;
+a click opens the repos popover (`zB`) at the mark. A session in one repo shows nothing, and condensed and narrow rails
+leave the mark out (the title's tooltip still names them). The end of the row, left to right: other repos, external,
+PR glyph, pill or age, id.
 
 The external glyph (a person with a shield) is grey, not violet: violet already means a session that asks you something.
 
@@ -134,19 +155,30 @@ on its [Mindmap](../insights/mindmap.md) card too. `[sessions] name_sessions = f
 **How long you have been away.** The age on a row (`48m`, `3h`, `2d`) is the time since you last typed in the session
 or went into it, not since its agent last did something. It shows from 15 minutes, always in grey.
 
-A session with a get it green or get it merged [run](../autopilot/green-and-merged.md#runs) working gets a second row under it, in
-any group: `↳`, the goal and PR (`get it green #412`), how long it has run, then its agent and model and the last line
-of its screen. Click it to go to the run's tab. The rail leaves it out.
+A session with a get it green or get it merged [run](../autopilot/green-and-merged.md#runs) working, and each
+[helper](../autopilot/helpers.md) on one of its PRs, gets a one-line child under it, in any group: the kind's glyph, the
+verb and its target (`getting #412 green`), a time pill (`3m 00s`) and, instead of the kind's glyph once it is not working,
+the state's: a hand when it waits for you, a check when it succeeded, a cross when it failed, a stop sign when it stopped.
+Who runs it (`claude via ACP`), its latest line of output and its step are in the tooltip, not on the row. Condensed draws
+the same line, only tighter. A 1 pt hairline under the row shows how far it is: a helper's plan steps done of all of them
+(only when its agent sends a plan), a run's PR checks passed of all of them, a moving stretch while nothing says how far,
+and nothing once it waits or is over. Hover shows **Stop** and **Open**; a click goes to the run's tab, or watches the
+helper in a split under the session's panes (`gW`). The helper under the panes has the sunken well, and in hint mode (`f`)
+each helper takes a letter key. The one thin tree line starts under the parent's state glyph, two points below it, runs
+down past the children and turns into each child's glyph, whatever the parent's second line, PR glyph or density.
+![The rail with two helpers under the pinned session: one-line children on a tree from the parent's glyph, pills and the other repos' tiles](../images/shots/sessions/rows-helpers.png)
 
-A [helper](../autopilot/helpers.md) on one of the session's PRs gets the same kind of row (`↳ helper getting #2841 green`,
-how long, its agent and what it does now); it has no tab, so a click watches it in a split under the session's panes
-(`gW`). The session itself gets one line at the foot of its panes for all the helpers on its PRs, however many (a PR held for the [personas' look](../personas/in-sessions.md) is the only other line there): what
+![The same, condensed](../images/shots/sessions/rows-helpers-dense.png)
+
+![A narrow rail keeps only the high-value pills, as discs](../images/shots/sessions/rows-narrow.png)
+
+A helper has no tab of its own. The session itself gets one line at the foot of its panes for all the helpers on its PRs, however many (a PR held for the [personas' look](../personas/in-sessions.md) is the only other line there): what
 needs you first, amber only then, and a finished one until you have seen it. `gW` watches the one helper, or lists
 them when there are more; `gO` takes one over. Nothing is typed into the session.
 
 ![The lines at the foot of a session's panes: the helper line in amber on top, then a PR held for the personas' look](../images/shots/sessions/foot.png)
 
-![The sidebar with a helper's row under the pinned session: helper getting #2841 green, 3 m 12 s, claude via ACP, wants to run dotnet test](../images/shots/sessions/helper-row.png)
+![The sidebar with a helper's row under the pinned session: a helper's one-line child: getting #2841 green and its time pill](../images/shots/sessions/helper-row.png)
 
 ![One helper on the session's PR: the line at the foot of its panes](../images/shots/sessions/helper-line.png)
 

@@ -132,10 +132,11 @@ public enum FrostedLight {
     public static let graphite: UInt32 = 0x8C8F96
     public static let nearBlack: UInt32 = 0x0B0D16
 
-    /// Which look the display options ask for. Increase Contrast wins: it drops the translucency as well.
-    public static func mode(_ display: AccessibilityDisplay) -> FrostedMode {
+    /// Which look the display options ask for. Increase Contrast wins: it drops the translucency as well. `solid` (the
+    /// `solid` tint) asks for the Reduce Transparency look whatever the display options say.
+    public static func mode(_ display: AccessibilityDisplay, solid: Bool = false) -> FrostedMode {
         if display.increaseContrast { return .increaseContrast }
-        if display.reduceTransparency { return .reduceTransparency }
+        if display.reduceTransparency || solid { return .reduceTransparency }
         return .glass
     }
 

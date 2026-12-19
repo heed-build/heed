@@ -20,7 +20,7 @@ struct GeneralPage: View {
                     path: ["ui", "frosted_tint"], value: model.config.frostedTint,
                     options: FrostedTint.allCases.map { (
                         $0,
-                        $0 == .auto ? "Auto" : "\($0.rawValue.capitalized) desktop"
+                        $0 == .auto || $0 == .solid ? $0.rawValue.capitalized : "\($0.rawValue.capitalized) desktop"
                     ) },
                     name: \.rawValue
                 )

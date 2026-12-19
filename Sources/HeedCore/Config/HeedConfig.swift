@@ -762,7 +762,7 @@ public enum ConfigLoader {
             if let tint = FrostedTint(rawValue: text.lowercased()) {
                 config.frostedTint = tint
             } else {
-                problems.append(ConfigProblem(path: "ui.frosted_tint", message: "expected auto, light or dark"))
+                problems.append(ConfigProblem(path: "ui.frosted_tint", message: "expected auto, light, dark or solid"))
             }
         }
         // [notifications]
@@ -1759,9 +1759,9 @@ public enum Appearance: String, CaseIterable, Sendable {
 
 /// `[ui] frosted_tint`: the white tint of the frosted glass. `auto` uses the light tint: heed cannot see the desktop
 /// behind its window, so `dark` is for a dark or saturated wallpaper, where the glass needs more white to stay
-/// readable.
+/// readable. `solid` turns the glass off: the window draws the solid surfaces Reduce Transparency gives.
 public enum FrostedTint: String, CaseIterable, Sendable {
-    case auto, light, dark
+    case auto, light, dark, solid
 }
 
 /// `[updates]`.

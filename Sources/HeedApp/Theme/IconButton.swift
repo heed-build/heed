@@ -32,12 +32,12 @@ struct IconGlyph: View {
     var active = false
     /// A small count on the glyph's corner (the Filter button's active filters).
     var badge: Int?
+    /// With a label: the count sits before the glyph in a trailing-aligned slot this wide, the glyph last in its own
+    /// square, so the glyph never moves with the digits (`SessionsBar.Cluster`).
+    var countSlot: CGFloat?
 
-    var body: some View {
-        let radius = IconButtonSpec.radius(size)
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        let side = IconButtonSpec.frame(size)
-        HStack(spacing: 4) {
+    private var glyph: some View {
+        Group {
             if busy {
                 ProgressView().controlSize(.mini).scaleEffect(0.8)
             } else {
@@ -45,12 +45,25 @@ struct IconGlyph: View {
                     .font(.system(size: IconButtonSpec.glyph(size), weight: .medium))
                     .symbolEffect(.rotate, isActive: spinning)
             }
-            if let label {
+        }
+    }
+
+    var body: some View {
+        let radius = IconButtonSpec.radius(size)
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let side = IconButtonSpec.frame(size)
+        HStack(spacing: countSlot == nil ? 4 : 0) {
+            if let label, let countSlot {
+                Text(label).font(Theme.ui(12).monospacedDigit()).lineLimit(1)
+                    .frame(width: countSlot, alignment: .trailing)
+            }
+            glyph.frame(width: countSlot == nil ? nil : side)
+            if let label, countSlot == nil {
                 Text(label).font(Theme.ui(12).monospacedDigit()).lineLimit(1).fixedSize()
             }
         }
         .foregroundStyle(tint ?? (active ? Theme.fg : style == .bordered ? Theme.fg2 : Theme.fg3))
-        .padding(.horizontal, label == nil ? 0 : 6)
+        .padding(.horizontal, label == nil || countSlot != nil ? 0 : 6)
         .frame(minWidth: side, minHeight: side, maxHeight: side)
         .overlay(alignment: .topTrailing) {
             if let badge {
@@ -112,6 +125,7 @@ struct IconButton: View {
     var label: String?
     var active = false
     var badge: Int?
+    var countSlot: CGFloat?
     var axName: String?
     var action: (() -> Void)?
 
@@ -120,7 +134,9 @@ struct IconButton: View {
         _ symbol: String, _ title: String, command: String? = nil, arguments: [String] = [], scope: String? = nil,
         target: CommandTarget? = nil, size: IconSize = .regular, style: IconStyle = .quiet, tint: Color? = nil,
         busy: Bool = false,
-        spinning: Bool = false, label: String? = nil, active: Bool = false, badge: Int? = nil, ax: String? = nil,
+        spinning: Bool = false, label: String? = nil, active: Bool = false, badge: Int? = nil,
+        countSlot: CGFloat? = nil,
+        ax: String? = nil,
         action: (() -> Void)? = nil
     ) {
         self.symbol = symbol
@@ -137,6 +153,7 @@ struct IconButton: View {
         self.label = label
         self.active = active
         self.badge = badge
+        self.countSlot = countSlot
         axName = ax
         self.action = action
     }
@@ -151,7 +168,7 @@ struct IconButton: View {
         } label: {
             IconGlyph(
                 symbol: symbol, size: size, style: style, tint: tint, busy: busy, spinning: spinning, label: label,
-                active: active, badge: badge
+                active: active, badge: badge, countSlot: countSlot
             )
         }
         .buttonStyle(IconButtonStyle(size: size, style: style))

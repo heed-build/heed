@@ -226,8 +226,8 @@ struct SessionListLayoutTests {
         let end = try #require(controls.range(of: "struct SessionsFilterMenu"))
         let bar = String(controls[start.lowerBound ..< end.lowerBound])
         #expect(
-            bar.components(separatedBy: "IconButton(").count - 1 == 5,
-            "group and sort share one, then filter, density, repos, worktrees"
+            bar.components(separatedBy: "IconButton(").count - 1 == 4,
+            "group and sort share one, then filter, density, and the one count button repos and worktrees share"
         )
         #expect(!bar.contains(".tap("), "no clicked bare glyph")
         #expect(!bar.contains("Image(systemName:"))

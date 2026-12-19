@@ -78,7 +78,7 @@ struct SessionsBottomBar: View {
         let counts = SessionsBar.showsCounts(width: Double(width))
         return VStack(spacing: 0) {
             Rectangle().fill(Theme.hairline).frame(height: 1)
-            HStack(spacing: 2) {
+            HStack(spacing: CGFloat(SessionsBar.Cluster.buttonGap)) {
                 menuButton(.group, "rectangle.3.group", view)
                 menuButton(.sort, "arrow.up.arrow.down", view)
                 filterButton(active)
@@ -88,25 +88,69 @@ struct SessionsBottomBar: View {
                     active: view.rows == .dense, ax: "sessions-view"
                 ) { model.perform(CommandInvocation(name: SessionsView.Control.view.command)) }
                 Spacer(minLength: 4)
-                let repos = model.repos.count
-                IconButton(
-                    "square.stack.3d.up",
+                // Each count button is [count][icon]: the icon is the trailing element in a fixed slot, the count a
+                // trailing-aligned slot before it, so the icons form one right-aligned row (`SessionsBar.Cluster`).
+                let repos = Self.shotCounts?.repos ?? model.repos.count
+                countButton(
+                    "square.stack.3d.up", counts: counts, count: repos,
                     SessionsBar.reposTooltip(count: repos, key: model.keyText(for: "sessions.repos.open")),
-                    label: counts ? "\(repos)" : nil, ax: "sessions-repos"
-                ) { model.perform(CommandInvocation(name: "sessions.repos.open")) }
-                let trees = model.worktreeCount
-                IconButton(
-                    "arrow.triangle.branch",
-                    SessionsBar.worktreesTooltip(
-                        count: trees, key: model.keyText(for: "sessions.worktrees.open")
-                    ),
-                    label: counts ? "\(trees)" : nil, ax: "sessions-worktrees"
-                ) { model.perform(CommandInvocation(name: "sessions.worktrees.open")) }
+                    ax: "sessions-repos", command: "sessions.repos.open"
+                )
+                let trees = Self.shotCounts?.worktrees ?? model.worktreeCount
+                countButton(
+                    "arrow.triangle.branch", counts: counts, count: trees,
+                    SessionsBar.worktreesTooltip(count: trees, key: model.keyText(for: "sessions.worktrees.open")),
+                    ax: "sessions-worktrees", command: "sessions.worktrees.open"
+                )
             }
-            .padding(.horizontal, CGFloat(RailGrid.inset))
+            .padding(.leading, CGFloat(RailGrid.inset))
+            .padding(.trailing, CGFloat(SessionsBar.Cluster.trailingPad))
             .frame(height: 44)
+            .overlay { if Self.shotGuides { guides } }
         }
         .axID("sessions-controls")
+    }
+
+    /// Shot-only (`HEED_BAR_COUNTS=repos,worktrees`, `HEED_BAR_GUIDES=1` with a snapshot): fixed counts for the design
+    /// shots, and red lines at the content edge and at each icon column's right edge.
+    private static var shotCounts: (repos: Int, worktrees: Int)? {
+        let environment = ProcessInfo.processInfo.environment
+        guard environment["HEED_SNAPSHOT"] != nil || environment["HEED_SHOTS"] != nil,
+              let said = environment["HEED_BAR_COUNTS"] else { return nil }
+        let parts = said.split(separator: ",").compactMap { Int($0) }
+        return parts.count == 2 ? (parts[0], parts[1]) : nil
+    }
+
+    private static var shotGuides: Bool {
+        let environment = ProcessInfo.processInfo.environment
+        return (environment["HEED_SNAPSHOT"] != nil || environment["HEED_SHOTS"] != nil)
+            && environment["HEED_BAR_GUIDES"] == "1"
+    }
+
+    private var guides: some View {
+        let edges = SessionsBar.Cluster.iconSlotRightEdges(width: Double(width))
+        let glyph = (SessionsBar.Cluster.iconSlot - SessionsBar.Cluster.glyphSize) / 2
+        let xs = [width - CGFloat(RailGrid.contentEdge)] + edges.map { CGFloat($0 - glyph) }
+        return ZStack(alignment: .leading) {
+            ForEach(Array(xs.enumerated()), id: \.offset) { _, x in
+                Rectangle().fill(Color.red.opacity(0.85)).frame(width: 1).offset(x: x)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).allowsHitTesting(false)
+    }
+
+    /// One count button. A narrow rail drops the number, not its slot, so the icon stays at the same x.
+    @ViewBuilder
+    private func countButton(
+        _ symbol: String, counts: Bool, count: Int, _ title: String, ax: String, command: String
+    ) -> some View {
+        HStack(spacing: 0) {
+            if !counts { Color.clear.frame(width: CGFloat(SessionsBar.Cluster.countSlot), height: 1) }
+            IconButton(
+                symbol, title, label: counts ? SessionsBar.countText(count) : nil,
+                countSlot: counts ? CGFloat(SessionsBar.Cluster.countSlot) : nil, ax: ax
+            ) { model.perform(CommandInvocation(name: command)) }
+        }
     }
 
     private func isOpen(_ control: SessionsView.Control) -> Bool { model.railPopover == .sessionsMenu(control) }

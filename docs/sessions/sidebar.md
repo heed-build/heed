@@ -243,7 +243,7 @@ holds four quiet glyph buttons on the left, each with a tooltip that names its k
 - **Filter** opens the [filter menu](filtering.md#the-filter-menu). While filters narrow the list the funnel is tinted blue and wears a count badge (`:sessions.menu filter` opens it from the keyboard).
 - **Density** is a toggle: its glyph is the current mode and a click flips between quiet and dense (`zR`), sunk while dense.
 
-On the right, **Repos** and **Worktrees** carry how many there are and leave for [Browse](../github/browse.md): **Repos** (`zb`, `:sessions.repos.open`) opens All checkouts on **Issues & PRs**, **Worktrees** (`zW`, `:sessions.worktrees.open`) opens All checkouts on the [Worktrees](../worktrees/index.md) tab, every worktree grouped by repo. On a narrow rail (a third of the window) the two keep their glyphs and drop the numbers; the tooltip still says them. Each choice is a
+On the right, **Repos** and **Worktrees** carry how many there are (a number, then the glyph; the glyphs sit in one right-aligned row at the edge of the rail's content, whatever the numbers say, and `1.2K` stands for 1,200) and leave for [Browse](../github/browse.md): **Repos** (`zb`, `:sessions.repos.open`) opens All checkouts on **Issues & PRs**, **Worktrees** (`zW`, `:sessions.worktrees.open`) opens All checkouts on the [Worktrees](../worktrees/index.md) tab, every worktree grouped by repo. On a narrow rail (a third of the window) the two keep their glyphs, in the same place, and drop the numbers; the tooltip still says them. Each choice is a
 command too, with a key in the sidebar, and `:sessions.group`, `:sessions.sort` and `:sessions.rows` complete their choices:
 
 | | Key | Choices |

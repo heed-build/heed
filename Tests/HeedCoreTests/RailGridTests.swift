@@ -111,7 +111,11 @@ struct RailGridTests {
             .contains("FacetFilterBar(view: .sessions, stacked: true, plus: false, railGrid: true, chipsBelow: true)"))
         #expect(sidebar.contains("inset: CGFloat(RailGrid.inset), fades: false"))
         let controls = try source("Sources/HeedApp/Views/SessionsControls.swift")
-        #expect(controls.components(separatedBy: ".padding(.horizontal, CGFloat(RailGrid.inset))").count == 3)
+        // The filter menu keeps its inset; the bar pads its left by the inset and its right by
+        // `SessionsBar.Cluster.trailingPad`, which lands the icons' glyphs on the content edge.
+        #expect(controls.components(separatedBy: ".padding(.horizontal, CGFloat(RailGrid.inset))").count == 2)
+        #expect(controls.contains(".padding(.leading, CGFloat(RailGrid.inset))"))
+        #expect(controls.contains(".padding(.trailing, CGFloat(SessionsBar.Cluster.trailingPad))"))
         #expect(controls.contains(".frame(width: FoldSlot.openWidth, alignment: .trailing)"))
         #expect(controls.contains("RailGrid.numberSlot - SessionListLayout.glyphGap"))
     }

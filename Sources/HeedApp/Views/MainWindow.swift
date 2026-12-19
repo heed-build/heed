@@ -789,13 +789,15 @@ extension CommandLineView {
     @ViewBuilder private var completions: some View {
         let matches = model.commandCompletions
         if !matches.isEmpty {
+            let hints = model.commandKeyHints()
             ScrollViewReader { proxy in
                 ListScroll {
-                    VStack(alignment: .leading, spacing: 0) {
+                    // Lazy: the empty line lists every command (700+), of which six rows show.
+                    LazyVStack(alignment: .leading, spacing: 0) {
                         // A shot draws what the window would show: the first rows (it cannot clip a list).
                         let shown = ShotMode.active ? Array(matches.prefix(Self.visibleRows)) : matches
                         ForEach(Array(shown.enumerated()), id: \.offset) { index, match in
-                            row(match, selected: index == model.completionIndex).id(index)
+                            row(match, selected: index == model.completionIndex, hints: hints).id(index)
                         }
                     }
                 }
@@ -808,7 +810,7 @@ extension CommandLineView {
         }
     }
 
-    private func row(_ match: CommandCompletion, selected: Bool) -> some View {
+    private func row(_ match: CommandCompletion, selected: Bool, hints: CommandKeyHints) -> some View {
         HStack(spacing: 14) {
             HStack(spacing: 8) {
                 Text(match.label).font(Theme.mono(13)).lineLimit(1)
@@ -830,7 +832,7 @@ extension CommandLineView {
                 }
                 .font(Theme.ui(12))
                 .fixedSize()
-            } else if match.kind == .command, let key = model.keyLabel(for: match.label) {
+            } else if match.kind == .command, let key = hints.label(for: match.label)?.text {
                 Text(key).font(Theme.mono(11)).foregroundStyle(Theme.fg3)
             }
         }

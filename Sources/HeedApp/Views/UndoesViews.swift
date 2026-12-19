@@ -2,9 +2,10 @@ import HeedCore
 import SwiftUI
 
 /// "Undoes a decision": the right rail's call-out for a session whose change reverses a settled decision. The title
-/// row is the icon, the title (the summary) and a cross that dismisses; then the decision; then an action row: Restore
-/// (the agent puts the decision back) has the weight, Replace (changed on purpose, so the old decision gives way) is
-/// quiet, and a menu holds Not related, Open and Dismiss. All three are one click away. Hover names
+/// row is the icon, the title (the summary) and a cross that dismisses; then the decision; then an action row: OK
+/// (accept and hide: the change stands, the decision is kept, nothing is sent) has the weight, Restore (the agent puts
+/// the decision back) and Replace (changed on purpose, so the old decision gives way) are quiet, and a menu holds
+/// Not related, Open and Dismiss. All are one click away. Hover names
 /// what
 /// each does and its key; F reveals the keys. Dismiss hides the call-out for this session until it changes and keeps
 /// the decision. Silent when nothing conflicts: nothing draws.
@@ -32,7 +33,8 @@ struct UndoesCard: View {
                 .fixedSize(horizontal: false, vertical: true)
             if opened { detail }
             HStack(spacing: 8) {
-                decide("Restore", Self.restoreTitle, "undoes.restore", primary: true)
+                decide("OK", Self.okTitle, "undoes.ok", primary: true)
+                decide("Restore", Self.restoreTitle, "undoes.restore")
                 decide("Replace", Self.replaceTitle, "undoes.replace")
                 Spacer(minLength: 0)
                 more
@@ -64,6 +66,7 @@ struct UndoesCard: View {
             .font(Theme.ui(12)).fixedSize(horizontal: false, vertical: true)
     }
 
+    static let okTitle = "OK: accept and hide this card (the change stands, the decision is kept, nothing is sent)"
     static let restoreTitle = "Restore the decision: tell the agent to put it back"
     static let replaceTitle = "Replace the decision: this change is on purpose, so the old decision stops counting"
     static let moreTitle = "More: not related, open the decision, dismiss"

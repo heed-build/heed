@@ -3641,11 +3641,11 @@ final class AppModel {
         case "select.reveal": revealWorktree()
         case "browse.tab": openBrowseTab(command.arguments.first)
         case "notes.open", "notes.add", "notes.edit", "notes.toggle", "notes.addnow", "notes.remove", "notes.more",
-             "notes.fewer", "notes.auto", "notes.card.edit", "notes.card.undo", "notes.card.dismiss",
+             "notes.fewer", "notes.auto", "notes.card.edit", "notes.card.undo", "notes.card.dismiss", "notes.card.ok",
              "notes.sheet.done", "notes.sheet.edit", "notes.sheet.every", "notes.sheet.claude", "notes.sheet.repos",
              "notes.sheet.repo", "notes.sheet.remove":
             performNotes(command)
-        case "undoes.restore", "undoes.replace", "undoes.notrelated", "undoes.open", "undoes.dismiss":
+        case "undoes.ok", "undoes.restore", "undoes.replace", "undoes.notrelated", "undoes.open", "undoes.dismiss":
             performUndoes(command)
         case "cleanup.rules": perform(CommandInvocation(name: "settings.open", arguments: ["worktrees"]))
         // From the bottom of the agent's tab, `pane.down` goes on to the Runs card; any move off the card goes back.

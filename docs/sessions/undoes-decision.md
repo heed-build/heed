@@ -1,5 +1,5 @@
 ---
-description: The Undoes a decision call-out in the right rail, when a session's change reverses a settled decision, and what its three buttons do.
+description: The Undoes a decision call-out in the right rail, when a session's change reverses a settled decision, and what its buttons do.
 ---
 
 # Undoes a decision
@@ -10,18 +10,19 @@ right rail under Summary. It says which decision, and leaves the choice to you.
 | | |
 |---|---|
 | When it appears | After a session's change reverses a decision your org settled. Heed asks sparingly: a session about once in ten minutes, the same decision once in six hours. |
-| What to do | Choose Restore (the agent puts the decision back), Replace (the change is on purpose) or Not related (a false alarm). |
-| To get rid of it | Dismiss (the cross, `zX`) hides it for this session until it changes. The decision is kept. |
+| What to do | Press OK (`zd`) if you have seen it and the change stands as it is. Or choose Restore (the agent puts the decision back), Replace (the change is on purpose) or Not related (a false alarm). |
+| To get rid of it | OK (`zd`) accepts it and hides it. Dismiss (the cross, `zX`) hides it for this session until it changes, the same way. Either keeps the decision. |
 
 ![The right rail with the Undoes a decision call-out under Summary](../images/shots/sessions/undoes-decision.png)
 
-The call-out is a heading ("This change undoes a decision") with a cross, the decision and when it was agreed, and a row of buttons: Restore, Replace and a
-menu. Restore has the visual weight, because asking the agent to put the decision back is the usual answer, and all
-three are one click away: heed does not know whether the change or the decision is right. Hover a button
+The call-out is a heading ("This change undoes a decision") with a cross, the decision and when it was agreed, and a row of buttons: OK, Restore, Replace and a
+menu. OK has the visual weight, because most of the time you only need to have seen it, and all
+of them are one click away: heed does not know whether the change or the decision is right. Hover a button
 to see what it does and its key, and press <kbd>F</kbd> to show the keys.
 
 | Button | Key | What it does |
 |---|---|---|
+| OK | `zd` | Accepts the call-out and hides it for this session, as Dismiss does. It does not change the decision, records nothing about the pair and sends nothing to the agent: it means "I have seen it, the change stands as it is". It is not Replace: the decision still counts as settled. |
 | Restore | `zk` | Tells the agent, through its inbox, which decision the change undoes, with the decision and why it was agreed. The agent puts it back, or says why it should change. |
 | Replace | `zc` | The change is on purpose. The old decision is marked replaced by this session, and stops counting as settled. |
 | More | | **Not related** (`zq`) records a false alarm, so heed does not flag that pair again. **Open** (`zC`) shows the decision in full: why, what was turned down, and the words it was found in. **Dismiss** (`zX`) hides the call-out for this session, as does the cross. |

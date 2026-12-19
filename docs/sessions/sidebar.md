@@ -166,6 +166,12 @@ and nothing once it waits or is over. Hover shows **Stop** and **Open**; a click
 helper in a split under the session's panes (`gW`). The helper under the panes has the sunken well, and in hint mode (`f`)
 each helper takes a letter key. The one thin tree line starts under the parent's state glyph, two points below it, runs
 down past the children and turns into each child's glyph, whatever the parent's second line, PR glyph or density.
+![The rail with two helpers under the pinned session: one-line children on a tree from the parent's glyph, pills and the other repos' tiles](../images/shots/sessions/rows-helpers.png)
+
+![The same, condensed](../images/shots/sessions/rows-helpers-dense.png)
+
+![A narrow rail keeps only the high-value pills, as discs](../images/shots/sessions/rows-narrow.png)
+
 A helper has no tab of its own. The session itself gets one line at the foot of its panes for all the helpers on its PRs, however many (a PR held for the [personas' look](../personas/in-sessions.md) is the only other line there): what
 needs you first, amber only then, and a finished one until you have seen it. `gW` watches the one helper, or lists
 them when there are more; `gO` takes one over. Nothing is typed into the session.

@@ -56,7 +56,7 @@ public enum DefaultKeys {
         ("gy", "approvals.open"), ("gX", "refresh.pulls"), ("gm", "notices.log"), ("gD", "notices.details"), (
             "gp",
             "worktree.menu"
-        ),
+        ), ("gz", "worktree.sync"),
         ("zI", "rowcard.show"), ("zP", "glance.pulls"), ("zB", "glance.repos"), ("gV", "rail.timeline"), (
             "gQ",
             "rail.pulls"

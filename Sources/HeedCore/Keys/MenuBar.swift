@@ -133,6 +133,7 @@ public enum MenuBar {
         "notices.shell": "the shell button of an item under a failure in the message log",
         "notices.items": "the items link of a failure in the message log",
         "worktree.menu": "the status card's worktree button opens it by click",
+        "worktree.sync": "the status card's sync button opens the worktree menu by click",
         "worktree.reveal": "a row of the worktree menu",
         "worktree.copy": "a row of the worktree menu",
         "worktree.shell": "a row of the worktree menu",

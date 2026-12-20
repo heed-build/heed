@@ -58,6 +58,14 @@ struct GlassPlanTests {
             .mode(AccessibilityDisplay(reduceTransparency: true, increaseContrast: true)) == .increaseContrast)
     }
 
+    @Test func theSolidTintDropsTheGlassButKeepsIncreaseContrast() {
+        let solid = FrostedLight.mode(AccessibilityDisplay(), solid: true)
+        #expect(solid == .reduceTransparency)
+        #expect(!GlassPlan.windowShowsDesktop(enabled: true, mode: solid))
+        let contrast = AccessibilityDisplay(increaseContrast: true)
+        #expect(FrostedLight.mode(contrast, solid: true) == .increaseContrast)
+    }
+
     @Test func aMorphNeedsGlassAndMotion() {
         #expect(GlassPlan.morphs(glass: true, reduceMotion: false))
         #expect(!GlassPlan.morphs(glass: true, reduceMotion: true))

@@ -196,7 +196,7 @@ struct OutsideWindowConfigTests {
     @Test func anUnknownTintIsAProblemAndKeepsTheDefault() {
         let (config, problems) = ConfigLoader.decode("[ui]\nfrosted_tint = \"night\"\n")
         #expect(problems.map(\.path) == ["ui.frosted_tint"])
-        #expect(problems.map(\.message) == ["expected auto, light or dark"])
+        #expect(problems.map(\.message) == ["expected auto, light, dark or solid"])
         #expect(config?.frostedTint == .auto)
     }
 

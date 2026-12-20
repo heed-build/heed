@@ -1,11 +1,14 @@
-import AppKit
 import HeedCore
 import SwiftUI
 
-/// "Undoes a decision": the right rail's call-out for a session whose change reverses a settled decision. A heading,
-/// one line, and glyph-only buttons with no default among them: restore (the agent puts the decision back), replace
-/// (changed on purpose, so the old decision gives way) and a menu (Not related, Open). Hover names each glyph; F
-/// reveals the keys. Silent when nothing conflicts: nothing draws.
+/// "Undoes a decision": the right rail's call-out for a session whose change reverses a settled decision. The title
+/// row is the icon, the title (the summary) and a cross that dismisses; then the decision; then an action row: OK
+/// (accept and hide: the change stands, the decision is kept, nothing is sent) has the weight, Restore (the agent puts
+/// the decision back) and Replace (changed on purpose, so the old decision gives way) are quiet, and a menu holds
+/// Not related, Open and Dismiss. All are one click away. Hover names
+/// what
+/// each does and its key; F reveals the keys. Dismiss hides the call-out for this session until it changes and keeps
+/// the decision. Silent when nothing conflicts: nothing draws.
 struct UndoesCard: View {
     @Environment(AppModel.self) private var model
     let flag: UndoesFlag
@@ -13,19 +16,29 @@ struct UndoesCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 8) {
+            HStack(spacing: 8) {
                 Image(systemName: "hand.raised.fill").font(.system(size: 13)).foregroundStyle(Theme.block)
-                    .padding(.top, 4)
-                Text("Undoes a decision").font(Theme.ui(13.5, weight: .semibold)).padding(.top, 3)
+                Text(RailCardCopy.undoesTitle).font(Theme.ui(13.5, weight: .semibold)).lineLimit(2).fixedSize(
+                    horizontal: false,
+                    vertical: true
+                )
                 Spacer(minLength: 0)
-                glyph("arrow.uturn.backward", "Restore it: the agent puts the decision back", "undoes.restore")
-                glyph("arrow.left.arrow.right", "Changed on purpose: the old decision gives way", "undoes.replace")
-                menuGlyph
+                IconButton(
+                    "xmark", RailCardCopy.dismissUndoesTitle, command: "undoes.dismiss", scope: "sessions",
+                    size: .inline, ax: "undoes-dismiss"
+                )
             }
             (Text(flag.text) + Text(" · " + flag.agreedLabel(now: Clock.now)).foregroundColor(Theme.fg3))
                 .font(Theme.ui(13)).foregroundStyle(Theme.fg).lineLimit(opened ? nil : 3)
                 .fixedSize(horizontal: false, vertical: true)
             if opened { detail }
+            HStack(spacing: 8) {
+                decide("OK", Self.okTitle, "undoes.ok", primary: true)
+                decide("Restore", Self.restoreTitle, "undoes.restore")
+                decide("Replace", Self.replaceTitle, "undoes.replace")
+                Spacer(minLength: 0)
+                more
+            }
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -53,35 +66,36 @@ struct UndoesCard: View {
             .font(Theme.ui(12)).fixedSize(horizontal: false, vertical: true)
     }
 
-    private func button(_ symbol: String) -> some View {
-        Image(systemName: symbol).font(.system(size: 13, weight: .regular)).foregroundStyle(Theme.fg2)
-            .frame(width: 30, height: 30)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised2))
-            .contentShape(Rectangle())
-    }
+    static let okTitle = "OK: accept and hide this card (the change stands, the decision is kept, nothing is sent)"
+    static let restoreTitle = "Restore the decision: tell the agent to put it back"
+    static let replaceTitle = "Replace the decision: this change is on purpose, so the old decision stops counting"
+    static let moreTitle = "More: not related, open the decision, dismiss"
 
-    private func glyph(_ symbol: String, _ help: String, _ command: String) -> some View {
-        VStack(spacing: 2) {
-            button(symbol).tap { model.perform(CommandInvocation(name: command)) }.help(help)
-            KeyCap(text: model.keyText(for: command, in: "sessions"))
+    /// An answer, labelled, with its key beside it while keys are shown.
+    private func decide(_ label: String, _ title: String, _ command: String, primary: Bool = false) -> some View {
+        let key = model.keyText(for: command, in: "sessions")
+        return HStack(spacing: 6) {
+            Text(label)
+            KeyCap(text: key)
         }
-        .accessibilityLabel(help)
+        .calmButtonLabel(primary ? .primary : .quiet, small: true)
+        .clickRuns(CommandInvocation(name: command))
+        .help(IconButtonSpec.tooltip(title: title, key: key))
+        .accessibilityLabel(title)
     }
 
-    private var menuGlyph: some View {
-        // Its two items show their own keys in the menu.
-        button("ellipsis").tap(showMenu).help("More: not related, or open the decision").accessibilityLabel("More")
+    /// Not related (a false alarm, remembered), Open (the decision in full) and Dismiss (hide it for this session).
+    private var more: some View {
+        IconMenu("ellipsis", Self.moreTitle, scope: "sessions", size: .inline, ax: "undoes-more") {
+            entry("Not related", "undoes.notrelated")
+            entry(opened ? "Close the decision" : "Open the decision", "undoes.open")
+            entry("Dismiss", "undoes.dismiss")
+        }
     }
 
-    /// Not related (a false alarm, remembered) and Open (the decision in full).
-    private func showMenu() {
-        let menu = RightClickMenu.menu(
-            [
-                .item(MenuItem("Not related", CommandInvocation(name: "undoes.notrelated"))),
-                .item(MenuItem(opened ? "Close the decision" : "Open", CommandInvocation(name: "undoes.open"))),
-            ],
-            model: model
-        )
-        menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+    private func entry(_ title: String, _ command: String) -> some View {
+        Button("\(title)  \(model.keyText(for: command, in: "sessions"))") {
+            model.perform(CommandInvocation(name: command))
+        }
     }
 }

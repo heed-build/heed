@@ -16,6 +16,8 @@ enum Theme {
         static let window = CGFloat(CalmRadius.window)
         static let section = CGFloat(CalmRadius.island)
         static let inset = CGFloat(CalmRadius.inset)
+        /// A well in the Sessions rail: concentric to the island, `RailGrid`.
+        static let railWell = CGFloat(RailGrid.wellRadius)
         static let card: CGFloat = 12
         static let control = CGFloat(CalmRadius.control)
         static let chip = CGFloat(CalmRadius.chip)

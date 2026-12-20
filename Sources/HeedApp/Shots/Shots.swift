@@ -274,6 +274,14 @@ enum Shots {
         Shot(id: "sessions/anatomy", highlight: [.sidebar, .center, .inspector]),
         Shot(id: "sessions/anatomy-title-bar", crop: .titleBar, cropPadding: 0),
         Shot(id: "sessions/anatomy-status-bar", crop: .statusBar, cropPadding: 0),
+        // The bar at the three widths the design measured (1440, 1000, 720): what gives way as the window narrows.
+        Shot(
+            id: "sessions/status-bar-1440", size: CGSize(width: 1440, height: 720), crop: .statusBar, cropPadding: 0
+        ),
+        Shot(
+            id: "sessions/status-bar-1000", size: CGSize(width: 1000, height: 720), crop: .statusBar, cropPadding: 0
+        ),
+        Shot(id: "sessions/status-bar-720", size: CGSize(width: 720, height: 720), crop: .statusBar, cropPadding: 0),
         // The status card's messages: info, warning, error, the counts they fold into, and a message waiting while HINT
         // owns the bar; then the log the counts open, and the worktree menu.
         Shot(id: "sessions/status-notice-info", keys: "b", crop: .statusBar, cropPadding: 0),
@@ -303,6 +311,11 @@ enum Shots {
         Shot(id: "sessions/anatomy-center", crop: .center, cropPadding: 0),
         Shot(id: "sessions/anatomy-sidebar", crop: .sidebar, cropPadding: 0),
         Shot(id: "sessions/sidebar", size: CGSize(width: 1440, height: 640), crop: .sidebar),
+        // The calm row, Dense: the same glyphs on one 28 pt line.
+        Shot(
+            id: "sessions/sidebar-dense", size: CGSize(width: 1440, height: 640),
+            keys: typed(":sessions.rows dense") + "<CR>", crop: .sidebar
+        ),
         Shot(id: "sessions/watching", size: CGSize(width: 1440, height: 1000), keys: "jjj", crop: .sidebar),
         Shot(id: "sessions/rail", size: CGSize(width: 1440, height: 640), keys: "zs", crop: .rail),
         // Can close: a session whose PR merged and that has nothing left open, at the bottom for X.
@@ -383,6 +396,30 @@ enum Shots {
         Shot(id: "sessions/helper-row", size: CGSize(width: 1440, height: 640), crop: .sidebar, prepare: {
             $0.loadHelperFixture()
         }),
+        // Round 2's rows: helpers stacked under a session (one-line children, the tree from the parent's state glyph),
+        // the
+        // status pills, and the other repos' tiles. Normal, condensed and a narrow rail.
+        Shot(
+            id: "sessions/rows-helpers", size: CGSize(width: 1440, height: 900), crop: .sidebar,
+            prepare: { $0.loadRowsV2Fixture() }
+        ),
+        Shot(
+            id: "sessions/rows-helpers-dense", size: CGSize(width: 1440, height: 900),
+            keys: typed(":sessions.rows dense") + "<CR>", crop: .sidebar, prepare: { $0.loadRowsV2Fixture() }
+        ),
+        Shot(
+            id: "sessions/rows-helpers-repo", size: CGSize(width: 1440, height: 900),
+            keys: typed(":sessions.group repo") + "<CR>", crop: .sidebar, prepare: { $0.loadRowsV2Fixture() }
+        ),
+        Shot(
+            id: "sessions/rows-helpers-repo-dense", size: CGSize(width: 1440, height: 900),
+            keys: typed(":sessions.group repo") + "<CR>" + typed(":sessions.rows dense") + "<CR>", crop: .sidebar,
+            prepare: { $0.loadRowsV2Fixture() }
+        ),
+        Shot(
+            id: "sessions/rows-narrow", size: CGSize(width: 980, height: 900), crop: .sidebar,
+            prepare: { $0.loadRowsV2Fixture() }
+        ),
         // Launched with "Start empty", or the agent exited and the shell lives on: the banner over the panes offers to
         // pick its conversation up again, and the row says so.
         Shot(id: "sessions/resume-later", prepare: resumeLater),
@@ -1480,6 +1517,17 @@ enum Shots {
                     .init(name: "test", pane: "rc-test", exit: 0, ranFor: 60, endedAgo: 120, source: .config),
                     .init(name: "build", pane: "rc-build", exit: 1, ranFor: 30, endedAgo: 300, source: .config),
                 ], focused: false)
+                if let session = model.currentSession, let path = model.taskWorktree(of: session)?.path {
+                    var history = TaskHistory()
+                    for (index, took) in [52.0, 61, 58, 60, 55].enumerated() {
+                        history.record(.init(
+                            duration: took,
+                            exit: index == 2 ? 1 : 0,
+                            at: Date(timeIntervalSince1970: Double(index))
+                        ))
+                    }
+                    model.taskHistory[TaskPalette.historyKey(directory: path, source: .config, name: "test")] = history
+                }
             }
         }
     }

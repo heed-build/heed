@@ -68,6 +68,24 @@ public enum CommandCompletions {
         ("forever", "until resumed"), ("off", "resume now"),
     ]
 
+    /// Every command `:` offers (those that only work as COMMAND's own keys left out), built once: the list for the
+    /// empty line is all of them, and each keystroke filters this instead of building 700 rows again.
+    static let commandRows: [CommandCompletion] = Commands.all.filter { !Commands.keyOnly.contains($0.name) }
+        .map { spec in
+            CommandCompletion(
+                kind: .command, line: spec.name + (spec.arguments == nil ? "" : " "), label: spec.name,
+                arguments: spec.arguments, summary: spec.summary
+            )
+        }
+
+    /// Every short form, built once.
+    static let aliasRows: [CommandCompletion] = CommandAliases.listed.map { alias in
+        CommandCompletion(
+            kind: .alias, line: alias.name + (alias.arguments == nil ? "" : " "), label: alias.name,
+            arguments: alias.arguments, summary: "→ :\(alias.runs)"
+        )
+    }
+
     /// Everything `:` offers for `line`. Before a space: every command and short form starting with it (commands that
     /// only work as COMMAND's own keys left out). After one: the arguments the command takes that start with (or, for
     /// words such as session titles, contain) what follows.
@@ -76,19 +94,7 @@ public enum CommandCompletions {
         _ context: CompletionContext = CompletionContext()
     ) -> [CommandCompletion] {
         guard let space = line.firstIndex(of: " ") else {
-            let commands = Commands.complete(line).map { spec in
-                CommandCompletion(
-                    kind: .command, line: spec.name + (spec.arguments == nil ? "" : " "), label: spec.name,
-                    arguments: spec.arguments, summary: spec.summary
-                )
-            }
-            let aliases = CommandAliases.listed.filter { $0.name.hasPrefix(line) }.map { alias in
-                CommandCompletion(
-                    kind: .alias, line: alias.name + (alias.arguments == nil ? "" : " "), label: alias.name,
-                    arguments: alias.arguments, summary: "→ :\(alias.runs)"
-                )
-            }
-            return commands + aliases
+            return commandRows.filter { $0.label.hasPrefix(line) } + aliasRows.filter { $0.label.hasPrefix(line) }
         }
         let name = String(line[..<space])
         let typed = String(line[line.index(after: space)...])
@@ -123,7 +129,8 @@ public enum CommandCompletions {
         case "goals.sort": GoalsListView.Sort.allCases.map { ($0.rawValue, "sort by \($0.title.lowercased())") }
         case "goals.show": GoalsListView.Show.allCases.map { ($0.rawValue, $0.title.lowercased()) }
         case "goals.rows": GoalsListView.Rows.allCases.map { ($0.rawValue, "\($0.title.lowercased()) rows") }
-        case "sessions.menu": SessionsView.Control.allCases.map { ($0.rawValue, $0.title.lowercased()) }
+        case "sessions.menu":
+            SessionsView.Control.allCases.map { ($0.rawValue, $0.title.lowercased()) } + [("filter", "filter")]
         case "pin.jump": context.pins.enumerated().map { ("\($0.offset + 1)", $0.element) }
         case "tab.go": context.tabs.enumerated().map { ("\($0.offset + 1)", $0.element) }
         case "host.filter", "host.roots": context.hosts.map { ($0, "") }

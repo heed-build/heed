@@ -52,7 +52,15 @@ extension AppModel {
 
     /// The call-out under the cursor's session, for the keys.
     private var undoesUnderCursor: UndoesFlag? {
-        currentSession.flatMap { undoes.flag(for: $0.id) }
+        currentSession.flatMap { undoesCard(for: $0.id) }
+    }
+
+    /// The call-out a session's rail draws: the flag, unless you dismissed it and it has not changed since.
+    func undoesCard(for session: String) -> UndoesFlag? {
+        guard let flag = undoes.flag(for: session),
+              !railDismissals.isDismissed(.undoes, session: session, fingerprint: flag.fingerprint)
+        else { return nil }
+        return flag
     }
 
     func performUndoes(_ command: CommandInvocation) {
@@ -60,10 +68,16 @@ extension AppModel {
             return flash = "nothing here undoes a decision"
         }
         switch command.name {
+        case "undoes.ok":
+            railDismissals.dismiss(.undoes, session: flag.session, fingerprint: flag.fingerprint)
+            flash = "OK: the change stands as it is, the decision is kept and the card is hidden"
         case "undoes.restore": restoreDecision(flag, in: session)
         case "undoes.replace": replaceDecision(flag, in: session)
         case "undoes.notrelated": answerUndoes(flag, .notRelated)
         case "undoes.open": openDecision(flag)
+        case "undoes.dismiss":
+            railDismissals.dismiss(.undoes, session: flag.session, fingerprint: flag.fingerprint)
+            flash = "hidden for this session until it changes; the decision is kept"
         default: break
         }
     }

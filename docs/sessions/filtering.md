@@ -5,7 +5,7 @@ description: Filtering the sessions list with /, and every other list.
 # Filtering
 
 `/` filters the list you are on. Every list filters the same way, with one control at the top of the list: a search
-glyph, the filters you keep as tokens, the text, a count (only while there is filter text) and a filter glyph inside the same shape, as tall as the Sessions controls; the glyph adds a filter. You type in the field (the
+glyph, the filters you keep as tokens, the text, and a count (only while there is filter text). The Sessions rail keeps its filter button in the bar at its foot; the other lists have the filter glyph inside the field. You type in the field (the
 status bar shows the same text, in FILTER mode) and the list narrows as you type.
 
 ![The filter control at rest: the search glyph, the placeholder and the filter glyph](../images/shots/sessions/filter-idle.png)
@@ -15,6 +15,12 @@ how many there are; once you type or keep a filter it reads `2 of 9`, in a slot 
 list under it never moves.
 
 ![Typing a filter: /docs in the status bar, with the number of matches](../images/shots/sessions/filter-typing.png)
+
+## The filter menu
+
+In the Sessions rail the **Filter** button at the foot of the rail opens a menu above it: **SHOW ONLY** lists each state the sessions are in (needs you, working, blocked, done and so on) with how many sessions hold it and a number key, `1` to `9`, that toggles it while the menu is open; **Repo**, **Agent** and **Kind** read `any ›` and open their values; **Clear all** drops every filter. The menu sets the same tokens you can type (`state:blocked`), so the two never disagree.
+
+While a filter is active the rail title reads `Sessions · 4 of 15` over `filtered`, the funnel wears a count badge, and each filter is a removable chip under the field with a `clear` link (`:filter.clear` too).
 
 ## Completion
 
@@ -69,7 +75,7 @@ Mindmap matches a campaign by the components of the work under it.
 
 ## Keeping the filter
 
-Press `↩` to stop typing and keep the filter. The tokens stay beside the field, and `j` and `k` move through the matches.
+Press `↩` to stop typing and keep the filter. The filters stay as chips under the field, and `j` and `k` move through the matches.
 
 ![The kept filter: only sessions matching docs, the pill showing it](../images/shots/sessions/filter-kept.png)
 

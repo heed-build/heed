@@ -81,77 +81,60 @@ struct CommentCount: View {
 
 // MARK: The row
 
-/// The row's PRs at a glance: a pip each for up to three, counts by state from four. A click opens the popover.
-struct PullStrip: View {
+/// The one PR glyph at the right of a calm row, in the state `PullMark` reads from the most pressing PR: a quiet
+/// pull-request glyph, with a tiny green dot when ready, amber when it waits on you, red when failing or in conflict,
+/// a plain check when every PR is merged. Its tooltip is the summary line over everything the old pips said. A click
+/// opens the PR popover, as a click on the old pips did.
+struct PullMarkGlyph: View {
     @Environment(AppModel.self) private var model
     let session: Session
-    let strip: PullGlance.Strip
-    /// Dense rows: the glyphs alone, no comment counts.
-    var bare = false
+    let info: RowPullMark
 
-    var body: some View {
-        HStack(spacing: bare ? 5 : 7) {
-            switch strip {
-            case .empty: EmptyView()
-            case let .pips(pips):
-                ForEach(pips) { pip in
-                    HStack(spacing: 3) {
-                        PullStateGlyph(state: pip.state, working: pip.working, size: 11)
-                        if pip.comments > 0, !bare { CommentCount(number: pip.comments, amber: pip.changesRequested) }
+    @ViewBuilder var body: some View {
+        if info.mark != .none { slot }
+    }
+
+    private var slot: some View {
+        let glyph = mark
+            .padding(.horizontal, 3).padding(.vertical, 1)
+        return Group {
+            if info.open {
+                glyph
+                    .tap(radius: 5) { model.openGlance(session, pulls: true) }
+                    .anchorPreference(key: RailAnchorKey.self, value: .bounds) {
+                        model.railPopover == .glancePulls(session.id) ? ["glance": $0] : [:]
                     }
-                }
-            case let .counts(counts):
-                ForEach(counts.filter { !bare || $0.kind != .comments }) { count in
-                    if count.kind == .comments {
-                        CommentCount(number: count.number, amber: count.amber)
-                    } else {
-                        HStack(spacing: 3) {
-                            Image(systemName: count.kind.symbol).font(.system(size: 11))
-                                .foregroundStyle(count.kind.tint)
-                            Text("\(count.number)").font(Theme.mono(10.5)).foregroundStyle(Theme.fg3)
-                        }
-                    }
-                }
+            } else {
+                glyph
             }
         }
-        .fixedSize()
-        .padding(.horizontal, 3).padding(.vertical, 1)
-        .tap(radius: 5) { model.openGlance(session, pulls: true) }
-        .help(PullGlance.hover(strip))
-        .anchorPreference(key: RailAnchorKey.self, value: .bounds) { model.railPopover == .glancePulls(session.id)
-            ? ["glance": $0] : [:]
-        }
+        .help(info.tip)
+        .accessibilityLabel(info.tip.replacingOccurrences(of: "\n", with: ", "))
         .axID("row-prs-\(session.id)")
     }
-}
 
-/// The other repos as a pill of overlapping tiles and their count; hover names them, a click opens the popover.
-struct RepoPill: View {
-    @Environment(AppModel.self) private var model
-    let session: Session
-
-    var body: some View {
-        let extra = Array(session.involvedRepos.dropFirst())
-        let shown = Array(extra.prefix(RepoGlance.tiles))
-        HStack(spacing: 5) {
-            HStack(spacing: -4) {
-                ForEach(Array(shown.enumerated()), id: \.element) { index, repo in
-                    OrgTile(org: repo.org, color: repo.color, size: 14)
-                        .overlay(RoundedRectangle(cornerRadius: 3.5).strokeBorder(Theme.bg2, lineWidth: 1.5))
-                        .zIndex(Double(shown.count - index))
+    @ViewBuilder private var mark: some View {
+        switch info.mark {
+        case .none:
+            EmptyView()
+        case .merged:
+            Image(systemName: "checkmark").font(.system(size: 11, weight: .medium)).foregroundStyle(Theme.fg3)
+        case .quiet, .ready, .changes, .failing:
+            Image(systemName: "arrow.triangle.pull").font(.system(size: 12)).foregroundStyle(tint)
+                .overlay(alignment: .topTrailing) {
+                    if info.mark == .ready {
+                        Circle().fill(Theme.done).frame(width: 5, height: 5).offset(x: 2, y: -1)
+                    }
                 }
-            }
-            Text("+\(extra.count)").font(Theme.mono(10.5)).foregroundStyle(Theme.fg2)
         }
-        .fixedSize()
-        .padding(.leading, 3).padding(.trailing, 6).padding(.vertical, 2)
-        .background(Capsule().fill(Theme.onFill(0.07)))
-        .tap(radius: 9) { model.openGlance(session, pulls: false) }
-        .help(RepoGlance.names(extra))
-        .anchorPreference(key: RailAnchorKey.self, value: .bounds) { model.railPopover == .glanceRepos(session.id)
-            ? ["glance": $0] : [:]
+    }
+
+    private var tint: Color {
+        switch info.mark {
+        case .failing: Theme.err
+        case .changes: Theme.block
+        case .none, .quiet, .ready, .merged: Theme.fg3
         }
-        .axID("row-repos-\(session.id)")
     }
 }
 

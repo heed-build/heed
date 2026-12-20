@@ -2,6 +2,14 @@ import AppKit
 import Foundation
 import HeedCore
 
+/// What the row's PR glyph draws and says.
+struct RowPullMark {
+    var mark: PullMark
+    var tip: String
+    /// An open PR exists, so a click has a popover to open.
+    var open: Bool
+}
+
 /// What a row's PR and repos popovers have picked: the state chips, the repos' filter and the row under the cursor.
 struct GlanceState {
     var pullChip = PullGlance.Filter.all
@@ -26,6 +34,34 @@ extension AppModel {
                 return swarmPulls[ref.description]?.hold == nil && candidate.isCandidate
             },
             working: { isWorking(on: $0) }
+        )
+    }
+
+    /// The one PR mark of a calm row: the state of the most pressing PR (`PilotStatus`, memoized per pass, so no new
+    /// GitHub call), and its tooltip: the summary line over everything the old pips' hover said.
+    func rowPullMark(of session: Session, readyToMerge: Bool) -> RowPullMark {
+        guard session.chat == nil, !session.trackedPRs.isEmpty else { return RowPullMark(
+            mark: .none,
+            tip: "",
+            open: false
+        ) }
+        let entries = session.trackedPRs.map { ref -> PullMark.Entry in
+            let status = pilotStatus(for: ref)
+            var detail: String?
+            if case .failing = status {
+                detail = github.pull(ref)?.checks.failedNames.first ?? pullDetails[ref.description]?.failingChecks
+                    .first?.name
+            }
+            return PullMark.Entry(ref: ref, status: status, detail: detail)
+        }
+        let strip = PullGlance.strip(glancePips(of: session))
+        return RowPullMark(
+            mark: PullMark.of(
+                PullMark.mostPressing(entries)?.status, readyToMerge: readyToMerge,
+                agentDone: session.state.state == .done
+            ),
+            tip: PullMark.tooltip(summary: PullMark.summary(entries), strip: strip),
+            open: strip != .empty
         )
     }
 

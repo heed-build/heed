@@ -254,6 +254,7 @@ This page is generated from the code (`mise run shots`).
 | `notices.log` | `gm`, `gm` (statuslog), `<Esc>` (statuslog) | the message log: everything the status card said this session, with its source and age (again: close it) |
 | `notices.details` | `gD` | the message log, open on the newest failure: what happened, why, the command, its output, what to do |
 | `worktree.menu` | `gp`, `gp` (statusworktree), `<Esc>` (statusworktree) | the status card's worktree menu: reveal, copy the path, a shell, the editor, update, push |
+| `worktree.sync` | `gz`, `gz` (statusworktree) | the status card's sync button: the worktree menu, on update or push (ahead, behind, changed files) |
 | `rail.pill` `[why|affects|how|repos]` | `zy`, `<Tab>` (railpill), `l` (railpill), `zy` (railpill) | the Summary's pills: open Why, Affects, How or the repos beside it; with none open, the first; again, the next |
 | `rail.ports` | `gx`, `gx` (railports) | the rail's Ports popover: each port's process, pid, status and age (again: close it) |
 | `rail.timeline` | `gV`, `gV` (railtimeline) | the timeline: the session's spine of events and each version of its summary (again: close it) |
@@ -262,8 +263,10 @@ This page is generated from the code (`mise run shots`).
 | `glance.pulls` | `zP`, `zP` (glancepulls) | the session's open PRs from its row: a row each with its checks and comments |
 | `glance.repos` | `zB`, `zB` (glancerepos) | the session's other repos from its row: the prompt it was given and each repo's state (again: close it) |
 | `rowcard.show` | `zI` | the focused session row's card: what it is doing, summary, prompt, repos and PRs |
-| `sessions.menu` `<group|sort|view>` |  | open the Group, Sort or View choices under the sessions filter (again: close them) |
+| `sessions.menu` `<group|sort|filter|view>` |  | open the Group, Sort, Filter or View choices in the bar at the foot of the Sessions rail (again: close them) |
 | `sessions.reverse` | `r` (sessionsmenu) | turn the sessions' sort order round |
+| `sessions.repos.open` | `zb` (sessions), `zb` (sessionshelper), `zb` (sessionshelpers), `zb` (sessionspanel), `zb` (sessionspanelchat), `zb` (sessionspanelpr), `zb` (sessionspromote), `zb` (sessionsside), `zb` (sessionstoolchain) | open Browse on All checkouts, Issues & PRs: the repos button at the foot of the Sessions rail |
+| `sessions.worktrees.open` | `zW` (sessions), `zW` (sessionshelper), `zW` (sessionshelpers), `zW` (sessionspanel), `zW` (sessionspanelchat), `zW` (sessionspanelpr), `zW` (sessionspromote), `zW` (sessionsside), `zW` (sessionstoolchain) | open Browse on All checkouts, Worktrees: every worktree, grouped by repo (the worktrees button at the foot of the Sessions rail) |
 
 ## Modes
 
@@ -609,13 +612,16 @@ This page is generated from the code (`mise run shots`).
 | `notes.more` | `+` (notes) | How we work: add notes after one more session |
 | `notes.fewer` | `-` (notes) | How we work: add notes after one session fewer |
 | `notes.auto` | `t` (notes) | How we work: heed adds notes by itself, on or off |
+| `notes.card.ok` | `zj` (sessions), `zj` (sessionshelper), `zj` (sessionshelpers), `zj` (sessionspanel), `zj` (sessionspanelchat), `zj` (sessionspanelpr), `zj` (sessionspromote), `zj` (sessionsside), `zj` (sessionstoolchain) | the note heed just added for you (right rail): OK, accept and hide the card (the note stays on, nothing is sent) |
 | `notes.card.edit` | `ze` (sessions), `ze` (sessionshelper), `ze` (sessionshelpers), `ze` (sessionspanel), `ze` (sessionspanelchat), `ze` (sessionspanelpr), `ze` (sessionspromote), `ze` (sessionsside), `ze` (sessionstoolchain) | the note heed just added for you (right rail): edit it |
 | `notes.card.undo` | `zu` (sessions), `zu` (sessionshelper), `zu` (sessionshelpers), `zu` (sessionspanel), `zu` (sessionspanelchat), `zu` (sessionspanelpr), `zu` (sessionspromote), `zu` (sessionsside), `zu` (sessionstoolchain) | the note heed just added for you (right rail): remove it |
-| `notes.card.dismiss` | `zN` (sessions), `zN` (sessionshelper), `zN` (sessionshelpers), `zN` (sessionspanel), `zN` (sessionspanelchat), `zN` (sessionspanelpr), `zN` (sessionspromote), `zN` (sessionsside), `zN` (sessionstoolchain) | the note heed just added for you (right rail): keep it, hide the card |
+| `notes.card.dismiss` | `zN` (sessions), `zN` (sessionshelper), `zN` (sessionshelpers), `zN` (sessionspanel), `zN` (sessionspanelchat), `zN` (sessionspanelpr), `zN` (sessionspromote), `zN` (sessionsside), `zN` (sessionstoolchain) | the note heed just added for you (right rail): hide the card for this session until it changes (the note stays on) |
+| `undoes.ok` | `zd` (sessions), `zd` (sessionshelper), `zd` (sessionshelpers), `zd` (sessionspanel), `zd` (sessionspanelchat), `zd` (sessionspanelpr), `zd` (sessionspromote), `zd` (sessionsside), `zd` (sessionstoolchain) | the call-out Undoes a decision (right rail): OK, accept and hide it (the change stands, the decision is kept, nothing is sent) |
 | `undoes.restore` | `zk` (sessions), `zk` (sessionshelper), `zk` (sessionshelpers), `zk` (sessionspanel), `zk` (sessionspanelchat), `zk` (sessionspanelpr), `zk` (sessionspromote), `zk` (sessionsside), `zk` (sessionstoolchain) | the call-out Undoes a decision (right rail): tell the agent which decision to put back |
 | `undoes.replace` | `zc` (sessions), `zc` (sessionshelper), `zc` (sessionshelpers), `zc` (sessionspanel), `zc` (sessionspanelchat), `zc` (sessionspanelpr), `zc` (sessionspromote), `zc` (sessionsside), `zc` (sessionstoolchain) | the call-out Undoes a decision (right rail): changed on purpose, the old decision gives way |
 | `undoes.notrelated` | `zq` (sessions), `zq` (sessionshelper), `zq` (sessionshelpers), `zq` (sessionspanel), `zq` (sessionspanelchat), `zq` (sessionspanelpr), `zq` (sessionspromote), `zq` (sessionsside), `zq` (sessionstoolchain) | the call-out Undoes a decision (right rail): a false alarm |
 | `undoes.open` | `zC` (sessions), `zC` (sessionshelper), `zC` (sessionshelpers), `zC` (sessionspanel), `zC` (sessionspanelchat), `zC` (sessionspanelpr), `zC` (sessionspromote), `zC` (sessionsside), `zC` (sessionstoolchain) | the call-out Undoes a decision (right rail): show the decision in full |
+| `undoes.dismiss` | `zX` (sessions), `zX` (sessionshelper), `zX` (sessionshelpers), `zX` (sessionspanel), `zX` (sessionspanelchat), `zX` (sessionspanelpr), `zX` (sessionspromote), `zX` (sessionsside), `zX` (sessionstoolchain) | the call-out Undoes a decision (right rail): hide it for this session until it changes (the decision is kept) |
 | `notes.sheet.done` | `<CR>` (notesedit), `<Esc>` (notesedit) | a note's sheet: save and close |
 | `notes.sheet.edit` | `i` (notesedit) | a note's sheet: type the sentence (INSERT) |
 | `notes.sheet.every` | `e` (notesedit) | a note's sheet: every agent reads it |

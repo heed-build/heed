@@ -347,6 +347,8 @@ final class AppModel {
     var howWeWork = NotesModel()
     /// A session's change that undoes a settled decision: the right rail's call-out (AppModel+Undoes).
     let undoes = UndoesModel()
+    /// The right rail's cards you dismissed, per session, until they change (RailDismissalsModel).
+    let railDismissals: RailDismissalsModel
     /// The helpers heed runs on your behalf over ACP, and what their splits show (AppModel+Helpers).
     let helpers = HelpersModel()
     /// The goal lead's chat (L0 spike, `HEED_LEAD_CHAT=1`) and the lead sessions its tools answer for, by session id.
@@ -958,6 +960,7 @@ final class AppModel {
         hunch = HunchModel(fixture: isFixture)
         mindmap = MindmapModel(fixture: isFixture)
         recall = RecallLibrary(directory: isFixture ? nil : RecallIndex.defaultDirectory())
+        railDismissals = RailDismissalsModel(url: isFixture ? nil : RailCardDismissals.defaultURL())
         standup = StandupModel(fixture: isFixture)
         telemetry = TelemetryBrowser(fixture: isFixture)
         audit = AuditBrowser(fixture: isFixture)
@@ -3117,6 +3120,7 @@ final class AppModel {
         let targets: [HintTarget] = switch view {
         case .sessions:
             (currentTab?.tree.panes.map { HintTarget.pane($0.id) } ?? [])
+                + list.ordered.flatMap { sessionHelpers(for: $0) }.map { HintTarget.helper($0.id) }
         case .browse, .prs, .watch: itemIDs(view).indices.map { HintTarget.row(view, $0) }
         case .autopilotDone: autopilotDoneLines.indices.map { HintTarget.row(.autopilotDone, $0) }
         case .autopilot, .autopilotWhere, .autopilotRepo, .recall: []
@@ -3638,11 +3642,12 @@ final class AppModel {
         case "select.reveal": revealWorktree()
         case "browse.tab": openBrowseTab(command.arguments.first)
         case "notes.open", "notes.add", "notes.edit", "notes.toggle", "notes.addnow", "notes.remove", "notes.more",
-             "notes.fewer", "notes.auto", "notes.card.edit", "notes.card.undo", "notes.card.dismiss",
+             "notes.fewer", "notes.auto", "notes.card.edit", "notes.card.undo", "notes.card.dismiss", "notes.card.ok",
              "notes.sheet.done", "notes.sheet.edit", "notes.sheet.every", "notes.sheet.claude", "notes.sheet.repos",
              "notes.sheet.repo", "notes.sheet.remove":
             performNotes(command)
-        case "undoes.restore", "undoes.replace", "undoes.notrelated", "undoes.open": performUndoes(command)
+        case "undoes.ok", "undoes.restore", "undoes.replace", "undoes.notrelated", "undoes.open", "undoes.dismiss":
+            performUndoes(command)
         case "cleanup.rules": perform(CommandInvocation(name: "settings.open", arguments: ["worktrees"]))
         // From the bottom of the agent's tab, `pane.down` goes on to the Runs card; any move off the card goes back.
         case "pane.left": leaveRuns(); updateTab { $0.focus(.left) }
@@ -3892,7 +3897,9 @@ final class AppModel {
              "helper.tile.prev", "helper.menu.next", "helper.menu.prev", "helper.menu.pick", "helper.menu.close",
              "helper.dismiss":
             performHelper(command)
-        case "view.browse", "browse.open", "browse.scope", "browse.scope.next", "browse.scope.prev",
+        case "view.browse", "sessions.repos.open", "sessions.worktrees.open", "browse.open", "browse.scope",
+             "browse.scope.next",
+             "browse.scope.prev",
              "browse.scope.toggle", "browse.repos.order", "browse.repos.refresh", "browse.foryou", "browse.seen.all",
              "browse.query.next", "browse.query.prev", "browse.query.save", "browse.older", "browse.refresh",
              "browse.sort", "browse.filter.add", "browse.filter.remove", "browse.query.rename", "browse.query.delete",
@@ -3990,7 +3997,7 @@ final class AppModel {
              "notices.row", "notices.toggle", "notices.fix", "notices.retry", "notices.diagnose", "notices.shell",
              "notices.items":
             performNotices(command)
-        case "worktree.menu", "worktree.reveal", "worktree.copy", "worktree.shell", "worktree.editor",
+        case "worktree.menu", "worktree.sync", "worktree.reveal", "worktree.copy", "worktree.shell", "worktree.editor",
              "worktree.update", "worktree.push", "worktree.row", "worktree.run":
             performWorktree(command)
         case "overlay.close":
@@ -4245,7 +4252,23 @@ final class AppModel {
     /// Every match for the command line, while it is open: for the line typed, not the one cycled to.
     var commandCompletions: [CommandCompletion] {
         guard mode == .command else { return [] }
-        return CommandCompletions.candidates(completionAnchor ?? commandText, completionContext)
+        let line = completionAnchor ?? commandText
+        // The names (before a space) need no context; building it reads every session, agent and goal.
+        return CommandCompletions.candidates(line, line.contains(" ") ? completionContext : CompletionContext())
+    }
+
+    /// The hint of each command in `:`'s list, indexed once per keymap, scope and mode (a row looked its own up, which
+    /// scanned every binding: 200 ms for the empty line).
+    @ObservationIgnored private var cachedKeyHints: (key: [AnyHashable], hints: CommandKeyHints)?
+
+    func commandKeyHints() -> CommandKeyHints {
+        let key: [AnyHashable] = [engine.keymapsGeneration, engine.scope, mode]
+        if let cached = cachedKeyHints, cached.key == key { return cached.hints }
+        let hints = CommandKeyHints(
+            keymaps: engine.keymaps, scoped: engine.scopedKeymaps, scope: engine.scope, mode: mode
+        )
+        cachedKeyHints = (key, hints)
+        return hints
     }
 
     /// What `:` completes arguments over: this session's tabs, PRs and issues, every session, pin, host and agent.
@@ -4486,8 +4509,19 @@ final class AppModel {
     private func performSessionsMenu(_ command: CommandInvocation) {
         switch command.name {
         case "sessions.menu":
-            guard let control = command.arguments.first.flatMap({ SessionsView.Control(rawValue: $0.lowercased()) })
-            else { return flash = "open group, sort or view" }
+            let word = command.arguments.first?.lowercased()
+            if word == "filter" {
+                if railPopover == .sessionsFilter {
+                    railPopover = nil
+                } else {
+                    glance = GlanceState()
+                    railModal = nil
+                    railPopover = .sessionsFilter
+                }
+                return
+            }
+            guard let control = word.flatMap({ SessionsView.Control(rawValue: $0) })
+            else { return flash = "open group, sort, filter or view" }
             if railPopover == .sessionsMenu(control) {
                 railPopover = nil
             } else {
@@ -4496,8 +4530,14 @@ final class AppModel {
                 railPopover = .sessionsMenu(control)
             }
         default:
+            guard let number = command.arguments.first.flatMap({ Int($0) }) else { return }
+            if railPopover == .sessionsFilter {
+                // The Filter menu stays open: a state toggles in the filter, and the chips and the count follow.
+                let states = sessionFilterStates
+                guard states.indices.contains(number - 1) else { return }
+                return toggleFilter(.sessions, "state", states[number - 1].value)
+            }
             guard case let .sessionsMenu(control)? = railPopover,
-                  let number = command.arguments.first.flatMap({ Int($0) }),
                   let choice = control.choice(number, in: sessionsView) else { return }
             railPopover = nil
             perform(CommandInvocation(name: control.command, arguments: [choice.argument]))
@@ -5104,6 +5144,7 @@ final class AppModel {
 
     func deleteSession(_ id: String, removals: [SweepPlan.Removal], kept: [String]) {
         if !isFixture { removeSessionFiles(id) }
+        railDismissals.forget(session: id)
         if let session = sessions.first(where: { $0.id == id }), let chat = session.chat, chat.kind == .scratch,
            session.location.isLocal, !isFixture
         {
@@ -5208,6 +5249,14 @@ final class AppModel {
         switch target {
         case let .session(id):
             select(sessionID: id)
+            engine.enter(.normal)
+        case let .helper(id):
+            if let helper = helpers.run(id),
+               let session = sessions.first(where: { $0.id == helper.sessionID || $0.trackedPRs.contains(helper.ref) })
+            {
+                select(sessionID: session.id)
+                openHelper(id)
+            }
             engine.enter(.normal)
         case let .pane(id):
             updateTab { $0.focused = id }
@@ -7235,7 +7284,7 @@ final class AppModel {
     /// Ends a run: its last screen kept, its tab closed, its worktree and branch removed, the session's worktree
     /// brought up to what it pushed (when it has no changes of its own), and how it went recorded. `outcome` forces
     /// one (timed out, stopped); otherwise it is what the remote branch shows.
-    private func endRun(_ id: String, outcome forced: PilotRun.Outcome? = nil) {
+    func endRun(_ id: String, outcome forced: PilotRun.Outcome? = nil) {
         guard let live = liveRuns.removeValue(forKey: id) else { return }
         // Still the PR's run until its end is read: the next round waits for it (`deliver`).
         if var run = runs.first(where: { $0.id == id }), run.state == .running {
@@ -9710,6 +9759,9 @@ final class AppModel {
         didSet { if taskRuns != oldValue { updateScope() } }
     }
 
+    /// How each task fared before, by `TaskPalette.historyKey`: the picker's detail pane shows it. Kept for the launch.
+    var taskHistory: [String: TaskHistory] = [:]
+
     /// The Runs card's `⋯` actions menu is open.
     var runsMenuOpen = false
 
@@ -10475,6 +10527,8 @@ final class AppModel {
 enum HintTarget: Hashable {
     case session(String)
     case pane(String)
+    /// A helper under a session's row in the rail.
+    case helper(String)
     /// A row in a view's list, by position.
     case row(AppView, Int)
 }

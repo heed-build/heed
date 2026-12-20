@@ -158,10 +158,16 @@ public struct TaskRuns: Hashable, Sendable {
 public enum TaskPalette {
     /// Pinned tasks (the config's), then what the worktree defines by source as discovery found them, then the
     /// built-in commands.
-    public static func ordered(_ tasks: [TaskSpec]) -> [TaskSpec] {
-        tasks.filter { !$0.builtIn && $0.source == .config } + tasks.filter { !$0.builtIn && $0.source != .config }
-            + tasks.filter(\.builtIn)
+    /// With `recents` (task names, the latest first), those that ran before go first, in that order.
+    public static func ordered(_ tasks: [TaskSpec], recents: [String] = []) -> [TaskSpec] {
+        let base = tasks.filter { !$0.builtIn && $0.source == .config }
+            + tasks.filter { !$0.builtIn && $0.source != .config } + tasks.filter(\.builtIn)
+        let recent = recents.compactMap { name in base.first { $0.name == name } }
+        guard !recent.isEmpty else { return base }
+        return recent + base.filter { task in !recent.contains { $0.name == task.name } }
     }
+
+    public static let recentHeading = "Recent"
 
     public static let pinnedHeading = "Pinned"
     public static let builtInHeading = "Built in"
@@ -169,15 +175,16 @@ public enum TaskPalette {
     /// `Found in this worktree · mise`.
     public static func foundHeading(source: TaskSource) -> String { "Found in this worktree · \(source.rawValue)" }
 
-    private static func heading(of task: TaskSpec) -> String {
+    private static func heading(of task: TaskSpec, recents: [String] = []) -> String {
+        if recents.contains(task.name) { return recentHeading }
         if task.builtIn { return builtInHeading }
         return task.source == .config ? pinnedHeading : foundHeading(source: task.source)
     }
 
     /// The heading that goes above `task`, given the one before it: nil when it continues a section.
-    public static func heading(for task: TaskSpec, after previous: TaskSpec?) -> String? {
-        let heading = heading(of: task)
-        return previous.map { Self.heading(of: $0) } == heading ? nil : heading
+    public static func heading(for task: TaskSpec, after previous: TaskSpec?, recents: [String] = []) -> String? {
+        let heading = heading(of: task, recents: recents)
+        return previous.map { Self.heading(of: $0, recents: recents) } == heading ? nil : heading
     }
 
     /// What the card under the search field says about where a run goes: the agent's working folder, and where.
@@ -186,6 +193,22 @@ public enum TaskPalette {
             directory.hasPrefix(Paths.home + "/") ? "~" + directory.dropFirst(Paths.home.count) : directory,
             location.hostName ?? "this Mac"
         )
+    }
+
+    /// The last `lines` non-empty lines of a run's output, for the picker's detail pane: trailing blank lines and
+    /// escape sequences' leftovers dropped, each line cut to `width` characters.
+    public static func tail(of output: String, lines: Int = 8, width: Int = 96) -> [String] {
+        var rows = output.split(separator: "\n", omittingEmptySubsequences: false)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+        while rows.last?.isEmpty == true {
+            rows.removeLast()
+        }
+        return rows.suffix(lines).map { $0.count > width ? String($0.prefix(width - 1)) + "…" : $0 }
+    }
+
+    /// A task's key in the history: where it ran, its source and name.
+    public static func historyKey(directory: String, source: TaskSource, name: String) -> String {
+        "\(directory)|\(source.rawValue)|\(name)"
     }
 
     /// What Send to agent types: the run, its outcome and what it printed. The output is a program's text, so it goes

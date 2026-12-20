@@ -85,6 +85,8 @@ public struct NoticeLog: Equatable, Sendable {
 
     public private(set) var notices: [StatusNotice] = []
     private var nextID = 1
+    /// Every message up to this id has been seen in the log.
+    public private(set) var readThrough = 0
 
     public init() {}
 
@@ -103,6 +105,8 @@ public struct NoticeLog: Equatable, Sendable {
             last.shownAt = nil
             last.dismissed = false
             notices[notices.count - 1] = last
+            // Said again: unread again.
+            readThrough = min(readThrough, last.id - 1)
             return last
         }
         let notice = StatusNotice(
@@ -159,7 +163,21 @@ public struct NoticeLog: Equatable, Sendable {
     }
 
     /// Empties the log and the card.
-    public mutating func clear() { notices.removeAll() }
+    public mutating func clear() {
+        notices.removeAll()
+        readThrough = nextID - 1
+    }
+
+    /// The log was opened: everything in it is seen.
+    public mutating func markRead() { readThrough = nextID - 1 }
+
+    /// The worst severity among the messages not yet seen in the log: the colour of the history glyph's dot. nil when
+    /// everything has been seen, and no dot.
+    public var unreadSeverity: NoticeSeverity? {
+        notices.filter { $0.id > readThrough }.map(\.severity).max()
+    }
+
+    public var unreadCount: Int { notices.count { $0.id > readThrough } }
 
     public func count(_ severity: NoticeSeverity) -> Int { notices.count { $0.severity == severity } }
 

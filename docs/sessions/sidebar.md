@@ -8,7 +8,8 @@ The sidebar lists every open session. Grouped by status, whatever needs you is n
 
 ![The sidebar: pinned sessions, then those needing you, stalled, working, watching and parked](../images/shots/sessions/sidebar.png)
 
-Under the filter field, **Group**, **Sort** and **View** are one row of three glyph buttons ([below](#grouping-and-sorting)); the
+The bar at the foot of the rail holds **Group**, **Sort**, **Filter** and **Density** as four quiet glyph buttons, and the
+**Repos** and **Worktrees** buttons with their counts ([below](#grouping-and-sorting)); the
 bordered **+** button in the header runs what `o` does, and a right-click on it offers **new chat** (`gc`). Every group,
 special or repo, has the same header: a tile, its name in semibold, a chevron at the right and, only when sorted by idle, a
 quiet note on a repo's right (how long its quietest session has been left alone); Can close says `merged`. An open group
@@ -25,8 +26,8 @@ Pinned a pin. Click a header, or fold with `za`.
 | **Chats** | [Chats](chats.md): sessions with no repo or worktree. One that asks or is blocked is in Needs you instead. |
 | **Parked** | Sessions you set aside with `zz`, and finished ones. |
 
-A session that started from work by an [external contributor](../github/browse.md#external-contributors) says `external`
-after its title, and its inspector says what heed did: it ran none of the setup, and a reopen runs none either.
+A session that started from work by an [external contributor](../github/browse.md#external-contributors) shows the grey `external` glyph
+before its age (hover for who and what heed did), and its inspector says what heed did: it ran none of the setup, and a reopen runs none either.
 
 ![A session started from an external contributor's work](../images/shots/sessions/external-origin.png)
 
@@ -36,42 +37,74 @@ events line and on a helper's line. With reduced motion on, the bars stand still
 different signs for three different things: those bars for an agent working, a ring for the app itself waiting on
 something (one to a pane, never one to a row) and a still question mark or hand for a session that waits on you.
 
-Each row has one shape: the session's state glyph, its title (`zt` shows worktree names instead; hover for the other) and,
-at the end, a pin and how long it has been since you touched it, in quiet grey: colour on a row means state, so only a
-row that waits on you takes its state's colour on the age. A title heed just renamed has a small blue dot until the cursor
+Each row has one shape: the session's state glyph, its title (`zt` shows worktree names instead; hover for the other, and
+for the other repos the session touches) and, at the end, a pin, the other repos' tiles, one glyph for its PRs, an `external` glyph when it started
+from an outside contributor's work, and how long it has been since you touched it, in quiet grey: colour on a row means state, so a
+row that waits on you takes a tinted pill (below) instead of the age. A title heed just renamed has a small blue dot until the cursor
 has been on it. A second line shows only when there is something to say, and it says it without sentences: the session's repo (its tile and
-name), then its open PRs at a glance, then a pill for the other repos it touches. Words stay only where nothing else says
-it: `stalled after 3 rounds`, `can't hear it`, `agent not running`, `rate limited`, and why a session can close. A session with no repo record still shows the best it has: the repo of a PR it
+name) when the groups are not by repo. Words stay only where nothing else says it: `can't hear it` and why a session can close (a stall, a rate limit and a stopped agent are pills). A session with no repo record still shows the best it has: the repo of a PR it
 tracks, else its worktree's folder. Grouped by repo, the second line leaves out the repo its header names. The cursor's
 row has the same lines as any row; what the rows leave out is under the [inspector](inspector.md)'s summary. Pin keys
 (`'1`) and the numbers that count rows from the cursor show while keys do (`F`).
 
 **A session that waits on you lights up.** A blocked session (its agent asks for a permission) shows a raised hand in amber,
-its row tints amber with a soft edge and its age says how long it has waited (`waiting 2 h`). A session that asks you
+its row tints amber with a soft edge and its pill says how long it has waited (a hand and `2h`). A session that asks you
 something shows the violet question mark and tints violet. The glyph and the colour say it, so the row carries no
 sentence about what it asks or wants. Nothing moves or pulses. The pane header of its agent carries the same hand and the
 same words, and the right rail has the question. Heed does not repeat the agent's prompt: you answer it where it is, in
 the agent's own prompt in the terminal, and `gy` still lists every ask in one place.
 
-**PRs at a glance.** The second line draws the session's open PRs with no words. With up to three open PRs each has a pip
-in its most urgent state: a red cross for failing checks, a ring for checks running, a green merge glyph for ready to
-merge, and a quiet check for the rest. A comment count follows the pip when threads are open, in amber when changes were
-requested, and a small bolt on the pip means heed is working on that PR now. From four open PRs the pips become counts by
-state, in the order running, failing, comments, ready, with zero counts left out. Merged and closed PRs never show.
+**PRs at a glance.** One glyph at the right of the title stands for all of the session's PRs, in the state of the most
+pressing one (the same ranking Autopilot uses, so conflicts count). There is no number: the tooltip says how many.
 
-![A row with many open PRs: counts by state in place of pips](../images/shots/sessions/row-prs-many.png)
-Hovering names the states. A click, or `zP`, opens the PR popover: a row for each PR with its state glyph, number, title,
+| Glyph | Means |
+|---|---|
+| nothing | No open PR, and nothing merged that is still news |
+| grey pull-request glyph | A PR is open and nothing needs you: checks running or passed, in review, a draft, feedback sent |
+| the same, with a tiny green dot | A PR meets every merge requirement |
+| amber | Changes were requested or review threads are open: your turn |
+| red | A check failed, the PR conflicts with its base, or heed is stuck or stalled on it |
+| a plain check | Every PR is merged. Drawn only while the agent is not done, so a done row never shows two checks |
+
+**The status pill.** In the age's place, a session that needs something draws a small pill: the state's icon and how long.
+Working and paused rows have none (the state glyph already says it); they show the quiet idle time as before.
+
+| Pill | Means |
+|---|---|
+| amber hand and `23h` | Waiting on a permission since then |
+| violet question mark and `2h` | Asking you something |
+| red `!` and `3h` | Stalled after its get-it-green rounds: the tooltip says `Stalled after 3 rounds, last output 3h ago` |
+| amber hourglass | Rate limited (amber, as the dashed ring of its state glyph) |
+| grey power glyph | Its agent is not running |
+
+The words are in the tooltip. On a narrow rail (260 pt or less) only the high-value states keep a pill, as an icon-only
+20 pt disc: waiting, asking, stalled and rate limited; a quiet PR glyph and the external glyph give way first when the
+title would otherwise fall under about 14 characters.
+
+**The other repos.** A session that touches more than one repo shows, before its PR glyph, only the additional repos' tiles,
+overlapped, up to three, with a small `+` when there are more: no text and no count. Hover lists them with their PR states;
+a click opens the repos popover (`zB`) at the mark. A session in one repo shows nothing, and condensed and narrow rails
+leave the mark out (the title's tooltip still names them). The end of the row, left to right: other repos, external,
+PR glyph, pill or age, id.
+
+The external glyph (a person with a shield) is grey, not violet: violet already means a session that asks you something.
+
+Hovering the PR glyph gives the summary first (`2 PRs · most pressing: #44 failing: lint`), then a line for each PR with its
+state, open comments, whether changes were requested and whether heed is on it (a PR heed is working on is also in
+Watching), or from four open PRs the counts by state. A click, or `zP`, opens the PR popover: a row for each PR with its state glyph, number, title,
 a short checks bar and its comment count; on the row under the cursor the glyph of the autopilot button (`a` runs it:
-Make it green or Get it merged, as the PR's card does). With many PRs the popover has state chips with the same counts
+Make it green or Get it merged, as the PR's card does). With many PRs the popover has state chips with the counts
 that filter the list (`c` cycles them), most urgent first, a fade, and Open all in Browse. `↩` reads the PR, `b` opens its
 repo in Browse.
 
-**Other repos.** A session in more than one repo shows a pill of their tiles and how many there are; hovering names the
-repos. A click, or `zB`, opens the repos popover: the prompt the session was given on one line, then a row for each other
+![A row with many open PRs: the popover's state chips](../images/shots/sessions/row-prs-many.png)
+
+**Other repos.** A session in more than one repo says so in its title's tooltip (`Also touches: ingest · markgraph`), in the
+[inspector](inspector.md)'s summary and on the row card (`zI`). `zB` opens the repos popover: the prompt the session was given on one line, then a row for each other
 repo with its state (`#1920 approved`, `3 files`, `↑2`, `clean`), most active first. With eight or more repos it gets a
 filter (`/`) and state chips (`c`), and Open all in Browse.
 
-![A row's PR pips and the PR popover: each PR with its state, number, title, checks bar and comments](../images/shots/sessions/prs-popover.png)
+![The PR popover: each PR with its state, number, title, checks bar and comments](../images/shots/sessions/prs-popover.png)
 
 ![A session with many PRs: the popover's state chips](../images/shots/sessions/prs-popover-many.png)
 
@@ -122,19 +155,30 @@ on its [Mindmap](../insights/mindmap.md) card too. `[sessions] name_sessions = f
 **How long you have been away.** The age on a row (`48m`, `3h`, `2d`) is the time since you last typed in the session
 or went into it, not since its agent last did something. It shows from 15 minutes, always in grey.
 
-A session with a get it green or get it merged [run](../autopilot/green-and-merged.md#runs) working gets a second row under it, in
-any group: `↳`, the goal and PR (`get it green #412`), how long it has run, then its agent and model and the last line
-of its screen. Click it to go to the run's tab. The rail leaves it out.
+A session with a get it green or get it merged [run](../autopilot/green-and-merged.md#runs) working, and each
+[helper](../autopilot/helpers.md) on one of its PRs, gets a one-line child under it, in any group: the kind's glyph, the
+verb and its target (`getting #412 green`), a time pill (`3m 00s`) and, instead of the kind's glyph once it is not working,
+the state's: a hand when it waits for you, a check when it succeeded, a cross when it failed, a stop sign when it stopped.
+Who runs it (`claude via ACP`), its latest line of output and its step are in the tooltip, not on the row. Condensed draws
+the same line, only tighter. A 1 pt hairline under the row shows how far it is: a helper's plan steps done of all of them
+(only when its agent sends a plan), a run's PR checks passed of all of them, a moving stretch while nothing says how far,
+and nothing once it waits or is over. Hover shows **Stop** and **Open**; a click goes to the run's tab, or watches the
+helper in a split under the session's panes (`gW`). The helper under the panes has the sunken well, and in hint mode (`f`)
+each helper takes a letter key. The one thin tree line starts under the parent's state glyph, two points below it, runs
+down past the children and turns into each child's glyph, whatever the parent's second line, PR glyph or density.
+![The rail with two helpers under the pinned session: one-line children on a tree from the parent's glyph, pills and the other repos' tiles](../images/shots/sessions/rows-helpers.png)
 
-A [helper](../autopilot/helpers.md) on one of the session's PRs gets the same kind of row (`↳ helper getting #2841 green`,
-how long, its agent and what it does now); it has no tab, so a click watches it in a split under the session's panes
-(`gW`). The session itself gets one line at the foot of its panes for all the helpers on its PRs, however many (a PR held for the [personas' look](../personas/in-sessions.md) is the only other line there): what
+![The same, condensed](../images/shots/sessions/rows-helpers-dense.png)
+
+![A narrow rail keeps only the high-value pills, as discs](../images/shots/sessions/rows-narrow.png)
+
+A helper has no tab of its own. The session itself gets one line at the foot of its panes for all the helpers on its PRs, however many (a PR held for the [personas' look](../personas/in-sessions.md) is the only other line there): what
 needs you first, amber only then, and a finished one until you have seen it. `gW` watches the one helper, or lists
 them when there are more; `gO` takes one over. Nothing is typed into the session.
 
 ![The lines at the foot of a session's panes: the helper line in amber on top, then a PR held for the personas' look](../images/shots/sessions/foot.png)
 
-![The sidebar with a helper's row under the pinned session: helper getting #2841 green, 3 m 12 s, claude via ACP, wants to run dotnet test](../images/shots/sessions/helper-row.png)
+![The sidebar with a helper's row under the pinned session: a helper's one-line child: getting #2841 green and its time pill](../images/shots/sessions/helper-row.png)
 
 ![One helper on the session's PR: the line at the foot of its panes](../images/shots/sessions/helper-line.png)
 
@@ -170,8 +214,8 @@ A goal's question notifies as an agent asking does ([Notifications](../outside-t
 ## Watching
 
 A session is in Watching while heed is doing something about one of its PRs: feedback sent and not yet addressed, get
-it green on `auto` with checks failing or threads open, or merging on and the PR on its way. A small bolt on that PR's pip
-says so, and hovering the pips names it; the cursor row shows everything. The agent's typing bars still show while it works
+it green on `auto` with checks failing or threads open, or merging on and the PR on its way. The PR glyph's
+tooltip says `heed is on it` for that PR; the cursor row shows everything. The agent's typing bars still show while it works
 on what heed sent.
 
 ![Watching and Stalled in the sidebar](../images/shots/sessions/watching.png)
@@ -180,7 +224,7 @@ on what heed sent.
 stays there until heed next does something on one of its PRs (sends feedback, updates the branch, merges). So a session
 you keep working in, that has PRs in flight, stays where you work. Its PRs still show their state on the row.
 
-**Pinned sessions stay pinned.** The bolt shows on a PR's pip whenever heed is getting it green or merged, and a
+**Pinned sessions stay pinned.** The PR glyph's tooltip says `heed is on it` whenever heed is getting a PR green or merged, and a
 stalled one still says so, typed in or not.
 
 **Needs you comes first.** An agent that asks or is blocked is in Needs you, whatever heed is doing. And a session you park (`zz`) stays in Parked while heed works on its PRs.
@@ -192,18 +236,21 @@ off it. What you do yourself (pin, park) and what needs you show at once.
 
 ## Grouping and sorting
 
-One segmented bar under the filter says how the list is grouped, sorted, filtered and drawn, and changes it. Each cell
-shows its glyph and its current value (`Status`, `Idle`, `All`); a cell whose value is not the default is tinted blue.
-Filter says `All` until something narrows the list, then how many filters do (`2 filters`), and opens the filter menu (the field has no `+` of its own; type `field:value` or press `⇥` to complete).
-View has only two values, so it is the narrow last cell: its glyph is the current mode and a click flips
-between quiet and dense (`zR`). A click on Group or Sort opens that cell's choices under it, the cell sunk while they are open; with keys shown (`F`) each choice has its number, and `r` reverses the sort. Each choice is a
+One bar, clamped to the foot of the rail, says how the list is grouped, sorted, filtered and drawn, and changes it. It
+holds four quiet glyph buttons on the left, each with a tooltip that names its key:
+
+- **Group by** and **Sort by** open their choices above the button, the button sunk while they are open; with keys shown (`F`) each choice has its number, and `r` reverses the sort.
+- **Filter** opens the [filter menu](filtering.md#the-filter-menu). While filters narrow the list the funnel is tinted blue and wears a count badge (`:sessions.menu filter` opens it from the keyboard).
+- **Density** is a toggle: its glyph is the current mode and a click flips between quiet and dense (`zR`), sunk while dense.
+
+On the right, **Repos** and **Worktrees** carry how many there are (a number, then the glyph; the glyphs sit in one right-aligned row at the edge of the rail's content, whatever the numbers say, and `1.2K` stands for 1,200) and leave for [Browse](../github/browse.md): **Repos** (`zb`, `:sessions.repos.open`) opens All checkouts on **Issues & PRs**, **Worktrees** (`zW`, `:sessions.worktrees.open`) opens All checkouts on the [Worktrees](../worktrees/index.md) tab, every worktree grouped by repo. On a narrow rail (a third of the window) the two keep their glyphs, in the same place, and drop the numbers; the tooltip still says them. Each choice is a
 command too, with a key in the sidebar, and `:sessions.group`, `:sessions.sort` and `:sessions.rows` complete their choices:
 
 | | Key | Choices |
 |---|---|---|
 | Group | `zG` (`:sessions.group repo`) | **status** (the groups above), **repo** (each session's first repo), **goal** (the goal it serves; the rest last), **none** |
 | Sort | `T` (`:sessions.sort idle`) | Grouped by repo: **recent** (the repo used last first) or **name** (the repo's name, A to Z); the sessions in a group are always the ones you used last first. Otherwise: **auto** (`attention`: as they came, Parked last touched first), **idle** (longest first), **newest**, **name**; **Reverse** (`r`, `:sessions.reverse`) turns it round. `:sessions.sort touched` and `size` remain |
-| View | `zR` (`:sessions.rows dense`) | **Quiet**, two lines a row, or **Dense**: one 28 pt line with the state, the title, the PRs as bare glyphs, `+N` other repos, the age and the id last |
+| View | `zR` (`:sessions.rows dense`) | **Quiet**, two lines a row, or **Dense**: one 28 pt line with the state, the title, the PR glyph, the age and the id last |
 
 The id (`ka`, `mo`) is a quiet keycap, monospace in a capsule with a hairline (a little stronger on the row under the cursor), after the age, in one column at the right edge of every row, quiet and dense.
 A fading hairline in the gap above each group (not the first) separates the groups.
@@ -257,7 +304,7 @@ confirmation, each to History as merged or closed, and `R` in History reopens on
 
 ![Can close at the bottom of the sidebar](../images/shots/sessions/can-close.png)
 
-The footer counts repos and worktrees; `gb` opens [Browse](../github/browse.md), whose second tab is [Worktrees](../worktrees/index.md).
+The Repos and Worktrees buttons at the foot count them; `gb` opens [Browse](../github/browse.md), whose second tab is [Worktrees](../worktrees/index.md).
 
 ## The rail
 

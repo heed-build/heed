@@ -1371,11 +1371,21 @@ public enum Commands {
         .init("notes.more", "How we work: add notes after one more session", .selection),
         .init("notes.fewer", "How we work: add notes after one session fewer", .selection),
         .init("notes.auto", "How we work: heed adds notes by itself, on or off", .selection),
+        .init(
+            "notes.card.ok",
+            "the note heed just added for you (right rail): OK, accept and hide the card (the note stays on, nothing is sent)",
+            .selection
+        ),
         .init("notes.card.edit", "the note heed just added for you (right rail): edit it", .selection),
         .init("notes.card.undo", "the note heed just added for you (right rail): remove it", .selection),
         .init(
             "notes.card.dismiss",
-            "the note heed just added for you (right rail): keep it, hide the card",
+            "the note heed just added for you (right rail): hide the card for this session until it changes (the note stays on)",
+            .selection
+        ),
+        .init(
+            "undoes.ok",
+            "the call-out Undoes a decision (right rail): OK, accept and hide it (the change stands, the decision is kept, nothing is sent)",
             .selection
         ),
         .init(
@@ -1390,6 +1400,11 @@ public enum Commands {
         ),
         .init("undoes.notrelated", "the call-out Undoes a decision (right rail): a false alarm", .selection),
         .init("undoes.open", "the call-out Undoes a decision (right rail): show the decision in full", .selection),
+        .init(
+            "undoes.dismiss",
+            "the call-out Undoes a decision (right rail): hide it for this session until it changes (the decision is kept)",
+            .selection
+        ),
         .init("notes.sheet.done", "a note's sheet: save and close", .selection),
         .init("notes.sheet.edit", "a note's sheet: type the sentence (INSERT)", .selection),
         .init("notes.sheet.every", "a note's sheet: every agent reads it", .selection),

@@ -122,18 +122,29 @@ struct SettingsStatusBar: View {
     let card: SettingsStatus.Card
 
     var body: some View {
-        HStack(spacing: 12) {
-            ModePill(text: card.pill, color: color)
-            Text(card.crumb).foregroundStyle(Theme.fg2).lineLimit(1).truncationMode(.tail)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            ForEach(Array(card.hints.enumerated()), id: \.offset) { _, hint in
-                Text(StatusCard.text(hint)).lineLimit(1).fixedSize()
+        // The same three columns as the main bar: what Settings has to say needs only the left and the right.
+        CentredBarLayout {
+            HStack(spacing: 16) {
+                ModePill(text: card.pill, color: color)
+                StatusSeparator()
+                Text(card.crumb).font(Theme.ui(13, weight: .semibold)).foregroundStyle(Theme.fg)
+                    .lineLimit(1).truncationMode(.tail)
             }
-            if !card.position.isEmpty { Text(card.position).foregroundStyle(Theme.fg2) }
+            StatusCentreCluster(dropped: [], showsRun: false)
+            Color.clear.frame(width: 0, height: 0)
+            HStack(spacing: 22) {
+                ForEach(Array(card.hints.enumerated()), id: \.offset) { _, hint in
+                    HStack(spacing: 6) {
+                        if !hint.key.isEmpty { StatusKeycap(text: hint.key) }
+                        Text(hint.label)
+                    }
+                    .lineLimit(1).fixedSize()
+                }
+                if !card.position.isEmpty { Text(card.position).foregroundStyle(Theme.fg2) }
+            }
         }
         .font(Theme.ui(12.5))
         .foregroundStyle(Theme.fg3)
-        .padding(.horizontal, 6)
         .frame(height: CGFloat(Gutters.stripHeight))
         .padding(.top, CGFloat(Gutters.islandsToStrip - Gutters.gap))
         .axID("settings-status")

@@ -19,13 +19,15 @@ struct BrowseExternalMark: View {
 struct ExternalMark: View {
     let help: String
     var word = BrowseOrigin.External.marker
+    /// Violet in Browse, where it is a chip; a session's row draws it grey so violet stays "asking".
+    var tint: Color = Theme.ask
 
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: "person.badge.shield.exclamationmark").font(.system(size: 9.5))
             Text(word).font(Theme.ui(11.5))
         }
-        .foregroundStyle(Theme.ask).fixedSize()
+        .foregroundStyle(tint).fixedSize()
         .help(help)
     }
 }

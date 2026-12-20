@@ -92,6 +92,13 @@ public enum WorktreeMenu {
         ]
     }
 
+    /// Where the menu's cursor starts when the sync button opens it: the first of update and push that can run, else
+    /// the
+    /// top.
+    public static func syncCursor(_ entries: [Entry]) -> Int {
+        entries.firstIndex { ($0.command == "worktree.update" || $0.command == "worktree.push") && $0.enabled } ?? 0
+    }
+
     /// An update needs an upstream and something behind it.
     public static func canUpdate(behind: Int, hasUpstream: Bool) -> Bool { hasUpstream && behind > 0 }
 

@@ -26,11 +26,17 @@ struct IconGlyph: View {
     var tint: Color?
     var busy = false
     var spinning = false
+    /// A count or word after the glyph: the button is as wide as it needs, as tall as the square.
+    var label: String?
+    /// The button's state is on (a toggle's, an open menu's): sunken, like a selected row.
+    var active = false
+    /// A small count on the glyph's corner (the Filter button's active filters).
+    var badge: Int?
+    /// With a label: the count sits before the glyph in a trailing-aligned slot this wide, the glyph last in its own
+    /// square, so the glyph never moves with the digits (`SessionsBar.Cluster`).
+    var countSlot: CGFloat?
 
-    var body: some View {
-        let radius = IconButtonSpec.radius(size)
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        let side = IconButtonSpec.frame(size)
+    private var glyph: some View {
         Group {
             if busy {
                 ProgressView().controlSize(.mini).scaleEffect(0.8)
@@ -40,9 +46,35 @@ struct IconGlyph: View {
                     .symbolEffect(.rotate, isActive: spinning)
             }
         }
-        .foregroundStyle(tint ?? (style == .bordered ? Theme.fg2 : Theme.fg3))
-        .frame(width: side, height: side)
+    }
+
+    var body: some View {
+        let radius = IconButtonSpec.radius(size)
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let side = IconButtonSpec.frame(size)
+        HStack(spacing: countSlot == nil ? 4 : 0) {
+            if let label, let countSlot {
+                Text(label).font(Theme.ui(12).monospacedDigit()).lineLimit(1)
+                    .frame(width: countSlot, alignment: .trailing)
+            }
+            glyph.frame(width: countSlot == nil ? nil : side)
+            if let label, countSlot == nil {
+                Text(label).font(Theme.ui(12).monospacedDigit()).lineLimit(1).fixedSize()
+            }
+        }
+        .foregroundStyle(tint ?? (active ? Theme.fg : style == .bordered ? Theme.fg2 : Theme.fg3))
+        .padding(.horizontal, label == nil || countSlot != nil ? 0 : 6)
+        .frame(minWidth: side, minHeight: side, maxHeight: side)
+        .overlay(alignment: .topTrailing) {
+            if let badge {
+                Text("\(badge)").font(Theme.ui(9.5, weight: .semibold)).foregroundStyle(Theme.canvas)
+                    .padding(.horizontal, 4).frame(minWidth: 14, minHeight: 14)
+                    .background(Capsule().fill(tint ?? Theme.fg))
+                    .offset(x: 3, y: -2)
+            }
+        }
         .background {
+            if active { Sunken(radius: radius) }
             if let tint { shape.fill(tint.opacity(0.14)) } else if style == .bordered { shape.fill(Theme.raised) }
         }
         .overlay { if style == .bordered { shape.strokeBorder(Theme.hairline2, lineWidth: 1) } }
@@ -90,6 +122,10 @@ struct IconButton: View {
     var tint: Color?
     var busy = false
     var spinning = false
+    var label: String?
+    var active = false
+    var badge: Int?
+    var countSlot: CGFloat?
     var axName: String?
     var action: (() -> Void)?
 
@@ -98,7 +134,10 @@ struct IconButton: View {
         _ symbol: String, _ title: String, command: String? = nil, arguments: [String] = [], scope: String? = nil,
         target: CommandTarget? = nil, size: IconSize = .regular, style: IconStyle = .quiet, tint: Color? = nil,
         busy: Bool = false,
-        spinning: Bool = false, ax: String? = nil, action: (() -> Void)? = nil
+        spinning: Bool = false, label: String? = nil, active: Bool = false, badge: Int? = nil,
+        countSlot: CGFloat? = nil,
+        ax: String? = nil,
+        action: (() -> Void)? = nil
     ) {
         self.symbol = symbol
         self.title = title
@@ -111,6 +150,10 @@ struct IconButton: View {
         self.tint = tint
         self.busy = busy
         self.spinning = spinning
+        self.label = label
+        self.active = active
+        self.badge = badge
+        self.countSlot = countSlot
         axName = ax
         self.action = action
     }
@@ -123,7 +166,10 @@ struct IconButton: View {
                 model.clickHint(CommandInvocation(name: command, arguments: arguments, target: target))
             }
         } label: {
-            IconGlyph(symbol: symbol, size: size, style: style, tint: tint, busy: busy, spinning: spinning)
+            IconGlyph(
+                symbol: symbol, size: size, style: style, tint: tint, busy: busy, spinning: spinning, label: label,
+                active: active, badge: badge, countSlot: countSlot
+            )
         }
         .buttonStyle(IconButtonStyle(size: size, style: style))
         .help(IconButtonSpec.tooltip(title: title, key: command.map(key)))

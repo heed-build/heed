@@ -914,3 +914,72 @@ extension AppModel {
         helpers.availability = .ready(ACPAgents.adapter(for: "claude")!, path: "/opt/homebrew/bin/claude-agent-acp")
     }
 }
+
+// MARK: The rail's children
+
+extension AppModel {
+    /// Every helper on a session's line that is live, waits for its close-out or failed (a failure is yours to read).
+    func sessionHelpers(for session: Session) -> [HelperRun] {
+        let runs = helperLine(for: session)?.entries.compactMap { helpers.run($0.id) } ?? []
+        return runs.filter { run in
+            if case .failed = run.phase { return true }
+            return run.phase.isLive || run.phase.awaitsCloseOut
+        }
+    }
+
+    /// The one-line children under a session's row: the run working for it, then its helpers.
+    func sessionChildren(for session: Session) -> [HelperChild] {
+        var children: [HelperChild] = []
+        if let run = workingRun(for: session) {
+            children.append(HelperChild.of(
+                run, lastLine: lastLine(of: run), checks: github.pull(run.ref)?.checks, now: Clock.now
+            ))
+        }
+        children += sessionHelpers(for: session).map { HelperChild.of($0, now: Clock.now) }
+        return children
+    }
+
+    func openChild(_ child: HelperChild, of session: Session) {
+        switch child.source {
+        case .run:
+            if let run = runs.first(where: { $0.id == child.id }) { open(run: run) }
+        case .helper:
+            // A click on the one under the panes puts it away, as `helper.watch` always did; else it shows this one.
+            if visibleHelper?.id == child.id {
+                performHelper(CommandInvocation(name: "helper.watch", target: .session(session.id)))
+            } else {
+                select(sessionID: session.id)
+                openHelper(child.id)
+            }
+        }
+    }
+
+    func stopChild(_ child: HelperChild) {
+        switch child.source {
+        case .run: if runs.contains(where: { $0.id == child.id }) { endRun(child.id, outcome: .stopped) }
+        case .helper: stopHelper(child.id, why: "you stopped it")
+        }
+    }
+}
+
+extension AppModel {
+    /// Round 2's rows on the fake world: three helpers on the first session (working with plan steps, waiting, and
+    /// one pushed), a second session with a failed helper, a rate limited and a stopped session, and a session in
+    /// four repos.
+    func loadRowsV2Fixture() {
+        loadHelperFixture(line: true)
+        guard isFixture else { return }
+        if var multi = list.everyone.first(where: { $0.title == "Docs nav spike" }) {
+            multi.repos += (1 ... 4).map { Repo(
+                org: ["nullean", "ingest", "markgraph", "curb"][$0 - 1],
+                name: ["nullean", "ingest", "markgraph", "curb"][$0 - 1]
+            ) }
+            commit(.sessionUpserted(multi))
+        }
+        if var limited = list.everyone.first(where: { $0.title.hasPrefix("Cross-link") }) {
+            limited.state = ObservedState(.limited, reason: "rate limited · resets 5pm")
+            commit(.sessionUpserted(limited))
+        }
+        updateScope()
+    }
+}

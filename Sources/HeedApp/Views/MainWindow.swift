@@ -182,18 +182,21 @@ struct MainWindow: View {
         }
         .overlay(alignment: .bottomTrailing) {
             if let popover = model.statusPopover {
-                ZStack(alignment: .bottomTrailing) {
-                    // hover-exempt: a backdrop, not a control
-                    Color.clear.contentShape(Rectangle()).onTapGesture { model.statusPopover = nil }
+                ZStack(alignment: popover == .log ? .center : .bottomTrailing) {
+                    (popover == .log ? Theme.scrim.opacity(0.5) : Color.clear).contentShape(Rectangle())
+                        // hover-exempt: a backdrop, not a control
+                        .onTapGesture { model.statusPopover = nil }
                     switch popover {
-                    case .log: NoticeLogPopover().padding(.trailing, 12)
+                    // The message log is a modal over the window, centred; the worktree menu hangs over the bar's left.
+                    case .log: NoticeLogPopover()
                     case .worktree:
                         if let worktree = model.statusWorktree {
-                            WorktreeMenuPopover(worktree: worktree).padding(.trailing, 200)
+                            WorktreeMenuPopover(worktree: worktree)
+                                .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 160)
                         }
                     }
                 }
-                .padding(.bottom, 58)
+                .padding(.bottom, popover == .log ? 0 : 58)
             }
         }
         .overlay(alignment: .bottom) {
@@ -372,103 +375,167 @@ private struct SettingsCog: View {
 /// one `F` away.
 struct StatusBar: View {
     @Environment(AppModel.self) private var model
-    @State private var contextWidth: CGFloat = 400
-    /// Where the left content ends and the right content starts, and the bar's width: what the Run control may use.
-    @State private var leftEdge: CGFloat = 0
-    @State private var rightEdge: CGFloat = 10000
-    @State private var barWidth: CGFloat = 1000
 
     var body: some View {
-        HStack(spacing: 12) {
-            ModePill(
-                text: model.modeName.pill,
-                color: Theme.modeColor(model.modeName)
+        // The width is read in layout, not from a state set after it, so the first frame is already the right one.
+        GeometryReader { geometry in bar(width: geometry.size.width) }
+            .font(Theme.ui(12.5))
+            .foregroundStyle(Theme.fg3)
+            .frame(height: CGFloat(Gutters.stripHeight))
+            // Plain text and keycaps on the canvas: no island, no line, no shadow. The mode pill is the one filled
+            // thing. It sits centred in the gap under the islands (`Gutters.foot`): 12 above, 32 here, 12 below.
+            .padding(.top, CGFloat(Gutters.islandsToStrip - Gutters.gap))
+    }
+
+    private func bar(width barWidth: CGFloat) -> some View {
+        let content = barContent
+        let resolved = StatusBarMetrics.resolve(content, barWidth: Double(barWidth))
+        let dropped = resolved.dropped
+        // Columns: the left section, the centre cluster (on the bar's centre), what hangs off the cluster's right
+        // (the diff, a message) and the hints flush right.
+        return CentredBarLayout {
+            leftSection(dropped)
+            StatusCentreCluster(dropped: dropped, showsRun: model.runControl != nil)
+            rightLead(dropped)
+            rightTrail(dropped)
+        }
+    }
+
+    /// The crumb, worktree and sync of the session in view, when it has a worktree and nothing owns the line.
+    private var sessionParts: (crumb: StatusCrumb, repo: Repo, sync: StatusSync?)? {
+        guard model.view == .sessions, let session = model.currentSession, !session.isChat,
+              let worktree = model.statusWorktree, model.mode != .command, !model.filtering
+        else { return nil }
+        let crumb = StatusCrumb.make(
+            host: session.host, repo: worktree.repo.name, worktreePath: worktree.path, isMain: worktree.isMain,
+            recordedBranch: session.branch, currentBranch: worktree.branch, head: worktree.head,
+            pr: session.trackedPRs.first?.number
+        )
+        let sync = worktree.status.map {
+            StatusSync(
+                ahead: $0.ahead, behind: $0.behind, changedFiles: $0.changedFiles + $0.untrackedFiles,
+                hasUpstream: $0.upstream != nil
             )
-            .axID("status-mode")
-            if let tutor = model.tutor { TutorPill(tutor: tutor) }
+        }
+        return (crumb, worktree.repo, sync)
+    }
+
+    /// What the ladder measures: the same values the columns draw.
+    private var barContent: StatusBarContent {
+        var content = StatusBarContent(mode: model.modeName.pill)
+        let parts = sessionParts
+        content.sessionKey = model.currentSession?.shortID
+        content.stepper = stepper
+        content.stepperKeycaps = StatusStepper.usesKeycaps(model.mode) && !model.filtering
+        content.crumb = parts?.crumb
+        content.sync = parts?.sync
+        if parts == nil { content.crumbText = model.titleContext.map { $0.main + ($0.lead ?? "") } ?? "" }
+        content.hasRun = model.runControl != nil
+        content.noticeCharacters = model.currentNotice.map(\.text.count)
+        content.diff = parts == nil || model.mode == .command ? nil : model.statusDiff
+        content.hints = hintItems.map { .init(key: $0.key, label: $0.label) }
+        content.position = position
+        content.stripCharacters = specialStrip?.count
+        return content
+    }
+
+    private var hintItems: [StatusHint] {
+        guard model.pendingKeys.isEmpty, specialStrip == nil else { return [] }
+        return StatusCard.hints(name: model.modeName, keys: cardKeys)
+    }
+
+    // MARK: Left
+
+    @ViewBuilder private func leftSection(_ dropped: Set<StatusBarLadder.Step>) -> some View {
+        let parts = sessionParts
+        HStack(spacing: 16) {
+            HStack(spacing: 10) {
+                ModePill(
+                    text: model.modeName.pill,
+                    color: Theme.modeColor(model.modeName)
+                )
+                .axID("status-mode")
+                if let tutor = model.tutor { TutorPill(tutor: tutor) }
+                if let id = model.currentSession?.shortID, model.view == .sessions,
+                   !(model.currentSession?.isChat ?? true)
+                {
+                    SessionIDChip(id: id, hint: model.mode == .hint, typed: model.hintText)
+                }
+                if let stepper { StatusStepperView(stepper: stepper, dropped: dropped) }
+            }
             if model.filtering {
+                StatusSeparator()
                 filterLine
-            } else if model.mode == .hint {
-                Text(HintKeys.crumb(typed: model.hintText)).font(Theme.mono(12.5)).foregroundStyle(Theme.fg)
-                    .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
             } else if model.mode == .command {
+                StatusSeparator()
                 // What is being typed, where the crumb is otherwise.
                 Text(":" + model.commandText).font(Theme.mono(12.5)).foregroundStyle(Theme.fg)
-                    .lineLimit(1).truncationMode(.head).frame(maxWidth: .infinity, alignment: .leading)
+                    .lineLimit(1).truncationMode(.head)
             } else {
-                context
-            }
-            HStack(spacing: 12) {
-                NoticeCounts()
-                if model.view == .sessions, let worktree = model.statusWorktree, model.mode != .command,
-                   !model.filtering
-                {
-                    StatusWorktreeButton(worktree: worktree)
-                    if let diff = model.statusDiff { StatusDiffButton(diff: diff) }
+                if let parts {
+                    StatusSeparator()
+                    StatusCrumbView(crumb: parts.crumb, repo: parts.repo, dropped: dropped)
+                    if let sync = parts.sync, !dropped.contains(.sync) {
+                        StatusSeparator()
+                        StatusSyncButton(sync: sync, dropped: dropped)
+                    }
+                } else if model.titleContext != nil {
+                    StatusSeparator()
+                    crumb(width: 480)
                 }
-                if model.pendingKeys.isEmpty {
-                    hintsLine
-                } else {
-                    // Half a sequence: the keys so far, and the card over this one that lists what can follow.
+                if model.mode == .hint, !model.hintText.isEmpty {
+                    Text(HintKeys.crumb(typed: model.hintText)).font(Theme.mono(12.5)).foregroundStyle(Theme.fg)
+                        .lineLimit(1)
+                }
+            }
+        }
+    }
+
+    // MARK: Right
+
+    /// What hangs off the cluster's right: the diff, then a message.
+    @ViewBuilder private func rightLead(_ dropped: Set<StatusBarLadder.Step>) -> some View {
+        HStack(spacing: 22) {
+            if sessionParts != nil, model.mode != .command, let diff = model.statusDiff, !dropped.contains(.diff) {
+                StatusDiffWell(diff: diff, dropped: dropped)
+            }
+            notice
+        }
+        .lineLimit(1)
+    }
+
+    /// The hints, flush right, each with its keycap always showing; or the keys of a half-typed sequence.
+    @ViewBuilder private func rightTrail(_ dropped: Set<StatusBarLadder.Step>) -> some View {
+        HStack(spacing: 22) {
+            if model.pendingKeys.isEmpty {
+                if !dropped.contains(.hintKeys) { hintsLine(dropped) }
+            } else {
+                // Half a sequence: the keys so far, and the card over this one that lists what can follow.
+                HStack(spacing: 8) {
                     Text(model.pendingKeys).font(Theme.mono(12.5)).foregroundStyle(Theme.fg)
                     Text("waiting for the next key").foregroundStyle(Theme.fg3)
                 }
-                Text(position).foregroundStyle(Theme.fg2)
             }
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("statusbar")).minX } action: { rightEdge = $0 }
+            if !position.isEmpty { Text(position).foregroundStyle(Theme.fg2) }
         }
-        .coordinateSpace(name: "statusbar")
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
-        // Centred in the free middle, between what the bar says on its left and on its right.
-        .overlay {
-            if model.mode != .command, model.mode != .hint, !model.filtering {
-                RunControlView(free: RunControl.centredFree(
-                    total: Double(barWidth), left: Double(leftEdge), right: Double(barWidth - rightEdge)
-                ))
-            }
-        }
-        .font(Theme.ui(12.5))
-        .foregroundStyle(Theme.fg3)
-        .padding(.horizontal, 6)
-        .frame(height: CGFloat(Gutters.stripHeight))
-        // Plain text and keycaps on the canvas: no island, no line, no shadow. The mode pill is the one filled thing.
-        // It sits centred in the gap under the islands (`Gutters.foot`): 12 above, 32 here, 12 below.
-        .padding(.top, CGFloat(Gutters.islandsToStrip - Gutters.gap))
+        .lineLimit(1)
     }
 
-    /// What you are looking at, then a flash or the first thing wrong with the config.
-    @ViewBuilder private var context: some View {
-        HStack(spacing: 12) {
-            if let host = model.currentSession?.host {
-                // Where the session runs, and how the link is: after the mode pill, before anything else.
-                let palette = HostPalette.color(for: host, configured: model.config.hosts[host]?.color)
-                HStack(spacing: 6) {
-                    Text("@\(host)")
-                    if case let .connected(info) = model.hostStatus(host) {
-                        Text("⇄ \(info.latencyMilliseconds)ms")
-                    } else {
-                        Text("· link down").foregroundStyle(Theme.fg3)
-                    }
-                }
-                .foregroundStyle(palette.foreground)
-                .padding(.horizontal, 10)
-                .frame(height: 24)
-                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(palette.swatch.opacity(0.14)))
-            }
-            crumb(width: contextWidth)
+    /// A flash, or the first thing wrong with the config, at the start of the right column.
+    @ViewBuilder private var notice: some View {
+        if model.mode != .command, !model.filtering {
             if let notice = model.currentNotice {
                 NoticePill(notice: notice)
             } else if let problem = model.configProblems.first {
                 Text("config.toml: \(problem.description)").foregroundStyle(Theme.err).lineLimit(1)
+                    .truncationMode(.middle).frame(maxWidth: 320)
             } else if let problem = model.keyProblems.first {
-                Text("config: \(problem.description)").foregroundStyle(Theme.err)
+                Text("config: \(problem.description)").foregroundStyle(Theme.err).lineLimit(1)
+                    .truncationMode(.middle).frame(maxWidth: 320)
             } else if let problem = model.tools?.problems.first {
-                Text(problem).foregroundStyle(Theme.err).lineLimit(1).truncationMode(.middle)
+                Text(problem).foregroundStyle(Theme.err).lineLimit(1).truncationMode(.middle).frame(maxWidth: 320)
             }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("statusbar")).maxX } action: { leftEdge = $0 }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contextWidth = $0 }
     }
 
     /// What you are looking at: the session's branch and PR, or the PR, issue, worktree or history entry under the
@@ -500,8 +567,9 @@ struct StatusBar: View {
         return max(advance, 6)
     }()
 
-    /// The state's own line when it owns its keys, else the two quiet hints of the mode.
-    @ViewBuilder private var hintsLine: some View {
+    /// The state's own line when it owns its keys, else the hints of the mode: each a keycap, always drawn, and its
+    /// words.
+    @ViewBuilder private func hintsLine(_ dropped: Set<StatusBarLadder.Step>) -> some View {
         if let strip = specialStrip {
             // The longest run of hints that fits, whole hints dropped from the end: the first ones matter most.
             ViewThatFits(in: .horizontal) {
@@ -513,12 +581,20 @@ struct StatusBar: View {
             .font(Theme.mono(11.5))
         } else {
             HStack(spacing: 16) {
-                ForEach(
-                    Array(StatusCard.hints(name: model.modeName, keys: cardKeys).enumerated()),
-                    id: \.offset
-                ) { _, hint in
-                    Text(StatusCard.text(hint)).lineLimit(1).fixedSize()
-                        .clickRuns(hint.command.map { CommandInvocation(name: $0) })
+                ForEach(Array(hintItems.enumerated()), id: \.offset) { _, hint in
+                    HStack(spacing: 6) {
+                        // `⇧⎋ or ⌃\` is two keys, so two caps.
+                        ForEach(
+                            Array(hint.key.components(separatedBy: " or ").enumerated()),
+                            id: \.offset
+                        ) { index, key in
+                            if index > 0 { Text("or") }
+                            if !key.isEmpty { StatusKeycap(text: key) }
+                        }
+                        if !dropped.contains(.hintWords) { Text(hint.label) }
+                    }
+                    .lineLimit(1).fixedSize()
+                    .clickRuns(hint.command.map { CommandInvocation(name: $0) })
                 }
             }
         }
@@ -532,21 +608,30 @@ struct StatusBar: View {
         )
     }
 
+    /// The stepper of a view that is a list with a cursor: where the cursor is, of how many.
+    private var stepper: StatusStepper? {
+        func at(_ cursor: Int, _ count: Int) -> StatusStepper? {
+            count == 0 ? nil : StatusStepper(number: min(cursor, count - 1) + 1, count: count)
+        }
+        switch model.view {
+        case .browse, .prs, .watch: return at(model.cursor(in: model.view), model.itemIDs(model.view).count)
+        case .repos: return at(model.repoCursor, model.worktreeRows.count)
+        case .notes: return at(model.howWeWork.cursor, model.notesPage?.count ?? 0)
+        case .history: return at(model.historyCursor, model.historyRows.count)
+        case .log: return at(model.callLog.cursor, model.callLog.rows.count)
+        case .ledger: return at(model.ledger.cursor, model.ledger.rows.count)
+        case .standup: return at(model.standup.cursor, model.standup.rows.count)
+        case .mindmap: return at(model.mindmap.cursor, model.mindmap.siblings.count)
+        case .goals: return at(model.goals.rowCursor, model.goals.rowCount)
+        case .recall: return at(model.recallUI.cursor, model.recallUI.rowCount)
+        case .sessions: return at(model.cursor, model.list.ordered.count)
+        default: return nil
+        }
+    }
+
+    /// What the stepper does not say: a view's own words beside its position.
     private var position: String {
         switch model.view {
-        case .browse, .prs, .watch:
-            let count = model.itemIDs(model.view).count
-            return "\(count == 0 ? 0 : model.cursor(in: model.view) + 1)/\(count)"
-        case .repos: return "\(model.worktreeRows.isEmpty ? 0 : model.repoCursor + 1)/\(model.worktreeRows.count)"
-        case .notes: return "\((model.notesPage?.count ?? 0) == 0 ? 0 : model.howWeWork.cursor + 1)/\(model.notesPage?.count ?? 0)"
-        case .history: return "\(model.historyRows.isEmpty ? 0 : model.historyCursor + 1)/\(model.historyRows.count)"
-        case .log: return "\(model.callLog.rows.isEmpty ? 0 : model.callLog.cursor + 1)/\(model.callLog.rows.count)"
-        case .ledger:
-            let rows = model.ledger.rows
-            return "\(rows.isEmpty ? 0 : model.ledger.cursor + 1)/\(rows.count)"
-        case .standup:
-            let rows = model.standup.rows
-            return "\(rows.isEmpty ? 0 : model.standup.cursor + 1)/\(rows.count)"
         case .telemetry:
             let rows = model.telemetry.board.rows
             return TelemetryFilter.label(model.telemetry.filter.range)
@@ -558,19 +643,10 @@ struct StatusBar: View {
         case .trace:
             let turns = model.telemetry.trace?.turns.count ?? 0
             return "turn \(turns == 0 ? 0 : model.telemetry.traceTurn + 1)/\(turns)"
-        case .mindmap:
-            let rows = model.mindmap.siblings
-            return "\(rows.isEmpty ? 0 : model.mindmap.cursor + 1)/\(rows.count)"
         case .dashboard:
             let shipped = model.dashboard.board.shipped
             return DashboardText.range(model.dashboard.range) + " · \(shipped.isEmpty ? 0 : model.dashboard.cursor + 1)/"
                 + "\(shipped.count) shipped"
-        case .goals:
-            let goals = model.goals
-            return "\(goals.rowCount == 0 ? 0 : goals.rowCursor + 1)/\(goals.rowCount)"
-        case .recall:
-            let count = model.recallUI.rowCount
-            return "\(count == 0 ? 0 : model.recallUI.cursor + 1)/\(count)"
         case .autopilot:
             return "Autopilot · what heed can do · \(model.autopilotBrowser.capability.title)"
         case .autopilotRepo:
@@ -583,7 +659,7 @@ struct StatusBar: View {
             let lines = model.autopilotDoneLines
             return "Browse · Autopilot · Done this week · "
                 + "\(lines.isEmpty ? 0 : model.autopilotBrowser.doneCursor + 1)/\(lines.count)"
-        case .sessions: return "\(model.list.ordered.isEmpty ? 0 : model.cursor + 1) of \(model.list.ordered.count)"
+        default: return ""
         }
     }
 
@@ -598,7 +674,6 @@ struct StatusBar: View {
             .foregroundStyle(Theme.fg3)
         }
         .lineLimit(1)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// A command's key as bound in `scope`, or two commands' keys on one cap (`j k`).
@@ -789,13 +864,15 @@ extension CommandLineView {
     @ViewBuilder private var completions: some View {
         let matches = model.commandCompletions
         if !matches.isEmpty {
+            let hints = model.commandKeyHints()
             ScrollViewReader { proxy in
                 ListScroll {
-                    VStack(alignment: .leading, spacing: 0) {
+                    // Lazy: the empty line lists every command (700+), of which six rows show.
+                    LazyVStack(alignment: .leading, spacing: 0) {
                         // A shot draws what the window would show: the first rows (it cannot clip a list).
                         let shown = ShotMode.active ? Array(matches.prefix(Self.visibleRows)) : matches
                         ForEach(Array(shown.enumerated()), id: \.offset) { index, match in
-                            row(match, selected: index == model.completionIndex).id(index)
+                            row(match, selected: index == model.completionIndex, hints: hints).id(index)
                         }
                     }
                 }
@@ -808,7 +885,7 @@ extension CommandLineView {
         }
     }
 
-    private func row(_ match: CommandCompletion, selected: Bool) -> some View {
+    private func row(_ match: CommandCompletion, selected: Bool, hints: CommandKeyHints) -> some View {
         HStack(spacing: 14) {
             HStack(spacing: 8) {
                 Text(match.label).font(Theme.mono(13)).lineLimit(1)
@@ -830,7 +907,7 @@ extension CommandLineView {
                 }
                 .font(Theme.ui(12))
                 .fixedSize()
-            } else if match.kind == .command, let key = model.keyLabel(for: match.label) {
+            } else if match.kind == .command, let key = hints.label(for: match.label)?.text {
                 Text(key).font(Theme.mono(11)).foregroundStyle(Theme.fg3)
             }
         }
@@ -1122,85 +1199,158 @@ struct TaskPickerView: View {
         let picker = state.picker
         let matches = picker.matches
         let cursorTask = matches.indices.contains(picker.cursor) ? matches[picker.cursor] : nil
+        let recents = model.taskPickerRecents
         ZStack {
             // hover-exempt: backdrop: a click away dismisses
             Theme.scrim.opacity(0.5).onTapGesture { model.cancelTaskPicker() }
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(Theme.fg3)
-                    if picker.query.isEmpty {
-                        Text("Run a task").font(Theme.ui(14)).foregroundStyle(Theme.fg3)
-                    } else {
-                        CaretText(input: picker.input).font(Theme.mono(13))
+            // The list on the left, the selected task's details on the right, centred in the window.
+            HStack(alignment: .top, spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(Theme.fg3)
+                        if picker.query.isEmpty {
+                            Text("Run a task").font(Theme.ui(14)).foregroundStyle(Theme.fg3)
+                        } else {
+                            CaretText(input: picker.input).font(Theme.mono(13))
+                        }
+                        Spacer()
+                        if state.loading { Text("reading…").font(Theme.mono(11)).foregroundStyle(Theme.fg3) }
                     }
-                    Spacer()
-                    if state.loading { Text("reading…").font(Theme.mono(11)).foregroundStyle(Theme.fg3) }
-                }
-                .padding(.horizontal, 14)
-                .frame(height: 44)
-                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.bg3))
-                .padding(10)
-                HStack(spacing: 8) {
-                    Image(systemName: "folder").font(.system(size: 11)).foregroundStyle(Theme.fg3)
-                    Text(state.folder).font(Theme.mono(12)).foregroundStyle(Theme.fg2)
-                        .lineLimit(1).truncationMode(.head)
-                    Text("·").foregroundStyle(Theme.fg3)
-                    Text(state.place).font(Theme.ui(12)).foregroundStyle(Theme.fg2).lineLimit(1)
-                    Spacer()
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 8)
-                ScrollViewReader { proxy in
-                    ListScroll {
-                        ListStack(alignment: .leading, spacing: 0) {
-                            ForEach(Array(matches.enumerated()), id: \.offset) { index, task in
-                                if let heading = TaskPalette.heading(
-                                    for: task,
-                                    after: index > 0 ? matches[index - 1] : nil
-                                ) {
-                                    Text(heading).font(Theme.ui(12, weight: .medium)).foregroundStyle(Theme.fg2)
-                                        .padding(.horizontal, 20).padding(.top, index == 0 ? 2 : 12).padding(.bottom, 6)
+                    .padding(.horizontal, 14)
+                    .frame(height: 44)
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.bg3))
+                    .padding(10)
+                    HStack(spacing: 8) {
+                        Image(systemName: "folder").font(.system(size: 11)).foregroundStyle(Theme.fg3)
+                        Text(state.folder).font(Theme.mono(12)).foregroundStyle(Theme.fg2)
+                            .lineLimit(1).truncationMode(.head)
+                        Text("·").foregroundStyle(Theme.fg3)
+                        Text(state.place).font(Theme.ui(12)).foregroundStyle(Theme.fg2).lineLimit(1)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 8)
+                    ScrollViewReader { proxy in
+                        ListScroll {
+                            ListStack(alignment: .leading, spacing: 0) {
+                                ForEach(Array(matches.enumerated()), id: \.offset) { index, task in
+                                    if let heading = TaskPalette.heading(
+                                        for: task,
+                                        after: index > 0 ? matches[index - 1] : nil, recents: recents
+                                    ) {
+                                        Text(heading).font(Theme.ui(12, weight: .medium)).foregroundStyle(Theme.fg2)
+                                            .padding(.horizontal, 20).padding(.top, index == 0 ? 2 : 12).padding(
+                                                .bottom,
+                                                6
+                                            )
+                                    }
+                                    row(task, index: index, query: picker.query, selected: index == picker.cursor)
+                                        .id(index)
                                 }
-                                row(task, index: index, query: picker.query, selected: index == picker.cursor)
-                                    .id(index)
                             }
                         }
+                        .onChange(of: picker.cursor) { proxy.scrollTo(picker.cursor) }
                     }
-                    .onChange(of: picker.cursor) { proxy.scrollTo(picker.cursor) }
-                }
-                .frame(maxHeight: 420)
-                if matches.isEmpty, !state.loading {
-                    Text(picker.items.isEmpty ? "No tasks here." : "No task matches.")
-                        .font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
-                        .padding(.horizontal, 20).padding(.vertical, 10)
-                }
-                ForEach(state.notes, id: \.self) { note in
-                    Text(note).font(Theme.ui(12)).foregroundStyle(Theme.block)
-                        .padding(.horizontal, 20).padding(.vertical, 6)
-                }
-                HStack(spacing: 16) {
-                    if cursorTask?.opensInEditor == true {
-                        hint("↩", "open in VS Code")
-                    } else {
-                        hint("↩", "run in the card")
-                        hint("⇧↩", "in a tab")
+                    .frame(maxHeight: 420)
+                    if matches.isEmpty, !state.loading {
+                        Text(picker.items.isEmpty ? "No tasks here." : "No task matches.")
+                            .font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+                            .padding(.horizontal, 20).padding(.vertical, 10)
                     }
-                    hint("⌃r", "read again")
-                    hint("esc", "close")
-                    Spacer()
+                    ForEach(state.notes, id: \.self) { note in
+                        Text(note).font(Theme.ui(12)).foregroundStyle(Theme.block)
+                            .padding(.horizontal, 20).padding(.vertical, 6)
+                    }
+                    HStack(spacing: 16) {
+                        if cursorTask?.opensInEditor == true {
+                            hint("↩", "open in VS Code")
+                        } else {
+                            hint("↩", "run in the card")
+                            hint("⇧↩", "in a tab")
+                        }
+                        hint("⌃r", "read again")
+                        hint("esc", "close")
+                        Spacer()
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 12)
                 }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 12)
+                .frame(width: 460)
+                taskDetailPane(cursorTask)
             }
-            .frame(width: 640)
             .fixedSize(horizontal: false, vertical: true)
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.bg2))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.line))
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .shadow(color: Theme.shadow(0.5), radius: 30).shotRegion(.picker)
-            // Anchored to the footer's Run control: centred over it, opening upward from the status bar.
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            .padding(.bottom, 38 + Theme.gap * 2)
+        }
+    }
+
+    /// The selected task: its command, what its last run printed and how its runs have gone.
+    @ViewBuilder private func taskDetailPane(_ task: TaskSpec?) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if let task {
+                let detail = model.taskDetail(of: task)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(task.name).font(Theme.ui(14, weight: .semibold)).foregroundStyle(Theme.fg).lineLimit(1)
+                    Text(detail.command).font(Theme.mono(11.5)).foregroundStyle(Theme.fg2)
+                        .lineLimit(3).textSelection(.enabled)
+                        .padding(9).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.bg))
+                }
+                section(detail.running ? "Output so far" : "Last output") {
+                    if detail.tail.isEmpty {
+                        Text("Nothing has run here yet.").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                    } else {
+                        VStack(alignment: .leading, spacing: 1) {
+                            ForEach(Array(detail.tail.enumerated()), id: \.offset) { _, line in
+                                Text(line.isEmpty ? " " : line).font(Theme.mono(11)).foregroundStyle(Theme.fg2)
+                                    .lineLimit(1).truncationMode(.tail)
+                            }
+                        }
+                        .padding(9).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.bg))
+                    }
+                }
+                section("Duration") {
+                    if let history = detail.history, !history.entries.isEmpty {
+                        HStack(alignment: .bottom, spacing: 4) {
+                            ForEach(
+                                Array(zip(history.entries, history.heights).enumerated().reversed()),
+                                id: \.offset
+                            ) { _, pair in
+                                RoundedRectangle(cornerRadius: 2)
+                                    .fill(pair.0.exit == 0 ? Theme.done : pair.0.exit == nil ? Theme.fg3 : Theme.err)
+                                    .frame(width: 14, height: max(3, 36 * pair.1))
+                            }
+                            Spacer(minLength: 0)
+                            if let typical = history.typical {
+                                Text("usually \(RunControl.clock(typical))").font(Theme.ui(12))
+                                    .foregroundStyle(Theme.fg2)
+                            }
+                        }
+                        .frame(height: 38, alignment: .bottom)
+                    } else {
+                        Text("No runs yet.").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                    }
+                }
+            } else {
+                Text("Nothing selected.").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(16)
+        .frame(width: 380, alignment: .topLeading)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(Theme.fg.opacity(0.03))
+        .overlay(alignment: .leading) { Theme.line.frame(width: 1) }
+        .axID("task-detail")
+    }
+
+    private func section(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(Theme.ui(11.5, weight: .medium)).foregroundStyle(Theme.fg3)
+            content()
         }
     }
 

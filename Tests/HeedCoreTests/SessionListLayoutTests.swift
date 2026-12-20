@@ -51,12 +51,12 @@ struct SessionListLayoutTests {
         #expect(header.contains("size: SessionListLayout.tileSize"))
         #expect(header.contains(".frame(width: SessionListLayout.tileSize, height: SessionListLayout.tileSize)"))
         #expect(!header.contains("scaleEffect"))
-        #expect(header.contains(".padding(.horizontal, SessionListLayout.leadingInset)"))
+        #expect(header.contains(".padding(.horizontal, CGFloat(RailGrid.contentPad))"))
         let sidebar = try source("Sources/HeedApp/Views/Sidebar.swift")
         let row = try #require(sidebar.range(of: "struct SessionRow"))
         let rowBody = String(sidebar[row.lowerBound...].prefix(6000))
         #expect(rowBody.contains(".frame(width: SessionListLayout.glyphColumn)"))
-        #expect(rowBody.contains(".padding(.leading, SessionListLayout.leadingInset)"))
+        #expect(rowBody.contains(".padding(.horizontal, CGFloat(RailGrid.contentPad))"))
     }
 
     @Test func theHeaderHasItsChevronAtTheRightWithTheCountBesideItOnlyWhenFolded() throws {
@@ -82,7 +82,7 @@ struct SessionListLayoutTests {
         let start = try #require(calm.range(of: "private struct LitRow"))
         let end = try #require(calm.range(of: "/// The shape of a pane inside a section"))
         let body = String(calm[start.lowerBound ..< end.lowerBound])
-        #expect(body.contains(".heedSelected(selected, radius: Theme.Radius.inset)"))
+        #expect(body.contains(".heedSelected(selected, radius: Theme.Radius.railWell)"))
         #expect(!body.contains("Theme.block") && !body.contains("Theme.ask") && !body.contains("LinearGradient"))
     }
 
@@ -133,7 +133,7 @@ struct SessionListLayoutTests {
         let fn = try #require(sidebar.range(of: "private func groupHeader"))
         let body = String(sidebar[fn.lowerBound...].prefix(1200))
         let spacer = try #require(body.range(of: "GroupGapHairline("))
-        let tap = try #require(body.range(of: ".tap(radius: SessionListLayout.hoverRadius)"))
+        let tap = try #require(body.range(of: ".tap(radius: CGFloat(RailGrid.wellRadius))"))
         // The spacer comes before, and outside, the view that takes the hover and the tap.
         #expect(spacer.lowerBound < tap.lowerBound)
         #expect(!body[..<spacer.lowerBound].contains(".tap("))
@@ -143,7 +143,6 @@ struct SessionListLayoutTests {
         #expect(SessionListLayout.hasHairline(first: false))
         #expect(!SessionListLayout.hasHairline(first: true))
         #expect(SessionListLayout.hairlineHeight == 1)
-        #expect(SessionListLayout.hairlineInset == 10)
         #expect(SessionListLayout.hairlineAlpha == 0.12)
         // Centred in the gap, Quiet (20) and Dense (18).
         #expect(SessionListLayout.hairlineOffset(gap: SessionListLayout.groupGap) == 9.5)
@@ -154,7 +153,7 @@ struct SessionListLayoutTests {
         #expect(body.contains("SessionListLayout.hairlineAlpha"))
         #expect(body.contains("startPoint: .leading, endPoint: .trailing"))
         #expect(body.contains(".frame(height: SessionListLayout.hairlineHeight)"))
-        #expect(body.contains(".padding(.horizontal, SessionListLayout.hairlineInset)"))
+        #expect(body.contains(".padding(.horizontal, inset)"))
         let sidebar = try source("Sources/HeedApp/Views/Sidebar.swift")
         #expect(sidebar.contains("hairline: SessionListLayout.hasHairline(first: first)"))
     }
@@ -182,11 +181,11 @@ struct SessionListLayoutTests {
         let controls = try source("Sources/HeedApp/Views/SessionsControls.swift")
         let head = try #require(controls.range(of: "struct SessionsRailHeader"))
         let body = String(controls[head.lowerBound...].prefix(3200))
-        #expect(body.contains("SessionsView.countSubtitle("))
+        #expect(body.contains("SessionsBar.subtitle("))
         #expect(body.contains("newMenu"))
         #expect(body.contains("\"sidebar.toggle\""))
         // Filter and density live once, in the bar: no capsule, no second filter button or density toggle here.
-        let end = try #require(controls.range(of: "struct SessionsControls"))
+        let end = try #require(controls.range(of: "enum SessionsControls"))
         let head2 = String(controls[head.lowerBound ..< end.lowerBound])
         #expect(!head2.contains("Capsule()"))
         #expect(!head2.contains("FilterMenu"))
@@ -194,9 +193,50 @@ struct SessionListLayoutTests {
         #expect(!head2.contains("Control.view.command"))
         let sidebar = try source("Sources/HeedApp/Views/Sidebar.swift")
         #expect(sidebar.contains("SessionsRailHeader("))
-        #expect(sidebar.contains("FacetFilterBar(view: .sessions, stacked: true, plus: false)"))
-        #expect(sidebar.contains("RailFooter("))
+        #expect(sidebar
+            .contains("FacetFilterBar(view: .sessions, stacked: true, plus: false, railGrid: true, chipsBelow: true)"))
         #expect(sidebar.contains("style: .bordered"))
+    }
+
+    /// The rail's structure (design round 2, filters A): header, the search field, the chips, the list, and ONE bar
+    /// clamped at the foot that replaces the pill row and the `N repos · N worktrees` footer.
+    @Test func theRailIsHeaderSearchChipsListAndOneBottomBar() throws {
+        let sidebar = try source("Sources/HeedApp/Views/Sidebar.swift")
+        let rail = try #require(sidebar.range(of: "SessionsRailHeader("))
+        let body = String(sidebar[rail.lowerBound...].prefix(2400))
+        let positions = [
+            "SessionsRailHeader(",
+            "FacetFilterBar(",
+            "SessionFilterChips()",
+            "sessionList(list)",
+            "SessionsBottomBar(",
+        ]
+        .compactMap { body.range(of: $0)?.lowerBound }
+        #expect(positions.count == 5)
+        #expect(positions == positions.sorted(), "header, field, chips, list, bar in that order")
+        #expect(!sidebar.contains("RailFooter("), "the bar replaced the footer")
+        #expect(!sidebar.contains("SessionsControls()"), "the pill row is gone")
+        #expect(sidebar.contains("SessionsBottomBar(width: width)"))
+    }
+
+    /// The bar's buttons are IconButtons with a title (and so a tooltip), never a bare glyph that is clicked.
+    @Test func theBarButtonsAreIconButtonsWithTitles() throws {
+        let controls = try source("Sources/HeedApp/Views/SessionsControls.swift")
+        let start = try #require(controls.range(of: "struct SessionsBottomBar: View"))
+        let end = try #require(controls.range(of: "struct SessionsFilterMenu"))
+        let bar = String(controls[start.lowerBound ..< end.lowerBound])
+        #expect(
+            bar.components(separatedBy: "IconButton(").count - 1 == 4,
+            "group and sort share one, then filter, density, and the one count button repos and worktrees share"
+        )
+        #expect(!bar.contains(".tap("), "no clicked bare glyph")
+        #expect(!bar.contains("Image(systemName:"))
+        for needle in [
+            "reposTooltip(", "worktreesTooltip(", "filterHover(", "rowsHover(", "control.hover(view)",
+            "\"sessions.repos.open\"", "\"sessions.worktrees.open\"",
+        ] {
+            #expect(bar.contains(needle), "\(needle) missing")
+        }
     }
 
     @Test func theSessionIdIsPlainMonoTextInOneFixedColumnAfterTheAge() throws {
@@ -212,27 +252,40 @@ struct SessionListLayoutTests {
         #expect(body.contains(".background(Capsule()") && body.contains(".overlay(Capsule().strokeBorder("))
         #expect(body.contains("HintTypedText(label: id, typed: typed)"))
         #expect(body.contains("selected"))
-        // After the age, in the title line, quiet and dense alike: one place, no overlay.
-        let line = try #require(sidebar.range(of: "private var titleLine"))
-        let title = String(sidebar[line.lowerBound...].prefix(2400))
-        let age = try #require(title.range(of: "            age\n"))
-        let id = try #require(title.range(of: "            idChip\n"))
-        #expect(age.lowerBound < id.lowerBound)
+        // The right cluster, in one place: other repos, external, the PR glyph, the pill or age, then the id.
+        let line = try #require(sidebar.range(of: "private var cluster"))
+        let title = String(sidebar[line.lowerBound...].prefix(4000))
+        let repos = try #require(title.range(of: "ExtraReposMarkView("))
+        let external = try #require(title.range(of: "ExternalMark("))
+        let pull = try #require(title.range(of: "PullMarkGlyph("))
+        let pill = try #require(title.range(of: "RowPillView("))
+        let age = try #require(title.range(of: "Text(age)"))
+        let id = try #require(title.range(of: "                idChip\n"))
+        #expect(repos.lowerBound < external.lowerBound && external.lowerBound < pull.lowerBound)
+        #expect(pull.lowerBound < pill.lowerBound && pill.lowerBound < age.lowerBound && age.lowerBound < id.lowerBound)
+        #expect(!sidebar.contains("PullStrip") && !sidebar.contains("RepoPill") && !sidebar.contains("denseGlance"))
         #expect(!sidebar.contains(".overlay(alignment: .bottomTrailing) {\n            // Under the age"))
         #expect(CalmPalette.idInk.dark == 0xC9CDD3)
     }
 
-    @Test func theSegmentedBarHasFourCellsAndTheViewCellToggles() throws {
+    @Test func theBarHasFourViewButtonsThenTheTwoCountButtonsAndTheDensityToggles() throws {
         let controls = try source("Sources/HeedApp/Views/SessionsControls.swift")
-        let start = try #require(controls.range(of: "struct SessionsControls"))
-        let end = try #require(controls.range(of: "struct SessionSelectionBar"))
+        let start = try #require(controls.range(of: "struct SessionsBottomBar: View"))
+        let end = try #require(controls.range(of: "struct SessionsFilterMenu"))
         let bar = String(controls[start.lowerBound ..< end.lowerBound])
-        let order = ["cell(.group", "cell(.sort", "filterCell\n", "toggleCell(view)"]
-            .compactMap { bar.range(of: $0)?.lowerBound }
-        #expect(order.count == 4 && order == order.sorted())
-        #expect(bar.contains("CommandInvocation(name: control.command)"))
-        #expect(bar.contains("SessionsView.filterValue(active: active)"))
-        #expect(bar.contains("static let toggleWidth"))
+        let order = [
+            "menuButton(.group",
+            "menuButton(.sort",
+            "filterButton(active)",
+            "SessionsView.Control.view.command",
+            "\"sessions-repos\"",
+            "\"sessions-worktrees\"",
+        ]
+        .compactMap { bar.range(of: $0)?.lowerBound }
+        #expect(order.count == 6 && order == order.sorted())
+        #expect(bar.contains("showsCounts(width:"))
+        #expect(bar.contains("arrowEdge: .top"), "the menus open above the bar")
+        #expect(controls.contains("static let toggleWidth"))
     }
 
     @Test func theBrowseRailGroupsFoldThroughTheSharedHeader() throws {

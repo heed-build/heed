@@ -597,7 +597,8 @@ struct SurfaceGuardTests {
 
     @Test func everyFieldUsesTheBrighterFieldSurface() throws {
         #expect(try source("Sources/HeedApp/Theme/Calm.swift").contains(".fieldSurface(ring: ring)"))
-        #expect(try source("Sources/HeedApp/Views/FacetFilterBar.swift").contains(".fieldSurface(ring:"))
+        #expect(try source("Sources/HeedApp/Views/FacetFilterBar.swift")
+            .contains(".fieldSurface(radius: radius, ring: ring)"))
         #expect(try source("Sources/HeedApp/Views/Settings/SettingsRows.swift").contains(".fieldSurface("))
         #expect(try source("Sources/HeedApp/Theme/Surfaces.swift").contains("static let fieldPlaceholder = fg2"))
     }

@@ -30,6 +30,9 @@ public struct ModeEngine: Sendable {
     /// Per-view bindings (`[keys.repos]`), checked before NORMAL's own; VISUAL keeps to its own keymap, except in the
     /// views of `DefaultKeys.visualScopes`.
     public private(set) var scopedKeymaps: [String: Keymap]
+    /// Counts `setKeymaps` calls, so what is derived from the keymaps (`CommandKeyHints`) is rebuilt only when they
+    /// change.
+    public private(set) var keymapsGeneration = 0
     /// The view whose scoped bindings apply, e.g. `repos`.
     public var scope: String?
 
@@ -75,6 +78,7 @@ public struct ModeEngine: Sendable {
     public mutating func setKeymaps(_ keymaps: [Mode: Keymap], scoped: [String: Keymap] = [:]) {
         self.keymaps = keymaps
         scopedKeymaps = scoped
+        keymapsGeneration += 1
         reset()
     }
 

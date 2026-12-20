@@ -12,11 +12,16 @@ struct Sidebar: View {
                 count: model.sessions.count,
                 waiting: list.groups.values.count(where: { $0 == .needsYou }),
                 working: list.groups.values.count(where: { $0 == .working }),
+                matches: list.ordered.count,
+                filtered: model.sessionsFiltered,
                 newMenu: newMenu
             )
-            FacetFilterBar(view: .sessions, stacked: true, plus: false)
-                .padding(.horizontal, 16)
+            FacetFilterBar(view: .sessions, stacked: true, plus: false, railGrid: true, chipsBelow: true)
+                .padding(.horizontal, CGFloat(RailGrid.inset))
                 .padding(.bottom, 10)
+            SessionFilterChips()
+                .padding(.horizontal, CGFloat(RailGrid.inset))
+                .padding(.bottom, 8)
 
             if model.sessions.isEmpty {
                 // Centred where the sessions would be, rather than under an empty list.
@@ -29,15 +34,13 @@ struct Sidebar: View {
                     pointerText: "New to heed?"
                 )
             } else {
-                controls
                 sessionList(list)
             }
-            RailFooter(
-                text: "\(model.repos.count) repos · \(model.worktreeCount) worktrees",
-                key: model.keyText(for: "view.browse")
-            )
+            // The one bar, clamped to the foot: it also holds the repo and worktree counts the footer had.
+            SessionsBottomBar(width: width)
         }
         .frame(width: width)
+        .environment(\.railWidth, Double(width))
     }
 
     /// New session and new chat, from the header: a menu of what `o` and `gc` do, each with its key as bound. The one
@@ -51,10 +54,6 @@ struct Sidebar: View {
             }
         }
     }
-
-    /// Group, Sort and View, one button group under the filter: each opens its choices, which are the commands
-    /// `sessions.group` (`zG`), `sessions.sort` (`T`) and `sessions.rows` (`zR`) too.
-    private var controls: some View { SessionsControls() }
 
     private func sessionList(_ list: SessionList) -> some View {
         // Select mode: the picks, read once for the whole list.
@@ -102,53 +101,56 @@ struct Sidebar: View {
     ) -> some View {
         let index = list.index(of: session.id) ?? 0
         let group = list.groups[session.id] ?? .working
-        SessionRow(
-            session: session,
-            number: list.lineNumber(of: index, cursor: model.cursor),
-            isCursor: index == model.cursor,
-            pinNumber: list.pinIndex(of: session.id).map { $0 + 1 },
-            hint: model.hintLabel(for: .session(session.id)),
-            pilot: model.pilotStatus(of: session),
-            readyToMerge: session.trackedPRs.contains(where: model.readyToMerge),
-            group: group,
-            label: section.header != .canClose && Self.showsLabel(group, model.sessionPilot(session))
-                ? model.watchLabel(of: session) : nil,
-            closeReason: section.header == .canClose ? model.closeReadiness(of: session)?.reason : nil,
-            hostColor: session.host.flatMap { model.config.hosts[$0]?.color },
-            hostLink: session.host.map { model.hostStatus($0) },
-            agentless: model.resumeOffer(for: session) != nil,
-            showsTitle: model.sidebarShowsTitles,
-            rows: list.view.rows,
-            // Grouped by something else, a parked session stays in its group, quietly.
-            quiet: group == .parked && section.group != .parked && section.header != .canClose,
-            // Under its repo's header, the repo is not said again.
-            hidesRepo: section.header == .repo(session.placeRepo ?? Repo(org: "", name: "")),
-            helperOnIt: model.sessionHelper(for: session) != nil,
-            picked: selecting ? picks.contains(session.id) : nil
-        )
-        .axID("session-row-\(index + 1)")
-        .contentShape(Rectangle())
-        .rowCardHover(session.id)
-        .tap(hover: false) { model.clickSession(session.id) }
-        .simultaneousGesture(TapGesture(count: 2).onEnded {
-            model.clickSession(session.id, insert: true)
-        })
-        .rightClickMenu { model.rightClickSession(session.id) } _: {
-            model.sessionMenu(session.id)
-        }
-        .id(session.id)
-        // A get it green / get it merged run working for it, under it in any group.
-        if let run = model.workingRun(for: session) {
-            RunChildRow(run: run, lastLine: model.lastLine(of: run))
-                .contentShape(Rectangle())
-                .tap { model.open(run: run) }
-                .help("Go to the run's tab")
-        } else if let helper = model.sessionHelper(for: session) {
-            // A helper on its PR: no tab of its own; a click watches it under the panes.
-            HelperChildRow(helper: helper)
-                .clickRuns(CommandInvocation(
-                    name: "helper.watch", target: .session(session.id)
-                ))
+        let dense = model.sessionsView.rows == .dense
+        let children = model.sessionChildren(for: session)
+        RailTreeGroup(childCount: children.count) {
+            SessionRow(
+                session: session,
+                number: list.lineNumber(of: index, cursor: model.cursor),
+                isCursor: index == model.cursor,
+                pinNumber: list.pinIndex(of: session.id).map { $0 + 1 },
+                hint: model.hintLabel(for: .session(session.id)),
+                pilot: model.pilotStatus(of: session),
+                readyToMerge: session.trackedPRs.contains(where: model.readyToMerge),
+                group: group,
+                label: section.header != .canClose && Self.showsLabel(group, model.sessionPilot(session))
+                    ? model.watchLabel(of: session) : nil,
+                closeReason: section.header == .canClose ? model.closeReadiness(of: session)?.reason : nil,
+                hostColor: session.host.flatMap { model.config.hosts[$0]?.color },
+                hostLink: session.host.map { model.hostStatus($0) },
+                agentless: model.resumeOffer(for: session) != nil,
+                showsTitle: model.sidebarShowsTitles,
+                rows: list.view.rows,
+                // Grouped by something else, a parked session stays in its group, quietly.
+                quiet: group == .parked && section.group != .parked && section.header != .canClose,
+                // Under its repo's header, the repo is not said again.
+                hidesRepo: section.header == .repo(session.placeRepo ?? Repo(org: "", name: "")),
+                helperOnIt: model.sessionHelper(for: session) != nil,
+                picked: selecting ? picks.contains(session.id) : nil
+            )
+            .axID("session-row-\(index + 1)")
+            .contentShape(Rectangle())
+            .rowCardHover(session.id)
+            .tap(hover: false) { model.clickSession(session.id) }
+            .simultaneousGesture(TapGesture(count: 2).onEnded {
+                model.clickSession(session.id, insert: true)
+            })
+            .rightClickMenu { model.rightClickSession(session.id) } _: {
+                model.sessionMenu(session.id)
+            }
+            .id(session.id)
+        } children: {
+            // A get it green / get it merged run and the helpers working for it, under it in any group.
+            ForEach(Array(children.enumerated()), id: \.element.id) { offset, child in
+                HelperChildRow(
+                    child: child, index: offset, dense: dense,
+                    selected: child.source == .helper && model.visibleHelper?.id == child.id,
+                    hint: child.source == .helper ? model.hintLabel(for: .helper(child.id)) : nil,
+                    typed: model.hintText,
+                    open: { model.openChild(child, of: session) },
+                    stop: { model.stopChild(child) }
+                )
+            }
         }
     }
 
@@ -185,11 +187,12 @@ struct Sidebar: View {
             // The space above a group is a spacer with a hairline in it, outside the header's hit and hover area.
             GroupGapHairline(
                 gap: SessionListLayout.gapAbove(first: first, dense: dense),
-                hairline: SessionListLayout.hasHairline(first: first)
+                hairline: SessionListLayout.hasHairline(first: first),
+                inset: CGFloat(RailGrid.inset), fades: false
             )
             header(section, count: count, folded: folded, dense: dense)
-                .padding(.horizontal, 6)
-                .tap(radius: SessionListLayout.hoverRadius) { if section.foldable { model.toggleFold(section.id) } }
+                .padding(.horizontal, CGFloat(RailGrid.inset))
+                .tap(radius: CGFloat(RailGrid.wellRadius)) { if section.foldable { model.toggleFold(section.id) } }
                 .help(section.foldable ? (section.collapsed ? "Open the group" : "Fold the group") : "")
             Color.clear.frame(height: dense ? 0 : 2)
         }
@@ -265,6 +268,7 @@ struct Sidebar: View {
 struct SessionRow: View {
     @Environment(AppModel.self) private var model
     @Environment(\.keyVisibility) private var keyVisibility
+    @Environment(\.railWidth) private var railWidth
     let session: Session
     let number: Int
     let isCursor: Bool
@@ -313,17 +317,18 @@ struct SessionRow: View {
                     .foregroundStyle(isCursor ? Theme.ink : Theme.fg3)
                     .padding(.horizontal, 4)
                     .background(RoundedRectangle(cornerRadius: 4).fill(isCursor ? Theme.inverse : .clear))
-                    .frame(width: 22, alignment: .trailing)
+                    .frame(width: CGFloat(RailGrid.numberWidth), alignment: .trailing)
                     .padding(.top, 1)
-                    .padding(.trailing, 10 - SessionListLayout.glyphGap)
+                    .padding(.trailing, CGFloat(RailGrid.numberGap - SessionListLayout.glyphGap))
             }
             // Unheard: the state is the last one heed heard, so it draws as a guess.
             if let picked {
-                SelectBox(on: picked).frame(width: SessionListLayout.glyphColumn).padding(.top, 2)
+                SelectBox(on: picked).treeGlyph(.parent).frame(width: SessionListLayout.glyphColumn).padding(.top, 2)
             } else {
                 StateGlyph(
                     state: session.state.state, guessed: session.state.source == .guessed || session.unheard != nil
                 )
+                .treeGlyph(.parent)
                 .frame(width: SessionListLayout.glyphColumn)
                 .padding(.top, 3)
             }
@@ -332,20 +337,21 @@ struct SessionRow: View {
                 if !folded { phraseLine }
             }
         }
-        .padding(.leading, SessionListLayout.leadingInset)
-        .padding(.trailing, 12)
+        .padding(.horizontal, CGFloat(RailGrid.contentPad))
         .padding(.vertical, folded ? 0 : 10)
         .frame(height: folded ? 28 : nil)
         .opacity(quiet && !isCursor ? 0.6 : 1)
         .litRow(selected: isCursor)
         .background {
             if picked == true {
-                RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.block.opacity(0.13))
+                RoundedRectangle(cornerRadius: CGFloat(RailGrid.wellRadius), style: .continuous)
+                    .fill(Theme.block.opacity(0.13))
             }
         }
         .overlay {
             if picked == true {
-                RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.block.opacity(0.4))
+                RoundedRectangle(cornerRadius: CGFloat(RailGrid.wellRadius), style: .continuous)
+                    .strokeBorder(Theme.block.opacity(0.4))
             }
         }
         // A session on a host gets a rail in the host's colour: dashed while the link is down, dimmed when offline.
@@ -355,16 +361,19 @@ struct SessionRow: View {
                 if hostLink?.isConnected == false {
                     Rectangle().stroke(palette.swatch, style: StrokeStyle(lineWidth: 3, dash: [4, 4]))
                         .frame(width: 1.5).padding(.vertical, 4).opacity(0.7)
+                        .padding(.leading, CGFloat(RailGrid.ruleInset))
                 } else {
-                    palette.swatch.frame(width: 3).padding(.vertical, 4)
+                    palette.swatch.frame(width: CGFloat(RailGrid.ruleWidth)).padding(.vertical, 4)
+                        .padding(.leading, CGFloat(RailGrid.ruleInset))
                 }
             } else if session.isChat {
                 // A chat's rail is neutral: it belongs to no repo.
-                Theme.fg3.opacity(0.5).frame(width: 3).padding(.vertical, 4)
+                Theme.fg3.opacity(0.5).frame(width: CGFloat(RailGrid.ruleWidth)).padding(.vertical, 4)
+                    .padding(.leading, CGFloat(RailGrid.ruleInset))
             }
         }
         .opacity(isOffline ? 0.55 : 1)
-        .padding(.horizontal, 6)
+        .padding(.horizontal, CGFloat(RailGrid.inset))
         .shotRegion(.sessionRow, item: session.id)
     }
 
@@ -382,18 +391,18 @@ struct SessionRow: View {
                 .lineLimit(light == .none || folded ? 1 : 2)
                 .truncationMode(showsTitle ? .tail : .middle)
                 .layoutPriority(1)
-                .help(showsTitle ?
-                    (session.titleSeen ? session.worktreeName : "heed named it from what it is doing")
-                    : session.title)
+                .help(SessionRowTips.title(
+                    showsTitle
+                        ? (session.titleSeen ? session.worktreeName : "heed named it from what it is doing")
+                        : session.title,
+                    alsoTouching: extraRepoList
+                ))
+                // The repos popover (`zB`) points at the title now that the `+N` pill is gone.
+                .anchorPreference(key: RailAnchorKey.self, value: .bounds) {
+                    model.railPopover == .glanceRepos(session.id) && !marksOtherRepos ? ["glance": $0] : [:]
+                }
             if showsTitle, !session.titleSeen {
                 Circle().fill(Theme.busy).frame(width: 6, height: 6).help("heed gave it this name just now")
-            }
-            // Started from work by someone heed does not trust: its setup was held back, and a reopen holds it back
-            // too.
-            if let origin = session.origin {
-                ExternalMark(
-                    help: "Started from work by \(origin.work.who), an external contributor: no installs or setup ran."
-                )
             }
             Spacer(minLength: 4)
             if session.pinned {
@@ -402,10 +411,82 @@ struct SessionRow: View {
             }
             if let pinNumber { KeyCap(text: model.keyText(for: "pin.jump \(pinNumber)")) }
             if let host = session.host { HostChip(location: .host(host), color: hostColor) }
-            if folded { denseGlance }
-            age
-            idChip
+            cluster
         }
+    }
+
+    /// The right cluster, left to right: the other repos, the external glyph, the PR glyph, the pill (or the age) and
+    /// the id. `RowCluster` says which fit at this rail's width and how wide each slot is; the pill and the age are in
+    /// one slot, so the columns line up on the grid. Redrawn every minute; the clock is heed's, so shots pin it.
+    private var cluster: some View {
+        TimelineView(.periodic(from: .now, by: 60)) { _ in
+            let info = model.rowPullMark(of: session, readyToMerge: readyToMerge)
+            let mark = otherRepos
+            let pill = rowPill
+            let age = pill == nil ? ageText : nil // the idle time, when there is no pill
+            let layout = RowCluster.layout(
+                width: railWidth, dense: folded, keysAlways: keyVisibility == .always,
+                .init(
+                    extraRepos: mark == nil ? 0 : extraRepoList.count, hasExternal: session.origin != nil,
+                    pull: info.mark, pill: pill?.kind, hasAge: age != nil, beside: besideWidth
+                )
+            )
+            HStack(spacing: CGFloat(RowCluster.gap)) {
+                if layout.shows(.extraRepos), let mark { ExtraReposMarkView(session: session, mark: mark) }
+                // Started from work by someone heed does not trust: its setup was held back, and a reopen holds it
+                // back too. A grey glyph, no word: violet is "asking".
+                if layout.shows(.external), let origin = session.origin {
+                    ExternalMark(help: SessionRowTips.external(who: origin.work.who), word: "", tint: Theme.fg3)
+                        .frame(width: CGFloat(RowCluster.slot[.external] ?? 18))
+                }
+                if layout.shows(.pullMark) {
+                    PullMarkGlyph(session: session, info: info)
+                        .frame(width: CGFloat(RowCluster.slot[.pullMark] ?? 20))
+                }
+                if layout.pill != .none {
+                    Group {
+                        if let pill {
+                            RowPillView(pill: pill, form: layout.pill)
+                        } else if let age {
+                            Text(age).font(Theme.ui(12)).foregroundStyle(Theme.fg3).fixedSize()
+                                .help("You last touched it \(age) ago")
+                        } else {
+                            Color.clear.frame(height: 1)
+                        }
+                    }
+                    .frame(
+                        width: CGFloat(layout.pill == .disc ? RowCluster.discWidth : RowCluster.slot[.pill] ?? 48),
+                        alignment: .trailing
+                    )
+                }
+                idChip
+            }
+            .fixedSize(horizontal: true, vertical: false)
+        }
+    }
+
+    /// What the title line holds before the cluster: a pin, its key, a host chip, each with its gap.
+    private var besideWidth: Double {
+        (session.pinned ? 16 : 0) + (pinNumber != nil ? 30 : 0) + (session.host != nil ? 70 : 0)
+    }
+
+    /// The extra repos mark: the repos beyond the first, nothing for a session in one repo.
+    private var otherRepos: ExtraReposMark? {
+        guard !extraRepoList.isEmpty else { return nil }
+        return ExtraReposMark.of(extra: extraRepoList, rows: model.glanceRepoRows(of: session))
+    }
+
+    /// Whether the mark carries the repos popover's anchor (it is shown), else the title does.
+    private var marksOtherRepos: Bool {
+        !extraRepoList.isEmpty && !folded && railWidth > RowCluster.narrowWidth
+    }
+
+    private var rowPill: RowPill? {
+        RowPill.of(.init(
+            state: session.state.state, unheard: session.unheard != nil, agentless: agentless,
+            stalledRounds: stalledRounds, reason: session.state.reason, lastActivity: session.lastActivity,
+            touched: session.touched, now: Clock.now
+        ))
     }
 
     /// Its constant id (`SessionIDs`), a quiet mono chip that is always there. In HINT it is the label: lit, and once
@@ -419,48 +500,24 @@ struct SessionRow: View {
         }
     }
 
-    /// `waiting 2 h` while it waits on you, else how long since you touched it (nothing under 15 minutes). Grey: colour
-    /// means state, so only a lit blocked or asking row takes its state's colour.
-    @ViewBuilder private var age: some View {
-        // Redrawn every minute; the clock is heed's, so screenshots pin it.
-        TimelineView(.periodic(from: .now, by: 60)) { _ in
-            if let waited = SessionRowText.waited(
-                state: session.state.state,
-                since: session.lastActivity,
-                now: Clock.now
-            ) {
-                Text(waited).font(Theme.ui(12)).foregroundStyle(ageColor).fixedSize()
-                    .help("Waiting on you since its agent last did anything")
-            } else if let text = SessionsView.idleText(since: session.touched, now: Clock.now) {
-                Text(text).font(Theme.ui(12)).foregroundStyle(Theme.fg3).fixedSize()
-                    .help("You last touched it \(text) ago")
-            }
-        }
-    }
+    /// How long since you touched it (nothing under 15 minutes), grey: colour means state, so what waits on you is a
+    /// pill. Its words were `You last touched it 2h ago`.
+    private var ageText: String? { SessionsView.idleText(since: session.touched, now: Clock.now) }
 
-    private var ageColor: Color {
-        switch light {
-        case .none: Theme.fg3
-        case .blocked: Theme.block
-        case .asking: Theme.ask
-        }
-    }
-
-    /// Its repo's tile and name, then what its PRs are doing as pips or counts, the other repos as a pill, and the few
-    /// words that have no glyph (`SessionRowText.note`). No sentence says what a lit row, a PR or a helper already
-    /// shows.
+    /// Its repo's tile and name (not under its own repo's header), and the few words that have no glyph
+    /// (`SessionRowText.note`). Its PRs are one glyph at the right of the title line (`PullMarkGlyph`), the other repos
+    /// are in the title's tooltip. No sentence says what a lit row, a PR or a helper already shows.
     @ViewBuilder private var phraseLine: some View {
-        let note = SessionRowText.note(.init(
+        let calmNote = SessionRowText.note(.init(
             state: session.state.state, unheard: session.unheard != nil, agentless: agentless,
             activity: session.activity, reason: session.state.reason, stalledRounds: stalledRounds, heedLabel: label,
             closeReason: closeReason, readyToMerge: readyToMerge, helperOnIt: helperOnIt
         ))
-        let strip = session.chat == nil ? PullGlance.strip(model.glancePips(of: session)) : .empty
-        if hasPlace || note != nil || strip != .empty {
+        // The pill says a stall, a rate limit and a stopped agent; the note keeps what has no glyph.
+        let note = rowPill?.replacesNote == true ? nil : calmNote
+        if hasPlace || note != nil {
             HStack(spacing: 8) {
                 place
-                if strip != .empty { PullStrip(session: session, strip: strip) }
-                if extraRepos > 0 { RepoPill(session: session) }
                 if let note {
                     Text(note.text).foregroundStyle(Self.color(note.tone)).lineLimit(1).truncationMode(.tail)
                 }
@@ -484,10 +541,10 @@ struct SessionRow: View {
     private var stalledRounds: Int? { if case let .stalled(rounds) = pilot { rounds } else { nil } }
 
     /// Where it works, on the second line only, never before the title: its best repo's tile and name
-    /// (`Session.placeRepo`), a chat's folder. Under its own repo's header the repo is not said again, and a session in
-    /// more repos has a pill of their tiles (`RepoPill`).
-    private var extraRepos: Int { session.chat == nil ? max(session.involvedRepos.count - 1, 0) : 0 }
-    private var hasPlace: Bool { session.chat != nil || (session.placeRepo != nil && !hidesRepo) || extraRepos > 0 }
+    /// (`Session.placeRepo`), a chat's folder. Under its own repo's header the repo is not said again. The repos it
+    /// touches beyond the first are in the title's tooltip (`SessionRowTips.title`).
+    private var extraRepoList: [Repo] { session.chat == nil ? Array(session.involvedRepos.dropFirst()) : [] }
+    private var hasPlace: Bool { session.chat != nil || (session.placeRepo != nil && !hidesRepo) }
 
     @ViewBuilder private var place: some View {
         if let chat = session.chat {
@@ -503,17 +560,6 @@ struct SessionRow: View {
 
     /// Dense: one 28 pt line, whoever has the cursor. Quiet's second line is gone; what it held that has a glyph stays.
     private var folded: Bool { rows == .dense }
-
-    /// Dense's PRs as bare glyphs, then the other repos as `+N`; a click on either opens its popover.
-    @ViewBuilder private var denseGlance: some View {
-        let strip = session.chat == nil ? PullGlance.strip(model.glancePips(of: session)) : .empty
-        if strip != .empty { PullStrip(session: session, strip: strip, bare: true) }
-        if extraRepos > 0 {
-            Text("+\(extraRepos)").font(Theme.ui(11.5)).foregroundStyle(Theme.fg3).fixedSize()
-                .tap(radius: 5) { model.openGlance(session, pulls: false) }
-                .help(RepoGlance.names(Array(session.involvedRepos.dropFirst())))
-        }
-    }
 
     private var isOffline: Bool { if case .offline = hostLink { true } else { false } }
 }
@@ -589,79 +635,12 @@ struct PendingChips: View {
     }
 }
 
-/// A run working for a session, under its row: `↳`, the goal and PR in heed's blue, how long, then who runs it and
-/// the last line of its screen.
-struct RunChildRow: View {
-    let run: PilotRun
-    let lastLine: String?
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 6) {
-            Text("↳").font(Theme.mono(11)).foregroundStyle(Theme.fg3)
-            StateGlyph(state: .working, size: 10).padding(.top, 2)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(verbatim: "\(run.goal.rawValue) #\(run.ref.number)")
-                        .font(Theme.ui(12, weight: .medium))
-                        .foregroundStyle(Theme.busy)
-                    Spacer(minLength: 4)
-                    TimelineView(.periodic(from: run.startedAt, by: 30)) { _ in
-                        Text(RunRow.duration(run)).font(Theme.mono(10.5)).foregroundStyle(Theme.fg3)
-                    }
-                }
-                Text(verbatim: ([run.model.map { "\(run.agent) \($0)" } ?? run.agent] + [lastLine].compactMap(\.self))
-                    .joined(separator: " · "))
-                    .font(Theme.ui(11))
-                    .foregroundStyle(Theme.fg3)
-                    .truncationMode(.tail)
-            }
-        }
-        .lineLimit(1)
-        .padding(.leading, 40)
-        .padding(.trailing, 12)
-        .padding(.vertical, 6)
-        .background(Theme.busy.opacity(0.05))
-        .overlay(alignment: .leading) {
-            Theme.busy.opacity(0.5).frame(width: 2).padding(.vertical, 2).padding(.leading, 32)
-        }
-    }
-}
-
-/// A helper working on one of a session's PRs, under the session: what it is and what it does now.
-struct HelperChildRow: View {
-    let helper: HelperRun
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 6) {
-            Text("↳").font(Theme.mono(11)).foregroundStyle(Theme.fg3)
-            StateGlyph(
-                state: helper.phase.awaitsCloseOut ? .done : helper.permission != nil ? .asking : .working,
-                size: 10
-            )
-            .padding(.top, 2)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(verbatim: "helper " + helper.headline.prefix(1).lowercased() + helper.headline.dropFirst())
-                        .font(Theme.ui(12, weight: .medium))
-                        .foregroundStyle(Theme.busy)
-                    Spacer(minLength: 4)
-                    Text(Elapsed.text((helper.endedAt ?? Clock.now).timeIntervalSince(helper.startedAt)))
-                        .font(Theme.mono(10.5)).foregroundStyle(Theme.fg3)
-                }
-                Text(verbatim: ([helper.adapter] + [helper.now].compactMap(\.self)).joined(separator: " · "))
-                    .font(Theme.ui(11))
-                    .foregroundStyle(Theme.fg3)
-                    .truncationMode(.tail)
-            }
-        }
-        .lineLimit(1)
-        .padding(.leading, 40)
-        .padding(.trailing, 12)
-        .padding(.vertical, 6)
-        .background(Theme.busy.opacity(0.05))
-        .overlay(alignment: .leading) {
-            Theme.busy.opacity(0.5).frame(width: 2).padding(.vertical, 2).padding(.leading, 32)
-        }
+/// Where a child row's text starts inside its surface: under the parent's title, so a child sits in the parent's
+/// columns (the relative number's slot included while numbers show).
+enum RailGridChild {
+    static func leading(keys: KeyVisibility) -> CGFloat {
+        CGFloat(RailGrid.childLeading(glyphColumn: SessionListLayout.glyphColumn, glyphGap: SessionListLayout.glyphGap)
+            + (keys == .always ? RailGrid.numberSlot : 0))
     }
 }
 

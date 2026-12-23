@@ -12,9 +12,6 @@ public final class GhosttyRuntime {
     public static let shared = GhosttyRuntime()
 
     let app: ghostty_app_t?
-    /// The config the app runs on. A change of appearance builds a new one; the old one is left allocated, as
-    /// libghostty may still read it from a surface mid-frame, and it is a few kilobytes.
-    private var config: ghostty_config_t?
     /// Whether panes are drawn in the dark scheme; set (`setAppearance`) before the first surface opens.
     private static var isDark = true
     private static var started = false
@@ -28,12 +25,11 @@ public final class GhosttyRuntime {
             NSLog("heed: ghostty_init failed")
         }
         Self.started = true
-        let config = Self.buildConfig()
-        self.config = config
-
         var runtime = Self.runtimeConfig()
-        if let config {
+        if let config = Self.buildConfig() {
             app = withUnsafeMutablePointer(to: &runtime) { ghostty_app_new($0, config) }
+            // ghostty_app_new clones the config (src/apprt/embedded.zig `App.init`), so ours is ours to free.
+            ghostty_config_free(config)
         } else {
             app = nil
         }
@@ -94,9 +90,12 @@ public final class GhosttyRuntime {
 
     private func reload(dark: Bool) {
         guard let app else { return }
-        let fresh = Self.buildConfig()
-        config = fresh
-        if let fresh { ghostty_app_update_config(app, fresh) }
+        guard let fresh = Self.buildConfig() else { return }
+        // Each surface derives its own copy from `fresh` while this call runs and the app clones it for itself
+        // (`App.updateConfig`, `Surface.updateConfig`), so nothing keeps the pointer after it returns: free it, or
+        // every appearance switch leaks a config.
+        ghostty_app_update_config(app, fresh)
+        ghostty_config_free(fresh)
         ghostty_app_set_color_scheme(app, dark ? GHOSTTY_COLOR_SCHEME_DARK : GHOSTTY_COLOR_SCHEME_LIGHT)
     }
 

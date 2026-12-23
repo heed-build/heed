@@ -31,6 +31,8 @@ public final class GhosttySurfaceView: NSView, @preconcurrency NSTextInputClient
     /// The size in pixels last given to the surface: a divider dragged within one pixel, or a layout pass that changed
     /// nothing, does not make the terminal resize (and redraw) again.
     private var surfacePixels: (width: UInt32, height: UInt32)?
+    /// The pending size while a drag is in progress.
+    private var resizeTask: Task<Void, Never>?
     /// What `ghostty_surface_set_occlusion` was last told (nil before the first call).
     private var lastOcclusionVisible: Bool?
     /// This view's entry in `GhosttyRuntime.views`, the `userdata` of its surface.
@@ -66,6 +68,8 @@ public final class GhosttySurfaceView: NSView, @preconcurrency NSTextInputClient
         config.userdata = UnsafeMutableRawPointer(bitPattern: userdataToken)
         config.scale_factor = Double(NSScreen.main?.backingScaleFactor ?? 2)
         config.context = GHOSTTY_SURFACE_CONTEXT_SPLIT
+        // 0 keeps the config's size (heed's 12); a step the person chose applies to terminals made later too.
+        config.font_size = Float(GhosttyRuntime.fontSize)
 
         // C strings must outlive ghostty_surface_new; strdup and free afterwards.
         var allocations: [UnsafeMutablePointer<CChar>] = []
@@ -85,6 +89,14 @@ public final class GhosttySurfaceView: NSView, @preconcurrency NSTextInputClient
             return ghostty_surface_new(app, &config)
         }
         if surface == nil { NSLog("heed: ghostty_surface_new failed for \(launch.directory)") }
+    }
+
+    /// A real font step: libghostty re-rasterises at the new size and the pty's rows and columns follow the surface,
+    /// so the text stays crisp (nothing is scaled). `ghostty_surface_binding_action("set_font_size:N")`.
+    public func setFontSize(_ points: Double) {
+        guard let surface else { return }
+        let action = "set_font_size:\(points)"
+        _ = action.withCString { ghostty_surface_binding_action(surface, $0, UInt(action.utf8.count)) }
     }
 
     // MARK: Reading the screen
@@ -240,7 +252,28 @@ public final class GhosttySurfaceView: NSView, @preconcurrency NSTextInputClient
         ghostty_surface_set_occlusion(surface, visible)
     }
 
+    /// While the window is dragged to a new size the terminal takes it when the drag pauses, so the agent is not told
+    /// to
+    /// redraw dozens of times a second; every other change (a split, a font step) is applied at once.
     private func updateSurfaceSize() {
+        if window?.inLiveResize == true, surfacePixels != nil {
+            resizeTask?.cancel()
+            resizeTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(120))
+                if !Task.isCancelled { self?.applySurfaceSize() }
+            }
+            return
+        }
+        applySurfaceSize()
+    }
+
+    override public func viewDidEndLiveResize() {
+        super.viewDidEndLiveResize()
+        resizeTask?.cancel()
+        applySurfaceSize()
+    }
+
+    private func applySurfaceSize() {
         guard let surface, contentSize.width > 0, contentSize.height > 0 else { return }
         let scaled = convertToBacking(contentSize)
         let pixels = (width: UInt32(scaled.width), height: UInt32(scaled.height))

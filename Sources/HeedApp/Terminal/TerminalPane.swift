@@ -203,6 +203,17 @@ final class TerminalSurfaces {
         return view
     }
 
+    /// Every terminal's text at `points`, and the size new terminals start at: a real font step in libghostty, so the
+    /// pty is told its new rows and columns as the surface re-flows.
+    func setFontSize(_ points: Double) {
+        #if HEED_GHOSTTY
+            GhosttyRuntime.fontSize = points
+            for view in views.values {
+                (view as? GhosttySurfaceView)?.setFontSize(points)
+            }
+        #endif
+    }
+
     /// libghostty asks to close a surface when its process ends; that is the pane's terminal ending.
     private func wireExits() {
         guard !exitsWired else { return }

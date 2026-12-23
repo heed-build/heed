@@ -133,17 +133,14 @@ extension AppModel {
             if layout.dropPlanPane() { commit(.layoutChanged(session: id, layout)) }
             return
         }
-        guard appeared, PlanPaneRules.opensWhenPlanAppears(layout.planState, windowWidth: planWindowWidth),
+        guard appeared, PlanPaneRules.opensWhenPlanAppears(layout.planState, size: planSizeClass),
               let tab = layout.agentTab, layout.showPlan(inTab: tab, focus: false, at: Clock.now)
         else { return }
         commit(.layoutChanged(session: id, layout))
     }
 
-    /// The width of heed's window, nil when there is none (fixtures, shots).
-    private var planWindowWidth: Double? {
-        guard !isFixture, !ShotMode.active else { return nil }
-        return NSApp.windows.first { $0.isMainWindow || $0.isKeyWindow }.map { Double($0.frame.width) }
-    }
+    /// The window's rung on the size ladder; nil in fixtures and shots, which draw wide.
+    private var planSizeClass: SizeClass? { isFixture || ShotMode.active ? nil : zen.shape.size }
 
     /// Typing goes to a terminal: from the plan pane, to the session's own.
     func leavePlanForTerminal() {

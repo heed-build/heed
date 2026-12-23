@@ -60,12 +60,14 @@ struct PlanPaneTests {
     }
 
     @Test func aPlanOnlyOpensByItselfWhenYouNeverChoseAndThereIsRoom() {
-        #expect(PlanPaneRules.opensWhenPlanAppears(nil, windowWidth: 1400))
-        #expect(PlanPaneRules.opensWhenPlanAppears(nil, windowWidth: 760))
-        #expect(PlanPaneRules.opensWhenPlanAppears(nil, windowWidth: nil))
-        #expect(!PlanPaneRules.opensWhenPlanAppears(nil, windowWidth: 759))
-        #expect(!PlanPaneRules.opensWhenPlanAppears(PlanPaneState(choice: .hidden), windowWidth: 1400))
-        #expect(!PlanPaneRules.opensWhenPlanAppears(PlanPaneState(choice: .shown), windowWidth: 1400))
+        #expect(PlanPaneRules.opensWhenPlanAppears(nil, size: .full))
+        #expect(PlanPaneRules.opensWhenPlanAppears(nil, size: .medium))
+        #expect(PlanPaneRules.opensWhenPlanAppears(nil, size: nil))
+        #expect(!PlanPaneRules.opensWhenPlanAppears(nil, size: .side))
+        #expect(!PlanPaneRules.opensWhenPlanAppears(nil, size: .slim))
+        #expect(!PlanPaneRules.opensWhenPlanAppears(nil, size: .mini))
+        #expect(!PlanPaneRules.opensWhenPlanAppears(PlanPaneState(choice: .hidden), size: .full))
+        #expect(!PlanPaneRules.opensWhenPlanAppears(PlanPaneState(choice: .shown), size: .full))
     }
 
     @Test func aHiddenPlanThatChangedWearsTheDot() {

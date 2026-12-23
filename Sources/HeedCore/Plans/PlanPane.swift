@@ -16,18 +16,15 @@ public struct PlanPaneState: Codable, Hashable, Sendable {
 }
 
 public enum PlanPaneRules {
-    /// The window width from which the plan opens by itself (the Medium rung: 760 and up). Narrower, it waits to be
-    /// asked for.
-    public static let opensFromWidth = 760.0
-
     /// The share of the room the terminal keeps when the plan opens beside it.
     public static let terminalShare = 0.62
 
-    /// Whether the pane opens by itself when a plan first appears: only when you never chose, and the window is
-    /// medium or wider (an unknown width, as in fixtures, counts as wide).
-    public static func opensWhenPlanAppears(_ state: PlanPaneState?, windowWidth: Double?) -> Bool {
+    /// Whether the pane opens by itself when a plan first appears: only when you never chose, and the window is on the
+    /// Medium rung or wider (`SizeClass`). At Side, Slim and Mini it waits to be asked for, and the dot on the
+    /// terminal's header says when it changed. An unknown size, as in fixtures, counts as wide.
+    public static func opensWhenPlanAppears(_ state: PlanPaneState?, size: SizeClass?) -> Bool {
         guard state?.choice == nil else { return false }
-        return (windowWidth ?? .infinity) >= opensFromWidth
+        return (size ?? .full) >= .medium
     }
 
     /// Hidden, with a plan that changed since you last looked: the dot.

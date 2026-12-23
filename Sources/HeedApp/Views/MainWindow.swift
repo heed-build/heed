@@ -42,43 +42,143 @@ struct MainWindow: View {
         }
     }
 
-    var body: some View { content.calmTracking() }
+    var body: some View {
+        // The window's own size picks the rung (`SizeLadder`): read in layout, so the first frame is already right.
+        GeometryReader { window in
+            let shape = SizeLadder.classify(
+                width: window.size.width, height: window.size.height, previous: model.zen.shape
+            )
+            let layout = ZenLayout(shape: shape, quiet: model.zen.quiet)
+            content(layout: layout)
+                .environment(\.zenLayout, layout)
+                .onChange(of: window.size, initial: true) { _, size in model.windowMeasured(size) }
+        }
+        .ignoresSafeArea()
+        .calmTracking()
+    }
 
-    private var content: some View {
+    private func content(layout: ZenLayout) -> some View {
         // Rounded sections on a darker canvas, ten points apart, with no divider between them.
         // The top bar holds its own gutters (`Gutters`): a gap above the switcher and one below it, so the first
         // island sits a gap under the switcher as it sits a gap from every other island and edge.
-        VStack(spacing: 0) {
+        let stripShown = layout.statusStripShown(
+            modeIsNormal: model.mode == .normal,
+            messageNeedsLine: model.statusNeedsLine
+        )
+        return Group { if layout.shape.size == .mini { MiniCard(height: model.zen.size.height) } else { regular(
+            layout: layout,
+            stripShown: stripShown
+        ) } }
+        .background(WindowBackdrop())
+        .overlay(alignment: .top) {
+            if ZenAlert.lineShown(layout, needs: model.needsFacts) { AmberLine() }
+        }
+        .onChange(of: model.needsFacts.count) { old, new in
+            if ZenAlert.breathes(from: old, to: new) { model.zen.breathe() }
+        }
+        .overlay {
+            if layout.quiet { QuietEdges() }
+        }
+        .onChange(of: model.cursor) { model.peekQueue() }
+        // (the rest of the window's overlays follow)
+        .modifier(WindowOverlays())
+    }
+
+    // MARK: The ladder's compositions
+
+    /// Sessions at the current rung: the sidebar beside the focus (Medium and Full, as before), the queue as a strip
+    /// over
+    /// it (Side, Slim), or the focus alone (quiet, which peeks the queue at the left edge).
+    @ViewBuilder private func sessionsBody(layout: ZenLayout, width: CGFloat) -> some View {
+        switch layout.queue {
+        case .sidebar:
+            if model.railShown {
+                SessionRail().railIsland().shotRegion(.rail)
+            } else {
+                Sidebar(width: width < 1000 ? 260 : 330).railIsland().shotRegion(.sidebar)
+            }
+            sessionsFocus
+            // The inspector gives way first on narrow windows; `zi` hides it outright.
+            if width >= 1180 {
+                if model.inspectorVisible {
+                    Inspector().shotRegion(.inspector)
+                } else if model.currentSession != nil {
+                    InspectorStrip().shotRegion(.inspector)
+                }
+            }
+        case let .strip(rows):
+            VStack(spacing: Theme.gap) {
+                QueueStrip(rows: rows)
+                sessionsFocus
+            }
+        case .none:
+            sessionsFocus
+                .overlay(alignment: .leading) {
+                    if model.zen.revealed == .left {
+                        Sidebar(width: 300).railIsland()
+                            .onHover { inside in if !inside { model.zen.revealed = .none } }
+                            .transition(.opacity)
+                    }
+                }
+        }
+    }
+
+    @ViewBuilder private var sessionsFocus: some View {
+        if let ask = model.askSelected {
+            AskDetail(ask: ask).frame(maxWidth: .infinity).shotRegion(.center).section()
+        } else {
+            CenterColumn()
+        }
+    }
+
+    /// Quiet's one column, centred at the terminal step's measure; every other rung draws the content as it is.
+    @ViewBuilder private func quietColumn(
+        layout: ZenLayout, width: CGFloat, @ViewBuilder content: () -> some View
+    ) -> some View {
+        if layout.quiet {
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
+                content().frame(width: CGFloat(QuietColumn.width(window: Double(width), step: model.zen.step)))
+                Spacer(minLength: 0)
+            }
+        } else {
+            content()
+        }
+    }
+
+    /// The row above the islands: the title strip, or in quiet the one-line header (the strip returns under the pointer
+    /// at the top edge). The row keeps its height, so nothing moves when the strip appears.
+    @ViewBuilder private func titleArea(layout: ZenLayout) -> some View {
+        if layout.titleStripShown || model.zen.revealed == .top {
             TitleBar().shotRegion(.titleBar)
+                .onHover { inside in
+                    if !inside, layout.quiet { model.zen.revealed = .none }
+                }
+        } else {
+            QuietHeader()
+                .padding(
+                    .leading,
+                    CGFloat(TitleBarGeometry.tabsLeading(fullScreen: TitleBarButtons.shared.fullScreen)) - 6
+                )
+                .padding(.horizontal, 6)
+                .frame(height: CGFloat(TitleBarGeometry.barHeight))
+        }
+    }
+
+    private func regular(layout: ZenLayout, stripShown: Bool) -> some View {
+        VStack(spacing: 0) {
+            titleArea(layout: layout)
             VStack(spacing: Theme.gap) {
                 if model.tutor != nil { TutorBanner().shotRegion(.tutorBanner) }
                 GeometryReader { geometry in
-                    HStack(spacing: Theme.gap) {
+                    quietColumn(layout: layout, width: geometry.size.width) { HStack(spacing: Theme.gap) {
                         if model.settingsShown {
                             // Settings in place of the view, which is kept under it: ⎋ or the cog goes back.
                             SettingsView(section: model.settingsShownPage, embedded: true)
                         } else {
                             switch model.view {
                             case .sessions:
-                                if model.railShown {
-                                    SessionRail().railIsland().shotRegion(.rail)
-                                } else {
-                                    Sidebar(width: geometry.size.width < 1000 ? 260 : 330).railIsland()
-                                        .shotRegion(.sidebar)
-                                }
-                                if let ask = model.askSelected {
-                                    AskDetail(ask: ask).frame(maxWidth: .infinity).shotRegion(.center).section()
-                                } else {
-                                    CenterColumn()
-                                }
-                                // The inspector gives way first on narrow windows; `zi` hides it outright.
-                                if geometry.size.width >= 1180 {
-                                    if model.inspectorVisible {
-                                        Inspector().shotRegion(.inspector)
-                                    } else if model.currentSession != nil {
-                                        InspectorStrip().shotRegion(.inspector)
-                                    }
-                                }
+                                sessionsBody(layout: layout, width: geometry.size.width)
                             case .browse, .repos, .notes, .watch, .autopilot, .autopilotWhere, .autopilotRepo,
                                  .autopilotDone:
                                 // Browse draws its own two sections: the rail and the repo's lists, Autopilot's tab or
@@ -91,7 +191,7 @@ struct MainWindow: View {
                                 if model.view.drawsItsOwnSections { otherView } else { otherView.section() }
                             }
                         }
-                    }
+                    } }
                 }
                 if model.settingsShown {
                     SettingsStatusBar(
@@ -102,123 +202,141 @@ struct MainWindow: View {
                     )
                     .shotRegion(.statusBar)
                 } else {
-                    StatusBar().shotRegion(.statusBar)
+                    if layout.dockShown(model.needsFacts), model.overlay != .approvals { NeedsDock() }
+                    if stripShown { StatusBar().shotRegion(.statusBar) }
                 }
             }
         }
         .padding(.horizontal, Theme.gap)
-        .padding(.bottom, CGFloat(Gutters.stripToBottom))
-        .background(WindowBackdrop())
-        .overlay {
-            if model.overlay == .diff { DiffOverlayView().shotRegion(.diffBody).padding(.top, 44).padding(.bottom, 28) }
-        }
-        .overlay {
-            if model.reader != nil { ReaderView().shotRegion(.reader).padding(.top, 44).padding(.bottom, 28) }
-        }
-        .overlay {
-            if model.issueReader != nil { IssueReaderView().shotRegion(.reader).padding(.top, 44).padding(.bottom, 28) }
-        }
-        // Key caps draw only while HINT is on; everything over the window below shows its keys always, as a dialog
-        // or the keymap is about its keys.
-        .environment(\.keyVisibility, KeyVisibility.chrome(in: model.mode))
-        // INSERT types into a terminal: the lists are not where the keys go, so a selection is sunken, not accent.
-        .environment(\.listFocused, model.mode != .insert)
-        .environment(\.hintTyped, model.mode == .hint ? model.hintText : "")
-        .overlayPreferenceValue(RailAnchorKey.self) { anchors in
-            RailPopoverLayer(anchors: anchors)
-        }
-        .overlayPreferenceValue(RowCardAnchorKey.self) { anchor in
-            RowCardLayer(anchor: anchor)
-        }
-        .overlay {
-            RailModalLayer()
-        }
-        .overlay {
-            if model.startWork != nil, !model.startWorkStandalone { StartWorkView() }
-        }
-        .overlay {
-            if model.resume != nil { ResumeView() }
-        }
-        .overlay {
-            if model.goals.form != nil { GoalFormView() }
-            if model.goals.sourceForm != nil { SourceFormView() }
-            if model.goals.swarmForm != nil { SwarmFormView() }
-        }
-        .overlay {
-            if let picker = model.importPicker { ImportPickerView(picker: picker) }
-            if let picker = model.agentImport { AgentImportView(picker: picker) }
-            if let form = model.handoverForm { HandoverPickerView(form: form) }
-            if let preview = model.handoverPreview { HandoverPreviewView(preview: preview) }
-            if let state = model.taskPicker { TaskPickerView(state: state) }
-            if let picker = model.hostsPicker { HostsPickerView(picker: picker) }
-            if let chooser = model.hostRootsChooser { HostRootsView(chooser: chooser) }
-            if let picker = model.linkPicker { LinkPickerView(picker: picker) }
-            if let run = model.runReader { RunReaderView(run: run) }
-            if let summary = model.awaySummary { AwaySummaryView(summary: summary) }
-            if let ref = model.pilotExplain { PilotExplainerView(ref: ref) }
-            if let wizard = model.repoSetup { RepoSetupView(wizard: wizard) }
-        }
-        .overlay {
-            if let state = model.pathImport { PathImportView(state: state) }
-            if let form = model.addRepoDialog { AddRepoView(form: form) }
-            if let palette = model.browse.palette { BrowsePaletteView(palette: palette) }
-            if let builder = model.browse.builder { BrowseBuilderView(builder: builder) }
-            if let builder = model.browse.orgBuilder { BrowseOrgBuilderView(builder: builder) }
-        }
-        .overlay {
-            if let confirmation = model.confirmation { ConfirmationView(confirmation: confirmation) }
-        }
-        .overlay {
-            if model.firstRun != nil { FirstRunView() }
-        }
-        .overlay {
-            if let nudge = model.nudge { NudgeView(nudge: nudge) }
-        }
-        .overlay {
-            if model.overlay == .help { HelpOverlay() }
-        }
-        .overlay {
-            if model.overlay == .approvals { ApprovalsView() }
-        }
-        .overlay(alignment: .bottomTrailing) {
-            if let popover = model.statusPopover {
-                ZStack(alignment: popover == .log ? .center : .bottomTrailing) {
-                    (popover == .log ? Theme.scrim.opacity(0.5) : Color.clear).contentShape(Rectangle())
-                        // hover-exempt: a backdrop, not a control
-                        .onTapGesture { model.statusPopover = nil }
-                    switch popover {
-                    // The message log is a modal over the window, centred; the worktree menu hangs over the bar's left.
-                    case .log: NoticeLogPopover()
-                    case .worktree:
-                        if let worktree = model.statusWorktree {
-                            WorktreeMenuPopover(worktree: worktree)
-                                .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 160)
+        .padding(.bottom, stripShown ? CGFloat(Gutters.stripToBottom) : Theme.gap)
+    }
+}
+
+/// Everything that lays over the window: the diff, readers, dialogs, popovers, the command line and the tutor. The
+/// same for every rung; it only wraps what `MainWindow.content` draws.
+private struct WindowOverlays: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if model.overlay == .diff { DiffOverlayView().shotRegion(.diffBody).padding(.top, 44).padding(
+                    .bottom,
+                    28
+                ) }
+            }
+            .overlay {
+                if model.reader != nil { ReaderView().shotRegion(.reader).padding(.top, 44).padding(.bottom, 28) }
+            }
+            .overlay {
+                if model.issueReader != nil { IssueReaderView().shotRegion(.reader).padding(.top, 44).padding(
+                    .bottom,
+                    28
+                ) }
+            }
+            // Key caps draw only while HINT is on; everything over the window below shows its keys always, as a dialog
+            // or the keymap is about its keys.
+            .environment(\.keyVisibility, KeyVisibility.chrome(in: model.mode))
+            // INSERT types into a terminal: the lists are not where the keys go, so a selection is sunken, not accent.
+            .environment(\.listFocused, model.mode != .insert)
+            .environment(\.hintTyped, model.mode == .hint ? model.hintText : "")
+            .overlayPreferenceValue(RailAnchorKey.self) { anchors in
+                RailPopoverLayer(anchors: anchors)
+            }
+            .overlayPreferenceValue(RowCardAnchorKey.self) { anchor in
+                RowCardLayer(anchor: anchor)
+            }
+            .overlay {
+                RailModalLayer()
+            }
+            .overlay {
+                if model.startWork != nil, !model.startWorkStandalone { StartWorkView() }
+            }
+            .overlay {
+                if model.resume != nil { ResumeView() }
+            }
+            .overlay {
+                if model.goals.form != nil { GoalFormView() }
+                if model.goals.sourceForm != nil { SourceFormView() }
+                if model.goals.swarmForm != nil { SwarmFormView() }
+            }
+            .overlay {
+                if let picker = model.importPicker { ImportPickerView(picker: picker) }
+                if let picker = model.agentImport { AgentImportView(picker: picker) }
+                if let form = model.handoverForm { HandoverPickerView(form: form) }
+                if let preview = model.handoverPreview { HandoverPreviewView(preview: preview) }
+                if let state = model.taskPicker { TaskPickerView(state: state) }
+                if let picker = model.hostsPicker { HostsPickerView(picker: picker) }
+                if let chooser = model.hostRootsChooser { HostRootsView(chooser: chooser) }
+                if let picker = model.linkPicker { LinkPickerView(picker: picker) }
+                if let run = model.runReader { RunReaderView(run: run) }
+                if let summary = model.awaySummary { AwaySummaryView(summary: summary) }
+                if let ref = model.pilotExplain { PilotExplainerView(ref: ref) }
+                if let wizard = model.repoSetup { RepoSetupView(wizard: wizard) }
+            }
+            .overlay {
+                if let state = model.pathImport { PathImportView(state: state) }
+                if let form = model.addRepoDialog { AddRepoView(form: form) }
+                if let palette = model.browse.palette { BrowsePaletteView(palette: palette) }
+                if let builder = model.browse.builder { BrowseBuilderView(builder: builder) }
+                if let builder = model.browse.orgBuilder { BrowseOrgBuilderView(builder: builder) }
+            }
+            .overlay {
+                if let confirmation = model.confirmation { ConfirmationView(confirmation: confirmation) }
+            }
+            .overlay {
+                if model.firstRun != nil { FirstRunView() }
+            }
+            .overlay {
+                if let nudge = model.nudge { NudgeView(nudge: nudge) }
+            }
+            .overlay {
+                if model.overlay == .help { HelpOverlay() }
+            }
+            .overlay {
+                if model.overlay == .approvals { ApprovalsView() }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if let popover = model.statusPopover {
+                    ZStack(alignment: popover == .log ? .center : .bottomTrailing) {
+                        (popover == .log ? Theme.scrim.opacity(0.5) : Color.clear).contentShape(Rectangle())
+                            // hover-exempt: a backdrop, not a control
+                            .onTapGesture { model.statusPopover = nil }
+                        switch popover {
+                        // The message log is a modal over the window, centred; the worktree menu hangs over the bar's
+                        // left.
+                        case .log: NoticeLogPopover()
+                        case .worktree:
+                            if let worktree = model.statusWorktree {
+                                WorktreeMenuPopover(worktree: worktree)
+                                    .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 160)
+                            }
                         }
                     }
+                    .padding(.bottom, popover == .log ? 0 : 58)
                 }
-                .padding(.bottom, popover == .log ? 0 : 58)
             }
-        }
-        .overlay(alignment: .bottom) {
-            if model.mode == .command { CommandLineView().padding(.bottom, 58) }
-        }
-        .overlay(alignment: .bottom) {
-            LeaderHints().padding(.bottom, 58)
-        }
-        // The tutor over everything it can point at (dialogs included), then its picker over that.
-        .overlayPreferenceValue(ShotRegionKey.self) { anchors in
-            if let tutor = model.tutor { TutorLayer(tutor: tutor, anchors: anchors) }
-        }
-        .overlay {
-            if let picker = model.tutorPicker { TutorPickerView(picker: picker) }
-        }
-        // After the overlays, so the dialogs inherit it too.
-        .foregroundStyle(Theme.fg)
-        .ignoresSafeArea()
-        .onAppear {
-            let reopen = openWindow
-            model.reopenWindow = { reopen(id: "main") }
-        }
+            .overlay(alignment: .bottom) {
+                if model.mode == .command { CommandLineView().padding(.bottom, 58) }
+            }
+            .overlay(alignment: .bottom) {
+                LeaderHints().padding(.bottom, 58)
+            }
+            // The tutor over everything it can point at (dialogs included), then its picker over that.
+            .overlayPreferenceValue(ShotRegionKey.self) { anchors in
+                if let tutor = model.tutor { TutorLayer(tutor: tutor, anchors: anchors) }
+            }
+            .overlay {
+                if let picker = model.tutorPicker { TutorPickerView(picker: picker) }
+            }
+            // After the overlays, so the dialogs inherit it too.
+            .foregroundStyle(Theme.fg)
+            .ignoresSafeArea()
+            .onAppear {
+                let reopen = openWindow
+                model.reopenWindow = { reopen(id: "main") }
+            }
     }
 }
 
@@ -226,6 +344,7 @@ struct MainWindow: View {
 /// needs you. What you are looking at lives on the status card below, not here.
 struct TitleBar: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.zenLayout) private var zen
 
     var body: some View {
         GeometryReader { geometry in
@@ -237,10 +356,11 @@ struct TitleBar: View {
                 Color.clear.frame(
                     width: TitleBarGeometry.tabsLeading(fullScreen: TitleBarButtons.shared.fullScreen) - 6, height: 1
                 )
-                if geometry.size.width < BrowseLayout.halfMinimum { narrowTabs } else { views }
+                if zen.tabs == .switcher || geometry.size.width < BrowseLayout.halfMinimum { narrowTabs } else { views }
                 Spacer(minLength: 12)
                 HStack(spacing: compact ? 10 : 14) { status(compact: compact) }
                     .fixedSize()
+                if zen.shape.size <= .side || model.zen.window.pinned { pinButton.padding(.leading, 6) }
                 SettingsCog(
                     active: model.settingsShown, key: model.keyCap(for: "settings.open"),
                     title: model.settingsShown ? "Back to \(model.view.tab.tabTitle)" : "Settings"
@@ -278,9 +398,22 @@ struct TitleBar: View {
                     : "Needs you: \(model.keyText(for: "session.attention")) goes to the next one")
             }
         }
-        if let reminder = model.tutorReminder { TutorReminderView(reminder: reminder, compact: compact) }
-        if let text = model.inferenceReminder { InferenceReminderView(text: text, compact: compact) }
-        if let count = model.nudgePill { NudgePillView(count: count, compact: compact) }
+        // Side and narrower keep the strip for what needs you: the reminders wait for a wider window.
+        if zen.shape.size > .side {
+            if let reminder = model.tutorReminder { TutorReminderView(reminder: reminder, compact: compact) }
+            if let text = model.inferenceReminder { InferenceReminderView(text: text, compact: compact) }
+            if let count = model.nudgePill { NudgePillView(count: count, compact: compact) }
+        }
+    }
+
+    /// The pin: floats the window above other apps (`window.pin`, zH). Shown in the narrow rungs, where Zen lives, and
+    /// whenever the window is pinned.
+    private var pinButton: some View {
+        let pinned = model.zen.window.pinned
+        return IconButton(
+            pinned ? "pin.fill" : "pin", pinned ? "Unpin the window" : "Pin the window above other apps",
+            command: "window.pin", tint: pinned ? Theme.accent : nil, ax: "window-pin"
+        ) { model.perform(CommandInvocation(name: "window.pin")) }
     }
 
     @ViewBuilder private var syncStatus: some View {

@@ -73,6 +73,17 @@ final class FrostedState {
     @ObservationIgnored private var solid =
         UserDefaults.standard.string(forKey: "frostedTint") == FrostedTint.solid.rawValue
 
+    /// A pinned window, Slim, Mini and quiet draw the solid ladder (`ZenLayout.glassAllowed`): over arbitrary content
+    /// the rails and the title lose legibility as glass.
+    @ObservationIgnored private var layoutSolid = false
+
+    func setLayoutSolid(_ value: Bool) {
+        guard value != layoutSolid else { return }
+        layoutSolid = value
+        tick += 1
+        refresh()
+    }
+
     /// At launch: read the display options and the accent, then follow them.
     func start() {
         refresh()
@@ -110,7 +121,7 @@ final class FrostedState {
         let mode = forced ?? FrostedLight.mode(AccessibilityDisplay(
             reduceTransparency: workspace.accessibilityDisplayShouldReduceTransparency,
             increaseContrast: workspace.accessibilityDisplayShouldIncreaseContrast
-        ), solid: solid)
+        ), solid: solid || layoutSolid)
         let accent = Self.systemAccent()
         if FrostedLive.update({ $0.mode = mode; $0.accent = accent }) { tick += 1 }
         syncWindows()

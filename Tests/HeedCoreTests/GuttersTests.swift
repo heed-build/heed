@@ -42,10 +42,14 @@ struct GuttersTests {
     @Test func theWindowAddsNoSpacingOfItsOwnBetweenTheBarAndTheIslands() throws {
         let window = try source("Sources/HeedApp/Views/MainWindow.swift")
         // The bar holds the gap under the switcher, so the stack around it has none, and the islands' stack has one.
-        #expect(window.contains("VStack(spacing: 0) {\n            TitleBar()"))
+        #expect(window.contains("VStack(spacing: 0) {\n            titleArea(layout: layout)"))
+        #expect(window.contains("TitleBar().shotRegion(.titleBar)"))
         #expect(window.contains("VStack(spacing: Theme.gap) {\n                if model.tutor"))
+        // The strip's foot gutter, or one gap where the strip is hidden (the narrow rungs).
         #expect(window
-            .contains(".padding(.horizontal, Theme.gap)\n        .padding(.bottom, CGFloat(Gutters.stripToBottom))"))
+            .contains(
+                ".padding(.horizontal, Theme.gap)\n        .padding(.bottom, stripShown ? CGFloat(Gutters.stripToBottom) : Theme.gap)"
+            ))
     }
 
     @Test func aPageDoesNotAddAnInsetBesideItsIslandsOnTopOfTheGutter() throws {

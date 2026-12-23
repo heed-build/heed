@@ -65,6 +65,10 @@ public enum DefaultKeys {
             "rail.issues"
         ), ("gx", "rail.ports"), ("zy", "rail.pill"),
         ("zi", "inspector.toggle"), ("zs", "sidebar.toggle"), ("zl", "rail.toggle"), ("zt", "sidebar.titles"),
+        // Zen: the window's frame (zZ), its pin (zH) and its chrome (zQ); the terminal's text size is the system's ⌘= ⌘- ⌘0.
+        ("zZ", "zen.toggle"), ("zH", "window.pin"), ("zQ", "zen.quiet"),
+        ("<D-=>", "terminal.larger"), ("<D-+>", "terminal.larger"), ("<D-->", "terminal.smaller"),
+        ("<D-0>", "terminal.reset"),
         // The pilot, the same keys everywhere: the PR under the cursor, the open PR, or the session's PRs.
         ("z?", "pilot.why"), ("zv", "pilot.reviewers"), ("gv", "pilot.run"), ("zx", "pilot.run.stop"),
         ("zw", "pilot.watch"), ("zg", "pilot.green"), ("zf", "pilot.green.now"), ("zm", "pilot.merge"), (
@@ -98,6 +102,9 @@ public enum DefaultKeys {
     public static let insert: [(String, String)] = [
         (insertEscape, "mode.normal"), ("<S-Esc>", "mode.normal"), ("<D-/>", "overlay.help"),
         ("<D-T>", "tutor"), ("<D-.>", "tutor.exit"),
+        // Text size is the window's, so it works while typing into a terminal too.
+        ("<D-=>", "terminal.larger"), ("<D-+>", "terminal.larger"), ("<D-->", "terminal.smaller"),
+        ("<D-0>", "terminal.reset"),
     ]
 
     public static let command: [(String, String)] = [

@@ -28,7 +28,7 @@ struct BrowseView: View {
         let railWidth = !layout.hasRail ? 0
             : railShut ? CollapsibleRail<EmptyView, EmptyView, EmptyView>.shutWidth
             : CollapsibleRail<EmptyView, EmptyView, EmptyView>.openWidth
-        let pushed = layout != .wide && browse.reading && item != nil && picked.count < 2
+        let pushed = !layout.showsReaderBeside && browse.reading && item != nil && picked.count < 2
         let worktrees = model.view == .repos
         let autopilotTab = model.view.isAutopilotTab
         let autopilotQuery = model.view == .watch || model.view == .autopilotDone
@@ -73,7 +73,7 @@ struct BrowseView: View {
             .environment(\.insideIsland, true)
             .island()
         }
-        .overlay { if layout == .third, browse.jumpSheet { BrowseJumpSheet() } }
+        .overlay { if !layout.hasRail, browse.jumpSheet { BrowseJumpSheet() } }
     }
 
     /// A tab whose page is data in wells (the worktrees, how we work, what heed can do): inset from the island's edge.
@@ -106,10 +106,10 @@ struct BrowseView: View {
             } else {
                 listColumn(layout: layout, rows: rows, cursor: cursor, picked: picked)
                     .axID("browse-list")
-                    .frame(width: layout == .wide ? (width * 0.56).rounded() : nil)
-                    .frame(maxWidth: layout == .wide ? nil : .infinity)
+                    .frame(width: layout.showsReaderBeside ? (width * (layout == .wide ? 0.56 : 0.46)).rounded() : nil)
+                    .frame(maxWidth: layout.showsReaderBeside ? nil : .infinity)
                     .shotRegion(.browseList)
-                if layout == .wide {
+                if layout.showsReaderBeside {
                     // The list and the reader share the island; one hairline, no gap, between them.
                     Theme.hairline.frame(width: 1)
                     Group {
@@ -141,7 +141,7 @@ struct BrowseView: View {
         VStack(spacing: 0) {
             // The query's field lives in the island's header; at a third the scope button goes over the list, since
             // the rail is not there to pick one.
-            if layout == .third { BrowseCompactHeader() }
+            if !layout.hasRail { BrowseCompactHeader() }
             BrowseCount(part: .status)
             BrowseRefreshBanner(compact: layout == .third)
             if let refusal = model.browse.refusal {
@@ -160,13 +160,13 @@ struct BrowseView: View {
                     } else {
                         BrowseRow(
                             item: rows[index], index: index, cursor: cursor, isPicked: picked.contains(rows[index].id),
-                            anyPicked: !picked.isEmpty, narrow: layout == .half
+                            anyPicked: !picked.isEmpty, narrow: layout == .half || layout == .medium
                         )
                         .axID("browse-row-\(index)")
                     }
                 }
             }
-            if layout != .wide, picked.count >= 2 { BrowseBulkPanel(sheet: true).axID("browse-bulk") }
+            if !layout.showsReaderBeside, picked.count >= 2 { BrowseBulkPanel(sheet: true).axID("browse-bulk") }
         }
     }
 

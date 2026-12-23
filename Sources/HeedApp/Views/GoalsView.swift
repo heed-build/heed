@@ -6,6 +6,7 @@ import SwiftUI
 /// the work was left) or as its GOAL.md with its versions (`goal.doc`).
 struct GoalsView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.zenLayout) private var zen
 
     var body: some View {
         let goals = model.goals
@@ -29,12 +30,17 @@ struct GoalsView: View {
         let goals = model.goals
         return GeometryReader { geometry in
             HStack(spacing: Theme.gap) {
-                GoalList(forceShut: geometry.size.width < GoalsLayout.shutBelow)
-                    .frame(height: geometry.size.height)
-                    .shotRegion(.goalsList)
+                // Side and narrower: the rail is a switcher over the page instead (`GoalSwitcher`), so the page keeps
+                // the width.
+                if zen.shape.size > .side, !zen.quiet {
+                    GoalList(forceShut: geometry.size.width < GoalsLayout.shutBelow)
+                        .frame(height: geometry.size.height)
+                        .shotRegion(.goalsList)
+                }
                 // ONE content island holds the goal page (design round 2, `island-goals-1`): its header with the
                 // sub-page tabs, then the page. Nested islands draw nothing inside it.
                 VStack(spacing: 0) {
+                    if zen.shape.size <= .side || zen.quiet { GoalSwitcher() }
                     Group {
                         if goals.pane == .unassigned {
                             UnassignedPane()

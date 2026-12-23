@@ -1,5 +1,5 @@
 [tools]
-zig = "0.16.0"          # GhosttyKit (libghostty) build
+zig = "0.17.1"          # GhosttyKit (libghostty) build
 swiftformat = "0.58"
 swiftlint = "0.61"
 
@@ -7,7 +7,7 @@ swiftlint = "0.61"
 BUILD_DIR = "{{config_root}}/build"
 # The upstream Ghostty commit GhosttyKit is built from. ghostty.h is Ghostty's internal embedding API, so bump this
 # deliberately and fix Sources/HeedTerminal in the same commit.
-GHOSTTY_COMMIT = "1e9e14af5df14211892f5fc15fd21a49c7d94868"
+GHOSTTY_COMMIT = "d898337d17433100ae042a47a91934160f80c758"
 
 [tasks.doctor]
 description = "Check the toolchain: Xcode selected, its licence, the Metal toolchain, Zig, gh"

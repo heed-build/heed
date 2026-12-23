@@ -290,14 +290,27 @@ struct BrowseBulkTests {
     // MARK: Layout
 
     @Test func theLayoutChangesAtTheNamedWidths() {
-        #expect(BrowseLayout.mode(width: 1440) == .wide)
-        #expect(BrowseLayout.mode(width: 1100) == .wide)
-        #expect(BrowseLayout.mode(width: 1099.5) == .half)
-        #expect(BrowseLayout.mode(width: 720) == .half)
-        #expect(BrowseLayout.mode(width: 640) == .half)
-        #expect(BrowseLayout.mode(width: 639.9) == .third)
-        #expect(BrowseLayout.mode(width: 480) == .third && BrowseLayout.mode(width: 0) == .third)
+        // With the reader beside the list at Medium switched off, as it was before Zen.
+        func mode(_ width: Double) -> BrowseLayout { BrowseLayout.mode(width: width, readerBesideAtMedium: false) }
+        #expect(mode(1440) == .wide)
+        #expect(mode(1100) == .wide)
+        #expect(mode(1099.5) == .half)
+        #expect(mode(720) == .half)
+        #expect(mode(640) == .half)
+        #expect(mode(639.9) == .third)
+        #expect(mode(480) == .third && mode(0) == .third)
         #expect(BrowseLayout.wide.showsReaderBeside && !BrowseLayout.half.showsReaderBeside)
         #expect(BrowseLayout.half.hasRail && !BrowseLayout.third.hasRail)
+    }
+
+    @Test func atMediumTheRailFoldsAndTheReaderSitsBesideTheList() {
+        func mode(_ width: Double) -> BrowseLayout { BrowseLayout.mode(width: width, readerBesideAtMedium: true) }
+        #expect(mode(1100) == .wide)
+        #expect(mode(1099.5) == .medium)
+        #expect(mode(720) == .medium)
+        #expect(mode(719.5) == .half)
+        #expect(mode(639.9) == .third)
+        #expect(BrowseLayout.medium.showsReaderBeside && !BrowseLayout.medium.hasRail)
+        #expect(ZenLayout.browseReaderBesideAtMedium)
     }
 }

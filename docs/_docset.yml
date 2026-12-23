@@ -53,6 +53,9 @@ toc:
       - file: away.md
       - file: zmx.md
       - file: filtering.md
+  - folder: zen
+    children:
+      - file: index.md
   - folder: recall
     children:
       - file: index.md

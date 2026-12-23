@@ -16,6 +16,7 @@ The standard Mac shortcuts work in every mode, including INSERT, where a termina
 | `⌘,` | Settings |
 | `⌘N` | Start work (also `o`) |
 | `⌘/` | Every key (also `?`) |
+| `⌘=` `⌘-` `⌘0` | Terminal text larger, smaller, default (also `⌘+`). Works in INSERT. See [Zen](../zen/index.md). |
 | `⌘⇧T` | The [tutor](../getting-started/tutor.md)'s picker |
 | `⌘.` | Leave the tutor at once |
 

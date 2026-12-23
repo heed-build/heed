@@ -186,6 +186,12 @@ This page is generated from the code (`mise run shots`).
 | `inspector.resolve` `<node> <text>` |  | mark a loose end done, on the Mindmap node it lives on |
 | `inspector.copy` `<path>` |  | copy a path to the pasteboard |
 | `sidebar.toggle` | `zs` | collapse / expand the sessions sidebar |
+| `zen.toggle` | `zZ` | Zen: dock the window to the right screen edge at Side size, pinned; again: the old frame |
+| `zen.quiet` | `zQ` | quiet chrome at any size: one centred column; again (not ⎋) leaves |
+| `window.pin` | `zH` | float the window above other apps, or not |
+| `terminal.larger` | `<D-=>`, `<D-+>`, `<D-=>` (INSERT), `<D-+>` (INSERT) | terminal text one step larger (12, 15, 18 pt) |
+| `terminal.smaller` | `<D-->`, `<D-->` (INSERT) | terminal text one step smaller |
+| `terminal.reset` | `<D-0>`, `<D-0>` (INSERT) | terminal text back to its default size |
 | `rail.toggle` `[rail]` | `zl` | collapse / expand the left rail of this view to its glyphs (a rail's id names another) |
 | `sidebar.titles` | `zt` | show session titles / worktree names in the sidebar rows |
 | `sessions.group` `[status|repo|goal|none]` | `zG` (sessions), `zG` (sessionshelper), `zG` (sessionshelpers), `zG` (sessionspanel), `zG` (sessionspanelchat), `zG` (sessionspanelpr), `zG` (sessionspromote), `zG` (sessionsside), `zG` (sessionstoolchain) | group the sessions by status, repo, goal or not at all (no argument: the next) |

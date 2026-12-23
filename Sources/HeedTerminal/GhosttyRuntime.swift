@@ -32,13 +32,17 @@ public final class GhosttyRuntime {
         self.config = config
 
         var runtime = Self.runtimeConfig()
-        app = withUnsafeMutablePointer(to: &runtime) { ghostty_app_new($0, config) }
+        if let config {
+            app = withUnsafeMutablePointer(to: &runtime) { ghostty_app_new($0, config) }
+        } else {
+            app = nil
+        }
         if app == nil { NSLog("heed: ghostty_app_new failed") }
     }
 
     /// The user's own Ghostty config applies, then Heed's pane look on top so panes match the window.
     private static func buildConfig() -> ghostty_config_t? {
-        let config = ghostty_config_new()
+        guard let config = ghostty_config_new() else { return nil }
         ghostty_config_load_default_files(config)
         if let overrides = writeOverrides() { ghostty_config_load_file(config, overrides) }
         ghostty_config_finalize(config)
@@ -107,7 +111,7 @@ public final class GhosttyRuntime {
             },
             confirm_read_clipboard_cb: { userdata, _, state, _ in
                 // Clipboard reads that need confirmation (OSC 52 from a program) are denied rather than prompted.
-                let userdata = RawPointer(userdata), state = RawPointer(state)
+                let userdata = RawPointer(userdata), state = RequestState(state)
                 MainActor.assumeIsolated {
                     guard let surface = GhosttyRuntime.surface(userdata.value)?.surface else { return }
                     ghostty_surface_deny_clipboard_request(surface, state.value)
@@ -151,11 +155,11 @@ public final class GhosttyRuntime {
 
     /// Serves plain-text reads (paste) from the general pasteboard; other MIME types are reported unavailable.
     private nonisolated static func readClipboard(
-        _ userdata: UnsafeMutableRawPointer?, location: ghostty_clipboard_e, state: UnsafeMutableRawPointer?,
-        mimes: UnsafePointer<UnsafePointer<CChar>?>?, count: Int
+        _ userdata: UnsafeMutableRawPointer?, location: ghostty_clipboard_e, state: UnsafeMutableRawPointer,
+        mimes: UnsafePointer<UnsafePointer<CChar>>, count: Int
     ) -> ghostty_clipboard_read_result_e {
-        let requested = (0 ..< count).compactMap { mimes?[$0].map { String(cString: $0) } }
-        let userdata = RawPointer(userdata), state = RawPointer(state)
+        let requested = (0 ..< count).map { String(cString: mimes[$0]) }
+        let userdata = RawPointer(userdata), state = RequestState(state)
         return MainActor.assumeIsolated {
             guard location == GHOSTTY_CLIPBOARD_STANDARD, let surface = surface(userdata.value)?.surface else {
                 return GHOSTTY_CLIPBOARD_READ_UNSUPPORTED
@@ -189,9 +193,8 @@ public final class GhosttyRuntime {
         guard location == GHOSTTY_CLIPBOARD_STANDARD, let content else { return }
         for index in 0 ..< count {
             let item = content[index]
-            guard let mime = item.mime, String(cString: mime).hasPrefix("text/plain"), let data = item.data else {
-                continue
-            }
+            guard String(cString: item.mime).hasPrefix("text/plain") else { continue }
+            let data = item.data
             let text = String(decoding: UnsafeRawBufferPointer(start: data, count: item.len), as: UTF8.self)
             DispatchQueue.main.async {
                 NSPasteboard.general.clearContents()
@@ -216,4 +219,10 @@ public final class GhosttyRuntime {
 struct RawPointer: @unchecked Sendable {
     let value: UnsafeMutableRawPointer?
     init(_ value: UnsafeMutableRawPointer?) { self.value = value }
+}
+
+/// The request token libghostty hands a clipboard callback (non-null in the header), carried to the main actor.
+struct RequestState: @unchecked Sendable {
+    let value: UnsafeMutableRawPointer
+    init(_ value: UnsafeMutableRawPointer) { self.value = value }
 }

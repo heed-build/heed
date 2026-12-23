@@ -16,6 +16,9 @@ public final class GhosttyRuntime {
     /// the main actor before it looks the view up, and the view may have closed in between: the lookup then finds
     /// nothing, where a raw pointer would have been dangling.
     let views = LiveObjects<GhosttySurfaceView>()
+
+    /// The size in points terminals made from now on start at; 0 leaves the config's (`font-size = 12`).
+    public static var fontSize = 0.0
     /// Whether panes are drawn in the dark scheme; set (`setAppearance`) before the first surface opens.
     private static var isDark = true
     private static var started = false

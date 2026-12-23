@@ -328,6 +328,16 @@ public enum Commands {
         .init("inspector.copy", "copy a path to the pasteboard", .views, arguments: "<path>"),
         .init("sidebar.toggle", "collapse / expand the sessions sidebar", .views),
         .init(
+            "zen.toggle",
+            "Zen: dock the window to the right screen edge at Side size, pinned; again: the old frame",
+            .views
+        ),
+        .init("zen.quiet", "quiet chrome at any size: one centred column; again (not ⎋) leaves", .views),
+        .init("window.pin", "float the window above other apps, or not", .views),
+        .init("terminal.larger", "terminal text one step larger (12, 15, 18 pt)", .views),
+        .init("terminal.smaller", "terminal text one step smaller", .views),
+        .init("terminal.reset", "terminal text back to its default size", .views),
+        .init(
             "rail.toggle", "collapse / expand the left rail of this view to its glyphs (a rail's id names another)",
             .views, arguments: "[rail]"
         ),

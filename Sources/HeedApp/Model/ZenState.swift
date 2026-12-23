@@ -1,0 +1,57 @@
+import Foundation
+import HeedCore
+
+/// Zen's state, one object on the model: what the window measured, whether its chrome is quiet, what its frame and pin
+/// are, and the terminal's text step. The rules are `HeedCore/Zen`; this holds the values the views read.
+@MainActor
+@Observable
+final class ZenState {
+    /// The window's size as last measured, and its shape under the ladder's hysteresis.
+    private(set) var size = CGSize(width: 1440, height: 900)
+    private(set) var shape = WindowShape.full
+    /// Quiet chrome (`zen.quiet`): not remembered, so a relaunch is never a window with no chrome.
+    var quiet = false
+    /// The window's frame before Zen, and the pin.
+    var window = ZenWindowState()
+    /// Which edge region the pointer revealed in quiet.
+    var revealed = QuietReveal.Zone.none
+    /// The frame before the Mini card collapsed to its pill.
+    var beforePill: ZenRect?
+    /// Counts the times a needs-you line should breathe once.
+    private(set) var breaths = 0
+    /// The terminal step the person chose; nil: the default (12 pt, 15 in quiet).
+    private(set) var chosenStep: TerminalStep?
+    @ObservationIgnored let persists: Bool
+    @ObservationIgnored var peekTask: Task<Void, Never>?
+
+    init(persists: Bool = true) {
+        self.persists = persists
+        // A fixture or snapshot run draws the default size, whatever this Mac chose.
+        chosenStep = persists
+            ? (UserDefaults.standard.object(forKey: "terminalStep") as? Int).flatMap(TerminalStep.init(rawValue:))
+            : nil
+    }
+
+    var layout: ZenLayout { ZenLayout(shape: shape, quiet: quiet) }
+
+    var step: TerminalStep { TerminalStep.effective(chosen: chosenStep, quiet: quiet) }
+
+    /// Called with the window's measured size on every layout pass; only a change of rung or of size moves state.
+    func measured(_ new: CGSize) {
+        guard new.width > 0, new.height > 0 else { return }
+        let next = SizeLadder.classify(width: new.width, height: new.height, previous: shape)
+        if next != shape { shape = next }
+        if new != size { size = new }
+    }
+
+    func choose(_ step: TerminalStep?) {
+        chosenStep = step
+        guard persists else { return }
+        if let step { UserDefaults.standard.set(step.rawValue, forKey: "terminalStep") } else {
+            UserDefaults.standard.removeObject(forKey: "terminalStep")
+        }
+    }
+
+    /// Something new needs the person: the amber line breathes once.
+    func breathe() { breaths += 1 }
+}

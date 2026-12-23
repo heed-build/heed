@@ -12,11 +12,14 @@ enum Snapshot {
         guard let path = environment["HEED_SNAPSHOT"] else { return }
         // HEED_SNAPSHOT_SIZE=900x700 checks narrow layouts; the default is the design boards' size.
         let size = (environment["HEED_SNAPSHOT_SIZE"] ?? "1440x900").split(separator: "x").compactMap { Double($0) }
-        window.minSize = NSSize(width: 600, height: 400)
-        window.setFrame(
-            NSRect(x: 0, y: 0, width: size.first ?? 1440, height: size.count > 1 ? size[1] : 900), display: true
-        )
+        let frame = NSRect(x: 0, y: 0, width: size.first ?? 1440, height: size.count > 1 ? size[1] : 900)
+        // A narrow rung is what HEED_SNAPSHOT_SIZE=400x700 asks for: the minimum is the window's own, not 600 by 400.
+        window.minSize = NSSize(width: SizeLadder.minimumWidth, height: SizeLadder.minimumHeight)
+        window.setFrame(frame, display: true)
         Task { @MainActor in
+            // A frame this Mac saved for the window is restored after the first one: say the size again.
+            try? await Task.sleep(for: .milliseconds(100))
+            window.setFrame(frame, display: true)
             // HEED_SNAPSHOT_DELAY (ms) gives a live run time to load and refresh before the keys and the capture.
             let delay = Int(environment["HEED_SNAPSHOT_DELAY"] ?? "") ?? 400
             try? await Task.sleep(for: .milliseconds(delay))

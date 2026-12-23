@@ -15,7 +15,10 @@ struct HeedApp: App {
     var body: some Scene {
         Window("Heed", id: "main") {
             HostedMainWindow(host: delegate.host)
-                .frame(minWidth: 760, minHeight: 520)
+                .frame(
+                    minWidth: CGFloat(SizeLadder.minimumWidth), idealWidth: 1440,
+                    minHeight: CGFloat(SizeLadder.minimumHeight), idealHeight: 900
+                )
                 .onAppear { delegate.windowAppeared() }
         }
         .windowStyle(.hiddenTitleBar)
@@ -181,6 +184,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.isMovableByWindowBackground = false
         TitleBarButtons.shared.attach(window)
         FrostedState.shared.syncWindows()
+        // The terminal step this Mac chose, before any pane makes its terminal.
+        model.applyTerminalStep()
         Snapshot.runIfRequested(window: window, host: host)
     }
 

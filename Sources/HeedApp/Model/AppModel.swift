@@ -793,6 +793,9 @@ final class AppModel {
     /// the saved queries with something new, which the rail says as "N NEW" where it is wide enough to show.
     var switcherNew: [String: Int] { ["browse": browse.newCount] }
 
+    /// Zen: the window's rung, quiet chrome, pin and the terminal's text step.
+    let zen: ZenState
+
     private(set) var sidebarCollapsed = UserDefaults.standard.bool(forKey: "sidebarCollapsed") {
         didSet { if !isFixture { UserDefaults.standard.set(sidebarCollapsed, forKey: "sidebarCollapsed") } }
     }
@@ -944,6 +947,7 @@ final class AppModel {
     init(domain: Domain, settings: WorkSettings = .default, isFixture: Bool) {
         self.settings = settings
         self.isFixture = isFixture
+        zen = ZenState(persists: !isFixture)
         // Fixtures, snapshots and docs shots draw the sidebar as it comes, whatever this Mac chose.
         if isFixture {
             sessionsView = .standard
@@ -4026,6 +4030,8 @@ final class AppModel {
             }
         case "inspector.toggle": inspectorVisible.toggle()
         case "sidebar.toggle": sidebarCollapsed.toggle()
+        case "zen.toggle", "zen.quiet", "window.pin", "terminal.larger", "terminal.smaller", "terminal.reset":
+            performZen(command)
         case "rail.toggle": toggleRail(command.arguments.first)
         case "sidebar.titles": sidebarShowsTitles.toggle()
         case "inspector.tackle", "inspector.resolve", "inspector.copy": performInspector(command)
@@ -4217,6 +4223,9 @@ final class AppModel {
             overlay = nil
         } else if statusPopover != nil {
             statusPopover = nil
+        } else if zen.shape.size == .mini {
+            // The Mini card collapses to its pill, and the pill opens the card again.
+            toggleMiniPill()
         } else {
             // Nothing left to close: ⎋ takes an error off the status card (the log keeps it).
             notices.dismiss(errors: true, now: Date())

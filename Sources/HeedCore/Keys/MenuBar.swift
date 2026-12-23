@@ -28,6 +28,10 @@ public enum MenuBar {
         public var sidebarTitles = false
         public var sessionRowsDense = false
         public var inspectorShown = true
+        /// Zen: the window is docked, pinned, and its chrome quiet; the terminal's text step.
+        public var zenDocked = false
+        public var windowPinned = false
+        public var zenQuiet = false
         /// The tutor is running (its steps can be gone back, skipped or left).
         public var tutor = false
         /// Hunch: a checkpoint is downloading; the configured one is downloaded.
@@ -584,6 +588,14 @@ public enum MenuBar {
                 item("Fold or open the group", "sessions.fold"),
                 item("Close what is done…", "sessions.close.ready"),
                 item("Inspector", "inspector.toggle", checked: facts.inspectorShown),
+                .separator,
+                item("Zen (dock to the right edge)", "zen.toggle", checked: facts.zenDocked),
+                item("Quiet", "zen.quiet", checked: facts.zenQuiet),
+                item("Pin above other windows", "window.pin", checked: facts.windowPinned),
+                item("Terminal text larger", "terminal.larger"),
+                item("Terminal text smaller", "terminal.smaller"),
+                item("Terminal text: default size", "terminal.reset"),
+                .separator,
                 item("Timeline", "rail.timeline"),
                 item("Pull requests…", "rail.pulls"),
                 item("Issues…", "rail.issues"),

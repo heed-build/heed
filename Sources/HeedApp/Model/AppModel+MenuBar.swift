@@ -18,6 +18,9 @@ extension AppModel {
         facts.sidebarTitles = sidebarShowsTitles
         facts.sessionRowsDense = sessionsView.rows == .dense
         facts.inspectorShown = inspectorVisible
+        facts.zenDocked = zen.window.docked
+        facts.windowPinned = zen.window.pinned
+        facts.zenQuiet = zen.quiet
         facts.tutor = tutor != nil
         facts.hunchDownloading = !hunch.downloading.isEmpty
         facts.hunchReady = hunch.status.modelReady

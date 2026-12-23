@@ -74,6 +74,21 @@ runs), and no session is touched: they reopen on the next launch. The same goes 
 
 New sessions open with the agent alone; set `shell_split = true` under `[sessions]` for a shell beside it.
 
+## How much a pane remembers
+
+Every pane keeps its own scrollback in memory, including the panes of sessions you are not looking at. Heed caps it
+at 16 MB per pane (about 13,000 rows of an ordinary 142-column terminal; idle history is compressed, so it usually
+costs a fraction of that) and Kitty graphics at 64 MB per screen, instead of Ghostty's 50 MB and 320 MB. These
+are set after your own Ghostty config is read, so they win over it. They apply to panes opened from then on, not to
+the ones already open.
+
+Scrolling back inside a pane therefore stops at about 13,000 rows. With [zmx](zmx.md), zmx keeps its own history of
+the session (recent output, measured at about 10,000 rows) and replays it when a pane reattaches, so a relaunch is
+not shortened by this cap.
+
+When Heed's window cannot be seen (minimized, covered, on another Space, or Heed hidden) the panes stop drawing, and
+they pick up again the moment it is shown.
+
 ## Tasks and the Runs card
 
 Pinned tasks open as tabs in new sessions, one each, running their command. The tab's glyph shows the last run: done

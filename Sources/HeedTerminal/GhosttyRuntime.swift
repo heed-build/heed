@@ -64,6 +64,8 @@ public final class GhosttyRuntime {
         cursor-style = block
         confirm-close-surface = false
         wait-after-command = false
+
+        \(TerminalLimits.ghosttyConfig)
         """
     }
 

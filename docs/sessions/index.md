@@ -133,6 +133,7 @@ and the switcher dot, and a click goes to the next one.
 - [Moving around](moving-around.md): `j` and `k`, counts, pins and the jump to the next session that needs you.
 - [Typing into agents](typing-into-agents.md): INSERT mode, and getting the keyboard back.
 - [Panes and tabs](panes-and-tabs.md): split, move, zoom and close panes and tabs.
+- [Agent plans](agent-plans.md): the steps an agent set itself, in a pane beside its terminal.
 - [The inspector](inspector.md): a session's PRs, issues and what heed learned around it.
 - [Pin, park, close, delete](pin-park-close-delete.md): what each one keeps.
 - [Resuming sessions](resume.md): how sessions come back when heed starts.

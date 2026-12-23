@@ -4,10 +4,30 @@ import Foundation
 public struct SessionLayout: Hashable, Sendable, Codable {
     public var tabs: [PaneTab]
     public var activeTab: Int
+    /// Whether the plan pane is wanted here, as you last chose (`PlanPaneState`). Nil in layouts from before plans.
+    public var planState: PlanPaneState?
 
-    public init(tabs: [PaneTab], activeTab: Int = 0) {
+    public init(tabs: [PaneTab], activeTab: Int = 0, planState: PlanPaneState? = nil) {
         self.tabs = tabs
         self.activeTab = activeTab
+        self.planState = planState
+    }
+
+    private enum CodingKeys: String, CodingKey { case tabs, activeTab, planState }
+
+    /// A tab that cannot be read (every pane in it of a role from another build) is left out, not the layout.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let read = try container.decode([Lossy<PaneTab>].self, forKey: .tabs)
+        tabs = read.compactMap(\.value)
+        if tabs.isEmpty, !read.isEmpty {
+            throw DecodingError.dataCorrupted(.init(
+                codingPath: decoder.codingPath,
+                debugDescription: "no readable tab"
+            ))
+        }
+        activeTab = try max(0, min(container.decode(Int.self, forKey: .activeTab), tabs.count - 1))
+        planState = try container.decodeIfPresent(PlanPaneState.self, forKey: .planState)
     }
 
     /// Removes a pane from whichever tab has it; a tab left without panes goes too. False when no tab has it.
@@ -50,6 +70,15 @@ public struct SessionLayout: Hashable, Sendable, Codable {
         guard destination != activeTab else { return false }
         moveTab(from: activeTab, to: destination)
         return true
+    }
+}
+
+/// A value that may not read: nil instead of an error, so one bad entry of a list leaves the others.
+struct Lossy<Value: Decodable>: Decodable {
+    var value: Value?
+
+    init(from decoder: Decoder) throws {
+        value = try? Value(from: decoder)
     }
 }
 
@@ -114,7 +143,7 @@ public struct Domain: Hashable, Sendable, Codable {
         repos = try container.decode([RepoRecord].self, forKey: .repos)
         worktrees = try container.decode([Worktree].self, forKey: .worktrees)
         sessions = try container.decode([Session].self, forKey: .sessions)
-        layouts = try container.decode([String: SessionLayout].self, forKey: .layouts)
+        layouts = try container.decode([String: Lossy<SessionLayout>].self, forKey: .layouts).compactMapValues(\.value)
         // Kept in the event log now (`EventLog`); read from caches that still have it, to move it there.
         history = try container.decodeIfPresent([HistoryEntry].self, forKey: .history) ?? []
         github = try container.decode(GitHubState.self, forKey: .github)

@@ -22,6 +22,9 @@ public enum MenuBar {
         public var tabs = 0
         public var panes = 0
         public var zoomed = false
+        /// The session has a plan, and whether its pane is open.
+        public var hasPlan = false
+        public var planShown = false
         /// The view has a filter typed.
         public var filtered = false
         public var sidebarShown = true
@@ -920,6 +923,7 @@ public enum MenuBar {
                 item("Split below", "pane.split.below", enabled: panes),
                 item("Zoom pane", "pane.zoom", enabled: split, checked: facts.zoomed),
                 item("Close pane", "pane.close", enabled: panes),
+                item("Plan", "pane.plan", enabled: facts.hasPlan, checked: facts.planShown),
                 item("Pane left", "pane.left", enabled: split),
                 item("Pane right", "pane.right", enabled: split),
                 item("Pane above", "pane.up", enabled: split),

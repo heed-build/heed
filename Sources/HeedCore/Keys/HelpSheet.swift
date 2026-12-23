@@ -197,6 +197,7 @@ public enum HelpSheet {
             Row("Split right", [.command("pane.split.right")]),
             Row("Split below", [.command("pane.split.below")]),
             Row("Zoom", [.command("pane.zoom")]),
+            Row("Plan", [.command("pane.plan")]),
             Row("New tab", [.command("tab.new")]),
             Row("Next · previous tab", [.command("tab.next"), .command("tab.prev")]),
             Row("Close tab", [.command("tab.close")]),

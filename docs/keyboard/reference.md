@@ -105,6 +105,7 @@ This page is generated from the code (`mise run shots`).
 | `pane.split.below` | `<C-w>s` | split below |
 | `pane.zoom` | `<C-w>z` | zoom pane |
 | `pane.close` | `<C-w>q` | close pane |
+| `pane.plan` | `<C-w>p` | show or hide the session's plan beside the terminal |
 | `pane.wider` | `<C-w>>` | widen the focused pane |
 | `pane.narrower` | `<C-w><lt>` | narrow the focused pane |
 | `pane.taller` | `<C-w>+` | make the focused pane taller |

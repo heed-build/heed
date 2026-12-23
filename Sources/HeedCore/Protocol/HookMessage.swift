@@ -64,6 +64,9 @@ public struct HookMessage: Codable, Equatable, Sendable {
         case prompt(String)
         /// What you answered to a question the agent asked (Claude's `AskUserQuestion`).
         case answered(question: String, answer: String)
+        /// The agent's plan as it stands (Claude's `TodoWrite`, or the steps of an `ExitPlanMode` plan): the whole
+        /// list, replacing the one before (`PlanReducer`). Never changes the session's state. Never a subagent's.
+        case plan(PlanReport)
     }
 
     public var session: String

@@ -13,6 +13,8 @@ extension AppModel {
         facts.tabs = currentTabs.count
         facts.panes = currentTab?.tree.panes.count ?? 0
         facts.zoomed = currentTab?.zoomed ?? false
+        facts.hasPlan = currentPlan != nil
+        facts.planShown = planShown
         facts.filtered = !(filters[view] ?? "").isEmpty
         facts.sidebarShown = !sidebarCollapsed
         facts.sidebarTitles = sidebarShowsTitles

@@ -382,6 +382,13 @@ enum Shots {
         Shot(id: "sessions/insert-before", crop: .panes),
         Shot(id: "sessions/insert-after", keys: "i", crop: .panes),
         Shot(id: "sessions/split", keys: "<C-w>v", highlight: [.panes]),
+        Shot(
+            id: "sessions/plan",
+            keys: "j<C-w>l<C-w>q<C-w>p",
+            crop: .panes,
+            cropPadding: 0,
+            prepare: { $0.seedFixturePlans() }
+        ),
         Shot(id: "sessions/tab-strip", crop: .tabStrip, cropPadding: 6),
         // One tab: no bar, the focused pane's header carries the controls. Every local fixture session has three tabs,
         // so this is the one on @devbox, which has just its agent (selecting it opens the folded group it sits in).

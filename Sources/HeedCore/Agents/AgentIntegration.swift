@@ -474,10 +474,14 @@ public enum AgentIntegration {
                 return [.state(.asking, reason: count.map { "\($0) question\($0 == 1 ? "" : "s")" })]
             }
             // Plan mode's plan, waiting for you to approve it (or not); the next prompt or tool call moves on.
-            if tool == "ExitPlanMode" { return [.state(.asking, reason: "plan to approve")] }
+            if tool == "ExitPlanMode" {
+                return [.state(.asking, reason: "plan to approve")] +
+                    (PlanCapture.exitPlanMode(input).map { [.plan($0)] } ?? [])
+            }
             return [.state(.working, reason: tool.map { describe(tool: $0, input: input) })]
         case "PostToolUse":
             return [.state(.working, reason: tool)] + created(input) + toolCall(input)
+                + (PlanCapture.todoWrite(input).map { [.plan($0)] } ?? [])
                 + NoteSources.answers(input).map { .answered(question: $0.question, answer: $0.answer) }
         case "PostToolUseFailure":
             // You stopped the call: not the agent failing, so it does not count toward being stuck.
@@ -560,7 +564,7 @@ public enum AgentIntegration {
         return kinds.compactMap { kind in
             switch kind {
             case let .state(state, reason): .subagentState(state, reason: reason, id: id, type: type)
-            case .guess, .atPrompt, .subagentsEnded, .agentSession, .lastMessage, .prompt, .answered: nil
+            case .guess, .atPrompt, .subagentsEnded, .agentSession, .lastMessage, .prompt, .answered, .plan: nil
             default: kind
             }
         }

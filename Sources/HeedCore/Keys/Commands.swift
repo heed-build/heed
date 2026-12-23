@@ -139,6 +139,7 @@ public enum Commands {
         .init("pane.split.below", "split below", .panes),
         .init("pane.zoom", "zoom pane", .panes),
         .init("pane.close", "close pane", .panes),
+        .init("pane.plan", "show or hide the session's plan beside the terminal", .panes),
         .init("pane.wider", "widen the focused pane", .panes),
         .init("pane.narrower", "narrow the focused pane", .panes),
         .init("pane.taller", "make the focused pane taller", .panes),

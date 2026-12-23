@@ -496,7 +496,11 @@ private struct PaneView: View {
 
             // The getting-ready card stands in for the agent's pane until its steps end; after a failed step it stays
             // over the agent, which has started.
-            if let run = model.toolchainRuns[pane.id], !run.agentStarted {
+            if pane.role == .plan {
+                // View-only: heed draws it, no terminal. A plan that is gone leaves nothing (the layout drops the pane).
+                if let plan = model.currentPlan { PlanPaneView(plan: plan) }
+                Spacer(minLength: 0)
+            } else if let run = model.toolchainRuns[pane.id], !run.agentStarted {
                 ToolchainCardView(run: run)
             } else {
                 if let run = model.toolchainRuns[pane.id] { ToolchainStripView(run: run) }
@@ -568,6 +572,15 @@ private struct PaneView: View {
                 }
             }
             Spacer(minLength: 8)
+            // A hidden plan is one tap away; a dot says it changed since it was last in view.
+            if pane.role == .agent, model.currentPlan != nil, !model.planShown {
+                IconButton("checklist", "Show the plan", command: "pane.plan", size: .inline)
+                    .overlay(alignment: .topTrailing) {
+                        if model.planChangedWhileHidden {
+                            Circle().fill(Theme.busy).frame(width: 5, height: 5).allowsHitTesting(false)
+                        }
+                    }
+            }
             if carriesTools {
                 PaneToolCluster(tools: tools)
             }
@@ -608,6 +621,8 @@ private struct PaneView: View {
             }
         case .shell:
             StateGlyph(state: .idle, size: 11)
+        case .plan:
+            Image(systemName: "checklist").font(.system(size: 10.5)).foregroundStyle(Theme.fg3)
         }
     }
 
@@ -618,6 +633,10 @@ private struct PaneView: View {
             .agent
         {
             return model.currentSession.map { $0.branch.split(separator: "/").last.map(String.init) ?? $0.branch }
+        }
+        if pane.role == .plan {
+            guard let plan = model.currentPlan else { return nil }
+            return "\(plan.doneCount) of \(plan.steps.count)"
         }
         let folder = URL(fileURLWithPath: pane.directory).lastPathComponent
         return folder.isEmpty || folder == "/" ? nil : folder

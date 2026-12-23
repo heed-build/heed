@@ -21,6 +21,7 @@ buttons run the same commands (their tooltips name the keys).
 | `⌃w h` `⌃w j` `⌃w k` `⌃w l` | Focus the pane left, below, above, right (`h` and `l` alone work too) |
 | `⌃w z` | Zoom the focused pane (again to unzoom) |
 | `⌃w q` | Close the focused pane; the agent's pane asks first |
+| `⌃w p` | Show or hide the [plan](agent-plans.md) beside the terminal |
 | `gt` / `gT` | Next / previous tab |
 | `gn` | New tab with a shell (or click `+`) |
 | `⌃w c` | Close the tab and every pane in it (or click its `×`); a tab with the agent asks first |
@@ -208,3 +209,11 @@ Runs are not kept across launches: a run's output is not state.
 ## Zoom
 
 ![⌃w z: the agent pane filling the center](../images/shots/sessions/zoom.png)
+
+## The plan pane
+
+When an agent writes itself a list of steps, the session has a plan, and the plan is one more pane: it opens to the
+right of the terminal and is moved, zoomed, sized and closed like any other (`⌃w p` shows or hides it). It has no
+terminal behind it, so typing never goes there. See [Agent plans](agent-plans.md).
+
+![⌃w p: the plan beside the terminal](../images/shots/sessions/plan.png)

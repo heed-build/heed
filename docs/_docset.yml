@@ -41,6 +41,7 @@ toc:
       - file: moving-around.md
       - file: typing-into-agents.md
       - file: panes-and-tabs.md
+      - file: agent-plans.md
       - file: inspector.md
       - file: loose-ends.md
       - file: pin-park-close-delete.md

@@ -238,6 +238,50 @@ public actor EventLog {
             SELECT id, updated_at, json_extract(entry, '$.trigger'), entry FROM ledger
             WHERE COALESCE(json_extract(entry, '$.summary'), '') != '';
         """),
+        // Agent plans (`AgentPlan`): one per session, its steps and every change to them. The steps and events go after
+        // `[local] keep_days`; the plan's row stays with its roll-up (`PlanRollup`) for Insights.
+        SQLiteMigration(sql: """
+        CREATE TABLE plans (
+            id INTEGER PRIMARY KEY,
+            session TEXT NOT NULL UNIQUE,
+            org TEXT,
+            agent TEXT NOT NULL,
+            source TEXT NOT NULL,
+            part TEXT,
+            created_at REAL NOT NULL,
+            updated_at REAL NOT NULL,
+            ended_at REAL,
+            outcome TEXT,
+            steps_total INTEGER NOT NULL DEFAULT 0,
+            steps_done INTEGER NOT NULL DEFAULT 0,
+            needed_you INTEGER NOT NULL DEFAULT 0,
+            replans INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE INDEX plans_org ON plans (org, updated_at);
+        CREATE TABLE plan_steps (
+            plan INTEGER NOT NULL REFERENCES plans (id) ON DELETE CASCADE,
+            idx INTEGER NOT NULL,
+            content TEXT NOT NULL,
+            state TEXT NOT NULL,
+            first_seen REAL NOT NULL,
+            started_at REAL,
+            done_at REAL,
+            needed_you_at REAL,
+            answered_at REAL,
+            links TEXT,
+            PRIMARY KEY (plan, idx)
+        );
+        CREATE INDEX plan_steps_state ON plan_steps (state, done_at);
+        CREATE TABLE plan_events (
+            id INTEGER PRIMARY KEY,
+            at REAL NOT NULL,
+            plan INTEGER NOT NULL REFERENCES plans (id) ON DELETE CASCADE,
+            idx INTEGER,
+            kind TEXT NOT NULL,
+            detail TEXT
+        );
+        CREATE INDEX plan_events_plan ON plan_events (plan, at);
+        """),
     ]
 
     // MARK: Writing

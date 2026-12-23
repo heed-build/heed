@@ -1135,6 +1135,8 @@ final class AppModel {
     // MARK: Screen reading
 
     private var screenTask: Task<Void, Never>?
+    /// Seconds the reader has ticked; `ScreenReadCadence` spaces the reads of idle sessions that are off screen by it.
+    @ObservationIgnored private var screenTick = 0
 
     /// Once a second, reads the agent pane of sessions whose agent does not report every state, and guesses the
     /// missing ones from the screen. Matching runs off the main actor; a guess never overrides a reported state.
@@ -1144,6 +1146,7 @@ final class AppModel {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
                 await self?.readScreens()
+                self?.screenTick &+= 1
             }
         }
     }
@@ -1221,12 +1224,23 @@ final class AppModel {
         var panes: [String: String] = [:]
         var known: [String: AgentState?] = [:]
         var work: [(id: String, pane: String, text: String, agent: AgentProfile, compiled: ScreenGuess.Compiled)] = []
+        // Sessions skipped as not due keep their last guess; their panes stay in `keep` below.
+        var skipped: Set<String> = []
         for session in sessions {
             guard let agent = settings.agent(session.agent) else { continue }
             let reported = ScreenGuess.reported(by: agent.name)
-            guard reported.count < 7, let layout = layouts[session.id], let (_, paneID) = agentPane(in: layout),
-                  let text = screen(paneID)
-            else { continue }
+            guard reported.count < 7, let layout = layouts[session.id], let (_, paneID) = agentPane(in: layout) else {
+                continue
+            }
+            // Only the latency of a hidden idle session's guess changes: see `ScreenReadCadence`.
+            guard ScreenReadCadence.isDue(
+                tick: screenTick, offset: ScreenReadCadence.offset(for: session.id),
+                onScreen: session.id == currentSession?.id, working: session.state.state == .working
+            ) else {
+                skipped.insert(paneID)
+                continue
+            }
+            guard let text = screen(paneID) else { continue }
             order.append((session.id, reported))
             panes[session.id] = paneID
             if let remembered = screenGuesser.remembered(pane: paneID, text: text, agent: agent) {
@@ -1236,7 +1250,7 @@ final class AppModel {
             }
             readWithHunch(pane: paneID, text: text, subject: session.id, now: now)
         }
-        screenGuesser.keep(only: Set(panes.values))
+        screenGuesser.keep(only: Set(panes.values).union(skipped))
         guard !order.isEmpty else { return }
         if !work.isEmpty {
             let matching = work.map { ($0.text, $0.compiled) }

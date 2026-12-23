@@ -35,7 +35,10 @@ public enum DefaultKeys {
             "host.filter"
         ),
         ("<C-w>v", "pane.split.right"), ("<C-w>s", "pane.split.below"), ("<C-w>z", "pane.zoom"),
-        ("<C-w>q", "pane.close"), ("<C-w>h", "pane.left"), ("<C-w>l", "pane.right"), ("<C-w>j", "pane.down"),
+        ("<C-w>q", "pane.close"), ("<C-w>p", "pane.plan"), ("<C-w>h", "pane.left"), ("<C-w>l", "pane.right"), (
+            "<C-w>j",
+            "pane.down"
+        ),
         ("<C-w>k", "pane.up"), ("<C-w>c", "tab.close"),
         // Sizes as in vim: the focused pane grows or shrinks; = makes them all equal again.
         ("<C-w>>", "pane.wider"), ("<C-w><lt>", "pane.narrower"), ("<C-w>+", "pane.taller"),

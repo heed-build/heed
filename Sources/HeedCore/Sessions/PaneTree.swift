@@ -11,6 +11,9 @@ public struct PaneSpec: Hashable, Sendable, Codable, Identifiable {
         /// A dedicated agent for get it green or get it merged (`[pilot] send_to = "tab"`): its own state, closed when
         /// its PR is done, dropped at launch.
         case helper
+        /// The session's plan: drawn by heed, no terminal behind it (`AgentPlan`). Layouts that hold a role this build
+        /// does not know lose that pane, not the layout (`PaneTree`'s decoding).
+        case plan
     }
 
     public var id: String
@@ -82,21 +85,47 @@ public indirect enum PaneTree: Hashable, Sendable, Codable {
         case axis = "_0", first = "_1", second = "_2", ratio
     }
 
-    /// A split cached without a ratio, or with one no divider can have, reads as an equal split.
+    /// A split cached without a ratio, or with one no divider can have, reads as an equal split. A pane that cannot be
+    /// read (a role from another build) is dropped, its sibling taking the space; a tree with nothing readable fails.
     public init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        if container.contains(.leaf) {
-            let leaf = try container.nestedContainer(keyedBy: LeafKeys.self, forKey: .leaf)
-            self = try .leaf(leaf.decode(PaneSpec.self, forKey: .pane))
-            return
+        guard let tree = try Lenient(from: decoder).tree else {
+            throw DecodingError.dataCorrupted(.init(
+                codingPath: decoder.codingPath,
+                debugDescription: "no readable pane"
+            ))
         }
-        let split = try container.nestedContainer(keyedBy: SplitKeys.self, forKey: .split)
-        let ratio = try split.decodeIfPresent(Double.self, forKey: .ratio)
-        self = try .split(
-            split.decode(Axis.self, forKey: .axis), split.decode(PaneTree.self, forKey: .first),
-            split.decode(PaneTree.self, forKey: .second),
-            ratio: ratio.flatMap { $0 > 0 && $0 < 1 ? $0 : nil } ?? Self.equalRatio
-        )
+        self = tree
+    }
+
+    /// A tree as far as it reads: nil for a leaf that does not (and for a split of two such).
+    private struct Lenient: Decodable {
+        var tree: PaneTree?
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            if container.contains(.leaf) {
+                let leaf = try container.nestedContainer(keyedBy: LeafKeys.self, forKey: .leaf)
+                tree = (try? leaf.decode(PaneSpec.self, forKey: .pane)).map(PaneTree.leaf)
+                return
+            }
+            let split = try container.nestedContainer(keyedBy: SplitKeys.self, forKey: .split)
+            let ratio = try split.decodeIfPresent(Double.self, forKey: .ratio)
+            let axis = try split.decode(Axis.self, forKey: .axis)
+            let first = try split.decode(Lenient.self, forKey: .first).tree
+            let second = try split.decode(Lenient.self, forKey: .second).tree
+            switch (first, second) {
+            case let (lhs?, rhs?):
+                tree = .split(
+                    axis,
+                    lhs,
+                    rhs,
+                    ratio: ratio.flatMap { $0 > 0 && $0 < 1 ? $0 : nil } ?? PaneTree.equalRatio
+                )
+            case let (lhs?, nil): tree = lhs
+            case let (nil, rhs?): tree = rhs
+            case (nil, nil): tree = nil
+            }
+        }
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -137,16 +166,18 @@ public indirect enum PaneTree: Hashable, Sendable, Codable {
     }
 
     /// Splits the pane `id`, putting `new` to its right (horizontal) or below it (vertical).
-    public func splitting(_ id: String, axis: Axis, with new: PaneSpec) -> PaneTree {
+    public func splitting(_ id: String, axis: Axis, with new: PaneSpec, ratio newRatio: Double? = nil)
+        -> PaneTree
+    {
         switch self {
         case let .leaf(pane) where pane.id == id:
-            .split(axis, self, .leaf(new), ratio: Self.equalRatio)
+            .split(axis, self, .leaf(new), ratio: newRatio ?? Self.equalRatio)
         case .leaf:
             self
         case let .split(splitAxis, first, second, ratio):
             .split(
-                splitAxis, first.splitting(id, axis: axis, with: new), second.splitting(id, axis: axis, with: new),
-                ratio: ratio
+                splitAxis, first.splitting(id, axis: axis, with: new, ratio: newRatio),
+                second.splitting(id, axis: axis, with: new, ratio: newRatio), ratio: ratio
             )
         }
     }
@@ -197,6 +228,19 @@ public struct PaneTab: Hashable, Sendable, Codable, Identifiable {
     public var tree: PaneTree
     public var focused: String
     public var zoomed: Bool
+
+    private enum CodingKeys: String, CodingKey { case id, title, tree, focused, zoomed }
+
+    /// A focus on a pane that was dropped on the way in (`PaneTree`) moves to the first one.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        title = try container.decode(String.self, forKey: .title)
+        tree = try container.decode(PaneTree.self, forKey: .tree)
+        let focused = try container.decode(String.self, forKey: .focused)
+        self.focused = tree.contains(focused) ? focused : tree.panes[0].id
+        zoomed = try container.decode(Bool.self, forKey: .zoomed)
+    }
 
     public init(id: String = UUID().uuidString, title: String, tree: PaneTree, focused: String? = nil) {
         self.id = id

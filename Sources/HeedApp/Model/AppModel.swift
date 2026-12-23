@@ -170,6 +170,9 @@ final class AppModel {
     }
 
     private(set) var layouts: [String: SessionLayout] = [:]
+    /// Each session's plan, as its agent last said it (AppModel+Plans). A session with none has no entry.
+    var agentPlans: [String: AgentPlan] = [:]
+    @ObservationIgnored var loggedPlanShapes: Set<String> = []
     /// Permission requests waiting on you (AppModel+Approvals).
     let approvals = ApprovalsLive()
     private(set) var repos: [RepoRecord] = [] {
@@ -994,6 +997,8 @@ final class AppModel {
             threads = Fixtures.conversations.mapValues { .loaded($0) }
             llmStatuses = Self.fixtureLLMStatuses
             localModel = .available
+            // Plans are in the fake world on request, so the shots that do not show them stay as they are.
+            if ProcessInfo.processInfo.environment["HEED_FIXTURE_PLANS"] == "1" { seedFixturePlans() }
             for (id, live) in Fixtures.subagents {
                 setSubagents(Subagents(live), of: id)
             }
@@ -1071,6 +1076,7 @@ final class AppModel {
         toCache.end()
         store = DomainStore(domain: cached, file: file, log: log)
         eventLog = log
+        Task { await loadPlans(log: log, sessionIDs: cached.sessions.map(\.id)) }
         historyBrowser.attach(log: log) { [weak self] in self?.currentDomain ?? .empty }
         dashboard.attach(log: log) { [weak self] in self?.currentDomain ?? .empty } goals: { [weak self] in
             self?.dashboardGoals ?? .init()
@@ -1946,6 +1952,7 @@ final class AppModel {
             let state = next.state, reason = next.reason
             let previous = session.state
             session.state = next
+            planNeeds(session: session.id, state: state)
             recordScreen(of: session, from: previous)
             session.activity = reason.map { "\(state.rawValue) · \($0)" } ?? state.rawValue
             session.lastActivity = message.sentAt
@@ -1996,12 +2003,14 @@ final class AppModel {
             guard let pull = PullRef(url: url), session.track(pull, because: "opened by \(session.agent)") else {
                 return
             }
+            planLink(PlanLink(kind: .pull, ref: pull.description), session: session.id)
             // The agent that opened it is the one that tracks it.
             commit(PullOwnership.release(pull, besides: session, in: sessions, at: Clock.now))
             logPilot(pull, .watch, "opened by \(session.agent) in \(session.title)")
             fetchDetail(pull)
         case let .issueAdd(url):
             guard let issue = IssueRef(url: url), !session.issues.contains(issue) else { return }
+            planLink(PlanLink(kind: .issue, ref: issue.description), session: session.id)
             session.issues.append(issue)
             session.hiddenIssues.removeAll { $0 == issue }
             session.record("linked \(issue.repo.name)#\(issue.number)")
@@ -2026,6 +2035,9 @@ final class AppModel {
         case let .lastMessage(text):
             guard text != session.lastMessage else { return }
             session.lastMessage = text
+        case let .plan(report):
+            receivePlan(report, session: session, agent: message.agent)
+            return
         case .subagent, .subagentState, .subagentsEnded, .toolCall, .inbox, .origin, .prompt, .answered:
             return
         }
@@ -3676,6 +3688,7 @@ final class AppModel {
         case "pane.split.below": split(.vertical)
         case "pane.zoom": updateTab { $0.zoomed.toggle() }
         case "pane.close": confirmClosePane()
+        case "pane.plan": togglePlan()
         case "tab.close": closeTab()
         case "tab.next": cycleTab(by: count)
         case "tab.prev": cycleTab(by: -count)
@@ -5212,6 +5225,8 @@ final class AppModel {
     /// Shell panes close at once; an agent pane asks, since its agent stops with it.
     private func confirmClosePane() {
         guard let tab = currentTab, let pane = tab.tree.panes.first(where: { $0.id == tab.focused }) else { return }
+        // The plan closes as `pane.plan` does: it is remembered as your choice.
+        if pane.role == .plan { return togglePlan() }
         guard pane.role == .agent else {
             closePane()
             return
@@ -5252,9 +5267,9 @@ final class AppModel {
         stopBootstrap(of: id)
         closeTaskRuns(of: id)
         setSubagents(nil, of: id)
-        commit(.sessionClosed(HistoryEntry(
-            session: session, closedAt: Date(), outcome: outcome ?? HistoryEntry.outcome(closing: session)
-        )))
+        let closing = outcome ?? HistoryEntry.outcome(closing: session)
+        planSessionClosed(id, outcome: closing.rawValue)
+        commit(.sessionClosed(HistoryEntry(session: session, closedAt: Date(), outcome: closing)))
         for pane in panes {
             TerminalSurfaces.shared.close(paneID: pane.id)
         }
@@ -10361,6 +10376,12 @@ final class AppModel {
         guard !dialogOpen, !filtering else { return }
         if isRunPane(paneID) { return clickedRun(paneID) }
         leaveRuns()
+        // The plan takes no typing: focus it and stay in NORMAL.
+        if currentTab?.planPane?.id == paneID {
+            focusPane(paneID)
+            if mode == .insert { engine.enter(.normal) }
+            return
+        }
         if currentTab?.focused != paneID { focusPane(paneID) }
         enterInsert()
     }
@@ -10537,6 +10558,7 @@ final class AppModel {
     }
 
     func enterInsert() {
+        leavePlanForTerminal()
         guard mode != .insert else {
             terminalFocusRequest += 1
             return

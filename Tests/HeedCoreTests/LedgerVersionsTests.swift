@@ -131,8 +131,11 @@ final class LedgerVersionsTests {
         // Make it the store of the build before: no versions table, the schema one step back.
         let database = try SQLiteDatabase(path: file)
         let version = try database.query("PRAGMA user_version") { $0[0].int ?? 0 }[0]
-        try database.run("DROP TABLE ledger_versions")
-        try database.run("PRAGMA user_version = \(version - 1)")
+        // (Agent plans came after it: their tables go too, and the version steps back past both.)
+        for table in ["plan_events", "plan_steps", "plans", "ledger_versions"] {
+            try database.run("DROP TABLE \(table)")
+        }
+        try database.run("PRAGMA user_version = \(version - 2)")
         let reopened = try EventLog(path: file)
         let counts = try await reopened.ledgerVersionCounts()
         // One version for each entry that has a summary; none for the one without.

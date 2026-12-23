@@ -12,6 +12,10 @@ public final class GhosttyRuntime {
     public static let shared = GhosttyRuntime()
 
     let app: ghostty_app_t?
+    /// The views libghostty's callbacks may name, by the token held in each surface's `userdata`. A callback hops to
+    /// the main actor before it looks the view up, and the view may have closed in between: the lookup then finds
+    /// nothing, where a raw pointer would have been dangling.
+    let views = LiveObjects<GhosttySurfaceView>()
     /// Whether panes are drawn in the dark scheme; set (`setAppearance`) before the first surface opens.
     private static var isDark = true
     private static var started = false
@@ -149,9 +153,10 @@ public final class GhosttyRuntime {
         }
     }
 
-    nonisolated static func surface(_ userdata: UnsafeMutableRawPointer?) -> GhosttySurfaceView? {
+    /// The view a callback's `userdata` token names, or nil once it has closed. Main actor only.
+    @MainActor static func surface(_ userdata: UnsafeMutableRawPointer?) -> GhosttySurfaceView? {
         guard let userdata else { return nil }
-        return Unmanaged<GhosttySurfaceView>.fromOpaque(userdata).takeUnretainedValue()
+        return shared.views.object(for: UInt(bitPattern: userdata))
     }
 
     /// Serves plain-text reads (paste) from the general pasteboard; other MIME types are reported unavailable.

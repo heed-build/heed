@@ -33,6 +33,8 @@ public final class GhosttySurfaceView: NSView, @preconcurrency NSTextInputClient
     private var surfacePixels: (width: UInt32, height: UInt32)?
     /// What `ghostty_surface_set_occlusion` was last told (nil before the first call).
     private var lastOcclusionVisible: Bool?
+    /// This view's entry in `GhosttyRuntime.views`, the `userdata` of its surface.
+    private var userdataToken: UInt = 0
     private var visibilityObservers: [NSObjectProtocol] = []
 
     public init(launch: TerminalLaunch) {
@@ -46,6 +48,8 @@ public final class GhosttySurfaceView: NSView, @preconcurrency NSTextInputClient
 
     isolated deinit {
         visibilityObservers.forEach { NotificationCenter.default.removeObserver($0) }
+        // Forget the token first: a callback queued for this surface now finds no view.
+        if userdataToken != 0 { GhosttyRuntime.shared.views.remove(userdataToken) }
         if let surface { ghostty_surface_free(surface) }
     }
 
@@ -56,7 +60,10 @@ public final class GhosttySurfaceView: NSView, @preconcurrency NSTextInputClient
         config.platform = ghostty_platform_u(macos: ghostty_platform_macos_s(
             nsview: Unmanaged.passUnretained(self).toOpaque()
         ))
-        config.userdata = Unmanaged.passUnretained(self).toOpaque()
+        // A token, not a pointer to self: callbacks reach the main actor after a hop, by which time this view may be
+        // gone.
+        userdataToken = GhosttyRuntime.shared.views.register(self)
+        config.userdata = UnsafeMutableRawPointer(bitPattern: userdataToken)
         config.scale_factor = Double(NSScreen.main?.backingScaleFactor ?? 2)
         config.context = GHOSTTY_SURFACE_CONTEXT_SPLIT
 

@@ -31,6 +31,9 @@ public final class GhosttySurfaceView: NSView, @preconcurrency NSTextInputClient
     /// The size in pixels last given to the surface: a divider dragged within one pixel, or a layout pass that changed
     /// nothing, does not make the terminal resize (and redraw) again.
     private var surfacePixels: (width: UInt32, height: UInt32)?
+    /// What `ghostty_surface_set_occlusion` was last told (nil before the first call).
+    private var lastOcclusionVisible: Bool?
+    private var visibilityObservers: [NSObjectProtocol] = []
 
     public init(launch: TerminalLaunch) {
         super.init(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
@@ -42,6 +45,7 @@ public final class GhosttySurfaceView: NSView, @preconcurrency NSTextInputClient
     required init?(coder _: NSCoder) { fatalError("not used") }
 
     isolated deinit {
+        visibilityObservers.forEach { NotificationCenter.default.removeObserver($0) }
         if let surface { ghostty_surface_free(surface) }
     }
 
@@ -187,9 +191,46 @@ public final class GhosttySurfaceView: NSView, @preconcurrency NSTextInputClient
 
     override public func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if let surface { ghostty_surface_set_occlusion(surface, window != nil) }
+        observeVisibility()
+        refreshOcclusion()
         surfacePixels = nil
         updateSurfaceSize()
+    }
+
+    /// Re-evaluates visibility when the window is covered, uncovered, minimized or restored, or the app is hidden or
+    /// shown. Re-installed whenever the view changes window; the observers are dropped with the view.
+    private func observeVisibility() {
+        let center = NotificationCenter.default
+        visibilityObservers.forEach { center.removeObserver($0) }
+        visibilityObservers = []
+        let names: [(NSNotification.Name, AnyObject?)] = [
+            (NSApplication.didHideNotification, NSApp), (NSApplication.didUnhideNotification, NSApp),
+        ] + (window.map { window in
+            [
+                NSWindow.didChangeOcclusionStateNotification,
+                NSWindow.didMiniaturizeNotification,
+                NSWindow.didDeminiaturizeNotification,
+            ].map { ($0, window) }
+        } ?? [])
+        for (name, object) in names {
+            visibilityObservers
+                .append(center.addObserver(forName: name, object: object, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.refreshOcclusion() }
+                })
+        }
+    }
+
+    /// Tells Ghostty whether this pane can be seen; only a change is sent. Becoming visible again restarts rendering
+    /// on the surface's next frame, from the state it kept, so there is no blank flash to cover.
+    private func refreshOcclusion() {
+        guard let surface else { return }
+        let visible = TerminalVisibility.isVisible(
+            attached: window != nil, windowVisible: window?.occlusionState.contains(.visible) ?? false,
+            minimized: window?.isMiniaturized ?? false, appHidden: NSApp.isHidden
+        )
+        guard visible != lastOcclusionVisible else { return }
+        lastOcclusionVisible = visible
+        ghostty_surface_set_occlusion(surface, visible)
     }
 
     private func updateSurfaceSize() {

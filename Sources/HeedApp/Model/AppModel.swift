@@ -361,6 +361,8 @@ final class AppModel {
     let sessionPanel = SessionPanelModel()
     /// The Helpers card and the helper's pane beside the terminal.
     let sideHelper = SideHelperModel()
+    /// The narrow right rail: the strip's cursor and flyout, and where the drawer rests.
+    let narrowRail = NarrowRailModel()
     private var hookServer: HookServer?
     /// The control socket (`HeedControl`): editors and scripts start, type into and follow sessions through it.
     var controlServer: ControlServer?
@@ -1007,6 +1009,9 @@ final class AppModel {
             }
         }
         replace(with: domain)
+        if isFixture, let variant = ProcessInfo.processInfo.environment["HEED_FIXTURE_RAIL"] {
+            seedNarrowRailFixture(variant)
+        }
         connectGoalsList()
         goals.changed = { [weak self] in
             self?.applyGoalPointers()
@@ -4023,6 +4028,8 @@ final class AppModel {
              "timeline.up", "timeline.tab", "timeline.copy", "rail.pulls", "rail.issues", "popout.down",
              "popout.up", "popout.open", "popout.tab", "popout.chip", "popout.filter":
             performRail(command)
+        case "rail.flyout", "rail.flyout.down", "rail.flyout.up", "rail.flyout.open", "rail.drawer.full":
+            performNarrowRail(command)
         case "rowcard.show": toggleRowCard()
         case "glance.pulls", "glance.repos", "glance.down", "glance.up", "glance.open", "glance.chip", "glance.act",
              "glance.browse", "glance.filter":
@@ -7544,6 +7551,12 @@ final class AppModel {
         select(sessionID: "s1")
         sideHelper.looseEnds["s1"] = Fixtures.sideLooseEnds()
         ports.showFixture(Fixtures.railPorts(session: "s1"))
+    }
+
+    /// The fake world replaced by another (a shot's or a check's variant of it).
+    func replaceFixture(with domain: Domain) {
+        guard isFixture else { return }
+        replace(with: domain)
     }
 
     private func adoptFixtureRuns() {

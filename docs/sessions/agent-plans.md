@@ -31,8 +31,8 @@ no plan has no pane and nothing to dismiss: Heed never asks you to write one.
 ## Showing and hiding
 
 `⌃w p` (`pane.plan`) opens the plan beside the terminal, or closes it when it is open. The same pane closes with its `×`
-or `⌃w q`, and the checklist button in the terminal's header opens it again. The choice is kept per session, across
-restarts:
+or `⌃w q`, and the checklist button in the terminal's header (Plan, `⌃w p`) opens it again and, while the plan is open,
+shows pressed and closes it. The choice is kept per session, across restarts:
 
 - The first time a plan appears in a session where you never chose, the pane opens by itself when the window is on the
   Medium rung of the size ladder (760 points) or wider, and stays closed at Side, Slim and Mini. Focus stays in the

@@ -1,47 +1,102 @@
 import HeedCore
 import SwiftUI
 
-/// The right rail while `zi` hides it: a slim strip of glyphs, a dot on the ones with news, and the collapse glyph that
-/// brings the rail back (board rail-f). What is hiding stays visible; a click on a glyph opens the rail.
+/// The right rail as a strip of glyphs on the window's edge (design round 2, option 1a): where the 320 pt column does
+/// not
+/// fit (below 1180 pt of content, down to 720 pt of window), and where `zi` hid it at 1180 or more. What is hiding
+/// stays
+/// visible: a glyph per card with a dot on the ones with news, and the dock's actions at the foot. A glyph opens its
+/// card as
+/// a flyout over the terminal (`rail.flyout`), which never resizes; the collapse glyph brings the full rail back or
+/// hides
+/// the strip.
 struct InspectorStrip: View {
-    static let width: CGFloat = 64
+    static let width: CGFloat = 44
+    /// A glyph's row: the 28 pt button and the gap under it.
+    static let pitch: CGFloat = 32
+    /// From the strip's top to the first glyph's top: its padding and the collapse glyph with its gap.
+    static let headerHeight: CGFloat = 10 + 28 + 12
 
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let news = model.railNews
-        VStack(spacing: 2) {
-            IconButton("sidebar.right", "Expand", command: "inspector.toggle", ax: "inspector-strip-toggle") {
+        let session = model.currentSession
+        let facts = model.railFacts
+        let items = RailStrip.items(facts, parked: session?.parked ?? false)
+        // Where the full column would fit, the first glyph brings it back; where it would not, `zi` hides the strip.
+        let fullFits = model.zen.size.width - 2 * CGFloat(Gutters.gap) >= CGFloat(NarrowRail.fullFrom)
+        VStack(spacing: 4) {
+            IconButton(
+                "sidebar.right", fullFits ? "Show the right rail" : "Hide the right rail", command: "inspector.toggle",
+                ax: "inspector-strip-toggle"
+            ) {
                 model.toggleInspector()
             }
-            .padding(.bottom, 6)
-            if model.currentSession?.chat == nil {
-                glyph("text.alignleft", "Summary", news: news.summary)
-                glyph("arrow.triangle.branch", "Pull requests", news: news.pulls)
-                glyph("smallcircle.filled.circle", "Issues", news: news.issues)
-                glyph("bolt", "Helpers", news: news.helpers)
+            .padding(.bottom, 8)
+            if session?.chat == nil {
+                ForEach(items.filter(\.kind.opensFlyout)) { item in glyph(item, facts: facts) }
+                Spacer(minLength: 0)
+                Theme.hairline.frame(height: 1).padding(.horizontal, 8).padding(.bottom, 4)
+                ForEach(items.filter { !$0.kind.opensFlyout }) { item in glyph(item, facts: facts) }
             } else {
-                glyph("bubble.left", "Chat", news: false)
+                IconButton("bubble.left", "Chat", ax: "inspector-strip-chat") {}
+                    .disabled(true)
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
         }
-        .padding(.top, 10)
+        .padding(.vertical, 10).padding(.horizontal, 8)
         .frame(width: Self.width)
         .frame(maxHeight: .infinity, alignment: .top)
-        .flatIsland()
+        .railIsland()
         .axID("inspector-strip")
     }
 
-    private func glyph(_ symbol: String, _ title: String, news: Bool) -> some View {
-        Image(systemName: symbol).font(.system(size: 14)).foregroundStyle(Theme.fg3)
-            .frame(maxWidth: .infinity).frame(height: 40)
-            .overlay(alignment: .topTrailing) {
-                if news { Circle().fill(Theme.filter).frame(width: 6, height: 6).padding(.top, 8).padding(.trailing, 9)
-                }
+    /// One glyph with its dot and count. A card's glyph is lit while its flyout is open or the keyboard is on it.
+    private func glyph(_ item: RailStripItem, facts: RailFacts) -> some View {
+        let on = model.narrowRail.flyout == item.kind || model.narrowRail.cursor == item.kind
+        return IconButton(
+            item.glyph, tooltip(item, facts: facts), command: item.command, arguments: item.arguments, active: on,
+            ax: "inspector-strip-\(item.id)"
+        )
+        .overlay(alignment: .topTrailing) {
+            if let dot = item.dot {
+                Circle().fill(Self.dotColour(dot)).frame(width: 7, height: 7)
+                    .overlay(Circle().strokeBorder(Theme.canvas, lineWidth: 1.5))
+                    .offset(x: -2, y: 3).allowsHitTesting(false)
             }
-            .contentShape(Rectangle())
-            .tap(radius: 9) { model.toggleInspector() }
-            .help(news ? "\(title): news. Show the rail" : "\(title). Show the rail")
-            .padding(.horizontal, 8)
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if let count = item.count {
+                Text("\(count)").font(Theme.ui(9.5, weight: .semibold).monospacedDigit()).foregroundStyle(Theme.fg2)
+                    .offset(x: -1, y: 1).allowsHitTesting(false)
+            }
+        }
+        .disabled(item.locked != nil)
+        .opacity(item.locked != nil ? 0.5 : 1)
+    }
+
+    /// What a glyph's tooltip says besides its name: the fact behind its dot.
+    private func tooltip(_ item: RailStripItem, facts: RailFacts) -> String {
+        switch item.kind {
+        case .pulls: facts.pullWords.map { "Pull requests: \($0)" } ?? "Pull requests"
+        case .issues: facts.issues == 1 ? "Issues: 1 open" : "Issues: \(facts.issues) open"
+        case .ports: facts.ports == 1 ? "Ports: 1 listening" : "Ports: \(facts.ports) listening"
+        case .looseEnds: facts.looseEnds == 1 ? "Loose ends: 1 left" : "Loose ends: \(facts.looseEnds) left"
+        case .tackle: item.locked ?? item.title
+        default: item.title
+        }
+    }
+
+    /// Red when a check fails, amber when changes were requested or checks run, green when it is fine, purple when the
+    /// session
+    /// asks you.
+    static func dotColour(_ tone: RailTone) -> Color {
+        switch tone {
+        case .fail: Theme.err
+        case .attention: Theme.block
+        case .ok: Theme.done
+        case .ask: Theme.ask
+        case .plain: Theme.fg3
+        }
     }
 }

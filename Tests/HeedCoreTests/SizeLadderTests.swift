@@ -121,14 +121,12 @@ struct ZenLayoutTests {
         #expect(layout(.mini).queue == .none)
     }
 
-    @Test func theStatusStripHidesBelowMediumAndReturnsOnNeed() {
-        for size in [SizeClass.side, .slim] {
-            #expect(!layout(size).statusStripShown(modeIsNormal: true, messageNeedsLine: false))
-            #expect(layout(size).statusStripShown(modeIsNormal: false, messageNeedsLine: false))
-            #expect(layout(size).statusStripShown(modeIsNormal: true, messageNeedsLine: true))
+    @Test func theStatusStripShowsInNormalFromSlimUpAndInZenButNeverInMini() {
+        for size in [SizeClass.slim, .side, .medium, .full] {
+            #expect(layout(size).statusStripShown(modeIsNormal: true, messageNeedsLine: false))
         }
-        #expect(layout(.medium).statusStripShown(modeIsNormal: true, messageNeedsLine: false))
         #expect(layout(.medium, compact: true).statusStripShown(modeIsNormal: true, messageNeedsLine: false))
+        #expect(!layout(.mini).statusStripShown(modeIsNormal: false, messageNeedsLine: true))
         // Zen's status line is always there, with the mode pill on it.
         #expect(layout(.full, quiet: true).statusStripShown(modeIsNormal: true, messageNeedsLine: false))
         #expect(layout(.side, quiet: true).statusStripShown(modeIsNormal: true, messageNeedsLine: false))

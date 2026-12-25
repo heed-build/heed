@@ -67,7 +67,10 @@ public enum DefaultKeys {
             "gi",
             "rail.issues"
         ), ("gx", "rail.ports"), ("zy", "rail.pill"),
-        ("zi", "inspector.toggle"), ("zs", "sidebar.toggle"), ("zl", "rail.toggle"), ("zt", "sidebar.titles"),
+        ("zi", "inspector.toggle"), ("zA", "rail.flyout"), ("zs", "sidebar.toggle"), ("zl", "rail.toggle"), (
+            "zt",
+            "sidebar.titles"
+        ),
         // Zen: the window's frame (zZ), its pin (zH) and its chrome (zQ); the terminal's text size is the system's ⌘= ⌘- ⌘0.
         ("zZ", "zen.toggle"), ("zH", "window.pin"), ("zQ", "zen.quiet"),
         ("<D-=>", "terminal.larger"), ("<D-+>", "terminal.larger"), ("<D-->", "terminal.smaller"),

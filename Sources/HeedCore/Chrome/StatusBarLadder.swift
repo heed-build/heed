@@ -47,6 +47,15 @@ public enum StatusBarLadder {
         case diff
         /// The sync block.
         case sync
+        /// The right rail's summary gives up its review glyph, then its ports (the PR and the loose ends never go).
+        case railReview
+        case railPorts
+        /// What the narrow windows give up last, so the mode, the Run split and the rail's summary stay: the stepper,
+        /// the
+        /// history glyph and then the whole crumb (a session's folder, branch and PR).
+        case stepper
+        case historyGlyph
+        case crumb
 
         /// A soft step is kept for the cluster's centring: it is taken when the bar overflows or when the cluster is
         /// off the window's centre. A hard one is taken only when the bar would overflow. The soft ones are all on

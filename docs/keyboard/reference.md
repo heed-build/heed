@@ -90,6 +90,8 @@ This page is generated from the code (`mise run shots`).
 | `timeline.up` | `k` (railtimeline), `<Up>` (railtimeline) | the timeline: the event above on the spine |
 | `popout.down` | `j` (railpopout), `<Down>` (railpopout) | the Pull requests and Issues popout: the row below |
 | `popout.up` | `k` (railpopout), `<Up>` (railpopout) | the Pull requests and Issues popout: the row above |
+| `rail.flyout.down` | `j` (railstrip), `<Down>` (railstrip) | the narrow rail's strip: the glyph below, opening its flyout |
+| `rail.flyout.up` | `k` (railstrip), `<Up>` (railstrip) | the narrow rail's strip: the glyph above, opening its flyout |
 | `glance.down` | `j` (glancepulls), `<Down>` (glancepulls), `j` (glancerepos), `<Down>` (glancerepos) | a row's popover: the row below |
 | `glance.up` | `k` (glancepulls), `<Up>` (glancepulls), `k` (glancerepos), `<Up>` (glancerepos) | a row's popover: the row above |
 
@@ -168,7 +170,7 @@ This page is generated from the code (`mise run shots`).
 | `overlay.item` | `go` | open the PR or issue under the cursor; in Sessions, the session's PR in the diff, at its first open thread (toggle) |
 | `overlay.diff` | `gd` | diff overlay: commits, staged, unstaged |
 | `overlay.help` | `?`, `<D-/>`, `?` (VISUAL), `<D-/>` (VISUAL), `<D-/>` (INSERT), `<D-/>` (COMMAND) | keys & states |
-| `overlay.close` | `<Esc>`, `<Esc>` (approvals), `<Esc>` (diff), `<Esc>` (glancepulls), `<Esc>` (glancerepos), `<Esc>` (issue), `<Esc>` (pr), `<Esc>` (railpill), `<Esc>` (railpopout), `<Esc>` (railports), `<Esc>` (railtimeline), `<Esc>` (sessionsmenu) | close overlay |
+| `overlay.close` | `<Esc>`, `<Esc>` (approvals), `<Esc>` (diff), `<Esc>` (glancepulls), `<Esc>` (glancerepos), `<Esc>` (issue), `<Esc>` (pr), `<Esc>` (raildrawer), `<Esc>` (railpill), `<Esc>` (railpopout), `<Esc>` (railports), `<Esc>` (railstrip), `<Esc>` (railtimeline), `<Esc>` (sessionsmenu) | close overlay |
 | `approvals.open` | `gy`, `gy` (approvals) | what agents ask permission for, from every session, oldest first (toggle) |
 | `pr.session` | `gS` | jump from a PR to its session |
 | `pr.track` `<url>` | `gU` | track a PR by URL |
@@ -267,6 +269,8 @@ This page is generated from the code (`mise run shots`).
 | `rail.timeline` | `gV`, `gV` (railtimeline) | the timeline: the session's spine of events and each version of its summary (again: close it) |
 | `rail.pulls` | `gQ` | the Pull requests popout: every PR the session tracks, grouped (again: close it) |
 | `rail.issues` | `gi` | the Issues popout: every issue the session links, grouped (again: close it) |
+| `rail.flyout` `[summary|pulls|issues|ports|looseEnds]` | `zA`, `zA` (raildrawer), `zA` (railstrip) | the right rail when it is narrow: with the strip, move onto its glyphs (a kind opens that card's flyout; again: close it); with the drawer, open it at half (again: close it) |
+| `rail.drawer.full` | `f` (raildrawer) | the narrow rail's open drawer: grow it over the terminal, or back to half |
 | `glance.pulls` | `zP`, `zP` (glancepulls) | the session's open PRs from its row: a row each with its checks and comments |
 | `glance.repos` | `zB`, `zB` (glancerepos) | the session's other repos from its row: the prompt it was given and each repo's state (again: close it) |
 | `rowcard.show` | `zI` | the focused session row's card: what it is doing, summary, prompt, repos and PRs |
@@ -774,6 +778,7 @@ This page is generated from the code (`mise run shots`).
 | `popout.tab` | `<Tab>` (railpopout) | the Pull requests and Issues popout: the other tab |
 | `popout.chip` | `c` (railpopout) | the Pull requests and Issues popout: the next state chip |
 | `popout.filter` | `/` (railpopout) | the Pull requests and Issues popout: type a filter |
+| `rail.flyout.open` | `<CR>` (railstrip) | the narrow rail's strip: open the glyph under the cursor (an action runs) |
 | `glance.open` | `<CR>` (glancepulls), `<CR>` (glancerepos) | a row's popover: open the PR under the cursor, or the repo's checkout in Browse |
 | `glance.chip` | `c` (glancepulls), `c` (glancerepos) | a row's popover: the next state chip |
 | `glance.act` | `a` (glancepulls) | the PRs popover: Make it green or Get it merged on the PR under the cursor |

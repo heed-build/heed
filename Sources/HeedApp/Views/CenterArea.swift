@@ -574,14 +574,23 @@ private struct PaneView: View {
                 }
             }
             Spacer(minLength: 8)
-            // A hidden plan is one tap away; a dot says it changed since it was last in view.
-            if pane.role == .agent, model.currentPlan != nil, !model.planShown {
-                IconButton("checklist", "Show the plan", command: "pane.plan", size: .inline)
-                    .overlay(alignment: .topTrailing) {
-                        if model.planChangedWhileHidden {
-                            Circle().fill(Theme.busy).frame(width: 5, height: 5).allowsHitTesting(false)
-                        }
+            // The plan is one tap away while the session has one, and the same button puts it away again: sunken while
+            // the
+            // plan is open, a dot on it when the plan changed since it was last in view.
+            if pane.role == .agent, model.currentPlan != nil {
+                IconButton(
+                    "checklist",
+                    "Plan",
+                    command: "pane.plan",
+                    size: .inline,
+                    active: model.planShown,
+                    ax: "pane-plan"
+                )
+                .overlay(alignment: .topTrailing) {
+                    if model.planChangedWhileHidden {
+                        Circle().fill(Theme.busy).frame(width: 5, height: 5).allowsHitTesting(false)
                     }
+                }
             }
             if carriesTools {
                 PaneToolCluster(tools: tools)

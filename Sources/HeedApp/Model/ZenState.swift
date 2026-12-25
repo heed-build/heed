@@ -1,7 +1,8 @@
 import Foundation
 import HeedCore
 
-/// Zen's state, one object on the model: what the window measured, whether its chrome is quiet, what its frame and pin
+/// Zen's state, one object on the model: what the window measured, whether Zen's flat page is on, what its frame and
+/// pin
 /// are, and the terminal's text step. The rules are `HeedCore/Zen`; this holds the values the views read.
 @MainActor
 @Observable
@@ -9,20 +10,17 @@ final class ZenState {
     /// The window's size as last measured, and its shape under the ladder's hysteresis.
     private(set) var size = CGSize(width: 1440, height: 900)
     private(set) var shape = WindowShape.full
-    /// Quiet chrome (`zen.quiet`): not remembered, so a relaunch is never a window with no chrome.
+    /// Zen's flat page (`zen.quiet`, `zQ`): not remembered, so a relaunch is never a window in a mode.
     var quiet = false
     /// The window's frame before Zen, and the pin.
     var window = ZenWindowState()
-    /// Which edge region the pointer revealed in quiet.
-    var revealed = QuietReveal.Zone.none
     /// The frame before the Mini card collapsed to its pill.
     var beforePill: ZenRect?
     /// Counts the times a needs-you line should breathe once.
     private(set) var breaths = 0
-    /// The terminal step the person chose; nil: the default (12 pt, 15 in quiet).
+    /// The terminal step the person chose; nil: the default (12 pt).
     private(set) var chosenStep: TerminalStep?
     @ObservationIgnored let persists: Bool
-    @ObservationIgnored var peekTask: Task<Void, Never>?
 
     init(persists: Bool = true) {
         self.persists = persists
@@ -34,7 +32,7 @@ final class ZenState {
 
     var layout: ZenLayout { ZenLayout(shape: shape, quiet: quiet) }
 
-    var step: TerminalStep { TerminalStep.effective(chosen: chosenStep, quiet: quiet) }
+    var step: TerminalStep { TerminalStep.effective(chosen: chosenStep) }
 
     /// Called with the window's measured size on every layout pass; only a change of rung or of size moves state.
     func measured(_ new: CGSize) {

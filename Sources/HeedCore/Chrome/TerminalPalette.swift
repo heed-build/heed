@@ -34,6 +34,17 @@ public struct TerminalPalette: Equatable, Sendable {
 
     public static func scheme(dark: Bool) -> TerminalPalette { dark ? .dark : .light }
 
+    /// The scheme on Zen's flat field: the same text and colours, the pane's background the window's own pure black or
+    /// pure white, so the terminal has no edge. The user's Ghostty theme file is never touched; this is heed's overlay.
+    public static func zen(dark: Bool) -> TerminalPalette {
+        let base = scheme(dark: dark)
+        return TerminalPalette(
+            background: ZenField.hex(dark: dark), foreground: base.foreground, cursor: base.cursor,
+            selectionBackground: base.selectionBackground, selectionForeground: base.selectionForeground,
+            ansi: base.ansi, faintOpacity: base.faintOpacity
+        )
+    }
+
     /// The Ghostty config lines for the scheme's colours.
     public var ghosttyColors: String {
         var lines = ["background = \(background)", "foreground = \(foreground)"]

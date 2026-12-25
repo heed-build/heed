@@ -119,7 +119,6 @@ struct ZenLayoutTests {
         #expect(layout(.side).queue == .strip(rows: 4))
         #expect(layout(.slim).queue == .strip(rows: 1))
         #expect(layout(.mini).queue == .none)
-        #expect(layout(.full, quiet: true).queue == .none)
     }
 
     @Test func theStatusStripHidesBelowMediumAndReturnsOnNeed() {
@@ -130,8 +129,9 @@ struct ZenLayoutTests {
         }
         #expect(layout(.medium).statusStripShown(modeIsNormal: true, messageNeedsLine: false))
         #expect(layout(.medium, compact: true).statusStripShown(modeIsNormal: true, messageNeedsLine: false))
-        #expect(!layout(.full, quiet: true).statusStripShown(modeIsNormal: true, messageNeedsLine: false))
-        #expect(layout(.full, quiet: true).statusStripShown(modeIsNormal: false, messageNeedsLine: false))
+        // Zen's status line is always there, with the mode pill on it.
+        #expect(layout(.full, quiet: true).statusStripShown(modeIsNormal: true, messageNeedsLine: false))
+        #expect(layout(.side, quiet: true).statusStripShown(modeIsNormal: true, messageNeedsLine: false))
     }
 
     @Test func glassOnlyWhileUnpinnedAtMediumOrLarger() {
@@ -147,35 +147,19 @@ struct ZenLayoutTests {
         let quiet = layout(.side, quiet: true)
         #expect(quiet.shape.size == .side)
         #expect(!quiet.titleStripShown)
-        #expect(quiet.centredColumn)
         #expect(!quiet.inspectorShown)
     }
 
-    @Test func theAlertLineShowsInNarrowRungsAndQuiet() {
+    @Test func theAlertLineShowsInNarrowRungsButNotInZen() {
         let needs = NeedsFacts(blocked: 1)
         #expect(ZenAlert.lineShown(layout(.side), needs: needs))
-        #expect(ZenAlert.lineShown(layout(.full, quiet: true), needs: needs))
+        #expect(!ZenAlert.lineShown(layout(.side, quiet: true), needs: needs))
+        #expect(!ZenAlert.lineShown(layout(.full, quiet: true), needs: needs))
         #expect(!ZenAlert.lineShown(layout(.full), needs: needs))
         #expect(!ZenAlert.lineShown(layout(.side), needs: NeedsFacts()))
         #expect(ZenAlert.breathes(from: 0, to: 1))
         #expect(!ZenAlert.breathes(from: 2, to: 2))
         #expect(!ZenAlert.breathes(from: 2, to: 1))
-    }
-
-    @Test func revealZones() {
-        #expect(QuietReveal.zone(x: 300, y: 2) == .top)
-        #expect(QuietReveal.zone(x: 2, y: 300) == .left)
-        #expect(QuietReveal.zone(x: 300, y: 300) == .none)
-        #expect(QuietReveal.stillOver(.top, x: 300, y: 30, stripHeight: 44, queueWidth: 260))
-        #expect(!QuietReveal.stillOver(.top, x: 300, y: 80, stripHeight: 44, queueWidth: 260))
-        #expect(!QuietReveal.stillOver(.none, x: 0, y: 0, stripHeight: 44, queueWidth: 260))
-    }
-
-    @Test func theColumnIsTheStepsMeasureWithinTheWindow() {
-        #expect(QuietColumn.width(window: 2560, step: .normal) == 760)
-        #expect(QuietColumn.width(window: 2560, step: .large) == 900)
-        #expect(QuietColumn.width(window: 2560, step: .larger) == 1040)
-        #expect(QuietColumn.width(window: 500, step: .larger) == 452)
     }
 }
 
@@ -191,11 +175,9 @@ struct TerminalStepTests {
         #expect(TerminalStep.larger.smaller == .large)
     }
 
-    @Test func quietDefaultsToFifteenButAChoiceWins() {
-        #expect(TerminalStep.effective(chosen: nil, quiet: false) == .normal)
-        #expect(TerminalStep.effective(chosen: nil, quiet: true) == .large)
-        #expect(TerminalStep.effective(chosen: .normal, quiet: true) == .normal)
-        #expect(TerminalStep.effective(chosen: .larger, quiet: false) == .larger)
+    @Test func theDefaultIsTwelveAndAChoiceWins() {
+        #expect(TerminalStep.effective(chosen: nil) == .normal)
+        #expect(TerminalStep.effective(chosen: .larger) == .larger)
     }
 }
 

@@ -1,8 +1,8 @@
 import HeedCore
 import SwiftUI
 
-// The pieces the size ladder and quiet mode add (`HeedCore/Zen`): the queue as a strip,
-// the Mini card and its pill, the amber line, and the quiet header. Each reads `model.zen.layout`; none holds state
+// The pieces the size ladder adds (`HeedCore/Zen`): the queue as a strip, the Mini card and its pill, the amber line.
+// Zen's flat page is `ZenColumnsViews`. Each reads `model.zen.layout`; none holds state
 // of its own that a resize could lose (the selection, the terminal and the drafts are the model's).
 
 private struct ZenLayoutKey: EnvironmentKey { static let defaultValue = ZenLayout.standard }
@@ -236,70 +236,6 @@ struct AmberLine: View {
                 withAnimation(.easeInOut(duration: ZenAlert.breath)) { lit = true }
             }
             .axID("amber-line")
-    }
-}
-
-/// Quiet's header: one line naming the item, and a small state pill. The title strip comes back under the pointer.
-struct QuietHeader: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        HStack(spacing: 10) {
-            if let session = model.currentSession {
-                StateGlyph(state: session.state.state)
-                Text(session.title).font(Theme.ui(13, weight: .semibold)).foregroundStyle(Theme.fg).lineLimit(1)
-                if let reason = session.state.reason, !reason.isEmpty {
-                    Text(reason).font(Theme.ui(12)).foregroundStyle(Theme.fg3).lineLimit(1)
-                }
-            } else {
-                Text(model.view.tab.tabTitle).font(Theme.ui(13, weight: .semibold)).foregroundStyle(Theme.fg)
-            }
-            Spacer(minLength: 0)
-            let needs = model.needsFacts
-            if needs.count > 0 {
-                HStack(spacing: 5) {
-                    StateGlyph(state: model.blockedCount > 0 ? .blocked : .asking, size: 10)
-                    Text("\(needs.count)").font(Theme.mono(11.5, weight: .semibold))
-                }
-                .foregroundStyle(model.blockedCount > 0 ? Theme.block : Theme.ask)
-                .padding(.horizontal, 8).padding(.vertical, 3)
-                .background(Capsule().fill((model.blockedCount > 0 ? Theme.block : Theme.ask).opacity(0.13)))
-            }
-        }
-        .frame(height: 28)
-        .padding(.horizontal, 4)
-        .axID("quiet-header")
-    }
-}
-
-/// Hover regions at the window's top and left edges for quiet mode: the pointer on the top edge shows the title strip
-/// (after a short pause, so a pointer heading for the system's menu bar in full screen does not trigger it), on the
-/// left edge the queue. Each is `QuietReveal.edge` points thick and takes no click.
-struct QuietEdges: View {
-    @Environment(AppModel.self) private var model
-    @State private var pending: Task<Void, Never>?
-
-    var body: some View {
-        ZStack {
-            VStack(spacing: 0) { strip(.top).frame(height: CGFloat(QuietReveal.edge)); Spacer(minLength: 0) }
-            HStack(spacing: 0) { strip(.left).frame(width: CGFloat(QuietReveal.edge)); Spacer(minLength: 0) }
-        }
-    }
-
-    private func strip(_ zone: QuietReveal.Zone) -> some View {
-        Color.clear.contentShape(Rectangle())
-            .onHover { inside in
-                pending?.cancel()
-                guard inside else { return }
-                if zone == .top {
-                    pending = Task { @MainActor in
-                        try? await Task.sleep(for: .seconds(QuietReveal.topDelay))
-                        if !Task.isCancelled { model.zen.revealed = .top }
-                    }
-                } else {
-                    model.zen.revealed = zone
-                }
-            }
     }
 }
 

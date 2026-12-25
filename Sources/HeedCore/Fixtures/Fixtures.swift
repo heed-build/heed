@@ -4,7 +4,7 @@ import Foundation
 /// every adapter switched off.
 public enum Fixtures {
     /// `resume` is `main` opening on the resume dialog (the app handles that name).
-    public static let names = ["main", "empty", "resume", "pr-storm", "fresh-repos", "chats"]
+    public static let names = ["main", "empty", "resume", "pr-storm", "fresh-repos", "chats"] + zenNames
 
     /// Org and repo overrides for Settings › Orgs & repos. Only markgraph's shows elsewhere: it asks for GitHub's
     /// auto-merge, which that repo does not allow, so its PR reads "Merging misconfigured".
@@ -136,7 +136,7 @@ public enum Fixtures {
         case "fresh-repos": freshRepos
         case "chats": withChats
         case "approvals": approvals
-        default: nil
+        default: zen(name)
         }
     }
 

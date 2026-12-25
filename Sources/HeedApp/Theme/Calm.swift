@@ -70,10 +70,13 @@ private struct SectionSurface: ViewModifier {
     var material: CalmMaterial = .regular
     @Environment(\.colorScheme) private var scheme
     @Environment(\.frostedTick) private var tick
+    @Environment(\.zenFlat) private var zenFlat
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if FrostedLive.isActive(scheme) {
+        if zenFlat {
+            content
+        } else if FrostedLive.isActive(scheme) {
             let shape = RoundedRectangle(cornerRadius: Theme.Radius.section, style: .continuous)
             // A section is a content island: solid, never the material.
             let live = FrostedLive.state.mode

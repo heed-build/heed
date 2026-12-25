@@ -26,7 +26,6 @@ enum SurfaceLint {
 
     /// What each file held when the components arrived.
     static let ceiling: [String: Int] = [
-        "Sources/HeedApp/Shots/ShotSupport.swift": 1,
         "Sources/HeedApp/Views/AddRepoView.swift": 4,
         "Sources/HeedApp/Views/ApprovalsView.swift": 1,
         "Sources/HeedApp/Views/AsksView.swift": 1,

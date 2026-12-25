@@ -84,6 +84,12 @@ enum ShotRunner {
         let only = environment["HEED_SHOTS_ONLY"] ?? ""
         ShotMode.active = true
         NSApp.appearance = ShotMode.appearance
+        // The terminal beside the panes, for what follows it (the plan pane): the scheme of the shot, or the named
+        // theme.
+        TerminalTheme.shared.windowDark = !ShotMode.light
+        if let name = environment["HEED_SHOTS_TERMINAL"] {
+            TerminalTheme.shared.live = Fixtures.terminalTheme(named: name)
+        }
         // Frosted light: an offscreen render has no desktop for a material to sample, so light shots draw the Reduce
         // Transparency solids. Dark shots never read this.
         // HEED_SHOTS_GLASS=1 (never in docs generation) draws the glass paths and simulates what only the window

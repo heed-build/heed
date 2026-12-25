@@ -21,7 +21,17 @@ extension AppModel {
     }
 
     /// The fake world's plans (`HEED_FIXTURE_PLANS=1`, and the plan shot).
-    func seedFixturePlans() { agentPlans = Fixtures.agentPlans(now: Clock.now) }
+    /// `HEED_FIXTURE_PLAN_KIND=long|long-done|long-progress` swaps in a nine step plan with headings and code, for
+    /// shots.
+    func seedFixturePlans() {
+        agentPlans = Fixtures.agentPlans(now: Clock.now)
+        let kind = ProcessInfo.processInfo.environment["HEED_FIXTURE_PLAN_KIND"]
+        guard let kind, kind.hasPrefix("long") else { return }
+        let done = kind == "long-done" ? Int.max : kind == "long-progress" ? 4 : 0
+        for id in agentPlans.keys {
+            agentPlans[id] = Fixtures.longPlan(session: id, done: done, now: Clock.now)
+        }
+    }
 
     // MARK: Reading what the agent said
 

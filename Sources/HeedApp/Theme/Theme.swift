@@ -453,8 +453,12 @@ enum AppearanceControl {
     }
 
     private static func syncTerminals() {
-        let dark = darkTerminal || NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        let windowDark = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        let dark = darkTerminal || windowDark
+        TerminalTheme.shared.darkTerminal = darkTerminal
+        TerminalTheme.shared.windowDark = windowDark
         #if HEED_GHOSTTY
+            GhosttyRuntime.onColorsChanged = { TerminalTheme.shared.live = GhosttyRuntime.colors }
             GhosttyRuntime.setAppearance(dark: dark)
         #endif
     }

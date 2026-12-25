@@ -384,6 +384,7 @@ enum Shots {
         Shot(id: "sessions/split", keys: "<C-w>v", highlight: [.panes]),
         Shot(
             id: "sessions/plan",
+            size: planShotSize,
             keys: "j<C-w>l<C-w>q<C-w>p",
             crop: .panes,
             cropPadding: 0,
@@ -2564,4 +2565,11 @@ enum Shots {
         ),
         Shot(id: "outside/dock", subject: .dock, size: CGSize(width: 420, height: 130), crop: .picker, cropPadding: 30),
     ]
+}
+
+/// `HEED_SHOTS_SIZE=1440x1800` makes the plan shot tall enough for a long plan (a shot cannot scroll).
+private var planShotSize: CGSize {
+    let parts = (ProcessInfo.processInfo.environment["HEED_SHOTS_SIZE"] ?? "").split(separator: "x")
+        .compactMap { Double($0) }
+    return parts.count == 2 ? CGSize(width: parts[0], height: parts[1]) : CGSize(width: 1440, height: 900)
 }

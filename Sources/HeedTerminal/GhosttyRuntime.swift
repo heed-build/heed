@@ -24,6 +24,11 @@ public final class GhosttyRuntime {
     private static var started = false
     private var tickScheduled = false
 
+    /// What the terminals draw with now, read back from the config Ghostty finalised (the user's theme included), and
+    /// told to `onColorsChanged` each time it changes. Nil before the first pane.
+    public private(set) static var colors: TerminalColors?
+    public static var onColorsChanged: (() -> Void)?
+
     /// Called when a surface's process ends and Ghostty asks to close it (`processAlive` false), or the user closed it.
     public var onSurfaceClosed: ((GhosttySurfaceView, _ processAlive: Bool) -> Void)?
 
@@ -49,7 +54,30 @@ public final class GhosttyRuntime {
         ghostty_config_load_default_files(config)
         if let overrides = writeOverrides() { ghostty_config_load_file(config, overrides) }
         ghostty_config_finalize(config)
+        publishColors(of: config)
         return config
+    }
+
+    /// The surface, text, 16 colours and selection of a finalised config, as the terminal will draw them.
+    private static func publishColors(of config: ghostty_config_t) {
+        func color(_ key: String) -> String? {
+            var value = ghostty_config_color_s()
+            guard ghostty_config_get(config, &value, key, UInt(key.utf8.count)) else { return nil }
+            return String(format: "%02x%02x%02x", value.r, value.g, value.b)
+        }
+        guard let background = color("background"), let foreground = color("foreground") else { return }
+        var palette = ghostty_config_palette_s()
+        guard ghostty_config_get(config, &palette, "palette", 7) else { return }
+        let ansi = withUnsafeBytes(of: &palette.colors) { raw -> [String] in
+            let colors = raw.bindMemory(to: ghostty_config_color_s.self)
+            return (0 ..< 16).map { String(format: "%02x%02x%02x", colors[$0].r, colors[$0].g, colors[$0].b) }
+        }
+        let selection = color("selection-background")
+            ?? TerminalPalette.blend(foreground, over: background, opacity: 0.18)
+        let read = TerminalColors(background: background, foreground: foreground, ansi: ansi, selection: selection)
+        guard read != colors else { return }
+        colors = read
+        onColorsChanged?()
     }
 
     /// Pane settings that keep a terminal in step with the design: the pane background, padding and the mono face.

@@ -66,7 +66,8 @@ public struct ZenLayout: Equatable, Sendable {
     // MARK: The bar under the islands
 
     /// The status strip: the mode, the crumb, the hints. Always at Medium and Full; below Medium, and in quiet, only
-    /// while the mode is not NORMAL or a message needs the line (a block that needs you is never hidden: the title strip's
+    /// while the mode is not NORMAL or a message needs the line (a block that needs you is never hidden: the title
+    /// strip's
     /// pill and `ga` stay).
     public func statusStripShown(modeIsNormal: Bool, messageNeedsLine: Bool) -> Bool {
         if shape.size == .mini { return false }

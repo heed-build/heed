@@ -42,6 +42,17 @@ From Medium down the bar under the windows is quiet.
 
 `F` shows the keys of what is in front of you at any size.
 
+## The compact session list
+
+At Side and Slim the sessions are a short list over the session: the state glyph, the title, then at the right the
+session's repo (its tile and name) and its two-letter id. The agent's few words (`asked a question`, `Bash`) sit under
+the title. The list scrolls with the mouse wheel or the trackpad, and follows `j` and `k`. A line under it says where
+the cursor is (`2 of 15`); the row of dots it replaces could not say that for fifteen sessions. In a narrow window the
+repo gives way before the title does: its name is cut, then only the tile stays, then nothing; the id and the state
+never go.
+
+![The compact session list at Side width](../images/shots/zen/compact-list.png)
+
 ## Zen: dock beside another app
 
 Three keys, three different things (all in View, Zen, and the command line):

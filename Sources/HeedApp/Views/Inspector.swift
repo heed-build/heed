@@ -182,10 +182,29 @@ struct Inspector: View {
             .padding(.horizontal, 8).frame(height: 26)
             .tap { model.toggleMergedPulls(session.id) }
             .help(open ? "Fold the merged ones" : "Show the merged ones")
-            if open {
-                ForEach(triage.finished, id: \.self) { ref in linkRow(.pull(ref), session: session) }
+            if open { finishedList(triage.finished, session: session) }
+        }
+    }
+
+    /// The finished PRs as one calm island: a line each with a hairline between, no card, a wash only under the
+    /// pointer. The list is a lazy stack in a scroll of bounded height, so 96 rows cost what a handful do.
+    private func finishedList(_ refs: [PullRef], session: Session) -> some View {
+        ListScroll {
+            LazyVStack(spacing: 0) {
+                ForEach(Array(refs.enumerated()), id: \.element) { index, ref in
+                    FinishedPullRow(session: session, ref: ref, first: index == 0)
+                        .contentShape(Rectangle())
+                        .tap(hover: false) { model.open(.pull(ref), browser: true) }
+                        .help("\(ref.description)\nClick opens it on GitHub; right-click for more")
+                        .rightClickMenu { model.rightClickNamed() } _: { menu(for: .pull(ref)) }
+                }
             }
         }
+        .frame(height: CGFloat(MergedPullList.height(count: refs.count)))
+        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity)
+        .flatIsland()
+        .axID("merged-pulls")
     }
 
     /// A PR or an issue: a click opens it on GitHub; the right-click menu does the rest.
@@ -507,6 +526,41 @@ struct StateTag: View {
             .foregroundStyle(tint)
             .padding(.horizontal, 6)
             .background(RoundedRectangle(cornerRadius: 4).fill(tint.opacity(0.16)))
+    }
+}
+
+/// A merged or closed PR in the rail's finished list: one line, `[glyph] repo #number  title`, the glyph alone carrying
+/// the outcome's colour (merged purple, closed red). No fill until the pointer is over it; a hairline above every row
+/// but the first.
+private struct FinishedPullRow: View {
+    @Environment(AppModel.self) private var model
+    let session: Session
+    let ref: PullRef
+    let first: Bool
+
+    var body: some View {
+        let pull = model.github.pull(ref)
+        let outcome: MergedPullList.Outcome = pull?.state == .closed ? .closed : .merged
+        HStack(spacing: 7) {
+            Image(systemName: outcome.symbol).font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(outcome == .merged ? Theme.ask : Theme.err)
+                .frame(width: 14)
+            Text(verbatim: MergedPullList.lead(
+                repo: ref.repo.name, number: ref.number, own: ref.repo == session.repos.first
+            ))
+            .font(Theme.mono(11)).foregroundStyle(Theme.fg3).lineLimit(1).fixedSize()
+            Text(pull?.title ?? session.title).font(Theme.ui(12.5)).foregroundStyle(Theme.fg2)
+                .lineLimit(1).truncationMode(.tail).layoutPriority(1)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12)
+        .frame(height: CGFloat(MergedPullList.rowHeight))
+        .heedHover(radius: 6, outset: -4)
+        .overlay(alignment: .top) {
+            if !first { Theme.line.frame(height: 1).padding(.horizontal, 12) }
+        }
+        .accessibilityLabel("\(outcome.word): \(ref.repo.name) #\(ref.number)")
+        .axID("pr-card-\(ref.number)")
     }
 }
 

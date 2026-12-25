@@ -311,6 +311,13 @@ enum Shots {
         Shot(id: "sessions/anatomy-center", crop: .center, cropPadding: 0),
         Shot(id: "sessions/anatomy-sidebar", crop: .sidebar, cropPadding: 0),
         Shot(id: "sessions/sidebar", size: CGSize(width: 1440, height: 640), crop: .sidebar),
+        // The rail's finished PRs: one calm line each, a hairline between, a scroll in a bounded island.
+        Shot(
+            id: "sessions/merged-pulls", size: CGSize(width: 1440, height: 1500), crop: .inspectorPR,
+            prepare: { $0.loadMergedPullsFixture() }
+        ),
+        // Side: the compact list over the session, scrollable, with the repo and the id at each row's right.
+        Shot(id: "zen/compact-list", size: CGSize(width: 480, height: 820), crop: .sidebar, cropPadding: 8),
         // The calm row, Dense: the same glyphs on one 28 pt line.
         Shot(
             id: "sessions/sidebar-dense", size: CGSize(width: 1440, height: 640),

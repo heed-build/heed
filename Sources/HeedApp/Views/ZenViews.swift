@@ -15,80 +15,117 @@ extension EnvironmentValues {
     }
 }
 
-/// Sessions' queue as a strip over the focus, for Side (four rows) and Slim (one row and a pager). j k move through
-/// it as they do through the sidebar.
+/// Sessions' queue as a strip over the focus, for Side (four rows) and Slim (one row): a short list that scrolls with
+/// the wheel or the trackpad and follows the cursor, so `j` and `k` move through it as they do through the sidebar. The
+/// footer says where the cursor is (`2 of 15`); a pager of dots cannot say that for fifteen sessions, so it is gone.
+/// Rows are `CompactQueue` rows: one height, virtualised, so a long queue costs what a short one does.
 struct QueueStrip: View {
     @Environment(AppModel.self) private var model
     let rows: Int
+    @State private var width: CGFloat = 480
 
     var body: some View {
-        let list = model.list
-        let ordered = list.ordered
+        let ordered = model.list.ordered
         let cursor = min(max(model.cursor, 0), max(ordered.count - 1, 0))
-        // The page holding the cursor, `rows` at a time.
-        let start = ordered.isEmpty ? 0 : (cursor / rows) * rows
-        let page = ordered.isEmpty ? [] : Array(ordered[start ..< min(start + rows, ordered.count)])
         VStack(spacing: 0) {
             if ordered.isEmpty {
                 Text("No sessions yet").font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 12).padding(.vertical, 10)
-            }
-            ForEach(Array(page.enumerated()), id: \.element.id) { offset, session in
-                let index = start + offset
-                QueueStripRow(session: session, selected: index == cursor)
-            }
-            if ordered.count > rows || rows == 1 {
-                HStack(spacing: 6) {
-                    ForEach(Array(ordered.enumerated()), id: \.element.id) { index, session in
-                        Circle().fill(dot(session, selected: index == cursor)).frame(width: 5, height: 5)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, CGFloat(RailGrid.contentEdge)).padding(.vertical, 10)
+            } else {
+                ScrollViewReader { proxy in
+                    ListScroll {
+                        LazyVStack(spacing: 0) {
+                            ForEach(Array(ordered.enumerated()), id: \.element.id) { index, session in
+                                QueueStripRow(
+                                    row: CompactQueue.Row.of(session), session: session, selected: index == cursor,
+                                    width: width
+                                )
+                                .id(session.id)
+                            }
+                        }
                     }
-                    Spacer(minLength: 0)
-                    Text("\(min(cursor + 1, ordered.count)) of \(ordered.count)")
-                        .font(Theme.mono(10.5)).foregroundStyle(Theme.fg3)
+                    .frame(height: CGFloat(CompactQueue.viewportHeight(rows: rows, count: ordered.count)))
+                    .scrollIndicators(.automatic)
+                    .onAppear { proxy.scrollTo(ordered[cursor].id) }
+                    .onChange(of: model.cursor) { proxy.scrollTo(ordered[cursor].id) }
                 }
-                .padding(.horizontal, 12).padding(.vertical, 6)
+            }
+            if let position = CompactQueue.position(cursor: cursor, count: ordered.count),
+               ordered.count > rows || rows == 1
+            {
+                HStack {
+                    Spacer(minLength: 0)
+                    Text(position).font(Theme.mono(10.5)).foregroundStyle(Theme.fg3)
+                }
+                .padding(.horizontal, CGFloat(RailGrid.contentEdge)).padding(.vertical, 6)
             }
         }
         .padding(.vertical, 4)
         .railIsland()
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .shotRegion(.sidebar)
         .axID("queue-strip")
-    }
-
-    private func dot(_ session: Session, selected: Bool) -> Color {
-        switch session.state.state {
-        case .blocked: Theme.block
-        case .asking: Theme.ask
-        default: selected ? Theme.fg : Theme.fg4
-        }
     }
 }
 
 private struct QueueStripRow: View {
     @Environment(AppModel.self) private var model
+    let row: CompactQueue.Row
     let session: Session
     let selected: Bool
+    let width: CGFloat
 
     var body: some View {
-        HStack(spacing: 8) {
-            StateGlyph(state: session.state.state, guessed: session.state.source == .guessed)
+        HStack(spacing: CGFloat(SessionListLayout.glyphGap)) {
+            StateGlyph(state: row.state, guessed: session.state.source == .guessed)
+                .frame(width: CGFloat(SessionListLayout.glyphColumn))
             VStack(alignment: .leading, spacing: 1) {
-                Text(session.title).font(Theme.ui(13, weight: selected ? .semibold : .regular))
-                    .foregroundStyle(Theme.fg).lineLimit(1)
-                if let reason = session.state.reason, !reason.isEmpty {
-                    Text(reason).font(Theme.ui(11.5)).foregroundStyle(tint).lineLimit(1)
+                Text(row.title).font(Theme.ui(13, weight: selected ? .semibold : .regular))
+                    .foregroundStyle(Theme.fg).lineLimit(1).truncationMode(.tail)
+                if let note = row.note {
+                    Text(note).font(Theme.ui(11.5)).foregroundStyle(tint).lineLimit(1)
                 }
             }
-            Spacer(minLength: 0)
+            .layoutPriority(2)
+            Spacer(minLength: 4)
+            repoPill
+            if let id = row.shortID {
+                SessionIDChip(id: id, selected: selected)
+                    .padding(.leading, CGFloat(CompactQueue.gap) - 4)
+            }
         }
-        .padding(.horizontal, 10).padding(.vertical, 5)
+        .padding(.horizontal, CGFloat(RailGrid.contentPad))
+        .frame(height: CGFloat(CompactQueue.rowHeight))
         .contentShape(Rectangle())
-        .rowHover(selected: selected)
-        .tap(hover: false) { model.clickSession(session.id) }
+        .litRow(selected: selected)
+        .padding(.horizontal, CGFloat(RailGrid.inset))
+        .tap(hover: false) { model.clickSession(row.id) }
+        .axID("queue-row-\(row.shortID ?? row.id)")
+    }
+
+    /// The repo, quiet and right-aligned beside the id: its tile and its name, which gives way before the title does.
+    @ViewBuilder private var repoPill: some View {
+        if let repo = row.repo {
+            switch CompactQueue.repoForm(width: Double(width), hasID: row.shortID != nil) {
+            case let .named(characters):
+                HStack(spacing: 5) {
+                    OrgTile(org: repo.org, color: repo.color, size: CGFloat(CompactQueue.tileSize))
+                    Text(CompactQueue.cut(repo.name, to: characters)).font(Theme.ui(11.5)).foregroundStyle(Theme.fg3)
+                        .lineLimit(1)
+                }
+                .fixedSize()
+                .help(repo.slug)
+            case .tile:
+                OrgTile(org: repo.org, color: repo.color, size: CGFloat(CompactQueue.tileSize)).help(repo.slug)
+            case .none:
+                EmptyView()
+            }
+        }
     }
 
     private var tint: Color {
-        switch session.state.state {
+        switch row.state {
         case .blocked: Theme.block
         case .asking: Theme.ask
         default: Theme.fg3

@@ -983,3 +983,39 @@ extension AppModel {
         updateScope()
     }
 }
+
+extension AppModel {
+    /// The first session with a long tail of merged PRs (and one closed), for the rail's finished list: the open ones
+    /// stay as they are, the merged fold is open.
+    func loadMergedPullsFixture(count: Int = 14) {
+        guard isFixture, var session = sessions.first(where: { $0.id == "s1" }) else { return }
+        let repo = Repo(org: "acme", name: "docs-toolkit")
+        let titles = [
+            "Find a page's document once instead of for every link", "Write each page's sidebar in slices of the tree",
+            "Stop re-resolving schema references on every page", "Construct the assembler docsets in parallel",
+            "Stop assembler builds from writing links twice", "Share the API schema analysis across pages",
+            "Run the builder with server GC in every job", "Draw the preview sidebar's folder chevrons once",
+            "Stop repeating the per-page and per-docset checks", "Write a fake assembler site to a scratch folder",
+            "Cache the redirect table between builds", "Skip unchanged pages in the incremental build",
+            "Read the git history once per repository", "Trim the search index to what a page says",
+        ]
+        var pulls = github.pulls
+        for index in 0 ..< count {
+            let ref = PullRef(repo: repo, number: 5466 - index * 2)
+            session.trackedPRs.append(ref)
+            var pull = PullRequest(
+                ref: ref, title: titles[index % titles.count], url: ref.url, state: .merged, isDraft: false,
+                headBranch: "perf/\(index)", review: .approved, checks: CheckSummary(passed: 4), unresolvedThreads: 0,
+                updatedAt: Clock.now.addingTimeInterval(-Double(index + 1) * 3600)
+            )
+            if index == 5 { pull.state = .closed }
+            pulls.append(pull)
+        }
+        var state = github
+        state.pulls = pulls
+        commit(.githubSynced(state))
+        commit(.sessionUpserted(session))
+        sideHelper.mergedOpen.insert(session.id)
+        select(sessionID: session.id)
+    }
+}

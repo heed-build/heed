@@ -122,16 +122,15 @@ struct SettingsStatusBar: View {
     let card: SettingsStatus.Card
 
     var body: some View {
-        // The same three columns as the main bar: what Settings has to say needs only the left and the right.
-        CentredBarLayout {
+        // The same two columns as the main bar: what Settings has to say needs only the left and the right.
+        HStack(spacing: 0) {
             HStack(spacing: 16) {
                 ModePill(text: card.pill, color: color)
                 StatusSeparator()
                 Text(card.crumb).font(Theme.ui(13, weight: .semibold)).foregroundStyle(Theme.fg)
                     .lineLimit(1).truncationMode(.tail)
             }
-            StatusCentreCluster(dropped: [], showsRun: false)
-            Color.clear.frame(width: 0, height: 0)
+            Spacer(minLength: CGFloat(StatusBarLadder.gap))
             HStack(spacing: 22) {
                 ForEach(Array(card.hints.enumerated()), id: \.offset) { _, hint in
                     HStack(spacing: 6) {
@@ -142,7 +141,9 @@ struct SettingsStatusBar: View {
                 }
                 if !card.position.isEmpty { Text(card.position).foregroundStyle(Theme.fg2) }
             }
+            .opacity(StatusCard.hintOpacity)
         }
+        .padding(.horizontal, CGFloat(StatusBarLadder.padding))
         .font(Theme.ui(12.5))
         .foregroundStyle(Theme.fg3)
         .frame(height: CGFloat(Gutters.stripHeight))

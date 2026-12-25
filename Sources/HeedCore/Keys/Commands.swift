@@ -158,7 +158,7 @@ public enum Commands {
             .panes,
             arguments: "[name]"
         ),
-        .init("task.rerun", "run the session's last task again in the Runs card (the footer's Run control)", .panes),
+        .init("task.rerun", "run the session's last task again in the Runs card (the title bar's Run control)", .panes),
         .init(
             "task.show",
             "show the Runs card at the last run: the running one, else the one that finished last",

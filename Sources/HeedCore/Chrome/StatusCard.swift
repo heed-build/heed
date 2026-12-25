@@ -17,6 +17,9 @@ public struct StatusHint: Equatable, Sendable {
 /// its keys (a confirmation, a picker, VISUAL's selection) keeps its own line, which the app supplies; this is only
 /// for the ordinary case.
 public enum StatusCard {
+    /// How strongly the hints and their keycaps are drawn: half, so they step back from what the session says.
+    public static let hintOpacity = 0.5
+
     /// The most hints the card shows.
     public static let maxHints = 2
 

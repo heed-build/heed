@@ -338,6 +338,12 @@ private struct WindowOverlays: ViewModifier {
 struct TitleBar: View {
     @Environment(AppModel.self) private var model
     @Environment(\.zenLayout) private var zen
+    /// What the slot has to fit between, as drawn: where the traffic lights and the tabs end, and the free space
+    /// between them and the right controls. nil until the first layout, when `TitleBarGeometry`'s estimates stand in.
+    @State private var measuredLeft: CGFloat?
+    @State private var measuredGap: CGFloat?
+    /// The slot was folded on the last layout, so its `⋯` is drawn in the measured row.
+    @State private var slotWasFolded = false
 
     var body: some View {
         GeometryReader { geometry in
@@ -345,22 +351,69 @@ struct TitleBar: View {
             let compact = geometry.size.width < 1180
             let rowTabs = !(zen.tabs == .switcher || geometry.size.width < BrowseLayout.halfMinimum)
             let zenPlacement = TitleBarGeometry.zenButton(width: Double(geometry.size.width), tabsAreRow: rowTabs)
-            // One glass container for the bar: the tabs' selection thumb and the cog render together.
+            // The slot: the view's main action, centred on the window and sliding along the gap between the left and
+            // right controls when the two differ (`ToolbarSlot.place`); folded into the `⋯` when it does not fit.
+            let tab = model.toolbarTab
+            let content = ToolbarSlot.content(tab: tab, hasRun: model.runControl != nil)
+            let slotFacts = slotFacts(content: content, tab: tab)
+            // The pin is shown in the narrow rungs and while the window is pinned; where the `⋯` is drawn it folds
+            // into it, so the row keeps its width.
+            let pinWanted = zenPlacement != .overflow && (zen.shape.size <= .side || model.zen.window.pinned)
+            let pinInline = pinWanted && !slotWasFolded
+            let pill = !NeedsYouPill(
+                blocked: model.blockedCount, asking: model.askingCount, approvals: model.approvalSummary.asks,
+                approvalSessions: model.blockedAsking
+            ).isEmpty
+            let reminders = zen.shape.size > .side
+                ? [model.tutorReminder != nil, model.inferenceReminder != nil, model.nudgePill != nil].count { $0 } : 0
+            let estimated = TitleBarGeometry.rightWidth(
+                compact: compact, needsPill: pill, reminders: reminders, zenInline: zenPlacement == .inline,
+                pinInline: pinInline, overflow: zenPlacement == .overflow
+            )
+            // What the right controls take: the bar less the left controls and the free gap as drawn. The slot's own
+            // `⋯` is in that gap's neighbour once it appears, so it is added back: it exists because the slot
+            // folded, and must not keep it folded.
+            let ownOverflow = slotWasFolded && zenPlacement != .overflow
+                ? TitleBarGeometry.overflowWidth - (pinWanted ? TitleBarGeometry.overflowWidth : 0) : 0
+            let leftEnd = measuredLeft.map(Double.init)
+                ?? TitleBarGeometry.leftEnd(tabsAreRow: rowTabs, fullScreen: TitleBarButtons.shared.fullScreen)
+            let right = measuredGap.map {
+                Double(geometry.size.width) - leftEnd - Double($0) - ownOverflow
+            } ?? estimated
+            let placed = ToolbarSlot.place(
+                content: content, barWidth: Double(geometry.size.width), leftEnd: leftEnd,
+                rightWidth: right, labelChars: slotFacts.chars, hasTime: slotFacts.hasTime
+            )
+            let slotFolded = placed.form == .folded
+            let overflowShown = ToolbarSlot.overflowShown(slotFolded: slotFolded, zen: zenPlacement)
+            // One glass container for the bar: the tabs' selection thumb, the slot and the cog render together.
             GlassGroup { HStack(spacing: 0) {
-                // Room for the window's own traffic lights, which sit on this row's centre line.
-                Color.clear.frame(
-                    width: TitleBarGeometry.tabsLeading(fullScreen: TitleBarButtons.shared.fullScreen) - 6, height: 1
-                )
-                if zen.tabs == .switcher || geometry.size.width < BrowseLayout.halfMinimum { narrowTabs } else { views }
-                Spacer(minLength: 12)
+                HStack(spacing: 0) {
+                    // Room for the window's own traffic lights, which sit on this row's centre line.
+                    Color.clear.frame(
+                        width: TitleBarGeometry.tabsLeading(fullScreen: TitleBarButtons.shared.fullScreen) - 6,
+                        height: 1
+                    )
+                    if zen.tabs == .switcher || geometry.size.width < BrowseLayout.halfMinimum {
+                        narrowTabs
+                    } else { views }
+                }
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measuredLeft = $0 }
+                Spacer(minLength: 12).background {
+                    // On the background, so the spacer stays a spacer and fills the row.
+                    Color.clear.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measuredGap = $0 }
+                }
                 zenControl(placement: zenPlacement)
                 HStack(spacing: compact ? 10 : 14) { status(compact: compact) }
                     .fixedSize()
-                if zenPlacement == .overflow {
-                    overflowMenu.padding(.leading, 6)
-                } else if zen.shape.size <= .side || model.zen.window.pinned {
-                    pinButton.padding(.leading, 6)
+                if overflowShown {
+                    overflowMenu(
+                        zen: zenPlacement, slot: slotFolded ? content : .empty, tab: tab, slotFolded: slotFolded,
+                        pinFolded: pinWanted && slotFolded
+                    )
+                    .padding(.leading, 6)
                 }
+                if pinInline { pinButton.padding(.leading, 6) }
                 SettingsCog(
                     active: model.settingsShown, key: model.keyCap(for: "settings.open"),
                     title: model.settingsShown ? "Back to \(model.view.tab.tabTitle)" : "Settings"
@@ -370,9 +423,19 @@ struct TitleBar: View {
                 }
                 .padding(.leading, compact ? 6 : 10)
                 .shotRegion(.settingsCog)
-            } }
+            }
+            .frame(maxHeight: .infinity)
+            .overlay(alignment: .leading) {
+                if let minX = placed.minX, placed.form == .labels || placed.form == .glyph {
+                    ToolbarSlotView(content: content, tab: tab, form: placed.form)
+                        .padding(.leading, CGFloat(minX))
+                }
+            }
+            .onChange(of: slotFolded) { slotWasFolded = slotFolded }
+            }
             .frame(maxHeight: .infinity)
         }
+        .task(id: model.currentSession?.id) { model.readTasksForControl() }
         .font(Theme.ui(12))
         .foregroundStyle(Theme.fg2)
         .padding(.horizontal, 6)
@@ -380,7 +443,6 @@ struct TitleBar: View {
     }
 
     @ViewBuilder private func status(compact: Bool) -> some View {
-        syncStatus
         let summary = model.approvalSummary
         let pill = NeedsYouPill(
             blocked: model.blockedCount, asking: model.askingCount, approvals: summary.asks,
@@ -417,21 +479,66 @@ struct TitleBar: View {
         }
     }
 
-    /// The overflow that takes the Zen button and the pin when the title strip is too narrow for them.
-    private var overflowMenu: some View {
+    /// The `⋯` menu: what folded into it (the slot's action, Zen and the pin where the strip is too narrow for them),
+    /// then Messages and Commands, which left the visible chrome and stay a click away here. It wears the worst dot of
+    /// what it holds.
+    private func overflowMenu(
+        zen placement: TitleBarGeometry.ZenButton, slot: ToolbarSlot.Content, tab: ToolbarSlot.Tab, slotFolded: Bool,
+        pinFolded: Bool
+    ) -> some View {
         let pinned = model.zen.window.pinned
+        let unread = model.notices.unreadSeverity
+        let dot = ToolbarSlot.dot(
+            slotFolded: slotFolded, content: slot, run: model.runControl?.state, unread: unread
+        )
         return IconMenu("ellipsis", "More", ax: "title-overflow") {
-            Button(model.zen
-                .quiet ? "Leave Zen (\(model.keyText(for: "zen.quiet")))" :
-                "Zen (\(model.keyText(for: "zen.quiet")))")
-            {
-                model.perform(CommandInvocation(name: "zen.quiet"))
+            ToolbarSlotMenuItems(content: slot, tab: tab)
+            if placement == .overflow {
+                Button(model.zen
+                    .quiet ? "Leave Zen (\(model.keyText(for: "zen.quiet")))" :
+                    "Zen (\(model.keyText(for: "zen.quiet")))")
+                {
+                    model.perform(CommandInvocation(name: "zen.quiet"))
+                }
             }
-            Button(pinned ? "Unpin the window (\(model.keyText(for: "window.pin")))"
-                : "Pin the window above other apps (\(model.keyText(for: "window.pin")))")
-            {
-                model.perform(CommandInvocation(name: "window.pin"))
+            if placement == .overflow || pinFolded {
+                Button(pinned ? "Unpin the window (\(model.keyText(for: "window.pin")))"
+                    : "Pin the window above other apps (\(model.keyText(for: "window.pin")))")
+                {
+                    model.perform(CommandInvocation(name: "window.pin"))
+                }
             }
+            Divider()
+            Button(Self.messagesTitle(unread: model.notices.unreadCount, severity: unread)
+                + " (\(model.keyText(for: "notices.log")))")
+            {
+                model.perform(CommandInvocation(name: "notices.log"))
+            }
+            Button("Commands (\(model.keyText(for: "mode.command")))") {
+                model.perform(CommandInvocation(name: "mode.command"))
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if let dot {
+                Circle().fill(Self.dotColour(dot)).frame(width: 7, height: 7)
+                    .overlay(Circle().strokeBorder(Theme.canvas, lineWidth: 1.5))
+                    .offset(x: -2, y: 3)
+                    .allowsHitTesting(false)
+                    .axID("title-overflow-dot")
+            }
+        }
+    }
+
+    static func messagesTitle(unread: Int, severity: NoticeSeverity?) -> String {
+        guard let severity, unread > 0 else { return "Messages" }
+        return "Messages: \(unread) new, the worst \(severity.title.lowercased())"
+    }
+
+    static func dotColour(_ dot: ToolbarSlot.Dot) -> Color {
+        switch dot {
+        case .failed: Theme.err
+        case .running: Theme.busy
+        case .warning: Theme.block
         }
     }
 
@@ -445,25 +552,16 @@ struct TitleBar: View {
         ) { model.perform(CommandInvocation(name: "window.pin")) }
     }
 
-    @ViewBuilder private var syncStatus: some View {
-        if model.view == .prs {
-            Group {
-                if model.syncing {
-                    Text("syncing…")
-                } else if model.github.status.isOffline {
-                    Text("offline").foregroundStyle(Theme.block)
-                } else if let synced = model.githubNow.syncedAt {
-                    if case let .partial(hidden, note) = model.github.status {
-                        Text(hidden > 0 ? "synced \(Clock.relative(synced)) · \(hidden) hidden"
-                            : "synced \(Clock.relative(synced)) · some PRs not refreshed")
-                            .help(note)
-                    } else {
-                        Text("synced \(Clock.relative(synced))")
-                    }
-                }
+    /// What the slot's width depends on: the refresh's words, and whether a Run shows a time.
+    private func slotFacts(content: ToolbarSlot.Content, tab: ToolbarSlot.Tab) -> (chars: Int, hasTime: Bool) {
+        switch content {
+        case .refresh: (ToolbarSlot.syncText(model.toolbarSync(tab))?.count ?? 0, false)
+        case .run:
+            switch model.runControl?.state {
+            case .running, .passed, .failed, .stopped: (0, true)
+            default: (0, false)
             }
-            .foregroundStyle(Theme.fg3)
-            .fixedSize()
+        default: (0, false)
         }
     }
 
@@ -551,18 +649,25 @@ struct StatusBar: View {
             .padding(.top, CGFloat(Gutters.islandsToStrip - Gutters.gap))
     }
 
+    /// The space between the right column's lead (the diff, a message) and its trail (the hints).
+    private static let leadGap: CGFloat = 22
+
     private func bar(width barWidth: CGFloat) -> some View {
         let content = barContent
         let resolved = StatusBarMetrics.resolve(content, barWidth: Double(barWidth))
         let dropped = resolved.dropped
-        // Columns: the left section, the centre cluster (on the bar's centre), what hangs off the cluster's right
-        // (the diff, a message) and the hints flush right.
-        return CentredBarLayout {
-            leftSection(dropped)
-            StatusCentreCluster(dropped: dropped, showsRun: model.runControl != nil)
-            rightLead(dropped)
-            rightTrail(dropped)
+        // Two columns and a spacer: the left section, then what hangs off the right (the diff, a message) and the
+        // hints, flush right. Nothing is kept on the window's centre any more (the slot is in the title bar).
+        return HStack(spacing: 0) {
+            leftSection(dropped).layoutPriority(1)
+            Spacer(minLength: CGFloat(StatusBarLadder.gap))
+            HStack(spacing: Self.leadGap) {
+                rightLead(dropped)
+                rightTrail(dropped)
+            }
         }
+        .padding(.horizontal, CGFloat(StatusBarLadder.padding))
+        .frame(maxHeight: .infinity)
     }
 
     /// The crumb, worktree and sync of the session in view, when it has a worktree and nothing owns the line.
@@ -589,12 +694,11 @@ struct StatusBar: View {
         var content = StatusBarContent(mode: model.modeName.pill)
         let parts = sessionParts
         content.sessionKey = model.currentSession?.shortID
-        content.stepper = stepper
+        content.stepper = StatusStepper.visible(model.mode) ? stepper : nil
         content.stepperKeycaps = StatusStepper.usesKeycaps(model.mode) && !model.filtering
         content.crumb = parts?.crumb
         content.sync = parts?.sync
         if parts == nil { content.crumbText = model.titleContext.map { $0.main + ($0.lead ?? "") } ?? "" }
-        content.hasRun = model.runControl != nil
         content.noticeCharacters = model.currentNotice.map(\.text.count)
         content.diff = parts == nil || model.mode == .command ? nil : model.statusDiff
         content.rail = railSummary
@@ -626,7 +730,10 @@ struct StatusBar: View {
                 {
                     SessionIDChip(id: id, hint: model.mode == .hint, typed: model.hintText)
                 }
-                if let stepper, !dropped.contains(.stepper) { StatusStepperView(stepper: stepper, dropped: dropped) }
+                if let stepper, StatusStepper.visible(model.mode), !dropped.contains(.stepper) { StatusStepperView(
+                    stepper: stepper,
+                    dropped: dropped
+                ) }
             }
             if model.filtering {
                 StatusSeparator()
@@ -776,6 +883,8 @@ struct StatusBar: View {
                     .clickRuns(hint.command.map { CommandInvocation(name: $0) })
                 }
             }
+            // The mode's own hints step back to half; a state that owns its keys (above) keeps its line at full.
+            .opacity(StatusCard.hintOpacity)
         }
     }
 

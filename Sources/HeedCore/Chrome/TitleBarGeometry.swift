@@ -57,4 +57,29 @@ public enum TitleBarGeometry {
         if tabsAreRow { return width >= zenRowFrom ? .inline : .none }
         return width >= zenInlineFrom ? .inline : .overflow
     }
+
+    // MARK: What the slot has to fit between
+
+    /// Where the left controls end, from the window's left edge: the traffic lights, then the row of view tabs or the
+    /// narrow switcher (estimates a little wide, like `StatusBarMetrics`).
+    public static func leftEnd(tabsAreRow: Bool, fullScreen: Bool) -> Double {
+        tabsLeading(fullScreen: fullScreen) + (tabsAreRow ? 570 : 130) + 6
+    }
+
+    /// What the right controls take from the window's right edge in: the cog, the needs-you pill (its words only at
+    /// Full), the reminders, Zen, the pin and the `⋯`, each with the gap before it.
+    public static func rightWidth(
+        compact: Bool, needsPill: Bool, reminders: Int, zenInline: Bool, pinInline: Bool, overflow: Bool
+    ) -> Double {
+        var width = 6.0 + 10 + 38
+        if needsPill { width += (compact ? 64 : 150) + 14 }
+        width += Double(reminders) * ((compact ? 60 : 150) + 14)
+        if zenInline { width += 34 }
+        if pinInline { width += 34 }
+        if overflow { width += 34 }
+        return width
+    }
+
+    /// The `⋯` button with the gap before it.
+    public static let overflowWidth = 34.0
 }

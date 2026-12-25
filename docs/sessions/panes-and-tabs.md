@@ -100,15 +100,15 @@ when it passed, a red square when it failed.
 test = "dotnet test"
 ```
 
-The **Run button** in the middle of the status bar is the way in: a split button, `[▶ Run | ⌄]`, between the message
-history glyph and the commands button (`›_ :`). It shows in Sessions, where the bar names the session's worktree, and
-follows the session under the cursor. At rest it is a raised button and does not move; the glyph moves only when the
-pointer is over it, and while a run is going.
+The **Run button** in the middle of the title bar is the way in: a split button, `[▶ Run | ⌄]`, in the one slot the
+title bar keeps for the view's main action (Browse has its refresh there, Goals New goal, Recall New ask). It shows in
+Sessions, for a session that works in a worktree, and follows the session under the cursor. At rest it is flat in its
+glass capsule and does not move; the glyph moves only when the pointer is over it, and while a run is going.
 
 - The left half, **▶ Run**, runs the task that ran last in the Runs card (`:task.rerun`, `g!`); when nothing has run yet
   it opens the picker. This is a change from earlier versions, where a click opened the picker.
 - The right half, **⌄**, and `!` (`:task.run`) open the picker.
-- While a run is going the button is one sunken capsule with the working glyph and the elapsed time. A click brings the
+- While a run is going the button is one sunken pill with the working glyph and the elapsed time. A click brings the
   Runs card into view (`:task.show`); with the pointer over it the glyph is a stop, and a click stops the run
   (`:task.stop`).
 - After a run the button stays and holds the verdict and how long it took: a green ✓, a red ✕ or a grey square (stopped).
@@ -116,7 +116,10 @@ pointer is over it, and while a run is going.
 - With no tasks in the worktree, or tasks held back for a session that began from an outside contributor's work, it is
   dimmed and its tooltip says why.
 
-When the bar is tight the word Run goes first and the glyph stays, then the commands button.
+Below 1180 points the word Run goes and the glyph stays. When the title bar has no more room the button folds into
+the `⋯` menu, which leads with the same entries (Run again, Pick a task, or the Runs card and Stop while a run goes),
+each with its key; the `⋯` wears a red dot for a failed run and a blue one for a run going. `!` and `g!` work in every
+state.
 
 ![The Run control after a pass](../images/shots/sessions/run-control-passed.png)
 

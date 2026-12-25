@@ -121,7 +121,7 @@ This page is generated from the code (`mise run shots`).
 | `tab.move.right` | `g>` | move the tab right |
 | `tab.go` `<n>` |  | go to tab n |
 | `task.run` `[name]` | `!` | run a task in the Runs card under the agent: pinned, mise, make, package.json, and more (no name: pick one) |
-| `task.rerun` | `g!` | run the session's last task again in the Runs card (the footer's Run control) |
+| `task.rerun` | `g!` | run the session's last task again in the Runs card (the title bar's Run control) |
 | `task.show` |  | show the Runs card at the last run: the running one, else the one that finished last |
 | `task.stop` |  | stop the session's running task |
 | `task.refresh` |  | read the session's tasks again (mise, make, package.json) |

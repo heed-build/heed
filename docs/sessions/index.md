@@ -31,30 +31,35 @@ which worktrees it holds.
 
 ![The inspector: the session's summary, its goal, its three PRs with checks and review, its issues, loose ends, agent events and worktrees](../images/shots/sessions/anatomy-inspector.png)
 
-The status bar has no box of its own: it is text and keycaps on the canvas under the sections, in three columns. On the
+The status bar has no box of its own: it is text and keycaps on the canvas under the sections, in two columns. On the
 left, the mode as a coloured pill (NORMAL, INSERT, VISUAL, COMMAND, HINT, FILTER; each has its own colour), the session's
-two-letter key (`F` then the letters jumps to it), and a stepper, `k 3 of 14 j`: where the cursor is in the list. In
-NORMAL the stepper's ends are the `j` and `k` keys; in every other mode they are chevron buttons, because `j` and `k`
-are typed there. A short hairline sets the next group apart: where the session works, as `@mac`, the repo, the worktree
-folder and the PR number, then another hairline and the sync button. The names (repo, worktree) are set larger than
-the rest. The centre is a cluster, centred on the window, not on the free space: the message history glyph, the Run split button and the commands button (`›_`, with `:` beside it). The diff hangs off the cluster's right edge. On the right, flush to the edge,
-the keys that matter in this mode, each with its keycap always showing (`F keys`, `? help` in NORMAL), and the
-position for views that have more to say about it. A state that owns its keys, such as a confirmation, a picker or a
-VISUAL selection, shows its own line there instead.
+two-letter key (`F` then the letters jumps to it), and a stepper, `k 3 of 14 j`: where the cursor is in the list. The
+stepper shows only while the list has the focus, so not in INSERT (the terminal has it) and not in COMMAND. In NORMAL
+the stepper's ends are the `j` and `k` keys; in the other modes that show it they are chevron buttons, because `j` and
+`k` are typed there. A short hairline sets the next group apart: where the session works, as `@mac`, the repo, the
+worktree folder and the PR number, then another hairline and the sync button. The names (repo, worktree) are set larger
+than the rest. On the right, the diff, then, flush to the edge, the keys that matter in this mode, each with its keycap
+always showing and the whole line at half strength (`F keys`, `? help` in NORMAL), and the position for views that have
+more to say about it. A state that owns its keys, such as a confirmation, a picker or a VISUAL selection, shows its own
+line there instead, at full strength.
 
-When the window narrows the bar gives way in a fixed order: first what keeps the centre centred (the PR number, the
-diff's file count, "of 14" becoming "/14", the folder name, the repo name), then, only when the bar would otherwise
-overflow, the message text, the hints' words, the Run word, the stepper's keys, the dirty dot, the PR, the hints, the
-diff and the sync button. The centre never overlaps the left column: it moves right instead.
+The run control, the message history and the command line are not in the bar. Run is in the title bar's slot (see
+below); the message log is `gm` and the command line is `:`, and both are in the title bar's `⋯` menu when the strip is
+narrow enough to have one.
 
-![The status bar: the mode, the session key and stepper, where the session works, the sync button, Run in the middle, the diff and the hints on the right](../images/shots/sessions/anatomy-status-bar.png)
+When the window narrows the bar gives way in one fixed order, cheapest to lose first: the diff's file count and its
+proportion bar, the PR number, "of 14" becoming "/14", the folder name, the repo name, the message text, the hints' words
+and then the hints, the stepper's keys, the dirty dot, the sync button, the folder name again, the PR, the diff, and last
+the crumb and the stepper.
+
+![The status bar: the mode, the session key and stepper, where the session works, the sync button, and on the right the diff and the hints](../images/shots/sessions/anatomy-status-bar.png)
 
 ### Messages
 
 Whatever heed says to you (a key that is not bound, a config problem, a failed sync) shows as a pill beside the diff,
-and is kept in the message history. The history glyph in the middle of the bar (the clock with an arrow) opens it. A dot
-on the glyph says there are messages you have not seen in the log, coloured by the worst of them: grey for info, amber
-for a warning, red for an error. Three kinds:
+and is kept in the message history. `gm` opens it (and so does Messages in the title bar's `⋯` menu). The `⋯` wears a
+dot when there are messages you have not seen in the log, coloured by the worst of them: amber for a warning, red for an
+error. Three kinds:
 
 - **Info** is grey and goes after about three seconds.
 - **A warning** is amber and goes after about six.
@@ -64,17 +69,17 @@ for a warning, red for an error. Three kinds:
 
 ![A warning on the status card, from mise](../images/shots/sessions/status-notice-warning.png)
 
-![An error on the status card, and its history glyph](../images/shots/sessions/status-notice-error.png)
+![An error on the status card](../images/shots/sessions/status-notice-error.png)
 
-Once a message goes, the glyph keeps its dot until you open the log.
+Once a message goes, it stays in the log until you clear it.
 
-![The status bar, quiet, with an unread error on the history glyph](../images/shots/sessions/status-counts.png)
+![The status bar, quiet, after a message](../images/shots/sessions/status-counts.png)
 
 While another mode owns the bar (HINT, COMMAND and the `/` line), a message waits, and shows after.
 
-![HINT owns the bar: the dot stays, the message waits](../images/shots/sessions/status-notice-waiting.png)
+![HINT owns the bar: the message waits](../images/shots/sessions/status-notice-waiting.png)
 
-Click the glyph, or press `gm`, to open the message log, a modal in the middle of the window: this session's messages,
+Press `gm` to open the message log, a modal in the middle of the window: this session's messages,
 newest first, each with where it came from and how long ago. `⇥` switches between All, Errors and Warnings, `y` copies every message, `x` clears the log and
 the dot, and `⎋` closes it. With nothing said yet the log says so.
 
@@ -109,7 +114,7 @@ The crumb on the left names where the session works: `@mac` for a session on a h
 and the PR number. The branch is shown only when the worktree is no longer on the branch it was made for (and for a
 repo's main checkout, which has no folder of its own). The sync is its own quiet button beside it: its glyph is tinted
 by how far the worktree is from its upstream (blue for commits to push, amber for commits to pull), a dot says there are
-changes not yet committed, and its tooltip gives the numbers (`ahead 2, behind 0, 3 files changed`). The diff sits in a sunken well right of the centre cluster: a git-diff glyph, a bar with the share of added lines,
+changes not yet committed, and its tooltip gives the numbers (`ahead 2, behind 0, 3 files changed`). The diff sits in a sunken well at the start of the right column: a git-diff glyph, a bar with the share of added lines,
 `+12.4k −980`, and a file glyph with how many files changed; there are no words, and its tooltip says them. With nothing
 changed the well is gone. A click on it (or `gd`) opens the diff.
 
@@ -124,6 +129,14 @@ Across the top, the title bar names the five views as quiet tabs, with no key ca
 pill says what needs you, in two joined segments: violet for what is asking and amber for what is blocked
 (`1 asking · 1 blocked`; a session waiting on an approval counts as blocked). It is the same number as the Needs you group
 and the switcher dot, and a click goes to the next one.
+
+In the middle of the title bar is one slot with the main action of the view you are on: the Run button in Sessions (for a
+session in a worktree), a refresh in Browse that also says how long ago it synced (`synced 2m`), New goal in Goals and
+New ask in Recall. Insights and Settings have none, and the bar does not move for it. The slot sits on the window's
+centre and slides along the free space when the tabs and the pill differ in width. Below 1180 points it keeps only its
+glyph, and when there is no room at all it moves into the `⋯` menu with Zen and the pin. That menu also lists Messages
+(`gm`) and Commands (`:`), which have no button of their own; their keys work everywhere. The `⋯` wears the worst dot of
+what it holds: red for a failed run or an error, blue for a run going, amber for a warning.
 
 ![The title bar: the five views, and the one pill for what is waiting on you](../images/shots/sessions/anatomy-title-bar.png)
 

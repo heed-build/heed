@@ -1,6 +1,7 @@
 import Foundation
 
-/// The Run split button of the status bar's centre cluster, `[▶ Run | ⌄]`: what it shows and what each half does, as
+/// The Run split button of the title bar's slot (`ToolbarSlot`), `[▶ Run | ⌄]`: what it shows and what each half does,
+/// as
 /// one function of the run's state. Pure: the view draws the face and runs the commands.
 ///
 /// At rest it is a raised shell, static, clearly a button; the glyph moves only on hover and while a run is going. The

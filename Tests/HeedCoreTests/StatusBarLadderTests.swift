@@ -11,7 +11,6 @@ import Testing
             host: "mac", repo: "curb", folder: long ? "fix-redirect-loop-in-the-proxy" : "fix", pr: 44
         )
         content.sync = StatusSync(ahead: 2, changedFiles: 3)
-        content.hasRun = true
         content.diff = StatusElements.Diff(files: 4, added: 180, removed: 40)
         content.hints = [
             .init(key: "F", label: "keys"), .init(key: "?", label: "help"), .init(key: "⌘K", label: "go to"),
@@ -19,53 +18,42 @@ import Testing
         return content
     }
 
-    @Test func aWideBarDropsNothingAndCentresTheCluster() {
+    @Test func aWideBarDropsNothing() {
         let resolved = StatusBarMetrics.resolve(content(), barWidth: 2000)
-        #expect(resolved.dropped.isEmpty)
-        #expect(resolved.placement.isCentred && !resolved.placement.overflow)
-        #expect(abs(resolved.placement.centreMinX + resolved.widths.centre / 2 - 1000) <= 0.75)
+        #expect(resolved.dropped.isEmpty && !resolved.overflow)
     }
 
-    @Test func theClusterShiftsRightRatherThanOverlapTheLeftColumn() {
-        let widths = StatusBarLadder.Widths(left: 700, centre: 150, right: 200)
-        let placement = StatusBarLadder.place(barWidth: 1200, widths: widths)
-        #expect(!placement.overflow)
-        #expect(placement.shift > 0 && !placement.isCentred)
-        // The cluster starts a gap after the left column, never before.
-        #expect(placement.centreMinX == StatusBarLadder.padding + 700 + StatusBarLadder.gap)
+    @Test func overflowIsWhenTheTwoColumnsAndTheirGapDoNotFit() {
+        #expect(StatusBarLadder.overflows(barWidth: 400, widths: .init(left: 200, right: 200)))
+        #expect(!StatusBarLadder.overflows(barWidth: 460, widths: .init(left: 200, right: 200)))
     }
 
-    @Test func overflowIsWhenTheThreeColumnsAndTheirGapsDoNotFit() {
-        let tight = StatusBarLadder.place(barWidth: 500, widths: .init(left: 200, centre: 100, right: 200))
-        #expect(tight.overflow)
-        let fits = StatusBarLadder.place(barWidth: 600, widths: .init(left: 200, centre: 100, right: 200))
-        #expect(!fits.overflow)
+    @Test func theLadderIsOneListTakenInOrderCheapestFirst() {
+        // No soft and hard steps any more: with nothing to keep on the centre, every step waits for the overflow.
+        #expect(StatusBarLadder.Step.allCases == [
+            .diffFiles, .diffBar, .prNumber, .stepperWords, .folderTo128, .repoName, .noticeText, .hintWords,
+            .hintKeys, .stepperKeys, .dirtyDot, .sync, .folderTo70, .prSegment, .diff, .railReview, .railPorts,
+            .stepper, .crumb,
+        ])
     }
 
-    @Test func softStepsKeepTheCentreAndComeBeforeTheOnesThatOnlyFitTheBar() {
-        let soft = StatusBarLadder.Step.allCases.filter(\.isSoft)
-        #expect(soft == [.prNumber, .diffFiles, .stepperWords, .folderTo128, .diffBar, .repoName])
-        let hard = StatusBarLadder.Step.allCases.filter { !$0.isSoft }.first
-        #expect(hard == .noticeText)
-    }
-
-    @Test func aBarThatMissesTheCentreByALittleSpendsOnlySoftSteps() {
-        // The left column is a little too wide for the cluster to stay centred: soft steps buy the centre back and the
-        // hard steps (the right column's, the cluster's) stay.
-        var found = false
-        for width in stride(from: 1800.0, through: 700.0, by: -20) {
+    @Test func aStepIsTakenOnlyWhileTheBarOverflows() {
+        for width in stride(from: 1800.0, through: 500, by: -20) {
             let resolved = StatusBarMetrics.resolve(content(), barWidth: width)
-            if !resolved.dropped.isEmpty, resolved.dropped.allSatisfy(\.isSoft) {
-                found = true
-                #expect(!resolved.placement.overflow)
-            }
+            guard let last = StatusBarLadder.Step.allCases.last(where: resolved.dropped.contains) else { continue }
+            // Without the last step taken, the bar still overflowed: nothing was dropped for nothing.
+            var before = resolved.dropped
+            before.remove(last)
+            let widths = StatusBarMetrics.widths(content(), dropped: before)
+            #expect(
+                StatusBarLadder.overflows(barWidth: width, widths: widths),
+                "\(last) dropped needlessly at \(width)"
+            )
         }
-        #expect(found)
     }
 
-    @Test func narrowingNeverWidensAColumnAndTheLadderTakesStepsInOrder() {
-        let all = StatusBarLadder.Step.allCases
-        for step in all {
+    @Test func narrowingNeverWidensAColumnAndDroppedStepsOnlyGrow() {
+        for step in StatusBarLadder.Step.allCases {
             let before = StatusBarMetrics.widths(content(), dropped: [])
             let after = StatusBarMetrics.widths(content(), dropped: [step])
             #expect(after.left <= before.left && after.right <= before.right, "\(step) widened the bar")
@@ -74,25 +62,37 @@ import Testing
         for width in stride(from: 1800.0, through: 400.0, by: -20) {
             let resolved = StatusBarMetrics.resolve(content(), barWidth: width)
             #expect(previous.isSubset(of: resolved.dropped), "narrower window kept less dropped at \(width)")
-            // What is dropped is a prefix of the ladder, apart from steps that were not needed on their turn.
             previous = resolved.dropped
         }
     }
 
     @Test func aVeryNarrowBarShedsEverythingTheLadderHasAndStillMayOverflow() {
-        let resolved = StatusBarMetrics.resolve(content(), barWidth: 300)
+        let resolved = StatusBarMetrics.resolve(content(), barWidth: 200)
         #expect(resolved.dropped == Set(StatusBarLadder.Step.allCases))
     }
 
-    @Test func theLeftSectionIsAlwaysHeldWholeBeforeTheCentreMoves() {
-        for width in stride(from: 1600.0, through: 900.0, by: -20) {
-            let resolved = StatusBarMetrics.resolve(content(), barWidth: width)
-            if !resolved.placement.overflow {
-                #expect(
-                    resolved.placement.centreMinX >= StatusBarLadder.padding + resolved.widths.left
-                        + StatusBarLadder.gap - 0.001
-                )
-            }
+    @Test func theFreedClusterWidthIsUsedByKeepingMoreOfTheBarWhole() {
+        // The cluster (about 200 pt and its gaps) is gone, so a bar that dropped steps for it keeps them: at 1100 the
+        // whole bar still has its words.
+        let resolved = StatusBarMetrics.resolve(content(), barWidth: 1100)
+        #expect(!resolved.dropped.contains(.hintWords) && !resolved.dropped.contains(.repoName))
+    }
+
+    @Test func theBarFitsFromMediumDownInEveryModeWithTheFullContent() {
+        for width in stride(from: 1440.0, through: 560, by: -40) {
+            #expect(!StatusBarMetrics.resolve(content(), barWidth: width).overflow, "overflows at \(width)")
         }
+    }
+
+    // MARK: Stepper and hints
+
+    @Test func theStepperIsDrawnOnlyWhereTheListHasTheFocus() {
+        #expect(StatusStepper.visible(.normal) && StatusStepper.visible(.visual) && StatusStepper.visible(.hint))
+        #expect(!StatusStepper.visible(.insert) && !StatusStepper.visible(.command))
+        #expect(StatusStepper.usesKeycaps(.normal) && !StatusStepper.usesKeycaps(.visual))
+    }
+
+    @Test func theHintsStepBackToHalf() {
+        #expect(StatusCard.hintOpacity == 0.5)
     }
 }

@@ -594,6 +594,23 @@ struct SurfaceGuardTests {
         #expect(!window[status.lowerBound...].prefix(4200).contains(".island("), "the status bar is plain text")
     }
 
+    @Test func theTitleBarHoldsTheSlotAndTheStatusBarHasNoCluster() throws {
+        let window = try source("Sources/HeedApp/Views/MainWindow.swift")
+        let title = try #require(window.range(of: "struct TitleBar: View"))
+        let titleEnd = try #require(window.range(of: "private struct SettingsCog: View"))
+        let titleBody = window[title.lowerBound ..< titleEnd.lowerBound]
+        #expect(titleBody.contains("ToolbarSlot.place(") && titleBody.contains("ToolbarSlotView("))
+        #expect(titleBody.contains("ToolbarSlotMenuItems("), "a folded slot has to be in the ⋯ menu")
+        #expect(titleBody.contains("\"notices.log\"") && titleBody.contains("\"mode.command\""))
+        let status = try #require(window.range(of: "struct StatusBar: View"))
+        let statusBody = window[status.lowerBound...].prefix(6000)
+        #expect(!statusBody.contains("ToolbarSlotView") && !statusBody.contains("StatusRunSplit"))
+        #expect(!window.contains("CentredBarLayout") && !window.contains("StatusCentreCluster"))
+        // The flat Zen page draws its own title row and status line: the slot is not in it.
+        let zen = try source("Sources/HeedApp/Views/ZenColumnsViews.swift")
+        #expect(!zen.contains("ToolbarSlot"))
+    }
+
     @Test func everyFieldUsesTheBrighterFieldSurface() throws {
         #expect(try source("Sources/HeedApp/Theme/Calm.swift").contains(".fieldSurface(ring: ring)"))
         #expect(try source("Sources/HeedApp/Views/FacetFilterBar.swift")

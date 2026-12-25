@@ -18,6 +18,10 @@ public struct StatusStepper: Equatable, Sendable {
     /// chevron buttons, because j and k are typed (INSERT), extend a selection (VISUAL) or are not bound (COMMAND,
     /// HINT).
     public static func usesKeycaps(_ mode: Mode) -> Bool { mode == .normal }
+
+    /// The stepper is drawn only where j and k (or the chevrons) act on the list: not in INSERT, where the focus is in
+    /// the terminal and the keys are typed, and not in COMMAND, where the line owns the keys.
+    public static func visible(_ mode: Mode) -> Bool { mode != .insert && mode != .command }
 }
 
 /// The crumb of the status bar's left section: where the session works, as glyph segments.

@@ -12,7 +12,7 @@ enum Shots {
         worktrees
         + diff + history + goals + log + keyboard + outside + configuration + personaShots + settingsCrops +
         modelCards + toolchain + recall +
-        elements + zen + narrowRail
+        elements + zen + narrowRail + toolbar
 
     /// Types a sentence (spaces become <Space>).
     static func typed(_ text: String) -> String {
@@ -588,18 +588,18 @@ enum Shots {
             prepare: { $0.loadSessionPanelFixture(.pr) }
         ),
         Shot(id: "sessions/task-picker", keys: "!", crop: .picker, prepare: withDiscoveredTasks),
-        // The footer's Run control in each state, and the palette opening upward from it.
-        Shot(id: "sessions/run-control-idle", crop: .statusBar, cropPadding: 0, prepare: withRunControl(.idle)),
-        Shot(id: "sessions/run-control-running", crop: .statusBar, cropPadding: 0, prepare: withRunControl(.running)),
-        Shot(id: "sessions/run-control-passed", crop: .statusBar, cropPadding: 0, prepare: withRunControl(.passed)),
-        Shot(id: "sessions/run-control-failed", crop: .statusBar, cropPadding: 0, prepare: withRunControl(.failed)),
-        Shot(id: "sessions/run-control-none", crop: .statusBar, cropPadding: 0, prepare: withRunControl(.none)),
+        // The title bar's Run control in each state, and the palette opening upward from it.
+        Shot(id: "sessions/run-control-idle", crop: .toolbarSlot, cropPadding: 8, prepare: withRunControl(.idle)),
+        Shot(id: "sessions/run-control-running", crop: .toolbarSlot, cropPadding: 8, prepare: withRunControl(.running)),
+        Shot(id: "sessions/run-control-passed", crop: .toolbarSlot, cropPadding: 8, prepare: withRunControl(.passed)),
+        Shot(id: "sessions/run-control-failed", crop: .toolbarSlot, cropPadding: 8, prepare: withRunControl(.failed)),
+        Shot(id: "sessions/run-control-none", crop: .toolbarSlot, cropPadding: 8, prepare: withRunControl(.none)),
         Shot(
-            id: "sessions/run-control-1190", size: CGSize(width: 1190, height: 720), crop: .statusBar, cropPadding: 0,
+            id: "sessions/run-control-1190", size: CGSize(width: 1190, height: 720), crop: .titleBar, cropPadding: 0,
             prepare: withRunControl(.passed)
         ),
         Shot(
-            id: "sessions/run-control-narrow", size: CGSize(width: 860, height: 720), crop: .statusBar,
+            id: "sessions/run-control-narrow", size: CGSize(width: 860, height: 720), crop: .titleBar,
             cropPadding: 0, prepare: withRunControl(.failed)
         ),
         Shot(id: "sessions/run-control-palette", keys: "!", prepare: withRunControl(.palette)),
@@ -1499,7 +1499,7 @@ enum Shots {
     /// The session under the cursor with the tasks of `withDiscoveredTasks` (and a pinned one), and its Runs card in
     /// the
     /// state the footer's control shows.
-    private static func withRunControl(_ shot: RunControlShot) -> @MainActor (AppModel) -> Void {
+    static func withRunControl(_ shot: RunControlShot) -> @MainActor (AppModel) -> Void {
         { model in
             let all = [
                 TaskSpec(name: "deploy docs", command: "mise run docs:deploy", source: .config),

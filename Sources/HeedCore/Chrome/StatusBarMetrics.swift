@@ -20,9 +20,6 @@ public struct StatusBarContent: Equatable, Sendable {
     public var crumb: StatusCrumb?
     public var crumbText: String?
     public var sync: StatusSync?
-    /// Whether the centre cluster has the Run split (a session with a worktree); the history glyph and the commands
-    /// button are always there.
-    public var hasRun = false
     /// The right column: a notice's text length (nil: none), the old diff block, the hints, a trailing position.
     public var noticeCharacters: Int?
     public var diff: StatusElements.Diff?
@@ -37,7 +34,7 @@ public struct StatusBarContent: Equatable, Sendable {
 }
 
 /// Estimated widths of the status bar's blocks, in points, from the characters in them. The view lays out with real
-/// sizes (`CentredBarLayout`); these only decide what to drop, so they err a little wide.
+/// sizes; these only decide what to drop, so they err a little wide.
 public enum StatusBarMetrics {
     /// The advance of one character at the bar's sizes: the UI face at 11, 12.5 and 13, the mono face at 10.5, 11, 12.
     static let ui11 = 5.9, ui12 = 6.3, ui125 = 6.6, ui13 = 6.9, mono105 = 6.3, mono11 = 6.6, mono12 = 7.2
@@ -139,22 +136,13 @@ public enum StatusBarMetrics {
         return widths.reduce(0, +) + Double(widths.count - 1) * 10 + 16
     }
 
-    /// The centre cluster: the history glyph, the Run split (`Run` and a duration or a verdict), the commands button
-    /// and its key, 14 apart.
-    static func centre(_ content: StatusBarContent, _ dropped: Set<StatusBarLadder.Step>) -> Double {
-        var parts: [Double] = dropped.contains(.historyGlyph) ? [] : [24]
-        if content.hasRun { parts.append(dropped.contains(.runWord) ? 78 : 106) }
-        if !dropped.contains(.commands) { parts.append(24 + 2 + keycap(":")) }
-        return parts.reduce(0, +) + Double(max(parts.count - 1, 0)) * 14
-    }
-
     public static func widths(_ content: StatusBarContent, dropped: Set<StatusBarLadder.Step>) -> StatusBarLadder
         .Widths
     {
-        .init(left: left(content, dropped), centre: centre(content, dropped), right: right(content, dropped))
+        .init(left: left(content, dropped), right: right(content, dropped))
     }
 
-    /// What drops, and where the columns land, in a bar `barWidth` wide.
+    /// What drops in a bar `barWidth` wide.
     public static func resolve(_ content: StatusBarContent, barWidth: Double) -> StatusBarLadder.Resolution {
         StatusBarLadder.resolve(barWidth: barWidth) { widths(content, dropped: $0) }
     }

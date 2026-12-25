@@ -90,14 +90,14 @@ import Testing
             let resolved = StatusBarMetrics.resolve(content, barWidth: width)
             if resolved.dropped.contains(.railReview) || resolved.dropped.contains(.railPorts) {
                 #expect(resolved.dropped.contains(.hintKeys))
-                #expect(resolved.dropped.contains(.commands))
+                #expect(resolved.dropped.contains(.diff))
             }
         }
         let withRail = StatusBarMetrics.widths(content, dropped: [])
         content.rail = nil
         let without = StatusBarMetrics.widths(content, dropped: [])
         #expect(withRail.right > without.right)
-        #expect(withRail.left == without.left && withRail.centre == without.centre)
+        #expect(withRail.left == without.left)
         // Dropping the review and the ports narrows it.
         content.rail = RailBarSummary(facts: facts, keeps: .whole)
         #expect(
@@ -312,12 +312,11 @@ import Testing
 
     // MARK: Narrow bars
 
-    @Test func aNarrowBarKeepsTheModeTheRunSplitAndTheRailsSummaryAndDropsTheCrumbFirst() {
+    @Test func aNarrowBarKeepsTheModeAndTheRailsSummaryAndDropsTheCrumbFirst() {
         var content = StatusBarContent(mode: "NORMAL")
         content.sessionKey = "ef"
         content.stepper = StatusStepper(number: 1, count: 5)
         content.crumb = StatusCrumb(host: nil, repo: "docs-toolkit", folder: "fix-anchors-redirects", pr: 44)
-        content.hasRun = true
         content.hints = [.init(key: "F", label: "keys"), .init(key: "?", label: "help")]
         content.rail = RailBarSummary(
             facts: RailFacts(pull: .failing, pullCount: 2, ports: 2, looseEnds: 4, changesRequested: true),
@@ -325,18 +324,17 @@ import Testing
         )
         for width in stride(from: 700.0, through: 380, by: -20) {
             let resolved = StatusBarMetrics.resolve(content, barWidth: width)
-            #expect(!resolved.placement.overflow, "overflows at \(width)")
+            #expect(!resolved.overflow, "overflows at \(width)")
         }
         let tight = StatusBarMetrics.resolve(content, barWidth: 400)
         #expect(tight.dropped.contains(.crumb) && tight.dropped.contains(.stepper))
         #expect(!tight.dropped.contains(.railReview) || tight.dropped.contains(.railPorts))
         // The wide bar drops none of the narrow steps.
         let wide = StatusBarMetrics.resolve(content, barWidth: 1400)
-        #expect(wide.dropped.isDisjoint(with: [.railReview, .railPorts, .stepper, .historyGlyph, .crumb]))
-        // The new steps are the last, and hard (they only buy a fit, never the centre).
-        let last = Array(StatusBarLadder.Step.allCases.suffix(5))
-        #expect(last == [.railReview, .railPorts, .stepper, .historyGlyph, .crumb])
-        #expect(last.allSatisfy { !$0.isSoft })
+        #expect(wide.dropped.isDisjoint(with: [.railReview, .railPorts, .stepper, .crumb]))
+        // The narrow steps are the last.
+        let last = Array(StatusBarLadder.Step.allCases.suffix(4))
+        #expect(last == [.railReview, .railPorts, .stepper, .crumb])
     }
 
     @Test func theTitleBarsZenButtonHasRoomOnlyWhereTheRowDoes() {

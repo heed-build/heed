@@ -35,9 +35,22 @@ public enum RailKeys {
         .init("popout.tab", "the Pull requests and Issues popout: the other tab", .selection),
         .init("popout.chip", "the Pull requests and Issues popout: the next state chip", .selection),
         .init("popout.filter", "the Pull requests and Issues popout: type a filter", .selection),
+        .init(
+            "rail.flyout",
+            "the right rail when it is narrow: with the strip, move onto its glyphs (a kind opens that card's flyout; again: close it); with the drawer, open it at half (again: close it)",
+            .views, arguments: "[summary|pulls|issues|ports|looseEnds]"
+        ),
+        .init("rail.flyout.down", "the narrow rail's strip: the glyph below, opening its flyout", .move),
+        .init("rail.flyout.up", "the narrow rail's strip: the glyph above, opening its flyout", .move),
+        .init(
+            "rail.flyout.open",
+            "the narrow rail's strip: open the glyph under the cursor (an action runs)",
+            .selection
+        ),
+        .init("rail.drawer.full", "the narrow rail's open drawer: grow it over the terminal, or back to half", .views),
     ]
 
-    public static let scopes = ["railpill", "railports", "railtimeline", "railpopout"]
+    public static let scopes = ["railpill", "railports", "railtimeline", "railpopout", "railstrip", "raildrawer"]
 
     public static let scoped: [String: [(String, String)]] = [
         // A Summary popover: ⇥ or l the next pill, h the one before, ⎋ or the key again closes.
@@ -56,6 +69,16 @@ public enum RailKeys {
             ("<Right>", "timeline.newer"), ("j", "timeline.down"), ("k", "timeline.up"), ("<Down>", "timeline.down"),
             ("<Up>", "timeline.up"), ("<Tab>", "timeline.tab"), ("y", "timeline.copy"), ("gV", "rail.timeline"),
             ("<Esc>", "overlay.close"),
+        ],
+        // The narrow rail's strip (zA): j k move between its glyphs and open each card, ↩ opens or runs, ⎋ closes.
+        "railstrip": [
+            ("j", "rail.flyout.down"), ("k", "rail.flyout.up"), ("<Down>", "rail.flyout.down"),
+            ("<Up>", "rail.flyout.up"), ("<CR>", "rail.flyout.open"), ("zA", "rail.flyout"),
+            ("<Esc>", "overlay.close"),
+        ],
+        // The narrow rail's open drawer (zA): f grows it over the terminal, ⎋ or zA closes it.
+        "raildrawer": [
+            ("f", "rail.drawer.full"), ("zA", "rail.flyout"), ("<Esc>", "overlay.close"),
         ],
         // The popout (gQ, gi): j k move, ↩ opens, / filters, c the state chip, ⇥ the tab, r reads every PR again.
         "railpopout": [

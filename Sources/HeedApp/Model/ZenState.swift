@@ -10,6 +10,8 @@ final class ZenState {
     /// The window's size as last measured, and its shape under the ladder's hysteresis.
     private(set) var size = CGSize(width: 1440, height: 900)
     private(set) var shape = WindowShape.full
+    /// Which side of 720 the window is on, under the same play as the rungs: the right rail's strip or its drawer.
+    private(set) var railBand = RailBand.wide
     /// Zen's flat page (`zen.quiet`, `zQ`): not remembered, so a relaunch is never a window in a mode.
     var quiet = false
     /// The window's frame before Zen, and the pin.
@@ -39,6 +41,8 @@ final class ZenState {
         guard new.width > 0, new.height > 0 else { return }
         let next = SizeLadder.classify(width: new.width, height: new.height, previous: shape)
         if next != shape { shape = next }
+        let band = NarrowRail.band(windowWidth: new.width, previous: railBand)
+        if band != railBand { railBand = band }
         if new != size { size = new }
     }
 

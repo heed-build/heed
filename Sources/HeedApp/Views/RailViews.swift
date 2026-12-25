@@ -206,6 +206,24 @@ struct RailSummaryFlyout: View {
     static let width: CGFloat = 500
 
     var body: some View {
+        RailSummaryFull(session: session)
+            .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 18)
+            .frame(width: Self.width, alignment: .leading)
+            .popoverBox(radius: 16, notch: .trailing, along: 28)
+            .onHover { model.summaryHover(.flyout, hot: $0) }
+            .shotRegion(.railPopover)
+            .axID("rail-summary-flyout")
+    }
+}
+
+/// The whole Summary as text: the version stepper and the Timeline, What, Why, Affects with the repos, and How. The
+/// hover
+/// flyout and the narrow rail's Summary flyout both draw it.
+struct RailSummaryFull: View {
+    @Environment(AppModel.self) private var model
+    let session: Session
+
+    var body: some View {
         let summary = model.railSummary(of: session)
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
@@ -232,12 +250,7 @@ struct RailSummaryFlyout: View {
             }
             if let how = summary.how { block("How", how, size: 13, color: Theme.fg2) }
         }
-        .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 18)
-        .frame(width: Self.width, alignment: .leading)
-        .popoverBox(radius: 16, notch: .trailing, along: 28)
-        .onHover { model.summaryHover(.flyout, hot: $0) }
-        .shotRegion(.railPopover)
-        .axID("rail-summary-flyout")
+        .task(id: session.id) { await model.ledger.ensureVersions(session.id) }
     }
 
     private func label(_ text: String) -> some View {

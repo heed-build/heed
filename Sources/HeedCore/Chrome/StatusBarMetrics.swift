@@ -26,6 +26,8 @@ public struct StatusBarContent: Equatable, Sendable {
     /// The right column: a notice's text length (nil: none), the old diff block, the hints, a trailing position.
     public var noticeCharacters: Int?
     public var diff: StatusElements.Diff?
+    /// The right rail's summary where the bar keeps one (`NarrowRail.barKeeps`).
+    public var rail: RailBarSummary?
     public var hints: [Hint] = []
     public var position = ""
     /// A state that owns its keys draws one line of them in place of the hints: its length in characters.
@@ -38,7 +40,7 @@ public struct StatusBarContent: Equatable, Sendable {
 /// sizes (`CentredBarLayout`); these only decide what to drop, so they err a little wide.
 public enum StatusBarMetrics {
     /// The advance of one character at the bar's sizes: the UI face at 11, 12.5 and 13, the mono face at 10.5, 11, 12.
-    static let ui11 = 5.9, ui125 = 6.6, ui13 = 6.9, mono105 = 6.3, mono11 = 6.6, mono12 = 7.2
+    static let ui11 = 5.9, ui12 = 6.3, ui125 = 6.6, ui13 = 6.9, mono105 = 6.3, mono11 = 6.6, mono12 = 7.2
 
     static func chars(_ count: Int, _ advance: Double) -> Double { Double(count) * advance }
 
@@ -54,7 +56,7 @@ public enum StatusBarMetrics {
         // [mode, session key, stepper]
         var first = pill(content.mode)
         if content.sessionKey != nil { first += 10 + 28 }
-        if let stepper = content.stepper {
+        if let stepper = content.stepper, !dropped.contains(.stepper) {
             var width = chars(stepper.number.description.count, ui11 + 0.4)
             let words = dropped.contains(.stepperWords) ? "/\(stepper.count)" : " of \(stepper.count)"
             width += chars(words.count, ui11)
@@ -67,7 +69,9 @@ public enum StatusBarMetrics {
         }
         groups.append(first)
         // The crumb.
-        if let crumb = content.crumb {
+        if content.crumb != nil, dropped.contains(.crumb) {
+            // gone (the typed `:` line, `crumbText`, is not a crumb and stays)
+        } else if let crumb = content.crumb {
             var width = 0.0
             if let host = crumb.host { width += chars(host.count + 1, ui11) + 6 }
             width += 18 + 6
@@ -98,6 +102,7 @@ public enum StatusBarMetrics {
         if let notice = content.noticeCharacters {
             parts.append(dropped.contains(.noticeText) ? 30 : min(chars(notice, ui125), 320) + 34)
         }
+        if let rail = content.rail, !rail.isEmpty { parts.append(railWidth(rail, dropped)) }
         if let diff = content.diff, !dropped.contains(.diff) {
             var width = 18 + chars("+\(diff.added)".count + "−\(diff.removed)".count, ui125) + 14
             if !dropped.contains(.diffFiles) { width += chars(diff.filesText.count, ui125) + 7 }
@@ -115,13 +120,32 @@ public enum StatusBarMetrics {
         return parts.reduce(0, +) + Double(max(parts.count - 1, 0)) * 22
     }
 
+    /// The summary's sunken well: 8 of padding either side, and each glyph with the number after it, 10 apart.
+    static func railWidth(_ rail: RailBarSummary, _ dropped: Set<StatusBarLadder.Step>) -> Double {
+        var widths: [Double] = []
+        for item in rail.items {
+            switch item {
+            case .pull: widths.append(16 + 6 + (rail.facts.pullCount > 1 ? 4 + chars(
+                    String(rail.facts.pullCount).count,
+                    ui12
+                ) : 0))
+            case .review: if !dropped.contains(.railReview) { widths.append(16) }
+            case .ports:
+                if !dropped.contains(.railPorts) { widths.append(16 + 4 + chars(String(rail.facts.ports).count, ui12)) }
+            case .looseEnds: widths.append(16 + 4 + chars(String(rail.facts.looseEnds).count, ui12))
+            }
+        }
+        guard !widths.isEmpty else { return 0 }
+        return widths.reduce(0, +) + Double(widths.count - 1) * 10 + 16
+    }
+
     /// The centre cluster: the history glyph, the Run split (`Run` and a duration or a verdict), the commands button
     /// and its key, 14 apart.
     static func centre(_ content: StatusBarContent, _ dropped: Set<StatusBarLadder.Step>) -> Double {
-        var parts: [Double] = [24]
+        var parts: [Double] = dropped.contains(.historyGlyph) ? [] : [24]
         if content.hasRun { parts.append(dropped.contains(.runWord) ? 78 : 106) }
         if !dropped.contains(.commands) { parts.append(24 + 2 + keycap(":")) }
-        return parts.reduce(0, +) + Double(parts.count - 1) * 14
+        return parts.reduce(0, +) + Double(max(parts.count - 1, 0)) * 14
     }
 
     public static func widths(_ content: StatusBarContent, dropped: Set<StatusBarLadder.Step>) -> StatusBarLadder

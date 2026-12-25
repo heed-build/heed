@@ -591,6 +591,7 @@ public enum MenuBar {
                 item("Fold or open the group", "sessions.fold"),
                 item("Close what is done…", "sessions.close.ready"),
                 item("Inspector", "inspector.toggle", checked: facts.inspectorShown),
+                item("Narrow right rail: flyout or drawer", "rail.flyout"),
                 .separator,
                 item("Zen (dock to the right edge)", "zen.toggle", checked: facts.zenDocked),
                 item("Quiet", "zen.quiet", checked: facts.zenQuiet),
@@ -623,6 +624,10 @@ public enum MenuBar {
                     ("Next state chip", "glance.chip"), ("Make it green or Get it merged", "glance.act"),
                     ("Open in Browse", "glance.browse"), ("Filter the repos…", "glance.filter"),
                 ], in: ["glancepulls", "glancerepos"]),
+                scoped("In the narrow right rail", [
+                    ("Next glyph", "rail.flyout.down"), ("Previous glyph", "rail.flyout.up"),
+                    ("Open the glyph", "rail.flyout.open"), ("Drawer over the terminal", "rail.drawer.full"),
+                ], in: ["railstrip", "raildrawer"]),
                 scopedInvocations("In the Group, Sort and Filter choices", [
                     ("Take the first choice", "sessions.menu.pick 1"), ("Take the second", "sessions.menu.pick 2"),
                     ("Take the third", "sessions.menu.pick 3"), ("Take the fourth", "sessions.menu.pick 4"),

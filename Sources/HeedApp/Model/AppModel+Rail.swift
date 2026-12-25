@@ -73,7 +73,7 @@ extension AppModel {
         case .glancePulls: return "glancepulls"
         case .glanceRepos: return "glancerepos"
         case .sessionsMenu, .sessionsFilter: return "sessionsmenu"
-        case nil: return nil
+        case nil: return narrowRailScope
         }
     }
 
@@ -96,7 +96,7 @@ extension AppModel {
             railPopover = nil
             return true
         }
-        return false
+        return closeNarrowRail()
     }
 
     // MARK: Summary
@@ -396,23 +396,5 @@ extension AppModel {
         }
         railPopout.filter = input
         railPopout.cursor = 0
-    }
-}
-
-extension AppModel {
-    /// What the hidden rail's glyph strip puts a dot on, for the session on screen.
-    var railNews: RailNews {
-        guard let session = currentSession, !session.isChat else { return RailNews.of(
-            triage: PullTriage.of([]) { _ in nil }, openIssues: 0, helperRows: 0, olderVersionShown: false
-        ) }
-        let links = links(of: session)
-        let triage = PullTriage.of(links.compactMap { if case let .pull(ref) = $0 { ref } else { nil } }) {
-            github.pull($0)
-        }
-        let issues = links.compactMap { if case let .issue(ref) = $0 { ref } else { nil } }
-        return RailNews.of(
-            triage: triage, openIssues: RailLists.issueFold(issues) { issueInfo[$0] }.open.count,
-            helperRows: helperRows(for: session).count, olderVersionShown: ledger.inspectorShown[session.id] != nil
-        )
     }
 }

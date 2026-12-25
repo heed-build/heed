@@ -37,4 +37,24 @@ public enum TitleBarGeometry {
     ) -> (x: Double, y: Double, width: Double, height: Double) {
         (0, windowHeight - barHeight, windowWidth, barHeight)
     }
+
+    /// Where Zen's button goes in the title strip (`zen.quiet`, zQ).
+    public enum ZenButton: Equatable, Sendable {
+        /// A 28 pt button left of the needs-you pill.
+        case inline
+        /// Folded, with the pin, into one `⋯` menu where the pin stood (the row keeps its width).
+        case overflow
+        /// No room for another control: the row of five view tabs fills it. zQ, the Zen menu and the palette stay.
+        case none
+    }
+
+    /// The width a row of view tabs needs beside the needs-you pill, the cog and a Zen button.
+    public static let zenRowFrom: Double = 900
+    /// The width under which the switcher's row folds the Zen button and the pin into the overflow.
+    public static let zenInlineFrom: Double = 460
+
+    public static func zenButton(width: Double, tabsAreRow: Bool) -> ZenButton {
+        if tabsAreRow { return width >= zenRowFrom ? .inline : .none }
+        return width >= zenInlineFrom ? .inline : .overflow
+    }
 }

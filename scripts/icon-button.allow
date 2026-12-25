@@ -5,5 +5,4 @@ Sources/HeedApp/Views/RepoSetupView.swift | checkmark.square.fill | a checkbox i
 Sources/HeedApp/Views/BrowseBuilderView.swift | glyph.symbol | a glyph picker: the choices are selectable tiles, not actions
 Sources/HeedApp/Views/DiffView.swift | "plus" | the add-comment gutter mark drawn on the hovered diff line, sized to the line
 Sources/HeedApp/Views/Inspector.swift | "chevron.down" | the caret half of a split button inside its coloured pill
-Sources/HeedApp/Views/InspectorStrip.swift | symbol | a tab glyph of the collapsed rail strip: 40 pt tall with a news dot, not a header button
 Sources/HeedApp/Views/StatusCentreViews.swift | "chevron.down" | the caret half of the Run split button, inside its shell

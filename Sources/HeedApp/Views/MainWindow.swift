@@ -49,15 +49,26 @@ struct MainWindow: View {
                 width: window.size.width, height: window.size.height, previous: model.zen.shape
             )
             let layout = ZenLayout(shape: shape, quiet: model.zen.quiet)
-            content(layout: layout)
+            // The right rail's form, read in layout like the rung: a strip, a drawer or the column (`NarrowRail`).
+            let band = NarrowRail.band(windowWidth: Double(window.size.width), previous: model.zen.railBand)
+            let session = model.currentSession
+            let form = NarrowRail.form(
+                contentWidth: Double(window.size.width - 2 * Theme.gap), band: band, railOn: model.inspectorVisible,
+                quiet: layout.quiet, size: shape.size, hasSession: model.view == .sessions && session != nil,
+                isChat: session?.isChat ?? false
+            )
+            let context = RailContext(form: form, windowWidth: window.size.width)
+            content(layout: layout, rail: context)
                 .environment(\.zenLayout, layout)
+                .environment(\.railContext, context)
+                .onChange(of: form) { _, _ in model.railFormChanged() }
                 .onChange(of: window.size, initial: true) { _, size in model.windowMeasured(size) }
         }
         .ignoresSafeArea()
         .calmTracking()
     }
 
-    private func content(layout: ZenLayout) -> some View {
+    private func content(layout: ZenLayout, rail: RailContext) -> some View {
         // Rounded sections on a darker canvas, ten points apart, with no divider between them.
         // The top bar holds its own gutters (`Gutters`): a gap above the switcher and one below it, so the first
         // island sits a gap under the switcher as it sits a gap from every other island and edge.
@@ -67,7 +78,8 @@ struct MainWindow: View {
         )
         return Group { if layout.shape.size == .mini { MiniCard(height: model.zen.size.height) } else { regular(
             layout: layout,
-            stripShown: stripShown
+            stripShown: stripShown,
+            rail: rail
         ) } }
         .background { if layout.quiet { Theme.zenField } else { WindowBackdrop() } }
         .overlay(alignment: .top) {
@@ -84,7 +96,7 @@ struct MainWindow: View {
 
     /// Sessions at the current rung: the sidebar beside the focus (Medium and Full, as before), the queue as a strip
     /// over it (Side, Slim), or the focus alone (Mini).
-    @ViewBuilder private func sessionsBody(layout: ZenLayout, width: CGFloat) -> some View {
+    @ViewBuilder private func sessionsBody(layout: ZenLayout, width: CGFloat, form: RailForm) -> some View {
         switch layout.queue {
         case .sidebar:
             if model.railShown {
@@ -92,20 +104,20 @@ struct MainWindow: View {
             } else {
                 Sidebar(width: width < 1000 ? 260 : 330).railIsland().shotRegion(.sidebar)
             }
-            sessionsFocus
-            // The inspector gives way first on narrow windows; `zi` hides it outright.
-            if width >= 1180 {
-                if model.inspectorVisible {
-                    Inspector().shotRegion(.inspector)
-                } else if model.currentSession != nil {
-                    InspectorStrip().shotRegion(.inspector)
-                }
+            sessionsFocus.overlay { RailFlyoutLayer() }
+            // The column gives way to the strip below 1180 (and `zi` hides it outright); under 720 it is the drawer.
+            switch form {
+            case .full: Inspector().shotRegion(.inspector)
+            case .strip: InspectorStrip().shotRegion(.inspector)
+            case .drawer, .none: EmptyView()
             }
         case let .strip(rows):
             VStack(spacing: Theme.gap) {
-                QueueStrip(rows: rows)
-                sessionsFocus
+                // An open drawer at half owns the needs-you list: the queue drops to its one-row form.
+                QueueStrip(rows: form == .drawer && model.narrowRail.snap == .half ? 1 : rows)
+                sessionsFocus.overlay { RailFlyoutLayer() }
             }
+            if form == .strip { InspectorStrip().shotRegion(.inspector) }
         case .none:
             sessionsFocus
         }
@@ -140,34 +152,37 @@ struct MainWindow: View {
         }
     }
 
-    @ViewBuilder private func regular(layout: ZenLayout, stripShown: Bool) -> some View {
-        if layout.quiet { zenPage() } else { classic(layout: layout, stripShown: stripShown) }
+    @ViewBuilder private func regular(layout: ZenLayout, stripShown: Bool, rail: RailContext) -> some View {
+        if layout.quiet { zenPage() } else { classic(layout: layout, stripShown: stripShown, rail: rail) }
     }
 
-    private func classic(layout: ZenLayout, stripShown: Bool) -> some View {
+    private func classic(layout: ZenLayout, stripShown: Bool, rail: RailContext) -> some View {
         VStack(spacing: 0) {
             titleArea()
             VStack(spacing: Theme.gap) {
                 if model.tutor != nil { TutorBanner().shotRegion(.tutorBanner) }
-                GeometryReader { geometry in
-                    HStack(spacing: Theme.gap) {
-                        if model.settingsShown {
-                            // Settings in place of the view, which is kept under it: ⎋ or the cog goes back.
-                            SettingsView(section: model.settingsShownPage, embedded: true)
-                        } else {
-                            switch model.view {
-                            case .sessions:
-                                sessionsBody(layout: layout, width: geometry.size.width)
-                            case .browse, .repos, .notes, .watch, .autopilot, .autopilotWhere, .autopilotRepo,
-                                 .autopilotDone:
-                                // Browse draws its own two sections: the rail and the repo's lists, Autopilot's tab or
-                                // one
-                                // of
-                                // its queries.
-                                otherView
-                            default:
-                                // Goals, Autopilot and the dashboard draw their own sections on the canvas.
-                                if model.view.drawsItsOwnSections { otherView } else { otherView.section() }
+                DrawerHost(drawerOn: rail.form == .drawer && model.view == .sessions && !model.settingsShown) {
+                    GeometryReader { geometry in
+                        HStack(spacing: Theme.gap) {
+                            if model.settingsShown {
+                                // Settings in place of the view, which is kept under it: ⎋ or the cog goes back.
+                                SettingsView(section: model.settingsShownPage, embedded: true)
+                            } else {
+                                switch model.view {
+                                case .sessions:
+                                    sessionsBody(layout: layout, width: geometry.size.width, form: rail.form)
+                                case .browse, .repos, .notes, .watch, .autopilot, .autopilotWhere, .autopilotRepo,
+                                     .autopilotDone:
+                                    // Browse draws its own two sections: the rail and the repo's lists, Autopilot's tab
+                                    // or
+                                    // one
+                                    // of
+                                    // its queries.
+                                    otherView
+                                default:
+                                    // Goals, Autopilot and the dashboard draw their own sections on the canvas.
+                                    if model.view.drawsItsOwnSections { otherView } else { otherView.section() }
+                                }
                             }
                         }
                     }
@@ -328,6 +343,8 @@ struct TitleBar: View {
         GeometryReader { geometry in
             // Narrow windows keep only the active view's name and drop the words of the pill.
             let compact = geometry.size.width < 1180
+            let rowTabs = !(zen.tabs == .switcher || geometry.size.width < BrowseLayout.halfMinimum)
+            let zenPlacement = TitleBarGeometry.zenButton(width: Double(geometry.size.width), tabsAreRow: rowTabs)
             // One glass container for the bar: the tabs' selection thumb and the cog render together.
             GlassGroup { HStack(spacing: 0) {
                 // Room for the window's own traffic lights, which sit on this row's centre line.
@@ -336,9 +353,14 @@ struct TitleBar: View {
                 )
                 if zen.tabs == .switcher || geometry.size.width < BrowseLayout.halfMinimum { narrowTabs } else { views }
                 Spacer(minLength: 12)
+                zenControl(placement: zenPlacement)
                 HStack(spacing: compact ? 10 : 14) { status(compact: compact) }
                     .fixedSize()
-                if zen.shape.size <= .side || model.zen.window.pinned { pinButton.padding(.leading, 6) }
+                if zenPlacement == .overflow {
+                    overflowMenu.padding(.leading, 6)
+                } else if zen.shape.size <= .side || model.zen.window.pinned {
+                    pinButton.padding(.leading, 6)
+                }
                 SettingsCog(
                     active: model.settingsShown, key: model.keyCap(for: "settings.open"),
                     title: model.settingsShown ? "Back to \(model.view.tab.tabTitle)" : "Settings"
@@ -384,6 +406,35 @@ struct TitleBar: View {
         }
     }
 
+    /// Zen in the title bar, left of the needs-you pill and the pin: the flat page (`zen.quiet`, zQ), sunken while it
+    /// is on.
+    /// Where the row is too narrow it folds, with the pin, into one overflow menu, so the row keeps its width. Zen's
+    /// behaviour is `AppModel.performZen`'s, unchanged.
+    @ViewBuilder private func zenControl(placement: TitleBarGeometry.ZenButton) -> some View {
+        if placement == .inline {
+            IconButton("leaf", "Zen", command: "zen.quiet", active: model.zen.quiet, ax: "window-zen")
+                .padding(.trailing, 6)
+        }
+    }
+
+    /// The overflow that takes the Zen button and the pin when the title strip is too narrow for them.
+    private var overflowMenu: some View {
+        let pinned = model.zen.window.pinned
+        return IconMenu("ellipsis", "More", ax: "title-overflow") {
+            Button(model.zen
+                .quiet ? "Leave Zen (\(model.keyText(for: "zen.quiet")))" :
+                "Zen (\(model.keyText(for: "zen.quiet")))")
+            {
+                model.perform(CommandInvocation(name: "zen.quiet"))
+            }
+            Button(pinned ? "Unpin the window (\(model.keyText(for: "window.pin")))"
+                : "Pin the window above other apps (\(model.keyText(for: "window.pin")))")
+            {
+                model.perform(CommandInvocation(name: "window.pin"))
+            }
+        }
+    }
+
     /// The pin: floats the window above other apps (`window.pin`, zH). Shown in the narrow rungs, where Zen lives, and
     /// whenever the window is pinned.
     private var pinButton: some View {
@@ -426,6 +477,7 @@ struct TitleBar: View {
             } label: {
                 HStack(spacing: 6) {
                     Text(model.view.tab.tabTitle).font(Theme.ui(14, weight: .semibold)).foregroundStyle(Theme.fg)
+                        .lineLimit(1)
                     Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.fg3)
                 }
                 .padding(.horizontal, CGFloat(SegmentedMetrics.sidePadding))
@@ -486,6 +538,7 @@ private struct SettingsCog: View {
 /// one `F` away.
 struct StatusBar: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.railContext) private var railContext
 
     var body: some View {
         // The width is read in layout, not from a state set after it, so the first frame is already the right one.
@@ -544,6 +597,7 @@ struct StatusBar: View {
         content.hasRun = model.runControl != nil
         content.noticeCharacters = model.currentNotice.map(\.text.count)
         content.diff = parts == nil || model.mode == .command ? nil : model.statusDiff
+        content.rail = railSummary
         content.hints = hintItems.map { .init(key: $0.key, label: $0.label) }
         content.position = position
         content.stripCharacters = specialStrip?.count
@@ -572,7 +626,7 @@ struct StatusBar: View {
                 {
                     SessionIDChip(id: id, hint: model.mode == .hint, typed: model.hintText)
                 }
-                if let stepper { StatusStepperView(stepper: stepper, dropped: dropped) }
+                if let stepper, !dropped.contains(.stepper) { StatusStepperView(stepper: stepper, dropped: dropped) }
             }
             if model.filtering {
                 StatusSeparator()
@@ -584,11 +638,13 @@ struct StatusBar: View {
                     .lineLimit(1).truncationMode(.head)
             } else {
                 if let parts {
-                    StatusSeparator()
-                    StatusCrumbView(crumb: parts.crumb, repo: parts.repo, dropped: dropped)
-                    if let sync = parts.sync, !dropped.contains(.sync) {
+                    if !dropped.contains(.crumb) {
                         StatusSeparator()
-                        StatusSyncButton(sync: sync, dropped: dropped)
+                        StatusCrumbView(crumb: parts.crumb, repo: parts.repo, dropped: dropped)
+                        if let sync = parts.sync, !dropped.contains(.sync) {
+                            StatusSeparator()
+                            StatusSyncButton(sync: sync, dropped: dropped)
+                        }
                     }
                 } else if model.titleContext != nil {
                     StatusSeparator()
@@ -604,9 +660,21 @@ struct StatusBar: View {
 
     // MARK: Right
 
-    /// What hangs off the cluster's right: the diff, then a message.
+    /// The right rail's summary as far as the bar keeps it (`NarrowRail.barKeeps`): both facts beside a strip, none
+    /// beside
+    /// the drawer's handle, all of them where no form of the rail is on screen.
+    private var railSummary: RailBarSummary? {
+        guard model.view == .sessions, model.currentSession?.isChat == false, model.mode != .command,
+              !model.filtering
+        else { return nil }
+        let summary = RailBarSummary(facts: model.railFacts, keeps: NarrowRail.barKeeps(railContext.form))
+        return summary.isEmpty ? nil : summary
+    }
+
+    /// What hangs off the cluster's right: the rail's summary, the diff, then a message.
     @ViewBuilder private func rightLead(_ dropped: Set<StatusBarLadder.Step>) -> some View {
         HStack(spacing: 22) {
+            if let rail = railSummary { StatusRailWell(summary: rail, form: railContext.form, dropped: dropped) }
             if sessionParts != nil, model.mode != .command, let diff = model.statusDiff, !dropped.contains(.diff) {
                 StatusDiffWell(diff: diff, dropped: dropped)
             }

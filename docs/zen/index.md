@@ -16,8 +16,8 @@ The width of the window picks one of five layouts. The window can be as small as
 | Size | Width | What you get |
 |---|---|---|
 | Full | 1180 and up | The three columns: list, terminal, right rail (Summary, Pull requests, the dock). |
-| Medium | 760 to 1179 | The list and the focus. The right rail is hidden. In [Browse](../github/browse.md) the rail folds away and the reader sits beside the list. |
-| Side | 400 to 759 | One column. The queue is a strip of four rows over the focus. The view tabs are one menu. In Goals the list is one menu. |
+| Medium | 760 to 1179 | The list and the focus. The right rail is a [strip of glyphs](#the-right-rail-in-a-narrow-window) on the right edge. In [Browse](../github/browse.md) the rail folds away and the reader sits beside the list. |
+| Side | 400 to 759 | One column. The queue is a strip of four rows over the focus. The right rail is a strip down to 720 and a drawer under it. The view tabs are one menu. In Goals the list is one menu. |
 | Slim | 320 to 399 | The queue is one row and a pager of dots. |
 | Mini | under 320 wide, or under 380 high | A card for the one session that needs you. `⎋` collapses the window to a pill. |
 
@@ -31,12 +31,44 @@ Resizing never loses anything. The selected session, the scroll position, the te
 the same objects at every size. Only the layout around them changes. The terminal is not recreated. It receives its new
 size.
 
+## The right rail in a narrow window
+
+The 320 point right rail (Summary, Pull requests, the dock) needs 1180 points. Under that it does not disappear. It
+takes the form that fits, and `zA` (`rail.flyout`) drives it from the keyboard.
+
+- **From 720 to 1179: a strip.** A 44 point strip of glyphs on the right edge: Summary, Pull requests, Issues, Ports
+  and Loose ends (a glyph with nothing to say is not drawn), and at the foot Open diff, Second opinion, Tackle loose
+  ends and Park. A dot says what is going on: red when a check fails, amber when changes were requested or checks run,
+  green when the pull request is fine, and purple on the Summary while the session asks you. A glyph opens its card as
+  a flyout over the terminal. The terminal is not resized. `⎋`, a click away or another glyph closes it. `zA` moves
+  onto the strip, `j` and `k` step between the glyphs (an open flyout follows), `↩` opens one or runs an action and
+  `⎋` leaves.
+  ![The strip with the Pull requests flyout open](../images/shots/zen/rail-strip.png)
+- **Under 720: a drawer.** A 30 point handle above the status bar holds a few chips and no words: a purple `?` with the
+  number of sessions that ask you, the pull request glyph with its check state, a flag with the loose ends and the
+  ports. A word shows only when exactly one thing needs you (`asks`, `failing`, `changes`), and only the chip that needs
+  you is coloured. Every chip has a tooltip with the whole sentence. `zA`, a click on the handle or a drag of its grip
+  opens it. It rests at three heights: the handle, half (a real split: the terminal gives way and keeps its last
+  lines) and full (over the terminal, which keeps its size). A drag settles on the nearest height when you let go, and
+  the terminal resizes only then. `f` in the open drawer toggles full, `zA` or `⎋` closes. The drawer holds the rail's
+  own cards: the sessions that need you, the Summary, what the session undoes and added, the pull requests (three rows,
+  then `+N more` that opens the popout), the issues, the ports, the loose ends and the dock's four actions.
+  ![The drawer at half height, and its handle](../images/shots/zen/rail-drawer.png)
+  ![The handle: chips, no words](../images/shots/zen/rail-handle.png)
+- The strip and the drawer swap at 720 with the ladder's play: a drag upward changes at 732 and downward at 708.
+- `zi` hides the strip and the drawer, and shows them again. At 1180 and wider it still collapses the column to the
+  strip.
+
 ## The bottom bar
 
-From Medium down the bar under the windows is quiet.
+The bar under the windows shows in NORMAL from Slim up, and says as much of the right rail as the window does not.
 
-- The status strip (the mode, the crumb, the hints) shows at Medium and Full. Below Medium it is hidden, and it comes
-  back while the mode is not NORMAL or a message, a confirmation or a filter needs the line.
+- The status strip (the mode, the crumb, the hints) shows at Slim and wider. Mini has none. Zen draws its own status
+  line instead.
+- The right rail's summary is a sunken well in the bar: the pull request with its check state, the review, the ports
+  and the loose ends. Beside the strip the bar keeps only the pull request and the loose ends. Over the drawer's handle
+  it keeps nothing, since the handle says it. With the rail hidden (`zi`) it keeps all of them (Zen has its own context rail). When the bar
+  is short of room the review goes first, then the ports.
 - There is no "needs you" bar. A blocked agent is never out of reach: the needs-you pill in the title strip (click it,
   or press `ga`, for the next session that needs you; `gy` answers the approvals and `gN` the goals' questions) and
   the amber line say so, whatever the size.
@@ -69,6 +101,11 @@ to a roomy centred frame instead of "moving" to where it is, and a window moved 
 says what happened in the status line (`zen: docked to the right edge, pinned`, `zen: back to the window's old size`,
 `zen: no window to dock`); it is never silent. The pin in the title strip shows at Side and narrower, and whenever the
 window is pinned. A pin you set yourself stays when you leave Zen.
+
+The title strip also has a Zen button (the leaf, tooltip `Zen (zQ)`) left of the needs-you pill and the pin. It runs
+`zen.quiet` and shows pressed while Zen is on. It has room where the strip does: from 900 points wide (the row of view
+tabs fills the strip under that, so there is no button: `zQ`, the View menu and the palette still run it) and, where the
+views are one menu, down to 460 points. Under that it folds, with the pin, into one `⋯` menu.
 
 ## Zen: the same page, flat
 

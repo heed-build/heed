@@ -161,3 +161,44 @@ private struct AgentEventsList: View {
         }
     }
 }
+
+/// The ports of the session's panes as the dock lists them, for the narrow rail's Ports flyout and drawer.
+struct RailPortsList: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let ports = model.railPorts
+        if ports.isEmpty {
+            Text("Nothing is listening from this session's terminals.").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+        } else {
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(ports) { port in DockPortRow(port: port) }
+            }
+        }
+    }
+}
+
+/// What is left on the session, as the dock lists it (the amber dot once it is a week old), for the narrow rail's Loose
+/// ends flyout and drawer.
+struct RailLooseEndsList: View {
+    @Environment(AppModel.self) private var model
+    let session: Session
+
+    var body: some View {
+        let ends = model.sideHelper.looseEnds[session.id] ?? []
+        if ends.isEmpty {
+            Text("Nothing is left on this session.").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(ends) { end in
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Circle().fill(SessionDock.isOld(end, now: Clock.now) ? Theme.block : Theme.fg4)
+                            .frame(width: 7, height: 7)
+                        Text(end.title).font(Theme.ui(12.5)).foregroundStyle(Theme.fg).lineLimit(2)
+                        Spacer(minLength: 0)
+                    }
+                }
+            }
+        }
+    }
+}

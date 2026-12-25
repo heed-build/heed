@@ -1,15 +1,196 @@
 import HeedCore
 import SwiftUI
 
-/// The right column: the session's worktree, its PRs, and the agent's hook events.
+/// The right column: the session's worktree, its PRs, and the agent's hook events. Below 1180 the same cards are drawn
+/// one at a time in a flyout from the strip, or stacked in the drawer (`NarrowRailViews`): one set of card views, not
+/// a copy of them.
 struct Inspector: View {
+    enum Presentation: Equatable {
+        /// The 320 pt column of the full rail.
+        case column
+        /// One card in the narrow rail's flyout.
+        case flyout(RailStripItem.Kind)
+        /// Every card stacked, for the bottom drawer.
+        case drawer
+    }
+
     @Environment(AppModel.self) private var model
+    @Environment(\.railContext) private var railContext
+    var presentation = Presentation.column
 
     var body: some View {
-        GeometryReader { proxy in
-            content(height: proxy.size.height)
+        switch presentation {
+        case .column:
+            GeometryReader { proxy in
+                content(height: proxy.size.height)
+            }
+            .frame(width: 320)
+        case let .flyout(kind):
+            flyout(kind).environment(\.insideIsland, true)
+        case .drawer:
+            drawer.environment(\.insideIsland, true)
         }
-        .frame(width: 320)
+    }
+
+    // MARK: The narrow rail
+
+    /// One card of the rail, as the strip's flyout holds it: the cards are the column's own, drawn flat on the glass.
+    @ViewBuilder private func flyout(_ kind: RailStripItem.Kind) -> some View {
+        if let session = model.currentSession, session.chat == nil {
+            let links = model.links(of: session)
+            let pulls = links.filter { if case .pull = $0 { true } else { false } }
+            let issues = links.filter { if case .issue = $0 { true } else { false } }
+            VStack(alignment: .leading, spacing: Theme.gap) {
+                switch kind {
+                case .summary:
+                    RailSummaryFull(session: session)
+                    crumb(session)
+                case .pulls:
+                    sessionCards(session)
+                    pullsBlock(pulls, issues: issues, session: session)
+                case .issues:
+                    if issues.isEmpty {
+                        Text("No issue is linked to this session.").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                    } else {
+                        issuesSection(issues, session: session)
+                    }
+                case .ports: RailPortsList()
+                case .looseEnds: RailLooseEndsList(session: session)
+                case .diff, .opinion, .tackle, .park: EmptyView()
+                }
+            }
+        }
+    }
+
+    /// The cards that sit above the PRs: where the work came from, what it undoes, the notes it added.
+    @ViewBuilder private func sessionCards(_ session: Session) -> some View {
+        if let origin = session.origin { ExternalOriginNote(origin: origin) }
+        if let flag = model.undoesCard(for: session.id) {
+            UndoesCard(flag: flag, opened: model.undoes.opened.contains(session.id))
+        }
+        if let card = model.notesCard(for: session) {
+            NotesAddedCard(card: card)
+        }
+    }
+
+    /// The drawer: what asks you, the cards, the PRs grouped (a few rows each, the rest folded), the issues, the ports
+    /// and
+    /// the loose ends, the Summary, and the dock's actions under them. From 560 pt two columns (what needs you and what
+    /// the
+    /// session is, then the PRs and what hangs off them); under it one column, the PRs before the Summary.
+    @ViewBuilder private var drawer: some View {
+        if let session = model.currentSession, session.chat == nil {
+            let links = model.links(of: session)
+            let pulls = links.filter { if case .pull = $0 { true } else { false } }
+            let issues = links.filter { if case .issue = $0 { true } else { false } }
+            let two = railContext.windowWidth >= 560
+            VStack(alignment: .leading, spacing: 0) {
+                ListScroll {
+                    VStack(alignment: .leading, spacing: Theme.gap + 4) {
+                        if model.github.status.isOffline { GitHubErrorCard() }
+                        if two {
+                            HStack(alignment: .top, spacing: 16) {
+                                VStack(alignment: .leading, spacing: Theme.gap + 4) {
+                                    DrawerNeedsYou()
+                                    drawerSummary(session)
+                                    sessionCards(session)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .topLeading)
+                                VStack(alignment: .leading, spacing: Theme.gap + 4) {
+                                    drawerRight(pulls, issues: issues, session: session)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .topLeading)
+                            }
+                        } else {
+                            DrawerNeedsYou()
+                            sessionCards(session)
+                            drawerRight(pulls, issues: issues, session: session)
+                            drawerSummary(session)
+                        }
+                    }
+                    .padding(.horizontal, 8).padding(.vertical, 6)
+                }
+                .frame(maxHeight: .infinity, alignment: .top)
+                DrawerDockRow(session: session)
+            }
+        }
+    }
+
+    private func drawerSummary(_ session: Session) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Summary").font(Theme.ui(13, weight: .semibold)).foregroundStyle(Theme.fg)
+            RailSummaryView(session: session)
+            crumb(session)
+        }
+        .padding(.horizontal, 8)
+    }
+
+    /// The PRs, the issues, the ports and the loose ends.
+    @ViewBuilder private func drawerRight(
+        _ pulls: [SessionLink],
+        issues: [SessionLink],
+        session: Session
+    ) -> some View {
+        drawerPulls(pulls, session: session)
+        if !issues.isEmpty {
+            VStack(alignment: .leading, spacing: 6) { issuesSection(issues, session: session) }
+                .shotRegion(.inspectorIssues)
+        }
+        drawerList("Ports", count: model.railPorts.count) { RailPortsList() }
+        drawerList("Loose ends", count: (model.sideHelper.looseEnds[session.id] ?? []).count) {
+            RailLooseEndsList(session: session)
+        }
+    }
+
+    /// The most PRs a group shows in the drawer before the rest fold into one line.
+    private static let drawerPullRows = 3
+
+    /// The PRs as the drawer shows them: the open ones most urgent first, three rows at most, then `+N more` for the
+    /// rest
+    /// and what is merged, which opens the popout with all of them.
+    @ViewBuilder private func drawerPulls(_ pulls: [SessionLink], session: Session) -> some View {
+        let triage = pullTriage(pulls)
+        VStack(alignment: .leading, spacing: Theme.gap) {
+            HStack(spacing: 8) {
+                Text("Pull requests").font(Theme.ui(13, weight: .semibold)).foregroundStyle(Theme.fg)
+                if !pulls.isEmpty, !triage.summary.isEmpty {
+                    Text(triage.summary).font(Theme.ui(12)).foregroundStyle(Theme.fg3).lineLimit(1)
+                }
+                Spacer()
+            }
+            .padding(.horizontal, 8)
+            if pulls.isEmpty {
+                emptyLinks(session).padding(.horizontal, 8)
+            } else {
+                ForEach(Array(triage.open.prefix(Self.drawerPullRows).enumerated()), id: \.offset) { _, item in
+                    linkRow(.pull(item.ref), session: session)
+                }
+                let more = triage.open.count - Self.drawerPullRows
+                let rest = [more > 0 ? "\(more) more" : nil, triage.mergedLabel].compactMap(\.self)
+                if !rest.isEmpty {
+                    foldRow("+" + rest.joined(separator: " · "), open: false) {
+                        model.perform(CommandInvocation(name: "rail.pulls"))
+                    }
+                }
+            }
+        }
+        .shotRegion(.inspectorPR)
+    }
+
+    /// A drawer section: its name and count, then the list; nothing at all when it is empty.
+    @ViewBuilder private func drawerList(_ title: String, count: Int, @ViewBuilder _ list: () -> some View)
+        -> some View
+    {
+        if count > 0 {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Text(title).font(Theme.ui(13, weight: .semibold)).foregroundStyle(Theme.fg)
+                    Text("\(count)").font(Theme.ui(12)).foregroundStyle(Theme.fg3)
+                }
+                list()
+            }
+            .padding(.horizontal, 8)
+        }
     }
 
     /// A session: what it is, its PRs, issues and runs scroll; the anchored parts under them keep small caps of their

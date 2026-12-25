@@ -5,16 +5,25 @@ description: The steps an agent set itself, in a pane beside its terminal.
 # Agent plans
 
 When Claude Code writes itself a to-do list, Heed keeps it. The list is the session's plan, and it appears as a pane to
-the right of the terminal: one segment per step along the top, then the steps, each with a glyph.
+the right of the terminal: the count and a thin green line of progress on top, then the steps, each with its number and
+a glyph.
+
+The pane is drawn in the terminal's own colours: its surface, text and 16 ANSI colours, read back from Ghostty. It
+matches the terminal beside it in a light or a dark one (including `[ui] dark_terminal` under a light window), under any
+Ghostty theme, and follows when either changes. It never takes the window's colours.
 
 ![⌃w p: the plan beside the terminal](../images/shots/sessions/plan.png)
 
 | Glyph | Meaning |
 |---|---|
-| a tick | Done |
-| the working glyph | The step the agent is on |
-| an empty circle | Still to come |
-| the raised hand | The agent waits for you on this step |
+| a green tick | Done: its text is dimmed and struck through |
+| a blue dot, pulsing | The step the agent is on (the pulse stops under Reduce Motion) |
+| a hollow ring | Still to come |
+| the yellow raised hand | The agent waits for you on this step |
+
+The dim number in front of each step is its place in the plan. A step that starts with a short `Title:` shows it in bold,
+and `code` in backticks is drawn as a chip. The header says where the list came from (`TodoWrite` or `ExitPlanMode`) and
+how long ago it changed; the footer counts what is done, in hand and to go. The pane scrolls to the step in hand.
 
 A step that made a PR or linked an issue shows its reference underneath; click it to open it on GitHub. A session with
 no plan has no pane and nothing to dismiss: Heed never asks you to write one.

@@ -119,7 +119,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .flatMap(Appearance.init(rawValue:))
         {
             // For snapshots: `HEED_FIXTURE=main HEED_APPEARANCE=light HEED_SNAPSHOT=out.png`.
-            AppearanceControl.apply(forced, remember: false)
+            // HEED_DARK_TERMINAL=1 keeps the terminal dark under a light window, as `[ui] dark_terminal` does.
+            AppearanceControl.apply(
+                forced, darkTerminal: ProcessInfo.processInfo.environment["HEED_DARK_TERMINAL"] == "1", remember: false
+            )
         } else {
             AppearanceControl.applyStored()
         }

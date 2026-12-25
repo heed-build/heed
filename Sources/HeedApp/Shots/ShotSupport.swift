@@ -146,6 +146,9 @@ struct ShotFrame<Content: View>: View {
 /// A pane's terminal in shot mode: the fixture's transcript, styled like the real terminal.
 struct FakeTerminal: View {
     let pane: PaneSpec
+    @Environment(\.zenFlat) private var zenFlat
+    /// A named terminal theme (`HEED_SHOTS_TERMINAL`), else the window's own look.
+    private var themed: TerminalColors? { TerminalTheme.shared.live }
 
     var body: some View {
         let text = Fixtures.transcripts[pane.id] ?? Fixtures.prompt(for: pane)
@@ -155,11 +158,12 @@ struct FakeTerminal: View {
             Spacer(minLength: 0)
         }
         .font(Theme.mono(12.5))
-        .foregroundStyle(Theme.fg)
+        .foregroundStyle(themed.map { Color(hex: UInt32($0.foreground, radix: 16) ?? 0) } ?? Theme.fg)
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .zenPaneBackground()
+        .background(zenFlat ? Theme
+            .zenField : (themed.map { Color(hex: UInt32($0.background, radix: 16) ?? 0) } ?? Theme.pane))
     }
 
     /// `{green}you@mac{/} %` → styled runs.

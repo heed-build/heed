@@ -202,7 +202,6 @@ struct MainWindow: View {
                     )
                     .shotRegion(.statusBar)
                 } else {
-                    if layout.dockShown(model.needsFacts), model.overlay != .approvals { NeedsDock() }
                     if stripShown { StatusBar().shotRegion(.statusBar) }
                 }
             }

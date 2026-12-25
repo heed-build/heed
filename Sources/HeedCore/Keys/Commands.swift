@@ -330,7 +330,7 @@ public enum Commands {
         .init("sidebar.toggle", "collapse / expand the sessions sidebar", .views),
         .init(
             "zen.toggle",
-            "Zen: dock the window to the right screen edge at Side size, pinned; again: the old frame",
+            "Zen: dock the window to the right screen edge at Side size, pinned; again: the old frame (a window already docked goes back to a roomy centred frame; each press says what it did)",
             .views
         ),
         .init("zen.quiet", "quiet chrome at any size: one centred column; again (not ⎋) leaves", .views),

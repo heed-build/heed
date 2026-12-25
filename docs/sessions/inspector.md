@@ -59,6 +59,12 @@ review threads open, then running and waiting, then green and approved (a PR wit
 with its retry). From **four or more** tracked PRs, the merged and closed ones fold into a count (`3 merged`) that opens
 on a click. The merged count is said once, on that line; the header says what needs you: `1 failing · 1 review · 2 green`.
 When every PR is merged, the rail shows the header and the `32 merged` line only.
+Opened, the finished ones are one calm list, not a card each: a line per PR (the merge glyph, `#number` and the title;
+`repo #number` for a repo other than the session's), a hairline between lines, a wash only under the pointer. A click
+opens the PR and a right-click has its menu, as before. The list is as tall as nine lines and scrolls; only the lines
+in view are built, so ninety-six merged PRs cost what nine do.
+
+![The merged PRs of a session as one island of lines](../images/shots/sessions/merged-pulls.png)
 A PR is on one session's rail only: the session on its branch, or the one you moved it to ([One PR, one session](../github/tracking-prs.md#one-pr-one-session)).
 
 ![A session with seven PRs: the four open ones are full cards, most urgent first, and three merged ones are a count; below, the dock](../images/shots/sessions/many-pulls.png)

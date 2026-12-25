@@ -66,20 +66,12 @@ public struct ZenLayout: Equatable, Sendable {
     // MARK: The bar under the islands
 
     /// The status strip: the mode, the crumb, the hints. Always at Medium and Full; below Medium, and in quiet, only
-    /// while the mode is not NORMAL or a message needs the line (a block that needs you is never hidden: the dock and
-    /// `ga` stay).
+    /// while the mode is not NORMAL or a message needs the line (a block that needs you is never hidden: the title strip's
+    /// pill and `ga` stay).
     public func statusStripShown(modeIsNormal: Bool, messageNeedsLine: Bool) -> Bool {
         if shape.size == .mini { return false }
         if quiet || shape.size < .medium { return !modeIsNormal || messageNeedsLine }
         return true
-    }
-
-    /// Whether the dock is a bar that appears on need. At Full (not quiet) the right rail holds it as today.
-    public var dockOnNeed: Bool { !(shape.size == .full && !quiet) }
-
-    /// Whether the dock host is drawn: only on need, and not in Mini (the card is the dock there).
-    public func dockShown(_ needs: NeedsFacts) -> Bool {
-        dockOnNeed && shape.size != .mini && needs.anything
     }
 
     // MARK: Glass
@@ -92,7 +84,7 @@ public struct ZenLayout: Equatable, Sendable {
     }
 }
 
-/// What asks for the person, from the model's counts: the dock rises for any of it.
+/// What asks for the person, from the model's counts.
 public struct NeedsFacts: Equatable, Sendable {
     public var blocked: Int
     public var asking: Int

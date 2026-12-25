@@ -1,7 +1,7 @@
 import HeedCore
 import SwiftUI
 
-// The pieces the size ladder and quiet mode add (`HeedCore/Zen`): the queue as a strip, the dock that rises on need,
+// The pieces the size ladder and quiet mode add (`HeedCore/Zen`): the queue as a strip,
 // the Mini card and its pill, the amber line, and the quiet header. Each reads `model.zen.layout`; none holds state
 // of its own that a resize could lose (the selection, the terminal and the drafts are the model's).
 
@@ -93,34 +93,6 @@ private struct QueueStripRow: View {
         case .asking: Theme.ask
         default: Theme.fg3
         }
-    }
-}
-
-/// The dock that exists only when something asks: a blocked or asking session, a goal's question. One row; the keys are
-/// the commands' own as bound. It rises by itself and never takes the keys or the focus.
-struct NeedsDock: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        let needs = model.needsFacts
-        HStack(spacing: 8) {
-            if let item = model.miniItem {
-                StateGlyph(state: item.state.state)
-                Text(item.shortID.map { "\($0) · needs you" } ?? "needs you")
-                    .font(Theme.mono(11.5)).foregroundStyle(Theme.fg2).lineLimit(1)
-            }
-            Spacer(minLength: 0)
-            if !model.approvalGroups.isEmpty {
-                DockKey(label: "Answer", command: "approvals.open", primary: true)
-            }
-            if needs.blocked + needs.asking > 0 {
-                DockKey(label: "Next", command: "session.attention", primary: model.approvalGroups.isEmpty)
-            }
-            if needs.goalAsks > 0 { DockKey(label: "Goal asks", command: "asks.focus") }
-        }
-        .padding(.horizontal, 12).frame(height: CGFloat(ActionsDockLayout.buttonHeight + 14))
-        .section()
-        .axID("needs-dock")
     }
 }
 

@@ -21,14 +21,15 @@ extension AppModel {
 
     private func toggleZenFrame() {
         guard let current = ZenWindowShim.frame, let visible = ZenWindowShim.visible else {
-            flash = "no window to dock"
+            flash = "zen: no window to dock"
             return
         }
         let wasPinned = zen.window.pinned
-        guard case let .frame(frame) = zen.window.toggle(current: current, visible: visible) else { return }
-        ZenWindowShim.setFrame(frame, animated: true)
+        let move = zen.window.toggle(current: current, visible: visible)
+        ZenWindowShim.setFrame(move.frame, animated: true)
         if zen.window.pinned != wasPinned { ZenWindowShim.setPinned(zen.window.pinned) }
         syncGlass()
+        flash = move.message
     }
 
     private func togglePin() {
@@ -44,7 +45,7 @@ extension AppModel {
         // Quiet reads at 15 pt unless a step was chosen; leaving puts the size back.
         applyTerminalStep()
         syncGlass()
-        flash = zen.quiet ? "quiet: zQ leaves" : nil
+        flash = zen.quiet ? "quiet: zQ leaves" : "quiet off"
     }
 
     private func chooseStep(_ step: TerminalStep) {

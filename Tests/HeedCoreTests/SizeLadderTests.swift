@@ -103,7 +103,6 @@ struct ZenLayoutTests {
         #expect(full.tabs == .row)
         #expect(full.queue == .sidebar)
         #expect(full.inspectorShown)
-        #expect(!full.dockOnNeed)
         #expect(full.titleStripShown)
         #expect(full.statusStripShown(modeIsNormal: true, messageNeedsLine: false))
         #expect(full.glassAllowed(pinned: false))
@@ -133,26 +132,6 @@ struct ZenLayoutTests {
         #expect(layout(.medium, compact: true).statusStripShown(modeIsNormal: true, messageNeedsLine: false))
         #expect(!layout(.full, quiet: true).statusStripShown(modeIsNormal: true, messageNeedsLine: false))
         #expect(layout(.full, quiet: true).statusStripShown(modeIsNormal: false, messageNeedsLine: false))
-    }
-
-    @Test func theDockRisesOnlyWhenSomethingAsks() {
-        let idle = NeedsFacts()
-        for layout in [
-            layout(.medium),
-            layout(.medium, compact: true),
-            layout(.side),
-            layout(.slim),
-            layout(.full, quiet: true),
-        ] {
-            #expect(!layout.dockShown(idle))
-            #expect(layout.dockShown(NeedsFacts(blocked: 1)))
-            #expect(layout.dockShown(NeedsFacts(asking: 1)))
-            #expect(layout.dockShown(NeedsFacts(goalAsks: 1)))
-            #expect(layout.dockShown(NeedsFacts(pullAsks: 1)))
-        }
-        // Full keeps the rail's dock; Mini's card is the dock.
-        #expect(!ZenLayout.standard.dockShown(NeedsFacts(blocked: 1)))
-        #expect(!layout(.mini).dockShown(NeedsFacts(blocked: 1)))
     }
 
     @Test func glassOnlyWhileUnpinnedAtMediumOrLarger() {
@@ -236,12 +215,31 @@ struct ZenWindowTests {
 
     @Test func theSameKeyBringsTheFrameBack() {
         var state = ZenWindowState()
-        guard case let .frame(first) = state.toggle(current: window, visible: screen) else { return }
+        guard case let .dock(first) = state.toggle(current: window, visible: screen) else { return }
         #expect(first == ZenWindow.docked(in: screen))
         #expect(state.docked)
-        guard case let .frame(second) = state.toggle(current: first, visible: screen) else { return }
+        guard case let .restore(second) = state.toggle(current: first, visible: screen) else { return }
         #expect(second == window)
         #expect(!state.docked)
+    }
+
+    @Test func aWindowAlreadyAtTheRightEdgeStillVisiblyToggles() {
+        var state = ZenWindowState()
+        let already = ZenWindow.docked(in: screen)
+        let out = state.toggle(current: already, visible: screen)
+        #expect(out == .restore(ZenWindow.roomy(in: screen)))
+        #expect(out.frame != already)
+        #expect(!out.message.isEmpty)
+        let back = state.toggle(current: out.frame, visible: screen)
+        #expect(back == .dock(already))
+    }
+
+    @Test func aStaleRememberedFrameDoesNotFoolTheToggle() {
+        var state = ZenWindowState(previous: window)
+        // The person moved the window away from the edge by hand: the key docks, it does not "go back".
+        let moved = ZenRect(x: 300, y: 100, width: 700, height: 500)
+        #expect(state.toggle(current: moved, visible: screen) == .dock(ZenWindow.docked(in: screen)))
+        #expect(state.previous == moved)
     }
 
     @Test func zenEntersPinnedAndLeavesUnpinned() {

@@ -36,21 +36,27 @@ From Medium down the bar under the windows is quiet.
 
 - The status strip (the mode, the crumb, the hints) shows at Medium and Full. Below Medium it is hidden, and it comes
   back while the mode is not NORMAL or a message, a confirmation or a filter needs the line.
-- The dock, the buttons for what is in focus, is the right rail's at Full. Everywhere else it is one row that rises
-  only when something asks: a blocked or asking session, or a goal's question. It never takes the keys.
-- A blocked agent is never out of reach. The needs-you pill in the title strip, `ga` (next session that needs you) and
-  the dock say so, whatever the size.
+- There is no "needs you" bar. A blocked agent is never out of reach: the needs-you pill in the title strip (click it,
+  or press `ga`, for the next session that needs you; `gy` answers the approvals and `gN` the goals' questions) and
+  the amber line say so, whatever the size.
 
 `F` shows the keys of what is in front of you at any size.
 
 ## Zen: dock beside another app
 
-`zZ` (`zen.toggle`) moves the window to the right edge of its screen at 480 points wide and the screen's whole visible
-height, and pins it above other apps. The same key puts the previous frame back, and unpins what Zen pinned. Also in
-View, Zen.
+Three keys, three different things (all in View, Zen, and the command line):
 
-`zH` (`window.pin`) floats the window above other apps, or stops. The pin in the title strip does the same. It shows
-at Side and narrower, and whenever the window is pinned. A pin you set yourself stays when you leave Zen.
+| Key | Command | What it does |
+| --- | --- | --- |
+| `zZ` | `zen.toggle` | Moves the window to the right edge of its screen at 480 points wide and the screen's whole visible height, and pins it above other apps. Again: the old frame comes back and what Zen pinned is unpinned. |
+| `zQ` | `zen.quiet` | Quiet chrome (below). The window's frame never changes. |
+| `zH` | `window.pin` | Floats the window above other apps, or stops. The pin in the title strip does the same. |
+
+`zZ` reads the window's real frame, not a memory of it. A window already at the right edge (docked by hand) goes back
+to a roomy centred frame instead of "moving" to where it is, and a window moved off the edge docks again. Every press
+says what happened in the status line (`zen: docked to the right edge, pinned`, `zen: back to the window's old size`,
+`zen: no window to dock`); it is never silent. The pin in the title strip shows at Side and narrower, and whenever the
+window is pinned. A pin you set yourself stays when you leave Zen.
 
 ## Quiet: chrome out of the way
 

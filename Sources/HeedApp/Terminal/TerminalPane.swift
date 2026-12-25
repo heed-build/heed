@@ -205,6 +205,13 @@ final class TerminalSurfaces {
 
     /// Every terminal's text at `points`, and the size new terminals start at: a real font step in libghostty, so the
     /// pty is told its new rows and columns as the surface re-flows.
+    /// Zen on or off: the panes' background is the window's flat field, or heed's own pane colour again.
+    func setZenField(_ on: Bool) {
+        #if HEED_GHOSTTY
+            GhosttyRuntime.setZenField(on)
+        #endif
+    }
+
     func setFontSize(_ points: Double) {
         #if HEED_GHOSTTY
             GhosttyRuntime.fontSize = points

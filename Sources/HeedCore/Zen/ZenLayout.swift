@@ -1,7 +1,8 @@
 import Foundation
 
-/// What the ladder and quiet mode decide about the window's chrome, as plain values the views read. The two inputs
-/// are independent: the shape is how much room there is, `quiet` is how much the person wants to see (`zen.quiet`).
+/// What the ladder and Zen decide about the window's chrome, as plain values the views read. The two inputs are
+/// independent: the shape is how much room there is, `quiet` is whether Zen's flat page is on (`zen.quiet`, `zQ`;
+/// the columns it draws are `ZenColumns`).
 public struct ZenLayout: Equatable, Sendable {
     public var shape: WindowShape
     public var quiet: Bool
@@ -29,7 +30,7 @@ public struct ZenLayout: Equatable, Sendable {
     /// The strip drops the words of the pill below Full.
     public var compactTitle: Bool { shape.size < .full }
 
-    /// The title strip itself. Quiet hides it until the pointer asks for it (`QuietReveal`).
+    /// The title strip itself. Zen draws its own bare row (the traffic lights and the Zen button).
     public var titleStripShown: Bool { shape.size != .mini && !quiet }
 
     // MARK: Sessions
@@ -48,30 +49,26 @@ public struct ZenLayout: Equatable, Sendable {
     public static let sideStripRows = 4
 
     public var queue: Queue {
-        if quiet { return .none }
         switch shape.size {
-        case .full, .medium: return .sidebar
-        case .side: return .strip(rows: Self.sideStripRows)
-        case .slim: return .strip(rows: 1)
-        case .mini: return .none
+        case .full, .medium: .sidebar
+        case .side: .strip(rows: Self.sideStripRows)
+        case .slim: .strip(rows: 1)
+        case .mini: .none
         }
     }
 
     /// The inspector (Summary, Pull requests) draws from Full; a quiet window never shows it.
     public var inspectorShown: Bool { shape.size == .full && !quiet }
 
-    /// What the window shows as one column of `measure` points, centred: quiet only.
-    public var centredColumn: Bool { quiet }
-
     // MARK: The bar under the islands
 
-    /// The status strip: the mode, the crumb, the hints. Always at Medium and Full; below Medium, and in quiet, only
-    /// while the mode is not NORMAL or a message needs the line (a block that needs you is never hidden: the title
-    /// strip's
-    /// pill and `ga` stay).
+    /// The status strip: the mode, the crumb, the hints. Always at Medium and Full and in Zen (its own line, the mode
+    /// pill always on it); below Medium only while the mode is not NORMAL or a message needs the line (a block that
+    /// needs you is never hidden: the title strip's pill and `ga` stay).
     public func statusStripShown(modeIsNormal: Bool, messageNeedsLine: Bool) -> Bool {
         if shape.size == .mini { return false }
-        if quiet || shape.size < .medium { return !modeIsNormal || messageNeedsLine }
+        if quiet { return true }
+        if shape.size < .medium { return !modeIsNormal || messageNeedsLine }
         return true
     }
 
@@ -107,56 +104,20 @@ public struct NeedsFacts: Equatable, Sendable {
     public var count: Int { blocked + asking + goalAsks }
 }
 
-/// The alert in Zen and the narrow rungs: a needs-you glyph and count in the title strip, and a 2 pt amber line along
-/// the window's top that breathes once when something new needs you (400 ms); static under Reduce Motion. No sound,
-/// no focus change, no modal (the menu bar item, the Dock badge and notifications are unchanged).
+/// The alert in the narrow rungs: a needs-you glyph and count in the title strip, and a 2 pt amber line along the
+/// window's top that breathes once when something new needs you (400 ms); static under Reduce Motion. No sound, no
+/// focus change, no modal (the menu bar item, the Dock badge and notifications are unchanged). Zen says it in its
+/// session rail, its status line and its context rail instead, so it draws no line.
 public enum ZenAlert {
     public static let lineHeight = 2.0
     public static let breath = 0.4
 
-    /// The line draws in the narrow rungs and in quiet, while something needs you. At Medium and Full the title
-    /// strip's pill says it already.
+    /// The line draws in the narrow rungs while something needs you. At Medium and Full the title strip's pill says it
+    /// already, and Zen has its own marks.
     public static func lineShown(_ layout: ZenLayout, needs: NeedsFacts) -> Bool {
-        needs.count > 0 && (layout.shape.size < .medium || layout.quiet)
+        needs.count > 0 && layout.shape.size < .medium && !layout.quiet
     }
 
     /// It breathes when the count goes up, never when it falls or stays.
     public static func breathes(from old: Int, to new: Int) -> Bool { new > old }
-}
-
-/// How quiet mode reveals chrome. Nothing appears by itself and nothing stays after the pointer leaves.
-public enum QuietReveal {
-    /// The pointer within this many points of the top edge shows the title strip, of the left edge the queue.
-    public static let edge = 6.0
-    /// A pause before the top edge reveals, so a pointer on its way to the system's menu bar in full screen does not
-    /// trigger it.
-    public static let topDelay = 0.25
-
-    public enum Zone: Equatable, Sendable { case top, left, none }
-
-    public static func zone(x: Double, y: Double) -> Zone {
-        if y <= edge { return .top }
-        if x <= edge { return .left }
-        return .none
-    }
-
-    /// Where `y` is measured from the top. The strip, once shown, stays while the pointer is within its own height.
-    public static func stillOver(_ zone: Zone, x: Double, y: Double, stripHeight: Double, queueWidth: Double) -> Bool {
-        switch zone {
-        case .top: y <= stripHeight
-        case .left: x <= queueWidth
-        case .none: false
-        }
-    }
-}
-
-/// The measure of quiet's one column, in points. Terminal text grows with the terminal's step (`TerminalStep`).
-public enum QuietColumn {
-    public static let measure = 760.0
-
-    /// The column's width in a window `windowWidth` wide: the measure at the step, never wider than the window less a
-    /// margin of 24 on each side.
-    public static func width(window windowWidth: Double, step: TerminalStep) -> Double {
-        max(0, min(step.measure, windowWidth - 48))
-    }
 }

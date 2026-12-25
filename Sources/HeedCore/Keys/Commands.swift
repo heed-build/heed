@@ -333,7 +333,11 @@ public enum Commands {
             "Zen: dock the window to the right screen edge at Side size, pinned; again: the old frame (a window already docked goes back to a roomy centred frame; each press says what it did)",
             .views
         ),
-        .init("zen.quiet", "quiet chrome at any size: one centred column; again (not ⎋) leaves", .views),
+        .init(
+            "zen.quiet",
+            "Zen at any size: the flat page, three columns and a status line on one flat field; again (not ⎋) leaves",
+            .views
+        ),
         .init("window.pin", "float the window above other apps, or not", .views),
         .init("terminal.larger", "terminal text one step larger (12, 15, 18 pt)", .views),
         .init("terminal.smaller", "terminal text one step smaller", .views),

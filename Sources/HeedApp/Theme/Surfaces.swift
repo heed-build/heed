@@ -120,6 +120,7 @@ struct IslandSurface: ViewModifier {
     let radius: CGFloat
     let role: IslandRole
     @Environment(\.insideIsland) private var inside
+    @Environment(\.zenFlat) private var zenFlat
     /// The glass this island is in Frosted light (`FrostedLight`); dark and the old light ignore it.
     var material: CalmMaterial = .regular
     @Environment(\.colorScheme) private var scheme
@@ -127,7 +128,7 @@ struct IslandSurface: ViewModifier {
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if inside {
+        if inside || zenFlat {
             content
         } else {
             let live = FrostedLive.state

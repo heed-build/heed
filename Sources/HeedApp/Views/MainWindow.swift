@@ -69,17 +69,13 @@ struct MainWindow: View {
             layout: layout,
             stripShown: stripShown
         ) } }
-        .background(WindowBackdrop())
+        .background { if layout.quiet { Theme.zenField } else { WindowBackdrop() } }
         .overlay(alignment: .top) {
             if ZenAlert.lineShown(layout, needs: model.needsFacts) { AmberLine() }
         }
         .onChange(of: model.needsFacts.count) { old, new in
             if ZenAlert.breathes(from: old, to: new) { model.zen.breathe() }
         }
-        .overlay {
-            if layout.quiet { QuietEdges() }
-        }
-        .onChange(of: model.cursor) { model.peekQueue() }
         // (the rest of the window's overlays follow)
         .modifier(WindowOverlays())
     }
@@ -87,8 +83,7 @@ struct MainWindow: View {
     // MARK: The ladder's compositions
 
     /// Sessions at the current rung: the sidebar beside the focus (Medium and Full, as before), the queue as a strip
-    /// over
-    /// it (Side, Slim), or the focus alone (quiet, which peeks the queue at the left edge).
+    /// over it (Side, Slim), or the focus alone (Mini).
     @ViewBuilder private func sessionsBody(layout: ZenLayout, width: CGFloat) -> some View {
         switch layout.queue {
         case .sidebar:
@@ -113,13 +108,6 @@ struct MainWindow: View {
             }
         case .none:
             sessionsFocus
-                .overlay(alignment: .leading) {
-                    if model.zen.revealed == .left {
-                        Sidebar(width: 300).railIsland()
-                            .onHover { inside in if !inside { model.zen.revealed = .none } }
-                            .transition(.opacity)
-                    }
-                }
         }
     }
 
@@ -131,47 +119,38 @@ struct MainWindow: View {
         }
     }
 
-    /// Quiet's one column, centred at the terminal step's measure; every other rung draws the content as it is.
-    @ViewBuilder private func quietColumn(
-        layout: ZenLayout, width: CGFloat, @ViewBuilder content: () -> some View
-    ) -> some View {
-        if layout.quiet {
-            HStack(spacing: 0) {
-                Spacer(minLength: 0)
-                content().frame(width: CGFloat(QuietColumn.width(window: Double(width), step: model.zen.step)))
-                Spacer(minLength: 0)
-            }
-        } else {
-            content()
-        }
-    }
+    /// The row above the islands: the title strip. The row keeps its height, so nothing moves when it changes.
+    private func titleArea() -> some View { TitleBar().shotRegion(.titleBar) }
 
-    /// The row above the islands: the title strip, or in quiet the one-line header (the strip returns under the pointer
-    /// at the top edge). The row keeps its height, so nothing moves when the strip appears.
-    @ViewBuilder private func titleArea(layout: ZenLayout) -> some View {
-        if layout.titleStripShown || model.zen.revealed == .top {
-            TitleBar().shotRegion(.titleBar)
-                .onHover { inside in
-                    if !inside, layout.quiet { model.zen.revealed = .none }
+    /// Zen, the flat page: the same columns and a status line on one flat field (`ZenPage`). The view in the middle is
+    /// the session's terminal, or whichever other view is on (which then has no rails: they are the sessions').
+    private func zenPage() -> some View {
+        GeometryReader { geometry in
+            ZenPage(
+                width: geometry.size.width, showsRails: model.view == .sessions && !model.settingsShown
+            ) {
+                if model.settingsShown {
+                    SettingsView(section: model.settingsShownPage, embedded: true)
+                } else if model.view == .sessions {
+                    sessionsFocus
+                } else {
+                    otherView
                 }
-        } else {
-            QuietHeader()
-                .padding(
-                    .leading,
-                    CGFloat(TitleBarGeometry.tabsLeading(fullScreen: TitleBarButtons.shared.fullScreen)) - 6
-                )
-                .padding(.horizontal, 6)
-                .frame(height: CGFloat(TitleBarGeometry.barHeight))
+            }
         }
     }
 
-    private func regular(layout: ZenLayout, stripShown: Bool) -> some View {
+    @ViewBuilder private func regular(layout: ZenLayout, stripShown: Bool) -> some View {
+        if layout.quiet { zenPage() } else { classic(layout: layout, stripShown: stripShown) }
+    }
+
+    private func classic(layout: ZenLayout, stripShown: Bool) -> some View {
         VStack(spacing: 0) {
-            titleArea(layout: layout)
+            titleArea()
             VStack(spacing: Theme.gap) {
                 if model.tutor != nil { TutorBanner().shotRegion(.tutorBanner) }
                 GeometryReader { geometry in
-                    quietColumn(layout: layout, width: geometry.size.width) { HStack(spacing: Theme.gap) {
+                    HStack(spacing: Theme.gap) {
                         if model.settingsShown {
                             // Settings in place of the view, which is kept under it: ⎋ or the cog goes back.
                             SettingsView(section: model.settingsShownPage, embedded: true)
@@ -191,7 +170,7 @@ struct MainWindow: View {
                                 if model.view.drawsItsOwnSections { otherView } else { otherView.section() }
                             }
                         }
-                    } }
+                    }
                 }
                 if model.settingsShown {
                     SettingsStatusBar(

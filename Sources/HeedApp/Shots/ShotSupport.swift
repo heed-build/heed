@@ -159,7 +159,7 @@ struct FakeTerminal: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.pane)
+        .zenPaneBackground()
     }
 
     /// `{green}you@mac{/} %` → styled runs.

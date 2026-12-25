@@ -41,11 +41,16 @@ extension AppModel {
 
     private func toggleQuiet() {
         zen.quiet.toggle()
-        zen.revealed = .none
-        // Quiet reads at 15 pt unless a step was chosen; leaving puts the size back.
-        applyTerminalStep()
+        applyZenField()
         syncGlass()
-        flash = zen.quiet ? "quiet: zQ leaves" : "quiet off"
+        if !isFixture { flash = zen.quiet ? "Zen: zQ leaves" : "Zen off" }
+    }
+
+    /// Zen's terminal has no edge: its background is the window's flat field while Zen is on, and heed's own again
+    /// after. Only heed's overlay changes; the person's Ghostty config is never touched.
+    func applyZenField() {
+        TerminalSurfaces.shared.setZenField(zen.quiet)
+        applyTerminalStep()
     }
 
     private func chooseStep(_ step: TerminalStep) {
@@ -88,17 +93,6 @@ extension AppModel {
             || importPicker != nil || agentImport != nil || pathImport != nil || hostRootsChooser != nil
             || howWeWork.sheet != nil
             || notices.current(now: noticeClock, blocked: false) != nil
-    }
-
-    /// j and k in quiet show the queue for a moment: it goes by itself, so nothing stays on screen.
-    func peekQueue() {
-        guard zen.quiet else { return }
-        zen.revealed = .left
-        zen.peekTask?.cancel()
-        zen.peekTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(1.8))
-            if !Task.isCancelled, self?.zen.revealed == .left { self?.zen.revealed = .none }
-        }
     }
 
     /// ⎋ on the Mini card: the window shrinks to a strip, keeping its top left; again: the frame comes back.

@@ -71,7 +71,7 @@ struct RailIslandsGuardTests {
         let window = try source("Sources/HeedApp/Views/MainWindow.swift")
         // Sessions' rail and its sidebar are rail islands: real glass in Frosted, the flat island's solids otherwise.
         #expect(window.contains("SessionRail().railIsland()"))
-        #expect(window.contains(".railIsland()\n"))
+        #expect(window.contains(".railIsland().shotRegion(.sidebar)"))
         #expect(window.contains("InspectorStrip()"))
         let strip = try source("Sources/HeedApp/Views/InspectorStrip.swift")
         #expect(strip.contains("static let width: CGFloat = 64"))

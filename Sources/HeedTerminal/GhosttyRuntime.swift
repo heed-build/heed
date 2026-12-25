@@ -21,6 +21,8 @@ public final class GhosttyRuntime {
     public static var fontSize = 0.0
     /// Whether panes are drawn in the dark scheme; set (`setAppearance`) before the first surface opens.
     private static var isDark = true
+    /// Whether panes sit on Zen's flat field (`zen.quiet`): the pane background is the window's pure black or white.
+    private static var zenField = false
     private static var started = false
     private var tickScheduled = false
 
@@ -56,7 +58,7 @@ public final class GhosttyRuntime {
     /// The colours come from `TerminalPalette` (HeedCore): dark keeps Ghostty's own 16, light brings a set that reads
     /// on white.
     static func overrides(dark: Bool) -> String {
-        let colors = TerminalPalette.scheme(dark: dark).ghosttyColors
+        let colors = (zenField ? TerminalPalette.zen(dark: dark) : TerminalPalette.scheme(dark: dark)).ghosttyColors
         return colors + """
 
         font-family = JetBrains Mono
@@ -93,6 +95,14 @@ public final class GhosttyRuntime {
         isDark = dark
         guard started else { return }
         shared.reload(dark: dark)
+    }
+
+    /// Zen on or off: every pane's background becomes the flat field, or heed's own pane colour again.
+    public static func setZenField(_ on: Bool) {
+        guard on != zenField else { return }
+        zenField = on
+        guard started else { return }
+        shared.reload(dark: isDark)
     }
 
     private func reload(dark: Bool) {

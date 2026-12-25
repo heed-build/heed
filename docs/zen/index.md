@@ -1,12 +1,13 @@
 ---
 navigation_title: Zen and window sizes
-description: "heed at every window size, a narrow window docked beside another app, and quiet chrome for one thing at a time."
+description: "heed at every window size, a narrow window docked beside another app, and Zen: the same page, flat, with only the essentials."
 ---
 
 # Zen and window sizes
 
 heed draws itself for the room it has. Drag the window narrower and the layout follows: there is no setting. Two keys
-add to that. One docks the window beside another app. The other quiets everything but the thing you are working on.
+add to that. One docks the window beside another app. The other is Zen: the same page, drawn flat, with nothing
+but what you need to see.
 
 ## The window sizes
 
@@ -60,7 +61,7 @@ Three keys, three different things (all in View, Zen, and the command line):
 | Key | Command | What it does |
 | --- | --- | --- |
 | `zZ` | `zen.toggle` | Moves the window to the right edge of its screen at 480 points wide and the screen's whole visible height, and pins it above other apps. Again: the old frame comes back and what Zen pinned is unpinned. |
-| `zQ` | `zen.quiet` | Quiet chrome (below). The window's frame never changes. |
+| `zQ` | `zen.quiet` | Zen, the flat page (below). The window's frame never changes. |
 | `zH` | `window.pin` | Floats the window above other apps, or stops. The pin in the title strip does the same. |
 
 `zZ` reads the window's real frame, not a memory of it. A window already at the right edge (docked by hand) goes back
@@ -69,44 +70,74 @@ says what happened in the status line (`zen: docked to the right edge, pinned`, 
 `zen: no window to dock`); it is never silent. The pin in the title strip shows at Side and narrower, and whenever the
 window is pinned. A pin you set yourself stays when you leave Zen.
 
-## Quiet: chrome out of the way
+## Zen: the same page, flat
 
-`zQ` (`zen.quiet`) changes what is drawn, never the window's frame. In quiet:
+`zQ` (`zen.quiet`) enters Zen and leaves it. `⎋` does not leave: in a session pane `⎋` belongs to the agent. The Zen
+button at the right of the title row does the same as `zQ`, and is sunken while Zen is on. Zen never changes the
+window's frame.
 
-- One column, centred, about 760 points wide.
-- A one-line header names the item, with its state and the count of what needs you.
-- The title strip, the lists and the status strip are hidden. Nothing appears by itself.
-- The pointer on the top edge shows the title strip. On the left edge it shows the queue. `j` and `k` show the queue
-  for a moment. `F` shows the keys.
-- `zQ` leaves. `⎋` does not: in a session pane `⎋` belongs to the agent.
+Zen is the page you already have: the sessions on the left, the terminal in the middle, the context on the right and a
+status line under them. All of it is on screen all the time, and nothing waits for a click, a hover or a key to
+appear. What changes is how it is drawn.
 
-Quiet works at any size. In macOS's own full screen (the green button, or `⌃⌘F`) it is a window with nothing else in it.
-heed has no full screen of its own.
+![Zen at 1440 points wide: the sessions, the terminal, the context and the status line on one flat field](../images/shots/zen/flat.png)
+
+The whole window is one flat colour: pure black in the dark appearance, pure white in the light one, following
+`[ui] appearance`. The terminal's background is the same colour, so it has no edge. There is no glass, island, shadow or
+card, only a hairline between the columns, one font, two text tones, and colour for state alone: purple when something
+asks you, red for a failing check, blue for what is moving, green for INSERT.
+
+| Shown | Never shown |
+|---|---|
+| **Sessions**: one line each, a state glyph and a short title; the one in view sunken; the ones that need you in the ask colour; at most eight, then `+4` | Repo groups, notes, pills, counts, filters, a bottom bar, scrolling |
+| **Terminal**: your agent or shell, with its cursor | Pane headers when a tab has one pane, glass, shadows |
+| **Context** for the session in view: the first sentence of its Summary; its pull requests as `#44 ✗ 3/5`, worst first, at most three, then `+2`; the plan as `3/9 Cache the lo…` (blue while it moves, purple while it waits for you); `⚑ 2 loose ends` | Cards, headings, dock buttons, issues, ports |
+| **Status line**: the mode (NORMAL, INSERT, COMMAND, always), the session's key, `repo / branch`, and at the right at most one thing: `? asks`, a failing check (`✗ lint`) or a message | Hints, sync, the stepper, the diff well |
+
+A session's lines wear the same state glyphs as the sidebar, and a glyph on its own always has a spoken sentence for
+VoiceOver (`Fix the loop, asks you a question, the session in view`). Reduce Motion stops the working glyph's
+movement and nothing else.
+
+### When the window narrows
+
+The rails give way in a fixed order. The terminal keeps what they leave.
+
+| Width | Sessions | Context |
+|---|---|---|
+| 900 and up | A column, 140 points | A column, 140 points |
+| 800 to 899 | A column, 120 points | Gone: what matters becomes chips in the status line |
+| Under 800 | One row at the top: the session in view and `2 of 12` | Chips in the status line |
+
+The chips are the three facts of the context column that matter, and only the ones that are true: `? 1` (a session
+asks you), `⑂✗` (a pull request has a failing check) and `⚑ 2` (loose ends). The sessions column is the sidebar's order,
+folded groups included.
+
+In a view other than Sessions, Zen has no columns: the view fills the window and the status line stays.
 
 ## Terminal text size
 
 `⌘=`, `⌘-` and `⌘0` (`terminal.larger`, `terminal.smaller`, `terminal.reset`) step the terminal text between 12, 15 and
 18 points. This is a real font size, so the text stays sharp, and the terminal's rows and columns change with it. It
-applies to every terminal and is remembered. In quiet the text starts at 15 points unless you chose a size, and the
-column is 900 points wide (760 at 12, 1040 at 18).
+applies to every terminal and is remembered. Zen keeps the size you chose.
 
 ## When something needs you
 
-In the narrow sizes and in quiet, a glyph and the count of what needs you sit in the title strip (in the header in
-quiet), and a 2 point amber line runs along the top of the window. The line breathes once when something new needs you,
+In the narrow sizes, a glyph and the count of what needs you sit in the title strip, and a 2 point amber line runs
+along the top of the window. In Zen the sessions that need you are in the ask colour, and the status line says it. The line breathes once when something new needs you,
 and is still with Reduce Motion on. It makes no sound, takes no focus and opens no dialog. Quiet hours, the menu bar item,
 the Dock badge and notifications are unchanged.
 
 ## Glass
 
-Frosted light draws glass only while the window is unpinned, Medium or larger and not quiet. A pinned window, Slim,
-Mini and quiet draw the solid surfaces that Reduce Transparency draws, because glass over whatever sits behind a small
+Frosted light draws glass only while the window is unpinned, Medium or larger and not in Zen. A pinned window, Slim,
+Mini and Zen draw the solid surfaces that Reduce Transparency draws, because glass over whatever sits behind a small
 floating window is hard to read. Reduce Transparency and `frosted_tint = "solid"` still apply.
 
 ## Not verified on a Mac yet
 
 - Whether the pin keeps the window over another app's full-screen Space, and in Stage Manager and Split View.
 - Whether the pointer at the top edge in macOS full screen shows heed's title strip or the system's menu bar first.
-- Whether Ghostty takes the pointer at the left and top edges, so the edge strips reveal.
+- The real terminal's ANSI colours on Zen's pure black and pure white fields: the dark palette is Ghostty's own 16 and
+  was not checked for contrast on black.
 - How each agent's own interface wraps at about 40 columns, the width of a Slim terminal.
 - The `⌘=` family on a keyboard where `=` needs a modifier: `⌘+` is bound as well.

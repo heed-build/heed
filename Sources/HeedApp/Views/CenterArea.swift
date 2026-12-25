@@ -105,7 +105,7 @@ struct CenterArea: View {
             model.panelSessionMoved()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.pane)
+        .zenPaneBackground()
     }
 }
 
@@ -479,6 +479,7 @@ private struct RemotePaneStrip: View {
 
 private struct PaneView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.zenFlat) private var zenFlat
     let pane: PaneSpec
     let number: Int
     let tab: PaneTab
@@ -492,7 +493,8 @@ private struct PaneView: View {
         VStack(spacing: 0) {
             // A pane on a host: a slim tinted strip saying where, how the link is, and how fast. Local panes have none.
             if let host = pane.location.hostName { RemotePaneStrip(host: host, path: pane.directory) }
-            header(active: active)
+            // Zen: one pane is the terminal alone; with several the headers say which is which.
+            if !(zenFlat && tab.tree.panes.count == 1) { header(active: active) }
 
             // The getting-ready card stands in for the agent's pane until its steps end; after a failed step it stays
             // over the agent, which has started.
@@ -517,7 +519,7 @@ private struct PaneView: View {
                 }
             }
         }
-        .background(Theme.pane)
+        .zenPaneBackground()
         // The terminal is an AppKit view with square corners: clipping to the section's shape keeps it.
         .clipShape(shape)
         // The ring has a margin of its own around the pane (`PaneChrome.ringWidth`), drawn behind it: an AppKit
@@ -529,8 +531,8 @@ private struct PaneView: View {
         .background {
             let ring = PaneChrome.ring(paneFocused: active, insert: model.mode == .insert)
             ZStack {
-                shape.fill(Theme.pane)
-                switch ring {
+                shape.fill(zenFlat ? Theme.zenField : Theme.pane)
+                switch zenFlat ? .none : ring {
                 case .input: shape.strokeBorder(Theme.busy, lineWidth: CGFloat(PaneChrome.ringWidth))
                 case .quiet: shape.strokeBorder(Theme.fg4.opacity(0.5), lineWidth: 1)
                 case .none: EmptyView()

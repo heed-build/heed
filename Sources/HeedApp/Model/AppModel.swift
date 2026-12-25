@@ -998,7 +998,10 @@ final class AppModel {
             llmStatuses = Self.fixtureLLMStatuses
             localModel = .available
             // Plans are in the fake world on request, so the shots that do not show them stay as they are.
-            if ProcessInfo.processInfo.environment["HEED_FIXTURE_PLANS"] == "1" { seedFixturePlans() }
+            let fixtureName = ProcessInfo.processInfo.environment["HEED_FIXTURE"] ?? ""
+            if Fixtures.zenNames.contains(fixtureName) {
+                agentPlans = Fixtures.zenPlans(now: Clock.now, scene: fixtureName)
+            } else if ProcessInfo.processInfo.environment["HEED_FIXTURE_PLANS"] == "1" { seedFixturePlans() }
             for (id, live) in Fixtures.subagents {
                 setSubagents(Subagents(live), of: id)
             }

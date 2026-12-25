@@ -103,7 +103,7 @@ says what happened in the status line (`zen: docked to the right edge, pinned`, 
 window is pinned. A pin you set yourself stays when you leave Zen.
 
 The title strip also has a Zen button (the leaf, tooltip `Zen (zQ)`) left of the needs-you pill and the pin. It runs
-`zen.quiet` and shows pressed while Zen is on. It has room where the strip does: from 1000 points wide (the row of view
+`zen.quiet` and shows pressed while Zen is on. It has room where the strip does: from 900 points wide (the row of view
 tabs fills the strip under that, so there is no button: `zQ`, the View menu and the palette still run it) and, where the
 views are one menu, down to 460 points. Under that it folds, with the pin, into one `⋯` menu.
 

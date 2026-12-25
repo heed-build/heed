@@ -29,7 +29,7 @@ extension Shots {
             narrow("zen/rail-handle", width: 560, crop: .inspector, padding: 4),
         ]
         // The strip, at rest and with a card open (the first is the Pull requests flyout by keys: zA, j, ↩).
-        for width in [1000.0, 800] {
+        for width in [1000.0, 800] as [Double] {
             out.append(narrow("narrow/strip-\(Int(width))", width: width))
             out.append(narrow("narrow/strip-\(Int(width))-pulls", width: width, keys: "zAj<CR>"))
             out.append(narrow("narrow/strip-\(Int(width))-summary", width: width, keys: "zA<CR>"))
@@ -37,7 +37,7 @@ extension Shots {
         out.append(narrow("narrow/strip-800-ports", width: 800, keys: "zAjjj<CR>"))
         out.append(narrow("narrow/strip-800-loose", width: 800, keys: "zAjjjj<CR>"))
         // The drawer: rest, half, full, at each width.
-        for width in [700.0, 560, 480, 400] {
+        for width in [700.0, 560, 480, 400] as [Double] {
             for snap in [DrawerSnap.rest, .half, .full] {
                 out.append(narrow("narrow/drawer-\(Int(width))-\(snap.rawValue)", width: width, snap: snap))
             }
@@ -61,11 +61,11 @@ extension Shots {
         out.append(narrow("narrow/drawer-560-error-half", width: 560, variant: "error", snap: .half))
         out.append(narrow("narrow/drawer-560-empty-half", width: 560, variant: "empty", snap: .half))
         // The bar: beside a strip (the pair), beside the handle (none), and with no form on screen (the whole).
-        for width in [1000.0, 800] {
+        for width in [1000.0, 800] as [Double] {
             out.append(narrow("narrow/bar-\(Int(width))", width: width, crop: .statusBar, padding: 6))
             out.append(narrow("narrow/bar-\(Int(width))-whole", width: width, keys: "zi", crop: .statusBar, padding: 6))
         }
-        for width in [560.0, 400] {
+        for width in [560.0, 400] as [Double] {
             out.append(narrow("narrow/bar-\(Int(width))", width: width, crop: .statusBar, padding: 6))
             out.append(narrow("narrow/bar-\(Int(width))-whole", width: width, keys: "zi", crop: .statusBar, padding: 6))
         }
@@ -86,10 +86,6 @@ extension Shots {
         out.append(narrow("narrow/title-560", width: 560, crop: .titleBar, padding: 4))
         out.append(narrow("narrow/title-400", width: 400, crop: .titleBar, padding: 4))
         out.append(narrow("narrow/title-360", width: 360, crop: .titleBar, padding: 4))
-        out.append(narrow("narrow/title-1000-zen-on", width: 1000, crop: .titleBar, padding: 4, more: {
-            $0.zen.quiet = true
-            $0.zen.revealed = .top
-        }))
         return out
     }()
 }

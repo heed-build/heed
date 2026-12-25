@@ -340,10 +340,12 @@ import Testing
     }
 
     @Test func theTitleBarsZenButtonHasRoomOnlyWhereTheRowDoes() {
-        // A row of view tabs fills the strip until 1000.
+        // A row of view tabs fills the strip until 900.
         #expect(TitleBarGeometry.zenButton(width: 1200, tabsAreRow: true) == .inline)
-        #expect(TitleBarGeometry.zenButton(width: 1000, tabsAreRow: true) == .inline)
-        #expect(TitleBarGeometry.zenButton(width: 900, tabsAreRow: true) == .none)
+        #expect(TitleBarGeometry.zenButton(width: 988, tabsAreRow: true) == .inline)
+        #expect(TitleBarGeometry.zenButton(width: 900, tabsAreRow: true) == .inline)
+        #expect(TitleBarGeometry.zenButton(width: 899, tabsAreRow: true) == .none)
+        #expect(TitleBarGeometry.zenButton(width: 780, tabsAreRow: true) == .none)
         // The switcher has room down to 460, then the button folds with the pin.
         #expect(TitleBarGeometry.zenButton(width: 700, tabsAreRow: false) == .inline)
         #expect(TitleBarGeometry.zenButton(width: 460, tabsAreRow: false) == .inline)

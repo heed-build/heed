@@ -162,29 +162,30 @@ struct MainWindow: View {
             VStack(spacing: Theme.gap) {
                 if model.tutor != nil { TutorBanner().shotRegion(.tutorBanner) }
                 DrawerHost(drawerOn: rail.form == .drawer && model.view == .sessions && !model.settingsShown) {
-                GeometryReader { geometry in
-                    HStack(spacing: Theme.gap) {
-                        if model.settingsShown {
-                            // Settings in place of the view, which is kept under it: ⎋ or the cog goes back.
-                            SettingsView(section: model.settingsShownPage, embedded: true)
-                        } else {
-                            switch model.view {
-                            case .sessions:
-                                sessionsBody(layout: layout, width: geometry.size.width, form: rail.form)
-                            case .browse, .repos, .notes, .watch, .autopilot, .autopilotWhere, .autopilotRepo,
-                                 .autopilotDone:
-                                // Browse draws its own two sections: the rail and the repo's lists, Autopilot's tab or
-                                // one
-                                // of
-                                // its queries.
-                                otherView
-                            default:
-                                // Goals, Autopilot and the dashboard draw their own sections on the canvas.
-                                if model.view.drawsItsOwnSections { otherView } else { otherView.section() }
+                    GeometryReader { geometry in
+                        HStack(spacing: Theme.gap) {
+                            if model.settingsShown {
+                                // Settings in place of the view, which is kept under it: ⎋ or the cog goes back.
+                                SettingsView(section: model.settingsShownPage, embedded: true)
+                            } else {
+                                switch model.view {
+                                case .sessions:
+                                    sessionsBody(layout: layout, width: geometry.size.width, form: rail.form)
+                                case .browse, .repos, .notes, .watch, .autopilot, .autopilotWhere, .autopilotRepo,
+                                     .autopilotDone:
+                                    // Browse draws its own two sections: the rail and the repo's lists, Autopilot's tab
+                                    // or
+                                    // one
+                                    // of
+                                    // its queries.
+                                    otherView
+                                default:
+                                    // Goals, Autopilot and the dashboard draw their own sections on the canvas.
+                                    if model.view.drawsItsOwnSections { otherView } else { otherView.section() }
+                                }
                             }
                         }
                     }
-                }
                 }
                 if model.settingsShown {
                     SettingsStatusBar(
@@ -405,7 +406,8 @@ struct TitleBar: View {
         }
     }
 
-    /// Zen in the title bar, left of the needs-you pill and the pin: the flat page (`zen.quiet`, zQ), sunken while it is on.
+    /// Zen in the title bar, left of the needs-you pill and the pin: the flat page (`zen.quiet`, zQ), sunken while it
+    /// is on.
     /// Where the row is too narrow it folds, with the pin, into one overflow menu, so the row keeps its width. Zen's
     /// behaviour is `AppModel.performZen`'s, unchanged.
     @ViewBuilder private func zenControl(placement: TitleBarGeometry.ZenButton) -> some View {
@@ -419,11 +421,15 @@ struct TitleBar: View {
     private var overflowMenu: some View {
         let pinned = model.zen.window.pinned
         return IconMenu("ellipsis", "More", ax: "title-overflow") {
-            Button(model.zen.quiet ? "Leave Zen (\(model.keyText(for: "zen.quiet")))" : "Zen (\(model.keyText(for: "zen.quiet")))") {
+            Button(model.zen
+                .quiet ? "Leave Zen (\(model.keyText(for: "zen.quiet")))" :
+                "Zen (\(model.keyText(for: "zen.quiet")))")
+            {
                 model.perform(CommandInvocation(name: "zen.quiet"))
             }
             Button(pinned ? "Unpin the window (\(model.keyText(for: "window.pin")))"
-                : "Pin the window above other apps (\(model.keyText(for: "window.pin")))") {
+                : "Pin the window above other apps (\(model.keyText(for: "window.pin")))")
+            {
                 model.perform(CommandInvocation(name: "window.pin"))
             }
         }
@@ -471,6 +477,7 @@ struct TitleBar: View {
             } label: {
                 HStack(spacing: 6) {
                     Text(model.view.tab.tabTitle).font(Theme.ui(14, weight: .semibold)).foregroundStyle(Theme.fg)
+                        .lineLimit(1)
                     Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.fg3)
                 }
                 .padding(.horizontal, CGFloat(SegmentedMetrics.sidePadding))
@@ -653,7 +660,8 @@ struct StatusBar: View {
 
     // MARK: Right
 
-    /// The right rail's summary as far as the bar keeps it (`NarrowRail.barKeeps`): both facts beside a strip, none beside
+    /// The right rail's summary as far as the bar keeps it (`NarrowRail.barKeeps`): both facts beside a strip, none
+    /// beside
     /// the drawer's handle, all of them where no form of the rail is on screen.
     private var railSummary: RailBarSummary? {
         guard model.view == .sessions, model.currentSession?.isChat == false, model.mode != .command,

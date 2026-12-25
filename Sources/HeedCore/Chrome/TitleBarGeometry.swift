@@ -49,7 +49,7 @@ public enum TitleBarGeometry {
     }
 
     /// The width a row of view tabs needs beside the needs-you pill, the cog and a Zen button.
-    public static let zenRowFrom: Double = 1000
+    public static let zenRowFrom: Double = 900
     /// The width under which the switcher's row folds the Zen button and the pin into the overflow.
     public static let zenInlineFrom: Double = 460
 

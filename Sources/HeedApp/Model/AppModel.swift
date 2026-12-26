@@ -372,6 +372,8 @@ final class AppModel {
     @ObservationIgnored var mruWasInsert = false
     /// The collapsed Sessions rail's hover flyout (`AppModel+Recency`).
     let sessionRailFlyout = HoverFlyoutModel()
+    /// The narrow top's session pill and its popover (`AppModel+SessionPill`).
+    let sessionPill = SessionPillModel()
     private var hookServer: HookServer?
     /// The control socket (`HeedControl`): editors and scripts start, type into and follow sessions through it.
     var controlServer: ControlServer?
@@ -3235,6 +3237,7 @@ final class AppModel {
 
     private func handleKey(_ stroke: KeyStroke) -> Bool {
         if recencyKey(stroke) { return true }
+        if sessionPillKey(stroke) { return true }
         // Configure… over Settings owns the keys it does not type into: ⎋ closes it, the rest wait.
         if settingsShown, configure != nil {
             if stroke == .escape { configure = nil }
@@ -4103,7 +4106,7 @@ final class AppModel {
         case "select.copy": if view == .browse { browseCopy(link: true) } else { copySelectedPaths() }
         case "select.open": openSelected()
         case "select.remove": confirmRemoveSelected()
-        case "session.filter": startFilter()
+        case "session.filter": if !openSessionPillFilter() { startFilter() }
         case "cleanup.run": confirmSweep()
         case "github.sync":
             Task { await syncGitHub() }

@@ -22,7 +22,7 @@ This page is generated from the code (`mise run shots`).
 | `row.halfpage.up` | `<C-u>` | half a page up (ten rows) |
 | `group.next` | `}` | first row of the next group (sidebar group, repo) |
 | `group.prev` | `{` | first row of this group, or of the one before |
-| `session.filter` | `/`, `<D-f>` (browse), `<D-f>` (browsebulk) | filter the current view (typed in the status bar) |
+| `session.filter` | `/`, `<D-f>` (browse), `<D-f>` (browsebulk) | filter the current view (typed in the status bar; in a narrow window Sessions opens the session popover to type in) |
 | `filter.clear` |  | clear the current view's filter |
 | `session.attention` | `ga` | next session needing you; none: the first ask that is not a session |
 | `asks.focus` `[text]` | `gN` | Needs you's asks that are not sessions (a goal's): the first, then the next, or the one with the text in it |

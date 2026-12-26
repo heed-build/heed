@@ -12,7 +12,7 @@ enum Shots {
         worktrees
         + diff + history + goals + log + keyboard + outside + configuration + personaShots + settingsCrops +
         modelCards + toolchain + recall +
-        elements + zen + narrowRail + railPolish + toolbar
+        elements + zen + narrowRail + railPolish + sessionPill + toolbar
 
     /// Types a sentence (spaces become <Space>).
     static func typed(_ text: String) -> String {
@@ -316,8 +316,6 @@ enum Shots {
             id: "sessions/merged-pulls", size: CGSize(width: 1440, height: 1500), crop: .inspectorPR,
             prepare: { $0.loadMergedPullsFixture() }
         ),
-        // Side: the compact list over the session, scrollable, with the repo and the id at each row's right.
-        Shot(id: "zen/compact-list", size: CGSize(width: 480, height: 820), crop: .sidebar, cropPadding: 8),
         // The calm row, Dense: the same glyphs on one 28 pt line.
         Shot(
             id: "sessions/sidebar-dense", size: CGSize(width: 1440, height: 640),

@@ -76,7 +76,11 @@ public extension Fixtures {
     }
 
     /// Thirteen sessions in all, as the collapsed Sessions rail shows them: every state, four repos, one in two repos.
-    static func withThirteenSessions(_ domain: Domain) -> Domain {
+    static func withThirteenSessions(_ domain: Domain) -> Domain { withSessions(domain, count: 13) }
+
+    /// `count` sessions in all (the narrow top's popover lists fifteen): the anchors session and the ones it brought,
+    /// then copies of one of them in every state.
+    static func withSessions(_ domain: Domain, count: Int) -> Domain {
         var domain = domain
         let repos = [docsToolkit, docsWebsite, ingest, markgraph]
         let states: [AgentState] = [.working, .done, .idle, .asking, .working, .done, .idle, .blocked, .done]
@@ -86,7 +90,7 @@ public extension Fixtures {
             "Typed client throws on null", "Rotate the preview token", "Tidy the redirect tests",
         ]
         var next = 0
-        while domain.sessions.count < 13, let template = domain.sessions.first(where: { $0.id == "s6" }) {
+        while domain.sessions.count < count, let template = domain.sessions.first(where: { $0.id == "s6" }) {
             var session = template
             session.id = "t\(next)"
             session.shortID = nil
@@ -99,6 +103,24 @@ public extension Fixtures {
             session.lastTouched = Clock.now.addingTimeInterval(-Double(next + 1) * 1800)
             domain.sessions.append(session)
             next += 1
+        }
+        return domain
+    }
+
+    /// Only the anchors session: nothing else to switch to (the narrow top's pill has no chevron).
+    static func withOnlyOneSession(_ domain: Domain) -> Domain {
+        var domain = domain
+        domain.sessions = domain.sessions.filter { $0.id == "s1" }
+        return domain
+    }
+
+    /// No other session asks or is blocked: they work, so the pill's badge is empty.
+    static func withNobodyElseAsking(_ domain: Domain) -> Domain {
+        var domain = domain
+        for index in domain.sessions.indices
+            where domain.sessions[index].id != "s1" && domain.sessions[index].state.state.needsYouForShots
+        {
+            domain.sessions[index].state = ObservedState(.working)
         }
         return domain
     }
@@ -123,4 +145,8 @@ public extension Fixtures {
         }
         return domain
     }
+}
+
+private extension AgentState {
+    var needsYouForShots: Bool { self == .asking || self == .blocked }
 }

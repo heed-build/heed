@@ -34,7 +34,11 @@ public enum Commands {
         .init("row.halfpage.up", "half a page up (ten rows)", .move),
         .init("group.next", "first row of the next group (sidebar group, repo)", .move),
         .init("group.prev", "first row of this group, or of the one before", .move),
-        .init("session.filter", "filter the current view (typed in the status bar)", .move),
+        .init(
+            "session.filter",
+            "filter the current view (typed in the status bar; in a narrow window Sessions opens the session popover to type in)",
+            .move
+        ),
         .init("filter.clear", "clear the current view's filter", .move),
         .init("session.attention", "next session needing you; none: the first ask that is not a session", .move),
         .init(

@@ -9,8 +9,18 @@ import Observation
 final class NarrowRailModel {
     /// The glyph the keyboard is on (j k), nil while the strip is not being driven from the keyboard or a flyout.
     var cursor: RailStripItem.Kind?
-    /// The card whose flyout is open.
-    var flyout: RailStripItem.Kind?
+    /// The card whose flyout is open: opened by the pointer resting on its glyph (`hover`), a click, or the keyboard.
+    var flyout: RailStripItem.Kind? {
+        didSet { if hover.open != flyout?.rawValue { hover.adopt(flyout?.rawValue) } }
+    }
+
+    /// The pointer's part: when the flyout opens and closes under it (`HoverFlyout`). What it opens lands in `flyout`.
+    let hover = HoverFlyoutModel()
+
+    init() {
+        hover.onChange = { [weak self] id in self?.flyout = id.flatMap(RailStripItem.Kind.init(rawValue:)) }
+    }
+
     var snap = DrawerSnap.rest
     /// The drawer's height while the grip is dragged (the terminal is not resized until it is let go).
     var dragHeight: Double?
@@ -78,6 +88,7 @@ extension AppModel {
         case "asks": replaceFixture(with: Fixtures.withThreeAsking(currentDomain))
         case "error": replaceFixture(with: Fixtures.withGitHubError(currentDomain))
         case "empty": replaceFixture(with: Fixtures.withNothingToSay(currentDomain))
+        case "thirteen": replaceFixture(with: Fixtures.withThirteenSessions(currentDomain))
         default: break
         }
         select(sessionID: "s1")
@@ -109,7 +120,11 @@ extension AppModel {
         case .strip:
             let kind = argument.flatMap(RailStripItem.Kind.init(rawValue:))
             if let kind {
-                if narrowRail.flyout == kind {
+                if narrowRail.flyout == kind, !narrowRail.hover.pinned {
+                    // Open under the pointer only: the click pins it.
+                    narrowRail.cursor = kind
+                    narrowRail.hover.click(kind.rawValue)
+                } else if narrowRail.flyout == kind {
                     narrowRail.flyout = nil
                     narrowRail.cursor = nil
                 } else {
@@ -170,6 +185,10 @@ extension AppModel {
 
     /// ⎋ and a click outside: the flyout first, then the strip's cursor, then the drawer. False when none was open.
     func closeNarrowRail() -> Bool {
+        if sessionRailFlyout.open != nil {
+            sessionRailFlyout.dismiss()
+            return true
+        }
         if narrowRail.flyout != nil {
             narrowRail.flyout = nil
             updateScope()
@@ -191,7 +210,8 @@ extension AppModel {
     /// The keys' scope while the strip is driven from the keyboard or the drawer is open.
     var narrowRailScope: String? {
         switch railForm {
-        case .strip: narrowRail.cursor != nil || narrowRail.flyout != nil ? "railstrip" : nil
+        // A flyout the pointer opened leaves the keys alone until a click or the keyboard pins it.
+        case .strip: narrowRail.cursor != nil || narrowRail.flyout != nil && narrowRail.hover.pinned ? "railstrip" : nil
         case .drawer: narrowRail.snap != .rest ? "raildrawer" : nil
         case .full, .none: nil
         }

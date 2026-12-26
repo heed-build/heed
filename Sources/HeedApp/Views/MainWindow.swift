@@ -243,6 +243,7 @@ private struct WindowOverlays: ViewModifier {
             .overlay {
                 RailModalLayer()
             }
+            .overlay { RecencySwitcher() }
             .overlay {
                 if model.startWork != nil, !model.startWorkStandalone { StartWorkView() }
             }

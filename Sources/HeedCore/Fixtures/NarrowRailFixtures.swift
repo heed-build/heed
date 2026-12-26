@@ -75,6 +75,34 @@ public extension Fixtures {
         return domain
     }
 
+    /// Thirteen sessions in all, as the collapsed Sessions rail shows them: every state, four repos, one in two repos.
+    static func withThirteenSessions(_ domain: Domain) -> Domain {
+        var domain = domain
+        let repos = [docsToolkit, docsWebsite, ingest, markgraph]
+        let states: [AgentState] = [.working, .done, .idle, .asking, .working, .done, .idle, .blocked, .done]
+        let titles = [
+            "Triage the open escalations", "Wire the landing copy rules", "Check the sitemap after the change",
+            "Fix the flaky nav test", "Move the converter onto the new API", "Docs build fails on a duplicate",
+            "Typed client throws on null", "Rotate the preview token", "Tidy the redirect tests",
+        ]
+        var next = 0
+        while domain.sessions.count < 13, let template = domain.sessions.first(where: { $0.id == "s6" }) {
+            var session = template
+            session.id = "t\(next)"
+            session.shortID = nil
+            session.title = titles[next % titles.count]
+            session.repos = [repos[next % repos.count]]
+            if next == 3, let second = repos.last { session.repos.append(second) }
+            session.state = ObservedState(states[next % states.count])
+            session.trackedPRs = []
+            session.pinned = false
+            session.lastTouched = Clock.now.addingTimeInterval(-Double(next + 1) * 1800)
+            domain.sessions.append(session)
+            next += 1
+        }
+        return domain
+    }
+
     /// GitHub could not be read: rate limited, last read six minutes ago. The PRs it knew stay.
     static func withGitHubError(_ domain: Domain) -> Domain {
         var domain = domain

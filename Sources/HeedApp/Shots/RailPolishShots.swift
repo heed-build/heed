@@ -1,0 +1,54 @@
+import CoreGraphics
+import HeedCore
+
+/// The collapsed rails' hover flyouts, the collapsed Sessions rail in recency order and ⌃Tab's switcher, for the design
+/// review: `HEED_SHOTS_ONLY=polish/ HEED_SHOTS=<dir> [HEED_SHOTS_APPEARANCE=light]`. A flyout the pointer opened looks
+/// the same as one a key opened, so these set it directly.
+extension Shots {
+    private static func polish(
+        _ id: String, width: Double, height: Double = 700, variant: String = "base", keys: String = "",
+        crop: ShotRegion? = nil, padding: CGFloat = 0, more: (@MainActor (AppModel) -> Void)? = nil
+    ) -> Shot {
+        Shot(
+            id: id, size: CGSize(width: width, height: height), keys: keys, crop: crop, cropPadding: padding,
+            prepare: { model in
+                model.windowMeasured(CGSize(width: width, height: height))
+                model.seedNarrowRailFixture(variant)
+                more?(model)
+            }
+        )
+    }
+
+    static let railPolish: [Shot] = {
+        var out: [Shot] = []
+        // The right strip: a glyph's flyout by the pointer resting on it.
+        for width in [1000.0, 800] as [Double] {
+            out.append(polish(
+                "polish/strip-\(Int(width))-hover-pulls",
+                width: width,
+                more: { $0.snapshotHover("pulls") }
+            ))
+            out.append(polish(
+                "polish/strip-\(Int(width))-hover-summary",
+                width: width,
+                more: { $0.snapshotHover("summary") }
+            ))
+        }
+        // The collapsed Sessions rail with thirteen sessions, at rest and with the pointer on a session that asks.
+        out.append(polish("polish/rail-13", width: 1000, height: 820, variant: "thirteen", keys: "zs"))
+        out.append(polish(
+            "polish/rail-13-hover", width: 1000, height: 820, variant: "thirteen",
+            more: { model in
+                model.toggleSidebar()
+                if let asking = model.sessions.first(where: { $0.state.state == .asking }) {
+                    model.snapshotHover(asking.id)
+                }
+            }
+        ))
+        out.append(polish("polish/rail-13-short", width: 1000, height: 520, variant: "thirteen", keys: "zs"))
+        // ⌃Tab held: the walk stands on the third session of the order.
+        out.append(polish("polish/switcher", width: 1000, height: 700, variant: "thirteen", keys: "<C-Tab><C-Tab>"))
+        out.append(polish("polish/switcher-insert", width: 800, height: 600, variant: "base", keys: "<C-Tab>"))
+        return out
+    }()
+}

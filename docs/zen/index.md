@@ -39,8 +39,10 @@ takes the form that fits, and `zA` (`rail.flyout`) drives it from the keyboard.
 - **From 720 to 1179: a strip.** A 44 point strip of glyphs on the right edge: Summary, Pull requests, Issues, Ports
   and Loose ends (a glyph with nothing to say is not drawn), and at the foot Open diff, Second opinion, Tackle loose
   ends and Park. A dot says what is going on: red when a check fails, amber when changes were requested or checks run,
-  green when the pull request is fine, and purple on the Summary while the session asks you. A glyph opens its card as
-  a flyout over the terminal. The terminal is not resized. `⎋`, a click away or another glyph closes it. `zA` moves
+  green when the pull request is fine, and purple on the Summary while the session asks you. The pointer
+  resting on a glyph opens its card as a flyout over the terminal, with no click (a click pins it open); moving to
+  another glyph switches at once and moving away closes it. The terminal is not resized. `⎋`, a click away or another
+  glyph closes it. `zA` moves
   onto the strip, `j` and `k` step between the glyphs (an open flyout follows), `↩` opens one or runs an action and
   `⎋` leaves.
   ![The strip with the Pull requests flyout open](../images/shots/zen/rail-strip.png)

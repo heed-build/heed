@@ -22,6 +22,8 @@ public enum DefaultKeys {
             "session.park"
         ),
         ("x", "session.close"), ("m", "session.pin"), ("''", "session.back"),
+        // ⌃⇥ walks the sessions in the order you used them; the same keys work in INSERT, ahead of the terminal.
+        ("<C-Tab>", "session.mru.next"), ("<C-S-Tab>", "session.mru.prev"),
         ("'1", "pin.jump 1"), ("'2", "pin.jump 2"), ("'3", "pin.jump 3"), ("'4", "pin.jump 4"), ("'5", "pin.jump 5"),
         ("'6", "pin.jump 6"), ("'7", "pin.jump 7"), ("'8", "pin.jump 8"), ("'9", "pin.jump 9"),
         ("gN", "asks.focus"), ("gG", "view.goals"), ("'g", "goal.jump"), ("gP", "goal.promote"), ("gL", "panel.ask"),
@@ -107,6 +109,7 @@ public enum DefaultKeys {
 
     public static let insert: [(String, String)] = [
         (insertEscape, "mode.normal"), ("<S-Esc>", "mode.normal"), ("<D-/>", "overlay.help"),
+        ("<C-Tab>", "session.mru.next"), ("<C-S-Tab>", "session.mru.prev"),
         ("<D-T>", "tutor"), ("<D-.>", "tutor.exit"),
         // Text size is the window's, so it works while typing into a terminal too.
         ("<D-=>", "terminal.larger"), ("<D-+>", "terminal.larger"), ("<D-->", "terminal.smaller"),

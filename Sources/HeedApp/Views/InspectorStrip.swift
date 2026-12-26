@@ -73,6 +73,13 @@ struct InspectorStrip: View {
         }
         .disabled(item.locked != nil)
         .opacity(item.locked != nil ? 0.5 : 1)
+        // The pointer resting here opens the card's flyout; a click pins it (`HoverFlyout`).
+        .onHover { inside in
+            guard item.kind.opensFlyout else { return }
+            if inside { model.narrowRail.hover.enterGlyph(item.kind.rawValue) } else {
+                model.narrowRail.hover.leaveGlyph(item.kind.rawValue)
+            }
+        }
     }
 
     /// What a glyph's tooltip says besides its name: the fact behind its dot.

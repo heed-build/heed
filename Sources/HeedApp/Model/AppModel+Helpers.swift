@@ -61,6 +61,7 @@ extension AppModel {
     /// and the helper list closes.
     func noteSessionShown() {
         let now = view == .sessions ? currentSession?.id : nil
+        if let now, recency.order.first != now { recency.touch(now) }
         guard now != helpers.lookingAt else { return }
         if let left = helpers.lookingAt { helpers.leftAt[left] = Clock.now }
         helpers.lookingAt = now

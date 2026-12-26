@@ -65,6 +65,12 @@ public enum Commands {
             arguments: "[kind]"
         ),
         .init("session.back", "back to previous session", .move),
+        .init(
+            "session.mru.next",
+            "the session you used before this one; hold ⌃ and tap again to walk further back through the ones you used",
+            .move
+        ),
+        .init("session.mru.prev", "walk the other way through the sessions you used (forward from the oldest)", .move),
         .init("session.agent", "INSERT into the session's agent pane (the focused pane when it has none)", .move),
         .init("session.open", "go to the session matching these words", .move, arguments: "<words>"),
         .init("pin.jump", "jump to pinned session", .move, arguments: "<1-9>"),

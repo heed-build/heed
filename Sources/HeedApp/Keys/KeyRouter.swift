@@ -14,6 +14,8 @@ import os
 final class KeyRouter {
     private var monitor: Any?
     private var mouseMonitor: Any?
+    private var flagsMonitor: Any?
+    private var resignObserver: NSObjectProtocol?
     private let host: ModelHost
     private var model: AppModel? { host.current }
 
@@ -34,6 +36,19 @@ final class KeyRouter {
                 MainActor.assumeIsolated { self?.model?.clickedOutsideTerminal() }
             }
             return event
+        }
+        // ⌃Tab's hold ends when ⌃ is let go (`AppModel.commitRecencyCycle`): a modifier change is no key down, so it is
+        // read here. No permission is involved: it is this app's own events. The app losing the keyboard cancels it.
+        flagsMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
+            if !event.modifierFlags.contains(.control) {
+                MainActor.assumeIsolated { self?.model?.commitRecencyCycle() }
+            }
+            return event
+        }
+        resignObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didResignActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.model?.cancelRecencyCycle() }
         }
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             // Only the main window is Heed's keyboard; Settings and other windows get their keys untouched.
@@ -65,6 +80,10 @@ final class KeyRouter {
     func stop() {
         if let monitor { NSEvent.removeMonitor(monitor) }
         if let mouseMonitor { NSEvent.removeMonitor(mouseMonitor) }
+        if let flagsMonitor { NSEvent.removeMonitor(flagsMonitor) }
+        if let resignObserver { NotificationCenter.default.removeObserver(resignObserver) }
+        flagsMonitor = nil
+        resignObserver = nil
         monitor = nil
         mouseMonitor = nil
     }

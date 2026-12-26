@@ -163,6 +163,7 @@ final class AppModel {
     private(set) var sessions: [Session] = [] {
         didSet {
             trackedRefs = Set(sessions.flatMap(\.trackedPRs))
+            followRecency()
             if sessionsBefore == nil { sessionsBefore = oldValue }
             listRebuild.request()
             scheduleBrowseOrigins()
@@ -363,6 +364,14 @@ final class AppModel {
     let sideHelper = SideHelperModel()
     /// The narrow right rail: the strip's cursor and flyout, and where the drawer rests.
     let narrowRail = NarrowRailModel()
+    /// The order sessions were used in (the collapsed rail's, and ⌃Tab's), and the ⌃Tab hold that is walking it
+    /// (`AppModel+Recency`).
+    var recency = SessionRecency()
+    var mruCycle: RecencyCycle?
+    /// Whether INSERT was on when the hold began: the session it lands on takes the keys the same way.
+    @ObservationIgnored var mruWasInsert = false
+    /// The collapsed Sessions rail's hover flyout (`AppModel+Recency`).
+    let sessionRailFlyout = HoverFlyoutModel()
     private var hookServer: HookServer?
     /// The control socket (`HeedControl`): editors and scripts start, type into and follow sessions through it.
     var controlServer: ControlServer?
@@ -3219,6 +3228,7 @@ final class AppModel {
     }
 
     private func handleKey(_ stroke: KeyStroke) -> Bool {
+        if recencyKey(stroke) { return true }
         // Configure… over Settings owns the keys it does not type into: ⎋ closes it, the rest wait.
         if settingsShown, configure != nil {
             if stroke == .escape { configure = nil }
@@ -3614,6 +3624,7 @@ final class AppModel {
                 importPath(command.arguments.joined(separator: " "))
             }
         case "session.back": goBack()
+        case "session.mru.next", "session.mru.prev": stepRecency(backward: command.name == "session.mru.prev")
         case "session.agent": typeIntoAgent()
         case "pin.jump": jumpToPin(Int(command.arguments.first ?? "") ?? 1)
         case "session.go": goToSession(command.arguments.first ?? "")
@@ -4052,7 +4063,9 @@ final class AppModel {
                 closeTopmost()
             }
         case "inspector.toggle": inspectorVisible.toggle()
-        case "sidebar.toggle": sidebarCollapsed.toggle()
+        case "sidebar.toggle":
+            sessionRailFlyout.dismiss()
+            sidebarCollapsed.toggle()
         case "zen.toggle", "zen.quiet", "window.pin", "terminal.larger", "terminal.smaller", "terminal.reset":
             performZen(command)
         case "rail.toggle": toggleRail(command.arguments.first)
@@ -9838,7 +9851,11 @@ final class AppModel {
         (engine.keymaps[.normal] ?? Keymap()).keys(for: command).first.map(KeyCapText.of)
     }
 
-    func toggleSidebar() { sidebarCollapsed.toggle() }
+    func toggleSidebar() {
+        sessionRailFlyout.dismiss()
+        sidebarCollapsed.toggle()
+    }
+
     func toggleInspector() { inspectorVisible.toggle() }
 
     func focusPane(_ paneID: String) {
@@ -10425,7 +10442,7 @@ final class AppModel {
 
     /// `session.agent` (↩ in Sessions, a double-click on a session): INSERT in the current session's agent pane, on
     /// its tab; a session with no agent pane takes the keys in its focused pane.
-    private func typeIntoAgent() {
+    func typeIntoAgent() {
         guard let session = currentSession, let layout = layouts[session.id] else { return }
         view = .sessions
         let hasAgent = layout.tabs.contains { tab in

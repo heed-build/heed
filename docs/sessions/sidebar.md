@@ -308,7 +308,16 @@ The Repos and Worktrees buttons at the foot count them; `gb` opens [Browse](../g
 
 ## The rail
 
-`zs` collapses the sidebar to a narrow rail: one row per session with its number, state and pin, so moving and jumping
-still work. `zs` again brings the sidebar back.
+`zs` collapses the sidebar to a narrow rail: one tile per session, the repo's avatar with the session's state as a badge
+on its corner (purple asks, amber blocked, blue working, a green check done, a hollow ring idle) and its two-letter id
+under it. The tiles are always in the order you used the sessions, whatever the sidebar's own grouping and sort say: the
+current session first, then the one you were on before it, and so on; the rail does not number them, and a `+N` at the
+foot says how many do not fit (a click opens the sidebar). A session that waits on you has its id in the amber or purple
+of its state. `zs` again brings the sidebar back.
+
+Rest the pointer on a tile and a flyout opens beside the rail with that session's card (title, repo, what it is doing,
+its last words, notes and PRs) and the sessions that need you; there is no need to click. Moving to another tile
+switches at once, moving into the flyout keeps it, and moving away closes it a moment later. A click on a tile still goes
+to that session (a double-click types into its agent), and `⎋` closes the flyout. The terminal is never resized.
 
 ![The collapsed rail](../images/shots/sessions/rail.png)

@@ -30,6 +30,10 @@ enum Snapshot {
                 // HEED_SNAPSHOT_SETTLE (ms) waits after the keys, for what they start (a git lookup, a fetch).
                 try? await Task.sleep(for: .milliseconds(Int(environment["HEED_SNAPSHOT_SETTLE"] ?? "") ?? 300))
             }
+            if let hover = environment["HEED_SNAPSHOT_HOVER"] {
+                host.current.snapshotHover(hover)
+                try? await Task.sleep(for: .milliseconds(300))
+            }
             write(window: window, to: path)
             NSApp.terminate(nil)
         }

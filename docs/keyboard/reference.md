@@ -39,6 +39,8 @@ This page is generated from the code (`mise run shots`).
 | `session.autoname` |  | let heed name the session again, from what it is doing |
 | `session.kind` `[kind]` | `K` (sessions), `K` (sessionshelper), `K` (sessionshelpers), `K` (sessionspanel), `K` (sessionspanelchat), `K` (sessionspanelpr), `K` (sessionspromote), `K` (sessionsside), `K` (sessionstoolchain) | what the work is: feat, fix, refactor, docs, chore or plan (no argument: the next) |
 | `session.back` | `''` | back to previous session |
+| `session.mru.next` | `<C-Tab>`, `<C-Tab>` (INSERT) | the session you used before this one; hold ⌃ and tap again to walk further back through the ones you used |
+| `session.mru.prev` | `<C-S-Tab>`, `<C-S-Tab>` (INSERT) | walk the other way through the sessions you used (forward from the oldest) |
 | `session.agent` | `<CR>` (sessions), `<CR>` (sessionshelper), `<CR>` (sessionspanelchat) | INSERT into the session's agent pane (the focused pane when it has none) |
 | `session.open` `<words>` |  | go to the session matching these words |
 | `pin.jump` `<1-9>` | `'1`, `'2`, `'3`, `'4`, `'5`, `'6`, `'7`, `'8`, `'9` | jump to pinned session |

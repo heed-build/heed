@@ -947,6 +947,9 @@ public enum MenuBar {
                 item("Move tab right", "tab.move.right", enabled: facts.tabs > 1),
                 tabs.isEmpty ? item("Go to tab", "tab.go", enabled: false) : .submenu("Go to tab", tabs),
                 item("Close tab", "tab.close", enabled: facts.tabs > 0),
+                .separator,
+                item("Last used session", "session.mru.next"),
+                item("Older used session", "session.mru.prev"),
             ])
         }
 

@@ -33,6 +33,14 @@ struct RailFlyoutLayer: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        ZStack {
+            stripFlyout
+            // The collapsed Sessions rail's hover flyout, on the other side of the terminal.
+            if model.railShown { SessionRailFlyoutLayer() }
+        }
+    }
+
+    @ViewBuilder private var stripFlyout: some View {
         if let kind = model.narrowRail.flyout, model.currentSession != nil {
             GeometryReader { area in
                 let items = RailStrip.items(model.railFacts, parked: model.currentSession?.parked ?? false)
@@ -41,11 +49,22 @@ struct RailFlyoutLayer: View {
                 let centre = InspectorStrip.headerHeight + CGFloat(index) * InspectorStrip.pitch + 14
                 let top = max(0, centre - 56)
                 ZStack(alignment: .topTrailing) {
-                    Color.clear.contentShape(Rectangle())
-                        // hover-exempt: a backdrop that only dismisses, not a control
-                        .onTapGesture { model.dismissFlyout() }
+                    // Only a flyout a click or the keyboard pinned has a backdrop: one the pointer opened leaves the
+                    // terminal under it clickable.
+                    if model.narrowRail.hover.pinned {
+                        Color.clear.contentShape(Rectangle())
+                            // hover-exempt: a backdrop that only dismisses, not a control
+                            .onTapGesture { model.dismissFlyout() }
+                    }
                     RailFlyout(kind: kind, notchAlong: centre - top, maxHeight: area.size.height - top - 6)
                         .padding(.top, top).padding(.trailing, 6)
+                        .onHover { inside in
+                            if inside {
+                                model.narrowRail.hover.enterFlyout()
+                            } else {
+                                model.narrowRail.hover.leaveFlyout()
+                            }
+                        }
                         .transition(.opacity)
                 }
             }

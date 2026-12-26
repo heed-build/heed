@@ -5,7 +5,7 @@ import Foundation
 /// of
 /// five checks, a nine-step plan, and one change per scene, as design round 4 draws its seven states.
 public extension Fixtures {
-    static let zenNames = ["zen", "zen-asking", "zen-failing", "zen-plan", "zen-12", "zen-prs"]
+    static let zenNames = ["zen", "zen-asking", "zen-failing", "zen-plan", "zen-12", "zen-prs", "zen-split"]
 
     static func zen(_ name: String) -> Domain? {
         guard zenNames.contains(name) else { return nil }
@@ -15,6 +15,13 @@ public extension Fixtures {
         domain.layouts = domain.layouts.filter { keep.contains($0.key) }
         // One tab, one pane: Zen is the terminal alone.
         for (id, var layout) in domain.layouts {
+            if name == "zen-split" {
+                // The split stays; the other tabs go, so there is no tab bar and the focused header carries the tools.
+                layout.tabs = Array(layout.tabs.prefix(1))
+                layout.activeTab = 0
+                domain.layouts[id] = layout
+                continue
+            }
             guard var tab = layout.tabs.first, let pane = tab.tree.panes.first(where: { $0.role == .agent })
                 ?? tab.tree.panes.first else { continue }
             tab.tree = .leaf(pane)
@@ -72,6 +79,14 @@ public extension Fixtures {
             setChecks(&domain, 2852, CheckSummary(passed: 4), changes: true)
             setChecks(&domain, 31, CheckSummary(passed: 1, pending: 3), changes: false)
             setChecks(&domain, 418, CheckSummary(passed: 5), changes: false)
+            // Merged and closed PRs and the linked issues, folded under their own lines.
+            let kept = domain.sessions[session].trackedPRs
+            domain = withRailLists(domain)
+            let at = domain.sessions.firstIndex { $0.id == "s1" }!
+            domain.sessions[at].trackedPRs = kept + domain.sessions[at].trackedPRs.filter { !kept.contains($0) }
+            if let closed = domain.github.pulls.firstIndex(where: { $0.ref.number == 2809 }) {
+                domain.github.pulls[closed].state = .closed
+            }
         default: break
         }
         return domain

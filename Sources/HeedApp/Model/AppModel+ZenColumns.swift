@@ -24,7 +24,7 @@ extension AppModel {
                     ready: pip.state == .ready
                 ),
                 passed: pip.checks.passed, failed: pip.checks.failed, pending: pip.checks.pending,
-                isDraft: pip.isDraft
+                isDraft: pip.isDraft, ref: pip.ref
             )
         }
         let plan = currentPlan.flatMap { plan in
@@ -32,9 +32,18 @@ extension AppModel {
                 steps: plan.steps.map { ($0.title, $0.state, $0.needsYou) }, working: session.state.state == .working
             )
         }
+        // What the Inspector's PR and Issues cards hold, folded: merged and closed PRs, then the linked issues.
+        let finished = PullTriage.of(session.trackedPRs) { github.pull($0) }.finished.map { ref in
+            let pull = github.pull(ref)
+            return ZenFinishedLine(ref: ref, merged: pull?.state != .closed, title: pull?.title ?? "")
+        }
+        let issues = ZenIssueLine.ordered(issues(of: session).map { ref in
+            ZenIssueLine(ref: ref, closed: issueInfo[ref]?.closed == true, title: issueInfo[ref]?.title ?? "")
+        })
         return ZenContext(
             summary: railSummary(of: session).lead, pulls: ZenPulls.make(pulls), plan: plan,
-            looseEnds: looseEnds(of: session).count
+            looseEnds: looseEnds(of: session).count,
+            finished: ZenFolded.make(finished), issues: ZenFolded.make(issues)
         )
     }
 

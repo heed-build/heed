@@ -260,6 +260,7 @@ private struct SplitView: View {
     /// A ratio the throttle held back, shown at the next frame unless a newer one replaced it.
     @State private var pending: Double?
 
+    @Environment(\.zenFlat) private var zenFlat
     private let sizing = PaneSizing.standard
     /// How far either side of the 1-point line the divider can be grabbed.
     private let grab = 3.0
@@ -291,7 +292,7 @@ private struct SplitView: View {
                     if !ShotMode.active { handle(axis, extent: extent, size: geometry.size) }
                 }
             }
-            .background(Theme.line)
+            .background(zenFlat ? Theme.fg.opacity(ZenInk.hairline) : Theme.line)
         }
     }
 
@@ -494,7 +495,7 @@ private struct PaneView: View {
             // A pane on a host: a slim tinted strip saying where, how the link is, and how fast. Local panes have none.
             if let host = pane.location.hostName { RemotePaneStrip(host: host, path: pane.directory) }
             // Zen: one pane is the terminal alone; with several the headers say which is which.
-            if !(zenFlat && tab.tree.panes.count == 1) { header(active: active) }
+            if PaneChrome.showsHeader(flat: zenFlat, paneCount: tab.tree.panes.count) { header(active: active) }
 
             // The getting-ready card stands in for the agent's pane until its steps end; after a failed step it stays
             // over the agent, which has started.
@@ -527,12 +528,12 @@ private struct PaneView: View {
         // paints over a SwiftUI overlay, so a ring laid on top never showed in INSERT. The blue ring is only on the
         // pane
         // your keys go to (INSERT); in NORMAL the focused pane has a quiet hairline, any other none.
-        .padding(CGFloat(PaneChrome.ringWidth))
+        .padding(CGFloat(PaneChrome.inset(flat: zenFlat)))
         .background {
-            let ring = PaneChrome.ring(paneFocused: active, insert: model.mode == .insert)
+            let ring = PaneChrome.ring(paneFocused: active, insert: model.mode == .insert, flat: zenFlat)
             ZStack {
                 shape.fill(zenFlat ? Theme.zenField : Theme.pane)
-                switch zenFlat ? .none : ring {
+                switch ring {
                 case .input: shape.strokeBorder(Theme.busy, lineWidth: CGFloat(PaneChrome.ringWidth))
                 case .quiet: shape.strokeBorder(Theme.fg4.opacity(0.5), lineWidth: 1)
                 case .none: EmptyView()
@@ -557,7 +558,7 @@ private struct PaneView: View {
         let carriesTools = active && !PaneChrome.showsTabBar(tabCount: tabs)
         return HStack(spacing: 8) {
             Text("\(number)")
-                .font(Theme.mono(10.5, weight: active ? .bold : .regular))
+                .font(Theme.mono(10.5, weight: .semibold))
                 .foregroundStyle(active ? Theme.fg2 : Theme.fg3)
             glyph
             Text(pane.title).font(Theme.mono(12, weight: .medium)).foregroundStyle(active ? Theme.fg : Theme.fg2)
@@ -606,8 +607,11 @@ private struct PaneView: View {
         .font(Theme.mono(11.5))
         .lineLimit(1)
         .padding(.horizontal, 14)
-        .frame(height: carriesTools ? 40 : 34)
-        .overlay(alignment: .bottom) { Theme.hairline.frame(height: 1) }
+        // The same height whichever pane has the focus (`PaneChrome.headerHeight`), and in Zen no rule under it.
+        .frame(height: CGFloat(PaneChrome.headerHeight(tabCount: tabs)))
+        .overlay(alignment: .bottom) { if !zenFlat { Theme.hairline.frame(height: 1) } }
+        // Zen tells the focused pane by ink alone: the others' header is dimmer, and nothing moves.
+        .opacity(zenFlat && !active ? 0.6 : 1)
         .shotRegion(carriesTools ? .paneHeader : nil)
     }
 

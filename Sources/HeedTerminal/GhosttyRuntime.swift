@@ -31,6 +31,18 @@ public final class GhosttyRuntime {
     public private(set) static var colors: TerminalColors?
     public static var onColorsChanged: (() -> Void)?
 
+    /// The width of one cell in points, as the newest surface measured it (`cell_width_px` over the backing scale):
+    /// the font's real advance rounded to whole pixels, which is what a 120 column terminal is made of. Nil before the
+    /// first surface has a size. Zen sizes its terminal column from it.
+    public private(set) static var cellWidth: Double?
+    public static var onCellWidthChanged: ((Double) -> Void)?
+
+    static func report(cellWidth width: Double) {
+        guard width > 0, width != cellWidth else { return }
+        cellWidth = width
+        onCellWidthChanged?(width)
+    }
+
     /// Called when a surface's process ends and Ghostty asks to close it (`processAlive` false), or the user closed it.
     public var onSurfaceClosed: ((GhosttySurfaceView, _ processAlive: Bool) -> Void)?
 

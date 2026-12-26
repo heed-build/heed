@@ -62,8 +62,8 @@ public enum TitleBarGeometry {
 
     /// Where the left controls end, from the window's left edge: the traffic lights, then the row of view tabs or the
     /// narrow switcher (estimates a little wide, like `StatusBarMetrics`).
-    public static func leftEnd(tabsAreRow: Bool, fullScreen: Bool) -> Double {
-        tabsLeading(fullScreen: fullScreen) + (tabsAreRow ? 570 : 130) + 6
+    public static func leftEnd(tabsAreRow: Bool, fullScreen: Bool, pill: Double? = nil) -> Double {
+        tabsLeading(fullScreen: fullScreen) - 6 + (tabsAreRow ? 576 : (pill ?? 136)) + 6
     }
 
     /// What the right controls take from the window's right edge in: the cog, the needs-you pill (its words only at

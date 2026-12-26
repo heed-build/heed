@@ -37,6 +37,9 @@ land in the session's agent pane, still typing. Terminals do not get `⌃⇥` (p
 switch buffers with it, never see it); the tabs of one session are `gt` / `gT`. The commands are `session.mru.next` and
 `session.mru.prev`, they are in the Window menu, and either can be bound to other keys.
 
+In a narrow window (under 760 points) the same order is behind the pill in the title bar: rest the pointer on it and the
+sessions you used last are listed under it. See [the session pill](../zen/index.md#the-session-pill).
+
 ## Session ids
 
 Sessions are renamed by their summary and move between groups as their state changes, so nothing about a row is a stable

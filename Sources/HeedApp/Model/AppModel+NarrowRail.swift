@@ -189,6 +189,10 @@ extension AppModel {
             sessionRailFlyout.dismiss()
             return true
         }
+        if sessionPill.isOpen {
+            closeSessionPill()
+            return true
+        }
         if narrowRail.flyout != nil {
             narrowRail.flyout = nil
             updateScope()

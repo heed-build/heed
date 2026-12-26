@@ -17,8 +17,8 @@ The width of the window picks one of five layouts. The window can be as small as
 |---|---|---|
 | Full | 1180 and up | The three columns: list, terminal, right rail (Summary, Pull requests, the dock). |
 | Medium | 760 to 1179 | The list and the focus. The right rail is a [strip of glyphs](#the-right-rail-in-a-narrow-window) on the right edge. In [Browse](../github/browse.md) the rail folds away and the reader sits beside the list. |
-| Side | 400 to 759 | One column. The queue is a strip of four rows over the focus. The right rail is a strip down to 720 and a drawer under it. The view tabs are one menu. In Goals the list is one menu. |
-| Slim | 320 to 399 | The queue is one row and a pager of dots. |
+| Side | 400 to 759 | One column. The title bar's [session pill](#the-session-pill) is the current session, and a popover under it lists the others and the views. The right rail is a strip down to 720 and a drawer under it. In Goals the list is one menu. |
+| Slim | 320 to 399 | The same pill, narrower. |
 | Mini | under 320 wide, or under 380 high | A card for the one session that needs you. `⎋` collapses the window to a pill. |
 
 A window that is Medium or wider and under 600 high is Compact. It keeps its width's layout, whose bars are one row
@@ -77,16 +77,38 @@ The bar under the windows shows in NORMAL from Slim up, and says as much of the 
 
 `F` shows the keys of what is in front of you at any size.
 
-## The compact session list
+## The session pill
 
-At Side and Slim the sessions are a short list over the session: the state glyph, the title, then at the right the
-session's repo (its tile and name) and its two-letter id. The agent's few words (`asked a question`, `Bash`) sit under
-the title. The list scrolls with the mouse wheel or the trackpad, and follows `j` and `k`. A line under it says where
-the cursor is (`2 of 15`); the row of dots it replaces could not say that for fifteen sessions. In a narrow window the
-repo gives way before the title does: its name is cut, then only the tile stays, then nothing; the id and the state
-never go.
+Under 760 points the row of view tabs has no room, and neither has the list of sessions. The title bar has one glass pill
+instead: the session you are in, as its state glyph, its title (cut to fit), the repo's tile and its two-letter id. From
+560 points a second line says what the agent is doing or waiting for (`asked a question`, `Bash`), in the ask colour when
+this session asks. Under 480 the tile goes and the id stays. In another view (Browse, Goals, Settings) the pill names
+that view instead, since the session is not what you are looking at.
 
-![The compact session list at Side width](../images/shots/zen/compact-list.png)
+Rest the pointer on the pill, or click it, and a popover opens under it. At its top are the views (Sessions, Browse,
+Goals, Recall, Insights, Settings), the one you are in sunken. Under them are the sessions in the order you used them,
+the ones that need you first and in the ask colour, the session you are in sunken, each with its state, its repo tile and
+its id. The list holds seven rows; the rest are `+8 more · type to filter`. The popover opens after a moment (120 ms),
+stays while the pointer is on it or on the pill, and closes a moment after the pointer leaves (250 ms). A click pins it
+until `⎋`, a choice or a click away, and a pinned popover has the keys:
+
+| Key | What it does |
+| --- | --- |
+| `j` `k`, `↓` `↑`, `⌃n` `⌃p` | Move down and up the list |
+| `↩` | Go to the session under the cursor (it starts on the first one that is not the session you are in) |
+| `/` or any letter | Filter: the list narrows to the sessions whose title, id, repo or words contain every word you type. From the first letter on, `j` and `k` are letters; the arrows still move, `⌫` takes a letter back and, at the last one, leaves the filter |
+| `⎋` | Close |
+
+From NORMAL, `/` (`session.filter`) opens the popover ready to type, since there is no sidebar to filter. A choice
+switches session and closes the popover; from another view it switches to Sessions.
+
+You never need the popover. `⌃⇥` goes to the session you used before this one (hold `⌃` and tap `⇥` to walk further back),
+`ga` goes to the next session that needs you, `''` goes back, `j` and `k` move through the sessions and the ids that `F`
+lights jump to one. A session needing you while the popover is closed is a purple count on the pill: it counts the
+*other* sessions that need you, and the pill's own session asking is its own state. The count rings once when it grows.
+With one session there is no chevron and no list; the popover still opens for the views.
+
+![The session pill with its popover at 560 points](../images/shots/zen/session-pill.png)
 
 ## Zen: dock beside another app
 
@@ -177,7 +199,8 @@ applies to every terminal and is remembered. Zen keeps the size you chose.
 
 ## When something needs you
 
-In the narrow sizes, a glyph and the count of what needs you sit in the title strip, and a 2 point amber line runs
+In the narrow sizes the count of what needs you sits in the title strip (under 760 points on the session pill, as the other
+sessions that need you; wider, in the needs-you pill), and a 2 point amber line runs
 along the top of the window. In Zen the sessions that need you are in the ask colour, and the status line says it. The line breathes once when something new needs you,
 and is still with Reduce Motion on. It makes no sound, takes no focus and opens no dialog. Quiet hours, the menu bar item,
 the Dock badge and notifications are unchanged.

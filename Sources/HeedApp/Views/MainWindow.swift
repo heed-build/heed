@@ -94,8 +94,8 @@ struct MainWindow: View {
 
     // MARK: The ladder's compositions
 
-    /// Sessions at the current rung: the sidebar beside the focus (Medium and Full, as before), the queue as a strip
-    /// over it (Side, Slim), or the focus alone (Mini).
+    /// Sessions at the current rung: the sidebar beside the focus (Medium and Full, as before), the focus alone under
+    /// it (Side, Slim: the title bar's pill lists the sessions), or the focus alone (Mini).
     @ViewBuilder private func sessionsBody(layout: ZenLayout, width: CGFloat, form: RailForm) -> some View {
         switch layout.queue {
         case .sidebar:
@@ -111,12 +111,10 @@ struct MainWindow: View {
             case .strip: InspectorStrip().shotRegion(.inspector)
             case .drawer, .none: EmptyView()
             }
-        case let .strip(rows):
-            VStack(spacing: Theme.gap) {
-                // An open drawer at half owns the needs-you list: the queue drops to its one-row form.
-                QueueStrip(rows: form == .drawer && model.narrowRail.snap == .half ? 1 : rows)
-                sessionsFocus.overlay { RailFlyoutLayer() }
-            }
+        case .strip:
+            // No list of sessions here: the title bar's pill is the current one and its popover the others
+            // (`SessionPill`).
+            sessionsFocus.overlay { RailFlyoutLayer() }
             if form == .strip { InspectorStrip().shotRegion(.inspector) }
         case .none:
             sessionsFocus
@@ -236,6 +234,7 @@ private struct WindowOverlays: ViewModifier {
             .environment(\.hintTyped, model.mode == .hint ? model.hintText : "")
             .overlayPreferenceValue(RailAnchorKey.self) { anchors in
                 RailPopoverLayer(anchors: anchors)
+                SessionPillLayer(anchor: anchors["sessionpill"])
             }
             .overlayPreferenceValue(RowCardAnchorKey.self) { anchor in
                 RowCardLayer(anchor: anchor)
@@ -350,7 +349,10 @@ struct TitleBar: View {
         GeometryReader { geometry in
             // Narrow windows keep only the active view's name and drop the words of the pill.
             let compact = geometry.size.width < 1180
-            let rowTabs = !(zen.tabs == .switcher || geometry.size.width < BrowseLayout.halfMinimum)
+            // Below the width where the row of view tabs yields, one pill is the current session and, in its popover,
+            // the other sessions and the views (`SessionPill`).
+            let pillForm = SessionPill.form(size: zen.shape.size, width: Double(geometry.size.width)) == .pill
+            let rowTabs = !pillForm
             let zenPlacement = TitleBarGeometry.zenButton(width: Double(geometry.size.width), tabsAreRow: rowTabs)
             // The slot: the view's main action, centred on the window and sliding along the gap between the left and
             // right controls when the two differ (`ToolbarSlot.place`); folded into the `⋯` when it does not fit.
@@ -361,7 +363,8 @@ struct TitleBar: View {
             // into it, so the row keeps its width.
             let pinWanted = zenPlacement != .overflow && (zen.shape.size <= .side || model.zen.window.pinned)
             let pinInline = pinWanted && !slotWasFolded
-            let pill = !NeedsYouPill(
+            // The pill form carries the count of the other sessions that need you itself.
+            let pill = !pillForm && !NeedsYouPill(
                 blocked: model.blockedCount, asking: model.askingCount, approvals: model.approvalSummary.asks,
                 approvalSessions: model.blockedAsking
             ).isEmpty
@@ -376,8 +379,19 @@ struct TitleBar: View {
             // folded, and must not keep it folded.
             let ownOverflow = slotWasFolded && zenPlacement != .overflow
                 ? TitleBarGeometry.overflowWidth - (pinWanted ? TitleBarGeometry.overflowWidth : 0) : 0
+            // The pill's width: what the traffic lights, the right controls and the slot's glyph leave
+            // (`SessionPill.width`).
+            let pillSize = SessionPill.width(
+                bar: Double(geometry.size.width),
+                leading: TitleBarGeometry.tabsLeading(fullScreen: TitleBarButtons.shared.fullScreen) - 6,
+                right: estimated,
+                slotGlyph: content == .empty ? nil : ToolbarSlot.width(content, form: .glyph)
+            )
             let leftEnd = measuredLeft.map(Double.init)
-                ?? TitleBarGeometry.leftEnd(tabsAreRow: rowTabs, fullScreen: TitleBarButtons.shared.fullScreen)
+                ?? TitleBarGeometry.leftEnd(
+                    tabsAreRow: rowTabs, fullScreen: TitleBarButtons.shared.fullScreen,
+                    pill: pillForm ? pillSize.width : nil
+                )
             let right = measuredGap.map {
                 Double(geometry.size.width) - leftEnd - Double($0) - ownOverflow
             } ?? estimated
@@ -395,8 +409,11 @@ struct TitleBar: View {
                         width: TitleBarGeometry.tabsLeading(fullScreen: TitleBarButtons.shared.fullScreen) - 6,
                         height: 1
                     )
-                    if zen.tabs == .switcher || geometry.size.width < BrowseLayout.halfMinimum {
-                        narrowTabs
+                    if pillForm {
+                        SessionPillView(
+                            windowWidth: geometry.size.width + CGFloat(SessionPill.chromeInset),
+                            width: CGFloat(pillSize.width)
+                        )
                     } else { views }
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measuredLeft = $0 }
@@ -405,7 +422,7 @@ struct TitleBar: View {
                     Color.clear.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measuredGap = $0 }
                 }
                 zenControl(placement: zenPlacement)
-                HStack(spacing: compact ? 10 : 14) { status(compact: compact) }
+                HStack(spacing: compact ? 10 : 14) { status(compact: compact, pillForm: pillForm) }
                     .fixedSize()
                 if overflowShown {
                     overflowMenu(
@@ -443,13 +460,13 @@ struct TitleBar: View {
         .frame(height: TitleBarGeometry.barHeight)
     }
 
-    @ViewBuilder private func status(compact: Bool) -> some View {
+    @ViewBuilder private func status(compact: Bool, pillForm: Bool) -> some View {
         let summary = model.approvalSummary
         let pill = NeedsYouPill(
             blocked: model.blockedCount, asking: model.askingCount, approvals: summary.asks,
             approvalSessions: model.blockedAsking
         )
-        if !pill.isEmpty {
+        if !pill.isEmpty, !pillForm {
             HStack(spacing: 8) {
                 KeyCap(text: model.keyText(for: pill.command))
                 NeedsYouPillView(pill: pill, compact: compact) {
@@ -564,28 +581,6 @@ struct TitleBar: View {
             }
         default: (0, false)
         }
-    }
-
-    /// Under 640 points the tabs cannot all fit: the view you are on is a menu of the others.
-    private var narrowTabs: some View {
-        HStack(spacing: 14) {
-            ShotSafeMenu {
-                ForEach(AppView.tabs, id: \.self) { view in
-                    Button(view.tabTitle) { model.perform(CommandInvocation(name: view.tabCommand)) }
-                }
-            } label: {
-                HStack(spacing: 6) {
-                    Text(model.view.tab.tabTitle).font(Theme.ui(14, weight: .semibold)).foregroundStyle(Theme.fg)
-                        .lineLimit(1)
-                    Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.fg3)
-                }
-                .padding(.horizontal, CGFloat(SegmentedMetrics.sidePadding))
-                .frame(height: CGFloat(SegmentedMetrics.trackHeight))
-                .background { SegmentedTrack() }
-            }
-            .axID("view-tab-menu")
-        }
-        .shotRegion(.viewTabs)
     }
 
     /// The views as one capsule of tabs. The key beside each is HINT's to show.

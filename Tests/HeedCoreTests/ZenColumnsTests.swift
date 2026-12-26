@@ -3,10 +3,13 @@ import Foundation
 import Testing
 
 struct ZenColumnsTests {
+    /// The real cell is measured; the tests assume JetBrains Mono's 7.2 points: a column of 120 is 892 points.
+    private let column = ZenColumns.terminalColumn()
+
     @Test func bothRailsFrom900AndTheContextYieldsFirst() {
-        let wide = ZenColumns.at(width: 1440)
-        #expect(wide.sessionsRail == 140 && wide.contextRail == 140 && !wide.chips && !wide.sessionsRow)
-        #expect(ZenColumns.at(width: 900).contextRail == 140)
+        #expect(ZenColumns.at(width: 900).contextRail == 140 && ZenColumns.at(width: 900).sessionsRail == 140)
+        let slim = ZenColumns.at(width: 1100)
+        #expect(slim.sessionsRail == 140 && slim.contextRail == 140 && !slim.chips && slim.form == .lines)
         let narrow = ZenColumns.at(width: 899)
         #expect(narrow.contextRail == 0 && narrow.sessionsRail == 120 && narrow.chips && !narrow.sessionsRow)
         #expect(ZenColumns.at(width: 800).sessionsRail == 120)
@@ -15,10 +18,65 @@ struct ZenColumnsTests {
         #expect(ZenColumns.at(width: 320).sessionsRow)
     }
 
+    @Test func theTerminalColumnIs120ColumnsOfTheCellAndItsPadding() {
+        #expect(column == 892)
+        #expect(ZenColumns.terminalColumn(cell: 7.5) == 928)
+        #expect(ZenColumns.terminalColumn(cell: 7.0) == 868)
+        #expect(ZenColumns.compositionMax() == 1492)
+    }
+
+    @Test func railsStayBuiltUntil1180ThenGrowAsLines() {
+        #expect(ZenColumns.at(width: 1179).sessionsRail == 140)
+        let start = ZenColumns.at(width: 1180)
+        // 144 at 1180: (1180 - 892) / 2, a few points over the slim 140, so nothing jumps.
+        #expect(start.sessionsRail == 144 && start.contextRail == 144 && start.gutter == 0 && start.form == .lines)
+        #expect(start.terminalWidth(window: 1180) == 892)
+        let wider = ZenColumns.at(width: 1280)
+        #expect(wider.sessionsRail == 194 && wider.contextRail == 194 && wider.form == .lines)
+        #expect(wider.sessionsShowKey && !start.sessionsShowKey && !ZenColumns.at(width: 1100).sessionsShowKey)
+        #expect(wider.terminalWidth(window: 1280) == column)
+    }
+
+    @Test func cardsStartAt1336() {
+        let cards = ZenColumns.at(width: 1336)
+        #expect(cards.sessionsRail == 222 && cards.form == .cards && cards.gutter == 0)
+        #expect(ZenColumns.at(width: 1331).form == .lines && ZenColumns.at(width: 1332).form == .cards)
+        let wide = ZenColumns.at(width: 1440)
+        #expect(wide.sessionsRail == 274 && wide.contextRail == 274 && wide.form == .cards && wide.gutter == 0)
+        #expect(wide.terminalWidth(window: 1440) == 892)
+    }
+
+    @Test func pastTheCompositionTheRailsLeaveTheEdgesAndTheTerminalStaysAColumn() {
+        for width in [1728.0, 2056, 2560] {
+            let columns = ZenColumns.at(width: width)
+            #expect(columns.sessionsRail == 300 && columns.contextRail == 300 && columns.form == .cards)
+            #expect(columns.gutter == ((width - 1492) / 2).rounded(.down))
+            let terminal = columns.terminalWidth(window: width)
+            #expect(terminal >= column && terminal <= column + 1)
+            // Both sides carry the same field: the composition is centred.
+            #expect(abs(2 * columns.gutter + columns.sessionsRail + columns.contextRail + terminal - width) < 0.001)
+        }
+        #expect(ZenColumns.at(width: 1492).gutter == 0 && ZenColumns.at(width: 1492).sessionsRail == 300)
+        #expect(ZenColumns.at(width: 1728).gutter == 118)
+        #expect(ZenColumns.at(width: 2056).gutter == 282)
+        #expect(ZenColumns.at(width: 2560).gutter == 534)
+    }
+
+    @Test func aWiderCellWidensTheColumnAndTheCompositionTogether() {
+        let big = ZenColumns.at(width: 1728, cell: 9)
+        #expect(ZenColumns.terminalColumn(cell: 9) == 1108)
+        #expect(big.sessionsRail == 300 && big.gutter == ((1728 - 600 - 1108) / 2).rounded(.down))
+    }
+
     @Test func theTerminalKeepsWhatTheRailsLeave() {
         #expect(ZenColumns.at(width: 900).terminalWidth(window: 900) == 620)
-        #expect(ZenColumns.at(width: 1440).terminalWidth(window: 1440) == 1160)
+        #expect(ZenColumns.at(width: 1100).terminalWidth(window: 1100) == 820)
         #expect(ZenColumns.at(width: 720).terminalWidth(window: 720) == 720)
+        #expect(ZenColumns.bare.terminalWidth(window: 500) == 500)
+    }
+
+    @Test func theCardCapIsSixAndTheLineCapEight() {
+        #expect(ZenSessionRail.cap(for: .cards) == 6 && ZenSessionRail.cap(for: .lines) == 8)
     }
 
     @Test func fieldsArePureBlackAndWhite() {
@@ -305,5 +363,90 @@ struct ZenContextGroupsTests {
             summary: nil, pulls: ZenPulls.make([]), plan: nil, looseEnds: 0, finished: ZenFolded.make(finished(1))
         )
         #expect(!some.isEmpty)
+    }
+}
+
+struct ZenCardDataTests {
+    @Test func aPullCardSaysChecksReviewAndWhatIsReady() {
+        let failing = ZenPullLine(
+            number: 5472, mark: .failing, passed: 27, failed: 1, pending: 0, title: "Deflate", failedName: "build"
+        )
+        #expect(failing.status == "27/28 · build failing · no review")
+        let ready = ZenPullLine(
+            number: 5471, mark: .ready, passed: 32, failed: 0, pending: 0, review: .approved
+        )
+        #expect(ready.status == "32/32 · approved · ready to merge")
+        let running = ZenPullLine(number: 1, mark: .running, passed: 27, failed: 0, pending: 1)
+        #expect(running.status == "27/28 · 1 running · no review")
+        let changes = ZenPullLine(
+            number: 2,
+            mark: .changes,
+            passed: 30,
+            failed: 0,
+            pending: 0,
+            review: .changesRequested
+        )
+        #expect(changes.status == "30/30 · all passed · changes requested")
+    }
+
+    @Test func aPullWithNothingKnownFallsBackToTheShorterForm() {
+        let bare = ZenPullLine(number: 3, mark: .waiting, passed: 0, failed: 0, pending: 0)
+        #expect(bare.status == "no review" && bare.title.isEmpty && bare.checkShares == (0, 0, 0))
+        #expect(ZenPullLine(number: 3, mark: .waiting, passed: 0, failed: 0, pending: 0, isDraft: true)
+            .status == "draft")
+    }
+
+    @Test func theChecksLineIsTheSharesOfPassedFailedAndRunning() {
+        let line = ZenPullLine(number: 1, mark: .failing, passed: 2, failed: 1, pending: 1)
+        #expect(line.checkShares == (0.5, 0.25, 0.25))
+    }
+
+    @Test func theCardSentenceNamesTheTitleAndTheStatus() {
+        let line = ZenPullLine(number: 7, mark: .failing, passed: 1, failed: 1, pending: 0, title: "Fix it")
+        #expect(line.cardSpoken.hasPrefix("Pull request 7 Fix it has a failing check, 1/2, 1 failing"))
+    }
+
+    @Test func thePlanCardKnowsProgressAndTheNextStep() {
+        let steps: [(title: String, state: PlanStepState, needsYou: Bool)] = [
+            ("a", .done, false), ("b", .done, false), ("c", .current, false), ("d", .next, false), ("e", .next, false),
+        ]
+        let plan = ZenPlanLine.make(steps: steps, working: true)
+        #expect(plan?.done == 2 && plan?.next == "d" && plan?.progress == 0.4 && plan?.position == 3)
+        let last = ZenPlanLine.make(steps: [("a", .done, false), ("b", .current, false)], working: true)
+        #expect(last?.next == nil)
+    }
+
+    @Test func theCardSummaryIsLongerThanTheLinesAndNeverLongerThanFourLines() {
+        let text = String(repeating: "word ", count: 60)
+        let context = ZenContext(summary: text, pulls: ZenPulls.make([]), plan: nil, looseEnds: 0)
+        #expect((context.summary?.count ?? 0) <= ZenSummary.maxCharacters)
+        #expect((context.cardSummary?.count ?? 0) <= ZenSummary.maxCardCharacters)
+        #expect((context.cardSummary?.count ?? 0) > (context.summary?.count ?? 0))
+    }
+
+    @Test func atMostThreeLooseEndsAreKept() {
+        let context = ZenContext(
+            summary: nil, pulls: ZenPulls.make([]), plan: nil, looseEnds: 9, looseEndTexts: ["a", "b", "c", "d"]
+        )
+        #expect(context.looseEndTexts == ["a", "b", "c"] && !context.isEmpty)
+    }
+
+    @Test func theFoldsReadAsCardLines() {
+        #expect(ZenGroup.issues.cardLabel(count: 2, open: false) == "› 2 linked issues")
+        #expect(ZenGroup.issues.cardLabel(count: 1, open: false) == "› 1 linked issue")
+        #expect(ZenGroup.closed.cardLabel(count: 96, open: false) == "› 96 merged")
+        #expect(ZenGroup.closed.cardLabel(count: 96, open: true, word: "merged or closed") == "⌄ 96 merged or closed")
+    }
+
+    @Test func aSessionLineCarriesItsKeyAndNote() {
+        let line = ZenSessionLine(
+            id: "a",
+            title: "t",
+            state: .asking,
+            current: false,
+            key: "ur",
+            note: "asked a question"
+        )
+        #expect(line.key == "ur" && line.note == "asked a question")
     }
 }

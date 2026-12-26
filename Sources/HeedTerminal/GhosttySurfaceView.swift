@@ -97,6 +97,7 @@ public final class GhosttySurfaceView: NSView, @preconcurrency NSTextInputClient
         guard let surface else { return }
         let action = "set_font_size:\(points)"
         _ = action.withCString { ghostty_surface_binding_action(surface, $0, UInt(action.utf8.count)) }
+        reportCellWidth()
     }
 
     // MARK: Reading the screen
@@ -280,6 +281,15 @@ public final class GhosttySurfaceView: NSView, @preconcurrency NSTextInputClient
         if let last = surfacePixels, last == pixels { return }
         surfacePixels = pixels
         ghostty_surface_set_size(surface, pixels.width, pixels.height)
+        reportCellWidth()
+    }
+
+    /// The cell's width in points, for Zen's terminal column (`GhosttyRuntime.cellWidth`).
+    private func reportCellWidth() {
+        guard let surface else { return }
+        let size = ghostty_surface_size(surface)
+        let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
+        if size.cell_width_px > 0 { GhosttyRuntime.report(cellWidth: Double(size.cell_width_px) / Double(scale)) }
     }
 
     override public var acceptsFirstResponder: Bool { true }

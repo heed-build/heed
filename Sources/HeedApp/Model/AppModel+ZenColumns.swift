@@ -5,10 +5,23 @@ import HeedCore
 /// decides on. Nothing here is stored: it is the same domain the sidebar and the inspector read.
 extension AppModel {
     /// One line per session, in the sidebar's order, the sessions of a folded group too: Zen has no folds.
-    var zenSessionLines: [ZenSessionLine] {
+    var zenSessionLines: [ZenSessionLine] { zenSessionLines(of: list.everyone) }
+
+    /// The cards' order: the order you used the sessions in (`SessionRecency`, what the collapsed rail lists and ⌃Tab
+    /// walks), the one in view first. The lines keep the sidebar's order, which is the one you scan by group.
+    var zenSessionCards: [ZenSessionLine] { zenSessionLines(of: recentSessions) }
+
+    private func zenSessionLines(of sessions: [Session]) -> [ZenSessionLine] {
         let current = currentSession?.id
-        return list.everyone.map {
-            ZenSessionLine(id: $0.id, title: $0.title, state: $0.state.state, current: $0.id == current)
+        return sessions.map {
+            // The few words under a card's title: what the session asks, wants to run or does; nothing for an idle one.
+            let note = SessionRowText.phrase(.init(
+                state: $0.state.state, unheard: $0.unheard != nil, activity: $0.activity, reason: $0.state.reason
+            ))?.text
+            return ZenSessionLine(
+                id: $0.id, title: $0.title, state: $0.state.state, current: $0.id == current, key: $0.shortID,
+                note: note
+            )
         }
     }
 
@@ -24,7 +37,8 @@ extension AppModel {
                     ready: pip.state == .ready
                 ),
                 passed: pip.checks.passed, failed: pip.checks.failed, pending: pip.checks.pending,
-                isDraft: pip.isDraft, ref: pip.ref
+                isDraft: pip.isDraft, ref: pip.ref, title: pip.title, failedName: pip.checks.failedNames.first,
+                review: pip.review
             )
         }
         let plan = currentPlan.flatMap { plan in
@@ -40,9 +54,11 @@ extension AppModel {
         let issues = ZenIssueLine.ordered(issues(of: session).map { ref in
             ZenIssueLine(ref: ref, closed: issueInfo[ref]?.closed == true, title: issueInfo[ref]?.title ?? "")
         })
+        let loose = looseEnds(of: session)
         return ZenContext(
             summary: railSummary(of: session).lead, pulls: ZenPulls.make(pulls), plan: plan,
-            looseEnds: looseEnds(of: session).count,
+            looseEnds: loose.count,
+            looseEndTexts: loose.prefix(ZenContext.maxLooseEndTexts).map(\.item.text),
             finished: ZenFolded.make(finished), issues: ZenFolded.make(issues)
         )
     }

@@ -144,6 +144,18 @@ extension SettingsCatalog {
             impact: .high, since: "0.4.0"
         ) { .text($0.work.persist.rawValue) },
         global(
+            "panes.auto_tab", .general, "Panes", "Fold split panes in a narrow window",
+            "A tab with split panes in a window too narrow for them shows the pane you are in and a one-line strip "
+                + "for each of the others. ⌃w h/l/j/k or a click on a strip switches; the split comes back when the "
+                + "window widens, and the layout is never changed. Off: the squeezed split stays.",
+            since: "0.55.0"
+        ) { .bool($0.panes.autoTab) },
+        global(
+            "panes.min_columns", .general, "Panes", "Columns a pane needs",
+            "Below this many terminal columns per pane the split folds. 20 to 200.", level: .advanced,
+            since: "0.55.0"
+        ) { .integer($0.panes.minColumns) },
+        global(
             "ui.menu_bar", .general, "Outside the window", "Menu bar item",
             "How many sessions need you, those sessions, Start work and Open Heed. With it on, closing the window "
                 + "keeps Heed running.",

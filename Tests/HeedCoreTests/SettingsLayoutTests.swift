@@ -130,10 +130,10 @@ struct SettingsLayoutTests {
     @Test func arrowsMoveAndShowThePageTheyReach() {
         var tree = SettingsTree(page: .general)
         var cursor = SettingsNode.page(.general)
-        // General's three sections come first.
+        // General's four sections come first.
         cursor = tree.move(cursor, by: 1)
         #expect(cursor == .section(.general, "Appearance"))
-        cursor = tree.move(cursor, by: 3)
+        cursor = tree.move(cursor, by: 4)
         #expect(cursor == .page(.notifications))
         #expect(tree.page == .notifications)
         // Notifications' sections now show under it.

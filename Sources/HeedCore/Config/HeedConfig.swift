@@ -50,6 +50,8 @@ public struct HeedConfig: Equatable, Sendable {
     public var peers: [String: PeerConfig] = [:]
     /// `[updates]`: whether heed looks for a new version, and whether it asks before installing one.
     public var updates = UpdateSettings()
+    /// `[panes]`: how split panes are drawn when the window is too narrow for them.
+    public var panes = PaneSettings()
     /// `[nudges]`: what's new after an update, and how often heed points at the settings worth a look.
     public var nudges = NudgeSettings()
     /// `[usage]`: whether the inspector shows a cost, and the prices it estimates one from.
@@ -138,6 +140,7 @@ public struct HeedConfig: Equatable, Sendable {
             lhs.connect == rhs.connect,
             lhs.peers == rhs.peers,
             lhs.updates == rhs.updates,
+            lhs.panes == rhs.panes,
             lhs.nudges == rhs.nudges,
             lhs.usage == rhs.usage,
             lhs.log == rhs.log,
@@ -909,6 +912,11 @@ public enum ConfigLoader {
                 problems.append(ConfigProblem(path: "updates.install", message: "expected ask or auto"))
             }
         }
+        // [panes]
+        if let flag = bool(["panes", "auto_tab"]) { config.panes.autoTab = flag }
+        if let columns = integer(["panes", "min_columns"], range: PanePresentation.columnBounds) {
+            config.panes.minColumns = columns
+        }
         // [nudges]
         if let flag = bool(["nudges", "whats_new"]) { config.nudges.whatsNew = flag }
         if let text = string(["nudges", "gaps"]) {
@@ -1464,6 +1472,15 @@ public enum ConfigLoader {
     # ask: show what is new and install when you say so. auto: download in the background and install on quit.
     install = "ask"                    # ask | auto
 
+    [panes]
+    # A tab with split panes in a window too narrow for them shows the pane you are in, full width, and a one-line
+    # strip for each of the others (its last line of output, a dot when something happened there, purple when its
+    # agent asks). ⌃w h/l/j/k and a click on a strip switch panes; the split comes back when the window widens. The
+    # layout itself is never changed. false: keep the squeezed split.
+    auto_tab = true
+    # How many terminal columns each pane needs before the split is kept (20 to 200).
+    min_columns = 60
+
     [nudges]
     # After an update, once: what is new since the version you last opened, with the new settings. :whatsnew.show
     # opens it any time.
@@ -1776,6 +1793,17 @@ public struct UpdateSettings: Equatable, Sendable {
     public init(check: Bool = true, install: Install = .ask) {
         self.check = check
         self.install = install
+    }
+}
+
+/// `[panes]`.
+public struct PaneSettings: Equatable, Sendable {
+    public var autoTab = true
+    public var minColumns = PanePresentation.defaultMinColumns
+
+    public init(autoTab: Bool = true, minColumns: Int = PanePresentation.defaultMinColumns) {
+        self.autoTab = autoTab
+        self.minColumns = minColumns
     }
 }
 

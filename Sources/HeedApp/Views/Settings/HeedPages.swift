@@ -74,6 +74,18 @@ struct GeneralPage: View {
                 PageLink(page: .tools)
             }
         }
+        SettingsCard(title: "Panes", note: "split panes in a narrow window") {
+            SettingRow("panes.auto_tab") {
+                ConfigSwitch(path: ["panes", "auto_tab"], isOn: model.config.panes.autoTab)
+            }
+            SettingRow("panes.min_columns") {
+                NumberField(
+                    path: ["panes", "min_columns"], value: model.config.panes.minColumns, unit: "columns",
+                    range: PanePresentation.columnBounds,
+                    step: 5
+                )
+            }
+        }
         SettingsCard(title: "Outside the window", note: "menu bar and Dock") {
             SettingRow("ui.menu_bar") {
                 ConfigSwitch(path: ["ui", "menu_bar"], isOn: model.config.showMenuBarItem)

@@ -100,6 +100,14 @@ public final class GhosttySurfaceView: NSView, @preconcurrency NSTextInputClient
         reportCellWidth()
     }
 
+    /// One terminal cell's width in points, as libghostty measured the font (nil until the surface has a size).
+    public var cellWidth: Double? {
+        guard let surface else { return nil }
+        let pixels = ghostty_surface_size(surface).cell_width_px
+        guard pixels > 0 else { return nil }
+        return Double(pixels) / Double(max(window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2, 1))
+    }
+
     // MARK: Reading the screen
 
     /// The visible screen as text, for guessing agent states from output. Cheap enough to poll a few times a second.

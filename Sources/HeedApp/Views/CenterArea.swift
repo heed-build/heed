@@ -5,6 +5,8 @@ import SwiftUI
 /// Tabs and the focused tab's split panes.
 struct CenterArea: View {
     @Environment(AppModel.self) private var model
+    /// The presentation last drawn: what makes the narrow thresholds sticky (`PanePresentation`).
+    @State private var drawn: PanePresentation.Mode?
 
     /// The sides of the section the panes reach: a tab bar, a strip, a helper split or a foot line between a pane and
     /// the section's edge leaves that corner to what is there, so the pane's ring is square against it.
@@ -19,6 +21,18 @@ struct CenterArea: View {
         } ?? false
         if foot || model.visibleHelper != nil { edges.remove(.bottom) }
         return edges
+    }
+
+    /// How the tab's panes are drawn in `width` points: `[panes]` and the terminal's own cell decide.
+    private func presentation(of tab: PaneTab, width: Double) -> PanePresentation {
+        PanePresentation.resolve(
+            .init(
+                tree: tab.tree, focused: tab.focused, userZoomed: tab.zoomed,
+                autoTab: model.config.panes.autoTab && (!ShotMode.active || ShotPeek.folds),
+                area: width, cellWidth: TerminalSurfaces.shared.cellWidth(), minColumns: model.config.panes.minColumns
+            ),
+            previous: drawn
+        )
     }
 
     var body: some View {
@@ -37,6 +51,7 @@ struct CenterArea: View {
             GeometryReader { geometry in
                 VStack(spacing: 0) {
                     if let tab = model.currentTab {
+                        let presentation = presentation(of: tab, width: geometry.size.width)
                         Group {
                             if tab.zoomed, let pane = tab.tree.panes.first(where: { $0.id == tab.focused }) {
                                 PaneView(
@@ -45,10 +60,27 @@ struct CenterArea: View {
                                     tab: tab,
                                     edges: paneEdges
                                 )
+                            } else if presentation.folds {
+                                // Too narrow for the split: the focused pane fills the area and each pane held back
+                                // is a strip under it. The layout is the tab's own and is not touched.
+                                GeometryReader { area in
+                                    VStack(spacing: 0) {
+                                        PaneTreeView(
+                                            tree: presentation.shown, tab: tab, edges: paneEdges.subtracting(.bottom)
+                                        )
+                                        .frame(
+                                            height: max(area.size.height - presentation.stripsHeight, 0),
+                                            alignment: .top
+                                        )
+                                        .clipped()
+                                        PanePeekStrips(peeked: presentation.peeked, tab: tab, edges: paneEdges)
+                                    }
+                                }
                             } else {
                                 PaneTreeView(tree: tab.tree, tab: tab, edges: paneEdges)
                             }
                         }
+                        .onChange(of: presentation.mode) { drawn = presentation.mode }
                         .shotRegion(.panes)
                         // A pane's terminal must survive re-layout (splits, zoom); identity is the pane id, not
                         // position.

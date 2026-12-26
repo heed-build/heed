@@ -138,6 +138,7 @@ enum ShotRunner {
     static func render(_ shot: Shot, into directory: URL) async throws {
         ShotMode.item = shot.item
         let model = AppModel(domain: Fixtures.named(shot.fixture) ?? Fixtures.main, isFixture: true)
+        ShotPeek.reset()
         shot.prepare?(model)
         if let goal = shot.goal { model.openGoalFixture(goal) }
         switch shot.worktrees {

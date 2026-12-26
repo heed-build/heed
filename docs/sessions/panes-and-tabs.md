@@ -213,6 +213,31 @@ Runs are not kept across launches: a run's output is not state.
 
 ![⌃w z: the agent pane filling the center](../images/shots/sessions/zoom.png)
 
+## Narrow windows
+
+Two terminals side by side need about 900 points, three need about 1350 (60 columns each, plus their padding). In a
+window narrower than that, heed stops squeezing them: the pane you are in fills the area and every other pane is a
+30 pt strip under it with its number, its name, its last line of output and the key that brings it back. A dot on the
+strip says something happened there since it went out of sight (blue for new output); when the agent in it asks, the
+strip turns purple and says what it asks. `⌃w h`, `⌃w l`, `⌃w j` and `⌃w k` switch which pane shows, as they always
+moved the focus, and so does a click on a strip.
+
+![A narrow window: the agent fills the area, the shell is a strip with a dot for new output](../images/shots/sessions/panes-folded.png)
+
+Nothing about the layout changes: splitting, closing and sizing work as before, the split comes back by itself when the
+area widens (the line has 24 points of play, so dragging across it does not flip the layout back and forth), and a
+terminal is resized only when the layout does. The width counts what the panes get, not the window: the sessions list,
+the rail and the plan pane have already taken theirs. The plan pane folds first, as one strip, while the terminals still
+fit. `⌃w z` is your own zoom and wins: it hides the strips too. Zen applies the same rule to its centre column.
+
+Turn it off, or change the width a pane needs, in `[panes]` (Settings, General, Panes):
+
+```toml
+[panes]
+auto_tab = true
+min_columns = 60
+```
+
 ## The plan pane
 
 When an agent writes itself a list of steps, the session has a plan, and the plan is one more pane: it opens to the

@@ -50,12 +50,19 @@ takes the form that fits, and `zA` (`rail.flyout`) drives it from the keyboard.
   number of sessions that ask you, the pull request glyph with its check state, a flag with the loose ends and the
   ports. A word shows only when exactly one thing needs you (`asks`, `failing`, `changes`), and only the chip that needs
   you is coloured. Every chip has a tooltip with the whole sentence. `zA`, a click on the handle or a drag of its grip
-  opens it. It rests at three heights: the handle, half (a real split: the terminal gives way and keeps its last
-  lines) and full (over the terminal, which keeps its size). A drag settles on the nearest height when you let go, and
-  the terminal resizes only then. `f` in the open drawer toggles full, `zA` or `⎋` closes. The drawer holds the rail's
-  own cards: the sessions that need you, the Summary, what the session undoes and added, the pull requests (three rows,
-  then `+N more` that opens the popout), the issues, the ports, the loose ends and the dock's four actions.
-  ![The drawer at half height, and its handle](../images/shots/zen/rail-drawer.png)
+  opens it. Under the handle sits one card, 124 points high, for the session in view: the one thing to do now. Nothing
+  in the drawer scrolls. The card picks it by priority: a session that asks you, then a failing check, then changes
+  requested, then the loose ends (one at a time), then a pull request that is ready to merge, and when there is
+  nothing, a quiet "all clear". The main button fits it: **Answer**, **Make it green** (`zf`, which queues the failed
+  checks and the review threads), **Tackle**, **Merge** or **Park**. Beside it, from 480 points, sits a second button
+  (Tackle, while loose ends are left), and `⋯` holds the rest: the diff, a second opinion, Park, Tackle and Open on
+  GitHub. With several things to do, `‹` and `›` (or `h` and `l`) step through them, and the card says `2 of 5`; `↩`
+  runs the main button. There is no Diff button here, because a diff does not fit: `gd` opens the diff over the whole
+  window, one file at a time at this width. The drawer rests at three heights: the handle, the card (a real split: the
+  terminal gives way and keeps its last lines) and the sheet (over the terminal, which keeps its size; the card with the
+  whole queue as one line each under it, and a count for what does not fit). A drag settles on the nearest height
+  when you let go, and the terminal resizes only then. `f` in the open drawer toggles the sheet, `zA` or `⎋` closes.
+  ![The drawer at the card height, and its handle](../images/shots/zen/rail-drawer.png)
   ![The handle: chips, no words](../images/shots/zen/rail-handle.png)
 - The strip and the drawer swap at 720 with the ladder's play: a drag upward changes at 732 and downward at 708.
 - `zi` hides the strip and the drawer, and shows them again. At 1180 and wider it still collapses the column to the
@@ -68,8 +75,9 @@ The bar under the windows shows in NORMAL from Slim up, and says as much of the 
 - The status strip (the mode, the crumb, the hints) shows at Slim and wider. Mini has none. Zen draws its own status
   line instead.
 - The right rail's summary is a sunken well in the bar: the pull request with its check state, the review, the ports
-  and the loose ends. Beside the strip the bar keeps only the pull request and the loose ends. Over the drawer's handle
-  it keeps nothing, since the handle says it. With the rail hidden (`zi`) it keeps all of them (Zen has its own context rail). When the bar
+  and the loose ends. Beside the strip the bar keeps only the pull request and the loose ends. Under 720, over the drawer's
+  handle, the bar is one quiet line: the mode, the session key and `repo / branch` in a dim crumb; the handle says
+  the rest. With the rail hidden (`zi`) it keeps all of them (Zen has its own context rail). When the bar
   is short of room the review goes first, then the ports.
 - There is no "needs you" bar. A blocked agent is never out of reach: the needs-you pill in the title strip (click it,
   or press `ga`, for the next session that needs you; `gy` answers the approvals and `gN` the goals' questions) and

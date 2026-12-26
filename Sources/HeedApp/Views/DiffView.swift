@@ -16,7 +16,8 @@ struct DiffOverlayView: View {
             // the diff are at the foot. Over the session, which stays where it was and inert.
             HeedModal(
                 title: "Changes", chip: ModalChip(model.modeName.pill, Theme.modeColor(model.modeName)), size: .wide,
-                hints: modalHints, onClose: { model.perform(CommandInvocation(name: "overlay.close")) },
+                hints: modalHints(width: geometry.size.width),
+                onClose: { model.perform(CommandInvocation(name: "overlay.close")) },
                 trailing: { headerStatus }
             ) {
                 card(width: ModalSize.wide.width(in: geometry.size.width))
@@ -26,7 +27,13 @@ struct DiffOverlayView: View {
     }
 
     /// The diff's own keys, as bound, at the foot.
-    private var modalHints: [StatusHint] {
+    private func modalHints(width: CGFloat) -> [StatusHint] {
+        // A narrow window has room for the first two: the hunk and the file keys.
+        let all = allModalHints
+        return width < 640 ? Array(all.prefix(2)) : all
+    }
+
+    private var allModalHints: [StatusHint] {
         func key(_ command: String) -> String { model.keyText(for: command, in: "diff") }
         return [
             StatusHint("\(key("diff.hunk.next")) \(key("diff.hunk.prev"))", "hunk"),
@@ -90,27 +97,44 @@ struct DiffOverlayView: View {
 
     /// What the modal shows: the source and the scope, under the header.
     private var toolbar: some View {
-        HStack(spacing: 12) {
-            sourceButton
-            HStack(spacing: 0) {
-                ForEach(DiffScope.cycle, id: \.self) { scope in
-                    segment(scope.title, on: model.diffSource == .worktree && model.diffScope == scope)
-                        .clickRuns(CommandInvocation(name: "diff.scope", arguments: [scope.argument]))
-                }
-                if case let .commit(sha) = model.diffScope, model.diffSource == .worktree {
-                    segment(sha, on: true)
-                }
+        // One row where it fits; under about 600 pt (a narrow window) the scope tabs go on a row of their own.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                sourceButton
+                scopeTabs
+                if model.diffLoading { Text("loading…").foregroundStyle(Theme.fg3) }
+                Spacer()
             }
-            .padding(3)
-            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.raised))
-            .axID("diff-scope")
-            if model.diffLoading { Text("loading…").foregroundStyle(Theme.fg3) }
-            Spacer()
+            .frame(height: 46)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 12) {
+                    sourceButton
+                    if model.diffLoading { Text("loading…").foregroundStyle(Theme.fg3) }
+                    Spacer()
+                }
+                scopeTabs
+            }
+            .padding(.vertical, 8)
         }
         .font(Theme.ui(12))
         .padding(.horizontal, 20)
-        .frame(height: 46)
         .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
+    }
+
+    private var scopeTabs: some View {
+        HStack(spacing: 0) {
+            ForEach(DiffScope.cycle, id: \.self) { scope in
+                segment(scope.title, on: model.diffSource == .worktree && model.diffScope == scope)
+                    .clickRuns(CommandInvocation(name: "diff.scope", arguments: [scope.argument]))
+            }
+            if case let .commit(sha) = model.diffScope, model.diffSource == .worktree {
+                segment(sha, on: true)
+            }
+        }
+        .padding(3)
+        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.raised))
+        .fixedSize()
+        .axID("diff-scope")
     }
 
     /// The scope menu's button: what the modal shows now, and a caret.
@@ -437,20 +461,28 @@ struct DiffOverlayView: View {
         HStack(spacing: 10) {
             Text(file.path).font(Theme.mono(12.5, weight: .medium)).lineLimit(1).truncationMode(.head)
             Text(
-                "\(file.hunks.count) hunk\(file.hunks.count == 1 ? "" : "s") · +\(file.additions) −\(file.deletions)"
+                bodyWidth < 520
+                    ? "+\(file.additions) −\(file.deletions)"
+                    : "\(file.hunks.count) hunk\(file.hunks.count == 1 ? "" : "s") · +\(file.additions) −\(file.deletions)"
             )
             .font(Theme.mono(11.5))
             .foregroundStyle(Theme.fg3)
             .layoutPriority(1)
             Spacer(minLength: 12)
-            Text(file.pull == nil ? "Hover a line and press + to leave a note" : "Hover a line and press + to comment")
-                .font(Theme.ui(12)).foregroundStyle(Theme.fg2).lineLimit(1)
-            HStack(spacing: 0) {
-                segment("Unified", on: !model.diffSplit).clickRuns(model.diffSplit ? splitToggle : nil)
-                segment("Split", on: model.diffSplit).clickRuns(model.diffSplit ? nil : splitToggle)
+            // A narrow window keeps the path, the size and the position: the hint and the split toggle need room.
+            if bodyWidth >= 760 {
+                Text(file
+                    .pull == nil ? "Hover a line and press + to leave a note" : "Hover a line and press + to comment")
+                    .font(Theme.ui(12)).foregroundStyle(Theme.fg2).lineLimit(1)
             }
-            .padding(2)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised))
+            if bodyWidth >= 520 {
+                HStack(spacing: 0) {
+                    segment("Unified", on: !model.diffSplit).clickRuns(model.diffSplit ? splitToggle : nil)
+                    segment("Split", on: model.diffSplit).clickRuns(model.diffSplit ? nil : splitToggle)
+                }
+                .padding(2)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised))
+            }
             Text("\(model.diffFileIndex + 1)/\(model.diffFiles.count)").font(Theme.mono(11.5))
                 .foregroundStyle(Theme.fg3)
         }

@@ -627,6 +627,8 @@ public enum MenuBar {
                 scoped("In the narrow right rail", [
                     ("Next glyph", "rail.flyout.down"), ("Previous glyph", "rail.flyout.up"),
                     ("Open the glyph", "rail.flyout.open"), ("Drawer over the terminal", "rail.drawer.full"),
+                    ("Next up: next item", "rail.drawer.next"), ("Next up: previous item", "rail.drawer.prev"),
+                    ("Next up: main action", "rail.drawer.act"),
                 ], in: ["railstrip", "raildrawer"]),
                 scopedInvocations("In the Group, Sort and Filter choices", [
                     ("Take the first choice", "sessions.menu.pick 1"), ("Take the second", "sessions.menu.pick 2"),

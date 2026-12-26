@@ -686,10 +686,31 @@ struct StatusBar: View {
         return (crumb, worktree.repo, sync)
     }
 
+    /// Under 720 pt, with the drawer's handle above it, the bar is the quiet line: the mode, the session key and one
+    /// dim
+    /// crumb. A state that owns its keys (a confirmation, a half-typed sequence, `:`, a filter) still says so.
+    private var quiet: Bool {
+        railContext.form == .drawer && model.mode != .command && !model.filtering && specialStrip == nil
+            && model.pendingKeys.isEmpty && model.view == .sessions && sessionParts != nil
+    }
+
+    private var quietCrumb: String? {
+        guard quiet, let parts = sessionParts else { return nil }
+        return QuietBar.crumb(
+            repo: parts.repo.name, branch: model.statusWorktree?.branch ?? model.currentSession?.branch
+        )
+    }
+
     /// What the ladder measures: the same values the columns draw.
     private var barContent: StatusBarContent {
         var content = StatusBarContent(mode: model.modeName.pill)
         let parts = sessionParts
+        if let crumb = quietCrumb {
+            content.sessionKey = model.currentSession?.shortID
+            content.crumbText = crumb
+            content.noticeCharacters = model.currentNotice.map(\.text.count)
+            return content
+        }
         content.sessionKey = model.currentSession?.shortID
         content.stepper = StatusStepper.visible(model.mode) ? stepper : nil
         content.stepperKeycaps = StatusStepper.usesKeycaps(model.mode) && !model.filtering
@@ -727,7 +748,9 @@ struct StatusBar: View {
                 {
                     SessionIDChip(id: id, hint: model.mode == .hint, typed: model.hintText)
                 }
-                if let stepper, StatusStepper.visible(model.mode), !dropped.contains(.stepper) { StatusStepperView(
+                if !quiet, let stepper, StatusStepper.visible(model.mode),
+                   !dropped.contains(.stepper)
+                { StatusStepperView(
                     stepper: stepper,
                     dropped: dropped
                 ) }
@@ -740,6 +763,10 @@ struct StatusBar: View {
                 // What is being typed, where the crumb is otherwise.
                 Text(":" + model.commandText).font(Theme.mono(12.5)).foregroundStyle(Theme.fg)
                     .lineLimit(1).truncationMode(.head)
+            } else if let crumb = quietCrumb {
+                StatusSeparator()
+                Text(crumb).font(Theme.mono(12)).foregroundStyle(Theme.fg3).lineLimit(1).truncationMode(.middle)
+                    .axID("status-quiet-crumb")
             } else {
                 if let parts {
                     if !dropped.contains(.crumb) {
@@ -779,7 +806,9 @@ struct StatusBar: View {
     @ViewBuilder private func rightLead(_ dropped: Set<StatusBarLadder.Step>) -> some View {
         HStack(spacing: 22) {
             if let rail = railSummary { StatusRailWell(summary: rail, form: railContext.form, dropped: dropped) }
-            if sessionParts != nil, model.mode != .command, let diff = model.statusDiff, !dropped.contains(.diff) {
+            if !quiet, sessionParts != nil, model.mode != .command, let diff = model.statusDiff,
+               !dropped.contains(.diff)
+            {
                 StatusDiffWell(diff: diff, dropped: dropped)
             }
             notice
@@ -790,7 +819,9 @@ struct StatusBar: View {
     /// The hints, flush right, each with its keycap always showing; or the keys of a half-typed sequence.
     @ViewBuilder private func rightTrail(_ dropped: Set<StatusBarLadder.Step>) -> some View {
         HStack(spacing: 22) {
-            if model.pendingKeys.isEmpty {
+            if quiet {
+                EmptyView()
+            } else if model.pendingKeys.isEmpty {
                 if !dropped.contains(.hintKeys) { hintsLine(dropped) }
             } else {
                 // Half a sequence: the keys so far, and the card over this one that lists what can follow.
@@ -799,7 +830,7 @@ struct StatusBar: View {
                     Text("waiting for the next key").foregroundStyle(Theme.fg3)
                 }
             }
-            if !position.isEmpty { Text(position).foregroundStyle(Theme.fg2) }
+            if !quiet, !position.isEmpty { Text(position).foregroundStyle(Theme.fg2) }
         }
         .lineLimit(1)
     }

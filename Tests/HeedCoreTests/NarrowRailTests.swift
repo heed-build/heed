@@ -166,39 +166,41 @@ import Testing
 
     // MARK: The drawer
 
-    @Test func theDrawerRestsAtThirtyAndHalfIsASplitOfAboutTwoSixty() {
+    @Test func theDrawerRestsAtThirtyAndTheCardSnapIsTheHandleTheCardAndTheInset() {
         #expect(RailDrawer.height(.rest, area: 540) == 30)
-        #expect(RailDrawer.height(.half, area: 540) == 260)
+        #expect(RailDrawer.height(.card, area: 540) == 162)
         #expect(RailDrawer.height(.full, area: 540) == 540)
+        // 30 for the handle, 124 for the card, 8 under it.
+        #expect(RailDrawer.cardSnapHeight == 30 + NextUp.cardHeight + 8)
         // A short window keeps most of its terminal.
-        #expect(RailDrawer.height(.half, area: 300) == 180)
+        #expect(RailDrawer.height(.card, area: 200) == 120)
     }
 
-    @Test func onlyHalfResizesTheTerminal() {
+    @Test func onlyTheCardResizesTheTerminal() {
         #expect(RailDrawer.reserve(.rest, area: 540) == 30)
-        #expect(RailDrawer.reserve(.half, area: 540) == 260)
+        #expect(RailDrawer.reserve(.card, area: 540) == 162)
         // Full lies over the terminal and keeps the handle's slot: the terminal is not resized, so no reflow.
         #expect(RailDrawer.reserve(.full, area: 540) == 30)
     }
 
     @Test func aDragSettlesOnTheNearestSnapWhereItIsReleased() {
         #expect(RailDrawer.snap(releasedAt: 40, area: 540) == .rest)
-        #expect(RailDrawer.snap(releasedAt: 150, area: 540) == .half)
-        #expect(RailDrawer.snap(releasedAt: 380, area: 540) == .half)
-        #expect(RailDrawer.snap(releasedAt: 420, area: 540) == .full)
+        #expect(RailDrawer.snap(releasedAt: 150, area: 540) == .card)
+        #expect(RailDrawer.snap(releasedAt: 340, area: 540) == .card)
+        #expect(RailDrawer.snap(releasedAt: 360, area: 540) == .full)
         #expect(RailDrawer.snap(releasedAt: 540, area: 540) == .full)
         // Dragging up grows it, within the handle and the area.
         #expect(RailDrawer.dragged(from: 30, by: -200, area: 540) == 230)
         #expect(RailDrawer.dragged(from: 30, by: 100, area: 540) == 30)
-        #expect(RailDrawer.dragged(from: 260, by: -900, area: 540) == 540)
+        #expect(RailDrawer.dragged(from: 162, by: -900, area: 540) == 540)
     }
 
-    @Test func zrToggleRestAndHalfAndFInTheOpenDrawerToggleFull() {
-        #expect(RailDrawer.toggled(.rest) == .half)
-        #expect(RailDrawer.toggled(.half) == .rest)
+    @Test func zrToggleRestAndTheCardAndFInTheOpenDrawerToggleFull() {
+        #expect(RailDrawer.toggled(.rest) == .card)
+        #expect(RailDrawer.toggled(.card) == .rest)
         #expect(RailDrawer.toggled(.full) == .rest)
-        #expect(RailDrawer.fullToggled(.half) == .full)
-        #expect(RailDrawer.fullToggled(.full) == .half)
+        #expect(RailDrawer.fullToggled(.card) == .full)
+        #expect(RailDrawer.fullToggled(.full) == .card)
         #expect(RailDrawer.fullToggled(.rest) == .rest)
     }
 

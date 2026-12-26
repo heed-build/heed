@@ -25,7 +25,7 @@ extension Shots {
         // The docs' (`docs/zen/index.md`).
         var out: [Shot] = [
             narrow("zen/rail-strip", width: 1000, keys: "zAj<CR>"),
-            narrow("zen/rail-drawer", width: 560, snap: .half),
+            narrow("zen/rail-drawer", width: 560, snap: .card),
             narrow("zen/rail-handle", width: 560, crop: .inspector, padding: 4),
         ]
         // The strip, at rest and with a card open (the first is the Pull requests flyout by keys: zA, j, ↩).
@@ -36,9 +36,9 @@ extension Shots {
         }
         out.append(narrow("narrow/strip-800-ports", width: 800, keys: "zAjjj<CR>"))
         out.append(narrow("narrow/strip-800-loose", width: 800, keys: "zAjjjj<CR>"))
-        // The drawer: rest, half, full, at each width.
+        // The drawer: rest, card, full, at each width.
         for width in [700.0, 560, 480, 400] as [Double] {
-            for snap in [DrawerSnap.rest, .half, .full] {
+            for snap in [DrawerSnap.rest, .card, .full] {
                 out.append(narrow("narrow/drawer-\(Int(width))-\(snap.rawValue)", width: width, snap: snap))
             }
         }
@@ -56,10 +56,38 @@ extension Shots {
         out.append(narrow("narrow/handle-base-720", width: 720, crop: .inspector, padding: 4))
         out.append(narrow("narrow/handle-base-480", width: 480, crop: .inspector, padding: 4))
         // The drawer's content in its stress cases.
-        out.append(narrow("narrow/drawer-480-many-half", width: 480, variant: "many", snap: .half))
-        out.append(narrow("narrow/drawer-400-asks-half", width: 400, variant: "asks", snap: .half))
-        out.append(narrow("narrow/drawer-560-error-half", width: 560, variant: "error", snap: .half))
-        out.append(narrow("narrow/drawer-560-empty-half", width: 560, variant: "empty", snap: .half))
+        out.append(narrow("narrow/drawer-480-many-card", width: 480, variant: "many", snap: .card))
+        out.append(narrow("narrow/drawer-400-asks-card", width: 400, variant: "asks", snap: .card))
+        out.append(narrow("narrow/drawer-560-error-card", width: 560, variant: "error", snap: .card))
+        out.append(narrow("narrow/drawer-560-empty-card", width: 560, variant: "empty", snap: .card))
+        // The next-up card with the review round's real data, at the four widths (`build-narrow-drawer` compares them
+        // with the design's r10-D); the sheet; the diff overlay at narrow widths.
+        for name in ["ask", "failing", "loose", "three", "ready", "idle"] {
+            for width in [700.0, 560, 480, 400] as [Double] {
+                out.append(narrow(
+                    "narrow/next-\(name)-\(Int(width))", width: width, height: 720, variant: "next-\(name)", snap: .card
+                ))
+            }
+        }
+        for width in [700.0, 560, 480, 400] as [Double] {
+            out.append(narrow(
+                "narrow/next-sheet-\(Int(width))", width: width, height: 720, variant: "next-three", snap: .full
+            ))
+            out.append(narrow(
+                "narrow/next-sheet82-\(Int(width))",
+                width: width,
+                height: 720,
+                variant: "next-failing",
+                snap: .full
+            ))
+            out.append(narrow(
+                "narrow/next-diff-\(Int(width))",
+                width: width,
+                height: 720,
+                variant: "next-failing",
+                keys: "gd"
+            ))
+        }
         // The bar: beside a strip (the pair), beside the handle (none), and with no form on screen (the whole).
         for width in [1000.0, 800] as [Double] {
             out.append(narrow("narrow/bar-\(Int(width))", width: width, crop: .statusBar, padding: 6))

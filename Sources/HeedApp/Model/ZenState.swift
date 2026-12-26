@@ -1,5 +1,8 @@
 import Foundation
 import HeedCore
+#if HEED_GHOSTTY
+    import HeedTerminal
+#endif
 
 /// Zen's state, one object on the model: what the window measured, whether Zen's flat page is on, what its frame and
 /// pin
@@ -22,6 +25,8 @@ final class ZenState {
     private(set) var breaths = 0
     /// The terminal step the person chose; nil: the default (12 pt).
     private(set) var chosenStep: TerminalStep?
+    /// The width of one terminal cell in points as a surface measured it; nil until one has (and in a fixture run).
+    private(set) var measuredCell: Double?
     @ObservationIgnored let persists: Bool
 
     init(persists: Bool = true) {
@@ -30,7 +35,18 @@ final class ZenState {
         chosenStep = persists
             ? (UserDefaults.standard.object(forKey: "terminalStep") as? Int).flatMap(TerminalStep.init(rawValue:))
             : nil
+        #if HEED_GHOSTTY
+            if persists {
+                measuredCell = GhosttyRuntime.cellWidth
+                GhosttyRuntime.onCellWidthChanged = { [weak self] width in
+                    Task { @MainActor in self?.measuredCell = width }
+                }
+            }
+        #endif
     }
+
+    /// The cell Zen sizes its terminal column from: the measured one, else the font's advance (0.6 em) at the step.
+    var cell: Double { measuredCell ?? ZenColumns.assumedCell * step.scale }
 
     var layout: ZenLayout { ZenLayout(shape: shape, quiet: quiet) }
 

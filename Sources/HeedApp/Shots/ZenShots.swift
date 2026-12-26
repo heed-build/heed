@@ -9,6 +9,25 @@ extension Shots {
         var shots = [Shot(
             id: "zen/flat", size: CGSize(width: 1440, height: 760), keys: "zQ", prepare: plans("zen"), fixture: "zen"
         )]
+        // The roomy ladder (design round 6, variant A): each fixture at the widths where the form changes, and INSERT.
+        // `HEED_SHOTS_ONLY=zen/roomy-` renders them; they are for the review sheet, not the docs.
+        if ProcessInfo.processInfo.environment["HEED_ZEN_ROOMY"] == "1" {
+            let fixtures = ["zen", "zen-prs", "zen-asking", "zen-failing", "zen-plan", "zen-12"]
+            for fixture in fixtures {
+                for width in [2056, 1728, 1440, 1336, 1280, 1100] {
+                    shots.append(Shot(
+                        id: "zen/roomy-\(fixture)-\(width)", size: CGSize(width: width, height: 820),
+                        keys: fixture == "zen-asking" ? "jzQ" : "zQ", prepare: plans(fixture), fixture: fixture
+                    ))
+                }
+            }
+            for width in [2056, 1440, 1100] {
+                shots.append(Shot(
+                    id: "zen/roomy-insert-\(width)", size: CGSize(width: width, height: 820), keys: "zQi",
+                    prepare: plans("zen"), fixture: "zen"
+                ))
+            }
+        }
         guard ProcessInfo.processInfo.environment["HEED_ZEN_BUILD"] == "1" else { return shots }
         let widths: [(Int, Int)] = [(1440, 760), (1100, 700), (900, 640), (800, 640), (720, 640)]
         for (width, height) in widths {

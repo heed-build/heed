@@ -5,7 +5,7 @@ import SwiftUI
 // all of it always on screen. One flat field, one font, two text tones; colour is for state only. Nothing here is
 // revealed by the pointer. Design: design-r2/narrow-zen round 4, variant Z-B.
 
-private enum ZenType {
+enum ZenType {
     static let size: CGFloat = 11.5
     static var line: Font { Theme.mono(size) }
 }
@@ -13,23 +13,30 @@ private enum ZenType {
 /// The window in Zen: the bare title row, the sessions, the terminal, the context, the status line.
 struct ZenPage<Center: View>: View {
     let width: CGFloat
+    /// The width of one terminal cell in points (measured, else assumed): the terminal's column is 120 of them.
+    var cell: Double = ZenColumns.assumedCell
     let showsRails: Bool
     @ViewBuilder let center: Center
 
     var body: some View {
-        let columns = ZenColumns.at(width: Double(width))
+        let columns = ZenColumns.at(width: Double(width), cell: cell)
         VStack(spacing: 0) {
             ZenTitleRow()
             if showsRails, columns.sessionsRow { ZenSessionsRow().zenHairline(.horizontal) }
+            // The composition (rails and terminal) is centred: from the width where the rails stop growing, the same
+            // empty field sits on both outer sides, and the hairlines stay with the rails, not the window's edge.
             HStack(spacing: 0) {
+                if showsRails, columns.gutter > 0 { Color.clear.frame(width: CGFloat(columns.gutter)) }
                 if showsRails, columns.sessionsRail > 0 {
-                    ZenSessionRailView().frame(width: CGFloat(columns.sessionsRail)).zenHairline(.vertical)
+                    ZenSessionRailView(form: columns.form, showsKey: columns.sessionsShowKey)
+                        .frame(width: CGFloat(columns.sessionsRail)).zenHairline(.vertical)
                 }
                 center.frame(maxWidth: .infinity, maxHeight: .infinity)
                 if showsRails, columns.contextRail > 0 {
-                    ZenContextRailView().frame(width: CGFloat(columns.contextRail))
+                    ZenContextRailView(form: columns.form).frame(width: CGFloat(columns.contextRail))
                         .zenHairline(.vertical, leading: true)
                 }
+                if showsRails, columns.gutter > 0 { Color.clear.frame(width: CGFloat(columns.gutter)) }
             }
             ZenStatusLineView(columns: showsRails ? columns : .bare)
         }
@@ -68,22 +75,29 @@ struct ZenTitleRow: View {
 
 struct ZenSessionRailView: View {
     @Environment(AppModel.self) private var model
+    var form: ZenRailForm = .lines
+    var showsKey = false
 
     var body: some View {
-        let rail = ZenSessionRail.make(model.zenSessionLines)
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(rail.lines) { line in ZenSessionLineView(line: line) }
+        let cards = form == .cards
+        let rail = ZenSessionRail.make(
+            cards ? model.zenSessionCards : model.zenSessionLines, cap: ZenSessionRail.cap(for: form)
+        )
+        VStack(alignment: .leading, spacing: cards ? 8 : 0) {
+            ForEach(rail.lines) { line in
+                if cards { ZenSessionCardView(line: line) } else { ZenSessionLineView(line: line, showsKey: showsKey) }
+            }
             if rail.more > 0 {
                 Text("+\(rail.more)").font(ZenType.line)
                     .foregroundStyle(rail.moreNeedYou ? Theme.ask : Theme.fg3)
-                    .padding(.horizontal, 12).frame(height: CGFloat(ZenColumns.lineHeight))
+                    .padding(.horizontal, cards ? 14 : 12).frame(height: CGFloat(ZenColumns.lineHeight))
                     .accessibilityLabel(
                         "\(rail.more) more sessions\(rail.moreNeedYou ? ", some of them need you" : "")"
                     )
             }
             Spacer(minLength: 0)
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, cards ? 10 : 6).padding(.horizontal, cards ? 10 : 0)
         .frame(maxHeight: .infinity, alignment: .top)
         .axID("zen-sessions")
     }
@@ -93,12 +107,17 @@ private struct ZenSessionLineView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var scheme
     let line: ZenSessionLine
+    var showsKey = false
 
     var body: some View {
         HStack(spacing: 8) {
             StateGlyph(state: line.state)
             Text(line.title).font(ZenType.line).lineLimit(1).truncationMode(.tail)
                 .foregroundStyle(line.needsYou ? Theme.ask : Theme.fg)
+            if showsKey, let key = line.key {
+                Spacer(minLength: 4)
+                Text(key).font(ZenType.line).foregroundStyle(Theme.fg3)
+            }
         }
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity, minHeight: CGFloat(ZenColumns.lineHeight), alignment: .leading)
@@ -140,51 +159,20 @@ struct ZenSessionsRow: View {
 
 struct ZenContextRailView: View {
     @Environment(AppModel.self) private var model
+    var form: ZenRailForm = .lines
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let context = model.zenContext, !context.isEmpty, let session = model.currentSession {
-                if let summary = context.summary {
-                    ZenRowButton(
-                        help: Clicks.help(CommandInvocation(name: "rail.timeline")),
-                        label: "Summary: \(summary). Opens the timeline", wraps: true,
-                        action: { model.clickHint(CommandInvocation(name: "rail.timeline")) }
-                    ) {
-                        Text(summary).font(ZenType.line).foregroundStyle(Theme.fg3)
-                            .lineSpacing(2).fixedSize(horizontal: false, vertical: true)
-                            .padding(.vertical, 2)
-                    }
-                    .padding(.bottom, 10)
-                }
-                if !context.pulls.lines.isEmpty {
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(context.pulls.lines) { ZenPullLineView(line: $0) }
-                        if context.pulls.more > 0 {
-                            ZenRowButton(
-                                help: "Every pull request in a popout",
-                                label: "\(context.pulls.more) more pull requests",
-                                action: { model.clickHint(CommandInvocation(name: "rail.pulls")) }
-                            ) {
-                                Text("+\(context.pulls.more)").font(ZenType.line).foregroundStyle(Theme.fg3)
-                            }
-                        }
-                    }
-                    .padding(.bottom, 12)
-                }
-                if let plan = context.plan { ZenPlanLineView(plan: plan).padding(.bottom, 12) }
-                if context.looseEnds > 0 {
-                    ZenRowButton(
-                        help: Clicks.help(CommandInvocation(name: "helpers.loose")),
-                        label: context.looseEnds == 1 ? "1 loose end" : "\(context.looseEnds) loose ends",
-                        action: { model.clickHint(CommandInvocation(name: "helpers.loose")) }
-                    ) {
-                        Text("⚑ \(context.looseEnds) loose end\(context.looseEnds == 1 ? "" : "s")")
-                            .font(ZenType.line).foregroundStyle(Theme.fg3).lineLimit(1)
-                    }
-                    .padding(.bottom, 12)
-                }
+                if form == .cards { ZenCardsContext(context: context) } else { linesContext(context) }
                 if !context.finished.isEmpty {
-                    ZenFoldGroup(group: .closed, count: context.finished.total, session: session.id) {
+                    ZenFoldGroup(
+                        group: .closed,
+                        count: context.finished.total,
+                        session: session.id,
+                        cards: form == .cards,
+                        word: context.finished.lines.allSatisfy(\.merged) ? "merged" : "merged or closed"
+                    ) {
                         ForEach(context.finished.lines) { line in
                             ZenLinkLineView(
                                 link: .pull(line.ref), glyph: line.glyph, number: line.number, title: line.title,
@@ -193,10 +181,15 @@ struct ZenContextRailView: View {
                         }
                         ZenMoreLine(more: context.finished.more, what: "closed pull requests", command: "rail.pulls")
                     }
-                    .padding(.bottom, 12)
+                    .padding(.bottom, form == .cards ? 4 : 12)
                 }
                 if !context.issues.isEmpty {
-                    ZenFoldGroup(group: .issues, count: context.issues.total, session: session.id) {
+                    ZenFoldGroup(
+                        group: .issues,
+                        count: context.issues.total,
+                        session: session.id,
+                        cards: form == .cards
+                    ) {
                         ForEach(context.issues.lines) { line in
                             ZenLinkLineView(
                                 link: .issue(line.ref), glyph: line.glyph, number: line.number, title: line.title,
@@ -205,21 +198,66 @@ struct ZenContextRailView: View {
                         }
                         ZenMoreLine(more: context.issues.more, what: "issues", command: "rail.issues")
                     }
-                    .padding(.bottom, 12)
+                    .padding(.bottom, form == .cards ? 4 : 12)
                 }
             }
             Spacer(minLength: 0)
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, form == .cards ? 10 : 6).padding(.horizontal, form == .cards ? 10 : 0)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .axID("zen-context")
+    }
+
+    /// The lines of the built rail: the summary sentence, `#44 ✗ 3/5`, `3/9 step`, `⚑ 2 loose ends`.
+    @ViewBuilder private func linesContext(_ context: ZenContext) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let summary = context.summary {
+                ZenRowButton(
+                    help: Clicks.help(CommandInvocation(name: "rail.timeline")),
+                    label: "Summary: \(summary). Opens the timeline", wraps: true,
+                    action: { model.clickHint(CommandInvocation(name: "rail.timeline")) }
+                ) {
+                    Text(summary).font(ZenType.line).foregroundStyle(Theme.fg3)
+                        .lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+                        .padding(.vertical, 2)
+                }
+                .padding(.bottom, 10)
+            }
+            if !context.pulls.lines.isEmpty {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(context.pulls.lines) { ZenPullLineView(line: $0) }
+                    if context.pulls.more > 0 {
+                        ZenRowButton(
+                            help: "Every pull request in a popout",
+                            label: "\(context.pulls.more) more pull requests",
+                            action: { model.clickHint(CommandInvocation(name: "rail.pulls")) }
+                        ) {
+                            Text("+\(context.pulls.more)").font(ZenType.line).foregroundStyle(Theme.fg3)
+                        }
+                    }
+                }
+                .padding(.bottom, 12)
+            }
+            if let plan = context.plan { ZenPlanLineView(plan: plan).padding(.bottom, 12) }
+            if context.looseEnds > 0 {
+                ZenRowButton(
+                    help: Clicks.help(CommandInvocation(name: "helpers.loose")),
+                    label: context.looseEnds == 1 ? "1 loose end" : "\(context.looseEnds) loose ends",
+                    action: { model.clickHint(CommandInvocation(name: "helpers.loose")) }
+                ) {
+                    Text("⚑ \(context.looseEnds) loose end\(context.looseEnds == 1 ? "" : "s")")
+                        .font(ZenType.line).foregroundStyle(Theme.fg3).lineLimit(1)
+                }
+                .padding(.bottom, 12)
+            }
+        }
     }
 }
 
 /// A line of the context rail that can be clicked and is never needed: a button with no chrome (so the keyboard
 /// reaches it and VoiceOver reads it), the pointing hand, and a sunken wash under the pointer. Nothing else about it
 /// changes with the pointer.
-private struct ZenRowButton<Content: View>: View {
+struct ZenRowButton<Content: View>: View {
     let help: String
     let label: String
     var wraps = false
@@ -240,7 +278,7 @@ private struct ZenRowButton<Content: View>: View {
     }
 }
 
-private struct ZenRowStyle: ButtonStyle {
+struct ZenRowStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         ZenRowBody(configuration: configuration)
     }
@@ -267,6 +305,9 @@ private struct ZenFoldGroup<Lines: View>: View {
     let group: ZenGroup
     let count: Int
     let session: String
+    var cards = false
+    /// What a card's fold calls the finished pull requests (`merged`).
+    var word = "merged"
     @ViewBuilder let lines: Lines
 
     var body: some View {
@@ -277,7 +318,11 @@ private struct ZenFoldGroup<Lines: View>: View {
                 help: open ? "Fold" : "Show", label: group.spoken(count: count, open: open),
                 action: { model.toggleRailFold(key) }
             ) {
-                Text(group.label(count: count, open: open)).font(ZenType.line).foregroundStyle(Theme.fg3).lineLimit(1)
+                Text(cards ? group.cardLabel(count: count, open: open, word: word) : group.label(
+                    count: count,
+                    open: open
+                ))
+                .font(ZenType.line).foregroundStyle(Theme.fg3).lineLimit(1)
             }
             .accessibilityAddTraits(.isButton)
             if open { lines }
@@ -363,15 +408,7 @@ private struct ZenPullLineView: View {
         .font(ZenType.line).lineLimit(1)
     }
 
-    private var color: Color {
-        switch line.mark {
-        case .failing: Theme.err
-        case .changes: Theme.block
-        case .running: Theme.busy
-        case .ready: Theme.done
-        case .waiting: Theme.fg3
-        }
-    }
+    private var color: Color { line.mark.zenColor }
 }
 
 private struct ZenPlanLineView: View {

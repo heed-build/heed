@@ -122,15 +122,14 @@ appear. What changes is how it is drawn.
 ![Zen at 1440 points wide: the sessions, the terminal, the context and the status line on one flat field](../images/shots/zen/flat.png)
 
 The whole window is one flat colour: pure black in the dark appearance, pure white in the light one, following
-`[ui] appearance`. The terminal's background is the same colour, so it has no edge. There is no glass, island, shadow or
-card, only a hairline between the columns, one font, two text tones, and colour for state alone: purple when something
+`[ui] appearance`. The terminal's background is the same colour, so it has no edge. There is no glass, island or shadow, only a hairline between the columns, one font, two text tones, and colour for state alone: purple when something
 asks you, red for a failing check, blue for what is moving, green for INSERT.
 
 | Shown | Never shown |
 |---|---|
 | **Sessions**: one line each, a state glyph and a short title; the one in view sunken; the ones that need you in the ask colour; at most eight, then `+4` | Repo groups, notes, pills, counts, filters, a bottom bar, scrolling |
 | **Terminal**: your agent or shell, with its cursor. In a split every pane has a header, all the same height | Pane headers when a tab has one pane, borders, focus rings, glass, shadows |
-| **Context** for the session in view: the first sentence of its Summary; its pull requests as `#44 ✗ 3/5`, worst first, at most three, then `+2`; the plan as `3/9 Cache the lo…` (blue while it moves, purple while it waits for you); `⚑ 2 loose ends`; then two folded lines, `▸ 96 closed` (merged and closed pull requests) and `▸ 3 issues` (the issues linked to the session), each opening to at most five lines and `+N` | Cards, headings, dock buttons, ports |
+| **Context** for the session in view: the first sentence of its Summary; its pull requests as `#44 ✗ 3/5`, worst first, at most three, then `+2`; the plan as `3/9 Cache the lo…` (blue while it moves, purple while it waits for you); `⚑ 2 loose ends`; then two folded lines, `▸ 96 closed` (merged and closed pull requests) and `▸ 3 issues` (the issues linked to the session), each opening to at most five lines and `+N` | Headings, dock buttons, ports (cards come only on [wide windows](#wide-windows-room-for-cards)) |
 | **Status line**: the mode (NORMAL, INSERT, COMMAND, always), the session's key, `repo / branch`, the Run control as glyphs (▶ and ⌄, when the session has a worktree to run in), and at the right at most one thing: `? asks`, a failing check (`✗ lint`) or a message | Hints, sync, the stepper, the diff well |
 
 A session's lines wear the same state glyphs as the sidebar, and a glyph on its own always has a spoken sentence for
@@ -153,13 +152,45 @@ between split panes moves nothing; the focused pane is the one whose header is a
 The Run control (`g!` runs the last task again, `!` picks one) sits in the status line, a ▶ that shows the task's state
 (running, passed, failed) as the title bar's does.
 
+### Wide windows: room for cards
+
+The terminal is a column of 120 characters (heed measures the real width of a character, so the column is 120 of
+them whatever the font and its size). The rails take the room that is left, and the whole group (sessions, terminal,
+context) is centred.
+
+| Width | Rails (each) | What they draw |
+|---|---|---|
+| 1336 and up | 220 growing to 300 points | Cards |
+| 1180 to 1335 | 144 growing to 220 points | Lines, with wider titles and the session's two-letter id |
+| 900 to 1179 | 140 points | Lines |
+
+From about 1490 points the rails stop growing at 300 points and the terminal stays a column, so the rest of the width
+is the same empty field on both outer sides: the rails move in from the edges of the window and sit beside the
+terminal. The hairlines go with them, the field stays flat to the window's edges.
+
+In the card form (a hairline outline, 10 point corners, no shadow and no fill):
+
+- **Sessions**: a card each, the state glyph and the title (two lines at most), a line of what the session is doing or
+  asks (`asked a question`, `running tests`), its repo's tile and two-letter id. The one in view is sunken, the ones
+  that need you are outlined in the ask colour. At most six, in the order you used them (the collapsed rail's, so the
+  one in view is first), then `+4`, in the ask colour when one of those needs you. In the line form the order is the
+  sidebar's.
+- **Context**: the Summary (up to four lines); a card for each pull request, with a thin line of its checks (green
+  passed, red failed, blue still running) and `27/28 · build failing · no review`; the plan with its progress line,
+  the current step and `next:` the one after; the loose ends with the first three as one line each; then `› 2 linked
+  issues` and `› 96 merged`, folded. A fact heed does not know yet is left out of its card, never fetched for it.
+
+Every card is a button, as every line is: a click does what the line's click does, the pointer shows the same
+sunken wash and the pointing hand, and VoiceOver reads the whole card.
+
 ### When the window narrows
 
 The rails give way in a fixed order. The terminal keeps what they leave.
 
 | Width | Sessions | Context |
 |---|---|---|
-| 900 and up | A column, 140 points | A column, 140 points |
+| 1180 and up | Grow as above | Grow as above |
+| 900 to 1179 | A column, 140 points | A column, 140 points |
 | 800 to 899 | A column, 120 points | Gone: what matters becomes chips in the status line |
 | Under 800 | One row at the top: the session in view and `2 of 12` | Chips in the status line |
 

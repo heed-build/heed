@@ -11,6 +11,9 @@ struct ZenViewsGuardTests {
         (try? String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)) ?? ""
     }
 
+    /// Every Zen view file: the page and its rails, and the cards.
+    static let viewFiles = ["Sources/HeedApp/Views/ZenColumnsViews.swift", "Sources/HeedApp/Views/ZenCardViews.swift"]
+
     static let allowedTheme: Set<String> = [
         "fg", "fg3", "ask", "err", "busy", "done", "block", "zenField", "modeColor", "mono",
     ]
@@ -47,9 +50,11 @@ struct ZenViewsGuardTests {
     }
 
     @Test func zenViewsUseOnlyTheFieldTheTwoTonesAndStateColours() {
-        let text = Self.source("Sources/HeedApp/Views/ZenColumnsViews.swift")
-        #expect(!text.isEmpty)
-        #expect(Self.strayColours(in: text).isEmpty, "\(Self.strayColours(in: text))")
+        for file in Self.viewFiles {
+            let text = Self.source(file)
+            #expect(!text.isEmpty, Comment(rawValue: file))
+            #expect(Self.strayColours(in: text).isEmpty, "\(file): \(Self.strayColours(in: text))")
+        }
     }
 
     @Test func theGuardSeesAHardCodedColour() {
@@ -67,18 +72,55 @@ struct ZenViewsGuardTests {
     }
 
     @Test func zenDrawsNoShadowOrMaterial() {
-        let text = Self.source("Sources/HeedApp/Views/ZenColumnsViews.swift")
-        for banned in [
-            ".shadow(",
-            ".glassEffect",
-            "Material",
-            ".island(",
-            ".section(",
-            ".raisedCard(",
-            "RoundedRectangle",
-        ] {
-            #expect(!text.contains(banned), "\(banned) in Zen's views")
+        for file in Self.viewFiles {
+            let text = Self.source(file)
+            for banned in [".shadow(", ".glassEffect", "Material", ".island(", ".section(", ".raisedCard(", "accent:"] {
+                #expect(!text.contains(banned), "\(banned) in \(file)")
+            }
         }
+    }
+
+    /// The cards' one shape is a 10 point rounded rectangle, and it only ever draws a hairline outline (a stroke) or
+    /// the sunken tint and wash, a share of the text colour: never a coloured fill, a shadow or an accent bar.
+    static func strayShapes(in text: String) -> [String] {
+        var found: [String] = []
+        for line in text.components(separatedBy: "\n") {
+            let code = line.trimmingCharacters(in: .whitespaces)
+            if code.hasPrefix("//") { continue }
+            if code.contains("UnevenRoundedRectangle") || code.contains("Capsule(") || code.contains("Circle()") {
+                found.append(code)
+            }
+            guard code.contains("RoundedRectangle(") else { continue }
+            let outline = code.contains(".strokeBorder(") || code.contains(".stroke(")
+            let tint = code.contains(".fill(Theme.fg.opacity(")
+            let shape = code.contains(".contentShape(") || code.contains(".clipShape(")
+            let declaration = code.hasPrefix("RoundedRectangle(") || code.contains("// ")
+            if !(outline || tint || shape || declaration) { found.append(code) }
+        }
+        return found
+    }
+
+    @Test func cardsAreHairlineOutlinesWithNoFillOrAccentBar() {
+        let cards = Self.source("Sources/HeedApp/Views/ZenCardViews.swift")
+        #expect(cards.contains("RoundedRectangle(cornerRadius: ZenCard.radius)") && cards
+            .contains("static let radius: CGFloat = 10"))
+        #expect(Self.strayShapes(in: cards).isEmpty, "\(Self.strayShapes(in: cards))")
+        // The page's own file draws no rounded shape at all: only the cards do.
+        #expect(!Self.source(Self.viewFiles[0]).contains("RoundedRectangle"))
+        // No bar down a card's side: a card's rectangles are the 2 point lines (checks, progress) only.
+        for line in cards.components(separatedBy: "\n")
+            where line.contains(".frame(width: 2") || line.contains(".frame(width: 3")
+        {
+            #expect(Bool(false), "an accent bar: \(line)")
+        }
+    }
+
+    @Test func theGuardSeesAColouredCardFillAndAShadow() {
+        #expect(!Self.strayShapes(in: "x.background(RoundedRectangle(cornerRadius: 10).fill(Theme.ask))").isEmpty)
+        #expect(Self.strayShapes(in: "x.overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.ask))").isEmpty)
+        #expect(Self.strayShapes(in: "x.background(RoundedRectangle(cornerRadius: 10).fill(Theme.fg.opacity(0.06)))")
+            .isEmpty)
+        #expect(!Self.strayShapes(in: "x.clipShape(Capsule())").isEmpty)
     }
 
     // MARK: Panes and the context rail
@@ -102,7 +144,7 @@ struct ZenViewsGuardTests {
     }
 
     @Test func everyContextLineIsAButtonAndTheRunSplitIsInTheStatusLine() {
-        let text = Self.source("Sources/HeedApp/Views/ZenColumnsViews.swift")
+        let text = Self.viewFiles.map { Self.source($0) }.joined(separator: "\n")
         for command in ["rail.timeline", "pane.plan", "helpers.loose", "rail.pulls", "rail.issues"] {
             #expect(text.contains("\"\(command)\""), Comment(rawValue: command))
         }

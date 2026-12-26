@@ -139,7 +139,8 @@ struct MainWindow: View {
     private func zenPage() -> some View {
         GeometryReader { geometry in
             ZenPage(
-                width: geometry.size.width, showsRails: model.view == .sessions && !model.settingsShown
+                width: geometry.size.width, cell: model.zen.cell,
+                showsRails: model.view == .sessions && !model.settingsShown
             ) {
                 if model.settingsShown {
                     SettingsView(section: model.settingsShownPage, embedded: true)

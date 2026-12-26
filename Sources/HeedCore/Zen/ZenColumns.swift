@@ -20,7 +20,19 @@ public enum ZenInk {
     public static func hoverWash(dark: Bool) -> Double { dark ? 0.10 : 0.07 }
 }
 
-/// Which columns the window's width leaves, and how wide they are.
+/// How a rail draws its content: lines (a glyph and a title, 22 points each) or hairline-outlined cards.
+public enum ZenRailForm: String, Equatable, Sendable {
+    case lines, cards
+}
+
+/// Which columns the window's width leaves, how wide they are, and where the group of them sits.
+///
+/// Under 1180 the rails are the built slim form (140 points, or 120 and one rail under 900) and the terminal takes
+/// the rest. From 1180 the rails grow with the window, `(window - terminal column) / 2` clamped from 140 to 300, so
+/// the terminal stays a comfortable column (120 columns of the real cell, `terminalColumn(cell:)`). Once the rails
+/// are at their maximum the whole composition (sessions rail, terminal, context rail) is centred with equal outer
+/// gutters: the rails leave the window's edges and sit beside the terminal. Design: design-r2/narrow-zen, round 6,
+/// variant A, with the owner's "railings can start moving off edges too".
 public struct ZenColumns: Equatable, Sendable {
     /// Width of the sessions rail; 0 when the sessions are one row at the top (`sessionsRow`).
     public var sessionsRail: Double
@@ -28,6 +40,9 @@ public struct ZenColumns: Equatable, Sendable {
     public var contextRail: Double
     public var sessionsRow: Bool
     public var chips: Bool
+    /// The empty field on each outer side of the composition: 0 until the window is wider than the composition.
+    public var gutter: Double
+    public var form: ZenRailForm
 
     public static let rail = 140.0
     public static let narrowSessionsRail = 120.0
@@ -35,25 +50,69 @@ public struct ZenColumns: Equatable, Sendable {
     public static let bothRails = 900.0
     /// From this width the sessions stay a column; under it they are one row.
     public static let sessionsColumn = 800.0
+    /// From this width the rails grow beyond 140 points.
+    public static let growsFrom = 1180.0
+    /// The widest a rail gets.
+    public static let railMax = 300.0
+    /// A rail this wide (or wider) draws cards: they need room for a 10 point inset and 10 points of padding (design:
+    /// 220).
+    public static let cardsFromRail = 220.0
+    /// From this rail width a session line also says its two-letter id.
+    public static let keyFromRail = 180.0
+    /// The terminal column's columns, and the cell width assumed until a terminal reports the real one (JetBrains
+    /// Mono's advance is 0.6 em, 7.2 points at 12).
+    public static let terminalColumns = 120.0
+    public static let assumedCell = 7.2
+    /// Ghostty's window padding either side of the text (`window-padding-x`).
+    public static let terminalPadding = 14.0
 
     /// No rails and no chips: a view that is not the sessions' has only the status line's own items.
-    public static let bare = ZenColumns(sessionsRail: 0, contextRail: 0, sessionsRow: false, chips: false)
+    public static let bare = ZenColumns(
+        sessionsRail: 0, contextRail: 0, sessionsRow: false, chips: false, gutter: 0, form: .lines
+    )
 
-    public static func at(width: Double) -> ZenColumns {
+    /// The terminal's column: 120 columns of `cell` points and the padding, whole points.
+    public static func terminalColumn(cell: Double = assumedCell) -> Double {
+        (terminalColumns * max(cell, 1) + 2 * terminalPadding).rounded(.down)
+    }
+
+    /// The widest the composition gets: both rails at their maximum and the terminal column.
+    public static func compositionMax(cell: Double = assumedCell) -> Double {
+        2 * railMax + terminalColumn(cell: cell)
+    }
+
+    public static func at(width: Double, cell: Double = assumedCell) -> ZenColumns {
+        if width >= growsFrom {
+            let column = terminalColumn(cell: cell)
+            let side = min(max(((width - column) / 2).rounded(.down), rail), railMax)
+            let gutter = max(0, ((width - compositionMax(cell: cell)) / 2).rounded(.down))
+            return ZenColumns(
+                sessionsRail: side, contextRail: side, sessionsRow: false, chips: false, gutter: gutter,
+                form: side >= cardsFromRail ? .cards : .lines
+            )
+        }
         if width >= bothRails { return ZenColumns(
             sessionsRail: rail,
             contextRail: rail,
             sessionsRow: false,
-            chips: false
+            chips: false,
+            gutter: 0,
+            form: .lines
         ) }
         if width >= sessionsColumn {
-            return ZenColumns(sessionsRail: narrowSessionsRail, contextRail: 0, sessionsRow: false, chips: true)
+            return ZenColumns(
+                sessionsRail: narrowSessionsRail, contextRail: 0, sessionsRow: false, chips: true, gutter: 0,
+                form: .lines
+            )
         }
-        return ZenColumns(sessionsRail: 0, contextRail: 0, sessionsRow: true, chips: true)
+        return ZenColumns(sessionsRail: 0, contextRail: 0, sessionsRow: true, chips: true, gutter: 0, form: .lines)
     }
 
-    /// What is left for the terminal.
-    public func terminalWidth(window: Double) -> Double { max(0, window - sessionsRail - contextRail) }
+    /// What is left for the terminal: the window less the rails and the two gutters.
+    public func terminalWidth(window: Double) -> Double { max(0, window - sessionsRail - contextRail - 2 * gutter) }
+
+    /// A session line says its id when the rail has room for it.
+    public var sessionsShowKey: Bool { sessionsRail >= Self.keyFromRail }
 
     /// Rows and lines are 22 points tall.
     public static let lineHeight = 22.0
@@ -68,13 +127,21 @@ public struct ZenSessionLine: Equatable, Sendable, Identifiable {
     public var state: AgentState
     public var current: Bool
     public var needsYou: Bool
+    /// The session's two-letter id (`ur`), the key that goes to it; nil before it has one.
+    public var key: String?
+    /// The few words a card says under the title (`asked a question`, `Bash`); nil when there is nothing to say.
+    public var note: String?
 
-    public init(id: String, title: String, state: AgentState, current: Bool) {
+    public init(
+        id: String, title: String, state: AgentState, current: Bool, key: String? = nil, note: String? = nil
+    ) {
         self.id = id
         self.title = title
         self.state = state
         self.current = current
         needsYou = state.needsYou
+        self.key = key
+        self.note = note
     }
 
     /// For VoiceOver: the whole sentence the glyph and the colour stand for.
@@ -100,6 +167,11 @@ public struct ZenSessionRail: Equatable, Sendable {
     public var moreNeedYou: Bool
 
     public static let maxLines = 8
+    /// Cards are taller than lines: six of them, then `+N`.
+    public static let maxCards = 6
+
+    /// The cap of the form the rail is drawn in.
+    public static func cap(for form: ZenRailForm) -> Int { form == .cards ? maxCards : maxLines }
 
     /// The sidebar's order, the first `cap` of it. A current session beyond the cap takes the last line, so the one in
     /// view is never the one that is hidden. Never scrolls.
@@ -168,18 +240,74 @@ public struct ZenPullLine: Equatable, Sendable, Identifiable {
     /// The PR it is, for the click that opens it (nil in a line made from numbers alone).
     public var ref: PullRef?
     public var id: Int { number }
+    /// What a card needs beyond the line: the title, the checks and the review. Empty or zero when heed does not know
+    /// (the card then falls back to the shorter form).
+    public var title: String
+    public var passed: Int
+    public var failed: Int
+    public var pending: Int
+    public var failedName: String?
+    public var review: ReviewDecision?
+    public var isDraft: Bool
 
     public init(
-        number: Int, mark: Mark, passed: Int, failed: Int, pending: Int, isDraft: Bool = false, ref: PullRef? = nil
+        number: Int, mark: Mark, passed: Int, failed: Int, pending: Int, isDraft: Bool = false, ref: PullRef? = nil,
+        title: String = "", failedName: String? = nil, review: ReviewDecision? = nil
     ) {
         self.number = number
         self.ref = ref
         self.mark = mark
+        self.title = title
+        self.passed = passed
+        self.failed = failed
+        self.pending = pending
+        self.failedName = failedName
+        self.review = review
+        self.isDraft = isDraft
         let total = passed + failed + pending
         note = total > 0 ? "\(passed)/\(total)" : (isDraft ? "draft" : "")
     }
 
-    public var spoken: String { "Pull request \(number) \(mark.word)" + (note.isEmpty ? "" : ", \(note)") }
+    public var total: Int { passed + failed + pending }
+
+    /// The thin checks line of a card: what share of the checks passed, failed and still run (each 0 to 1; all 0 with
+    /// no checks).
+    public var checkShares: (passed: Double, failed: Double, pending: Double) {
+        guard total > 0 else { return (0, 0, 0) }
+        let all = Double(total)
+        return (Double(passed) / all, Double(failed) / all, Double(pending) / all)
+    }
+
+    /// `27/28 · build failing · no review`: the checks, what they say, and the review. A word is left out when heed
+    /// does not know it, so a PR whose checks are not read yet says only its review.
+    public var status: String {
+        var parts: [String] = []
+        if total > 0 { parts.append("\(passed)/\(total)") }
+        if failed > 0 {
+            parts.append(failedName.map { "\(String($0.prefix(16))) failing" } ?? "\(failed) failing")
+        } else if pending > 0 {
+            parts.append("\(pending) running")
+        } else if total > 0, mark != .ready {
+            // A ready PR's `ready to merge` already says it.
+            parts.append("all passed")
+        }
+        switch review {
+        case .approved?: parts.append("approved")
+        case .changesRequested?: parts.append("changes requested")
+        default: parts.append(isDraft ? "draft" : "no review")
+        }
+        if mark == .ready { parts.append("ready to merge") }
+        return parts.joined(separator: " · ")
+    }
+
+    public var spoken: String {
+        "Pull request \(number) \(mark.word)" + (note.isEmpty ? "" : ", \(note)")
+    }
+
+    /// For a card: the title as well, and the whole status.
+    public var cardSpoken: String {
+        "Pull request \(number)\(title.isEmpty ? "" : " \(title)") \(mark.word), \(status.replacingOccurrences(of: " · ", with: ", "))"
+    }
 
     /// A PR's mark from what heed knows of it.
     public static func mark(failed: Int, pending: Int, changesRequested: Bool, ready: Bool) -> Mark {
@@ -235,6 +363,15 @@ public enum ZenGroup: String, Sendable, CaseIterable {
         case .issues: count == 1 ? "issue" : "issues"
         }
         return "\(open ? "▾" : "▸") \(count) \(noun)"
+    }
+
+    /// The card form's fold: `› 2 linked issues`, `› 96 merged` (open: `⌄`).
+    public func cardLabel(count: Int, open: Bool, word: String = "merged") -> String {
+        let noun = switch self {
+        case .closed: word
+        case .issues: count == 1 ? "linked issue" : "linked issues"
+        }
+        return "\(open ? "⌄" : "›") \(count) \(noun)"
     }
 
     public func spoken(count: Int, open: Bool) -> String {
@@ -306,13 +443,22 @@ public struct ZenPlanLine: Equatable, Sendable {
     public var total: Int
     public var step: String
     public var tone: Tone
+    /// Steps that are done: the plan card's progress line.
+    public var done: Int
+    /// The step after the current one, for the card's `next:` line; nil on the last.
+    public var next: String?
 
-    public init(position: Int, total: Int, step: String, tone: Tone) {
+    public init(position: Int, total: Int, step: String, tone: Tone, done: Int = 0, next: String? = nil) {
         self.position = position
         self.total = total
         self.step = step
         self.tone = tone
+        self.done = done
+        self.next = next
     }
+
+    /// The card's progress hairline: how much of the plan is done, 0 to 1.
+    public var progress: Double { total > 0 ? Double(done) / Double(total) : 0 }
 
     public var fraction: String { "\(position)/\(total)" }
 
@@ -335,13 +481,19 @@ public struct ZenPlanLine: Equatable, Sendable {
         let step = steps[index]
         let finished = steps.allSatisfy { $0.state == .done }
         let tone: Tone = step.needsYou ? .waiting : (working && !finished ? .moving : .rest)
-        return ZenPlanLine(position: index + 1, total: steps.count, step: step.title, tone: tone)
+        let next = index + 1 < steps.count ? steps[index + 1].title : nil
+        return ZenPlanLine(
+            position: index + 1, total: steps.count, step: step.title, tone: tone,
+            done: steps.count { $0.state == .done }, next: next
+        )
     }
 }
 
 public enum ZenSummary {
     /// The longest the rail shows; the column is 140 points of 11.5 pt text, three or four lines.
     public static let maxCharacters = 64
+    /// The card form's: a 270 point card holds four lines of about 36 characters.
+    public static let maxCardCharacters = 130
 
     /// The first sentence of the Summary, cut at a word with `…` when it is long. Nil for nothing to say.
     public static func sentence(_ text: String?, limit: Int = maxCharacters) -> String? {
@@ -372,25 +524,33 @@ public enum ZenSummary {
 /// What the context rail holds for the session in view.
 public struct ZenContext: Equatable, Sendable {
     public var summary: String?
+    /// The same sentence, allowed the length of a card's four lines.
+    public var cardSummary: String?
     public var pulls: ZenPulls
     public var plan: ZenPlanLine?
     public var looseEnds: Int
+    /// The first three loose ends' texts, for the card; empty when heed has only the count.
+    public var looseEndTexts: [String]
     /// Merged and closed PRs, folded under one line.
     public var finished: ZenFolded<ZenFinishedLine>
     /// The issues linked to the session's PRs and branch, folded under one line.
     public var issues: ZenFolded<ZenIssueLine>
 
     public init(
-        summary: String?, pulls: ZenPulls, plan: ZenPlanLine?, looseEnds: Int,
+        summary: String?, pulls: ZenPulls, plan: ZenPlanLine?, looseEnds: Int, looseEndTexts: [String] = [],
         finished: ZenFolded<ZenFinishedLine> = .none, issues: ZenFolded<ZenIssueLine> = .none
     ) {
         self.summary = ZenSummary.sentence(summary)
+        cardSummary = ZenSummary.sentence(summary, limit: ZenSummary.maxCardCharacters)
         self.pulls = pulls
         self.plan = plan
         self.looseEnds = looseEnds
+        self.looseEndTexts = Array(looseEndTexts.prefix(Self.maxLooseEndTexts))
         self.finished = finished
         self.issues = issues
     }
+
+    public static let maxLooseEndTexts = 3
 
     public var isEmpty: Bool {
         summary == nil && pulls.lines.isEmpty && plan == nil && looseEnds == 0 && finished.isEmpty && issues.isEmpty

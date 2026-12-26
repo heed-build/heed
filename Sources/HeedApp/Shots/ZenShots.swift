@@ -27,6 +27,31 @@ extension Shots {
                 prepare: plans(fixture), fixture: fixture
             ))
         }
+        // The context rail's closed PRs and issues, folded (as it opens) and then both open.
+        shots.append(Shot(
+            id: "zen/build-groups-folded-1440", size: CGSize(width: 1440, height: 760), keys: "zQ",
+            prepare: plans("zen-prs"), fixture: "zen-prs"
+        ))
+        shots.append(Shot(
+            id: "zen/build-groups-open-1440", size: CGSize(width: 1440, height: 760), keys: "zQ",
+            prepare: { model in
+                model.agentPlans = Fixtures.zenPlans(now: ShotRunner.instant, scene: "zen-prs")
+                for group in ZenGroup.allCases {
+                    model.toggleRailFold(group.foldKey(session: "s1"))
+                }
+            },
+            fixture: "zen-prs"
+        ))
+        // Two panes in a tab: the split the owner saw jump, with the focus on the first pane and then on the second,
+        // in Zen and in the classic window.
+        for (name, keys) in [
+            ("split-a", "zQ"), ("split-b", "zQ<C-w>l"), ("split-classic-a", ""), ("split-classic-b", "<C-w>l"),
+        ] {
+            shots.append(Shot(
+                id: "zen/build-\(name)-1440", size: CGSize(width: 1440, height: 760), keys: keys,
+                prepare: plans("zen-split"), fixture: "zen-split"
+            ))
+        }
         shots.append(Shot(
             id: "zen/build-insert-900", size: CGSize(width: 900, height: 640), keys: "zQi", prepare: plans("zen"),
             fixture: "zen"

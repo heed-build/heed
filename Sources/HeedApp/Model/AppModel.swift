@@ -847,9 +847,15 @@ final class AppModel {
     @ObservationIgnored var rowCardPolicy = RowCardPolicy()
     @ObservationIgnored var rowCardTask: Task<Void, Never>?
     /// Folds the rail keeps open: `issues:<session>` is its closed issues.
-    private(set) var railFolds: Set<String> = []
+    /// Zen's (`zen:closed:<session>`, `zen:issues:<session>`) are remembered across launches.
+    private(set) var railFolds: Set<String> = ShotMode.active || Fixtures.names.contains(
+        ProcessInfo.processInfo.environment["HEED_FIXTURE"] ?? ""
+    ) ? [] : Set(UserDefaults.standard.stringArray(forKey: "zenFolds") ?? [])
     func toggleRailFold(_ key: String) {
         if !railFolds.insert(key).inserted { railFolds.remove(key) }
+        if ZenGroup.isZenFold(key), !ShotMode.active {
+            UserDefaults.standard.set(railFolds.filter(ZenGroup.isZenFold).sorted(), forKey: "zenFolds")
+        }
     }
 
     var railTimeline = RailTimelineState()

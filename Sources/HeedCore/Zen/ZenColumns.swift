@@ -16,6 +16,8 @@ public enum ZenField {
 public enum ZenInk {
     public static func currentTint(dark: Bool) -> Double { dark ? 0.08 : 0.06 }
     public static let hairline = 0.10
+    /// The wash under the pointer on a clickable line: sunken, a share of the text colour.
+    public static func hoverWash(dark: Bool) -> Double { dark ? 0.10 : 0.07 }
 }
 
 /// Which columns the window's width leaves, and how wide they are.
@@ -163,10 +165,15 @@ public struct ZenPullLine: Equatable, Sendable, Identifiable {
     public var mark: Mark
     /// `3/5`, or a draft's word when no check ran.
     public var note: String
+    /// The PR it is, for the click that opens it (nil in a line made from numbers alone).
+    public var ref: PullRef?
     public var id: Int { number }
 
-    public init(number: Int, mark: Mark, passed: Int, failed: Int, pending: Int, isDraft: Bool = false) {
+    public init(
+        number: Int, mark: Mark, passed: Int, failed: Int, pending: Int, isDraft: Bool = false, ref: PullRef? = nil
+    ) {
         self.number = number
+        self.ref = ref
         self.mark = mark
         let total = passed + failed + pending
         note = total > 0 ? "\(passed)/\(total)" : (isDraft ? "draft" : "")
@@ -195,6 +202,92 @@ public struct ZenPulls: Equatable, Sendable {
             .sorted { ($0.element.mark.rank, $0.offset) < ($1.element.mark.rank, $1.offset) }
             .map(\.element)
         return ZenPulls(lines: Array(ordered.prefix(cap)), more: max(0, ordered.count - cap))
+    }
+}
+
+/// A short list of lines under a disclosure line: at most `cap` of them, then `+N`. Folded by default.
+public struct ZenFolded<Line: Equatable & Sendable & Identifiable>: Equatable, Sendable where Line.ID: Sendable {
+    public var lines: [Line]
+    /// Every line there is, shown or not.
+    public var total: Int
+    public var more: Int { max(0, total - lines.count) }
+    public var isEmpty: Bool { total == 0 }
+
+    public static var none: ZenFolded { ZenFolded(lines: [], total: 0) }
+    public static var maxLines: Int { 5 }
+
+    public static func make(_ all: [Line], cap: Int = 5) -> ZenFolded {
+        ZenFolded(lines: Array(all.prefix(cap)), total: all.count)
+    }
+}
+
+/// The two groups the context rail folds away, and what remembers each open or closed.
+public enum ZenGroup: String, Sendable, CaseIterable {
+    case closed, issues
+
+    /// The fold's key in the rail's remembered folds: one per session and group.
+    public func foldKey(session: String) -> String { "zen:\(rawValue):\(session)" }
+
+    /// `▸ 96 closed` folded, `▾ 96 closed` open; the issues say `▸ 3 issues`.
+    public func label(count: Int, open: Bool) -> String {
+        let noun = switch self {
+        case .closed: "closed"
+        case .issues: count == 1 ? "issue" : "issues"
+        }
+        return "\(open ? "▾" : "▸") \(count) \(noun)"
+    }
+
+    public func spoken(count: Int, open: Bool) -> String {
+        let what = switch self {
+        case .closed: count == 1 ? "1 closed or merged pull request" : "\(count) closed or merged pull requests"
+        case .issues: count == 1 ? "1 linked issue" : "\(count) linked issues"
+        }
+        return "\(what), \(open ? "shown" : "folded")"
+    }
+
+    /// Fold keys are remembered across launches; this says which of the rail's keys are Zen's.
+    public static func isZenFold(_ key: String) -> Bool { key.hasPrefix("zen:") }
+}
+
+/// A merged or closed PR: `#44 ◆ title` (merged) or `#44 × title` (closed).
+public struct ZenFinishedLine: Equatable, Sendable, Identifiable {
+    public var ref: PullRef
+    public var merged: Bool
+    public var title: String
+    public var id: String { ref.description }
+    public var number: Int { ref.number }
+    public var glyph: String { merged ? "◆" : "×" }
+
+    public init(ref: PullRef, merged: Bool, title: String) {
+        self.ref = ref
+        self.merged = merged
+        self.title = title
+    }
+
+    public var spoken: String { "Pull request \(ref.number) \(merged ? "merged" : "closed"): \(title)" }
+}
+
+/// An issue linked to the session: open ones first.
+public struct ZenIssueLine: Equatable, Sendable, Identifiable {
+    public var ref: IssueRef
+    public var closed: Bool
+    public var title: String
+    public var id: String { ref.description }
+    public var number: Int { ref.number }
+    public var glyph: String { closed ? "×" : "○" }
+
+    public init(ref: IssueRef, closed: Bool, title: String) {
+        self.ref = ref
+        self.closed = closed
+        self.title = title
+    }
+
+    public var spoken: String { "Issue \(ref.number) \(closed ? "closed" : "open")\(title.isEmpty ? "" : ": \(title)")"
+    }
+
+    /// Open issues before closed ones; ties keep the order given.
+    public static func ordered(_ lines: [ZenIssueLine]) -> [ZenIssueLine] {
+        lines.filter { !$0.closed } + lines.filter(\.closed)
     }
 }
 
@@ -282,15 +375,26 @@ public struct ZenContext: Equatable, Sendable {
     public var pulls: ZenPulls
     public var plan: ZenPlanLine?
     public var looseEnds: Int
+    /// Merged and closed PRs, folded under one line.
+    public var finished: ZenFolded<ZenFinishedLine>
+    /// The issues linked to the session's PRs and branch, folded under one line.
+    public var issues: ZenFolded<ZenIssueLine>
 
-    public init(summary: String?, pulls: ZenPulls, plan: ZenPlanLine?, looseEnds: Int) {
+    public init(
+        summary: String?, pulls: ZenPulls, plan: ZenPlanLine?, looseEnds: Int,
+        finished: ZenFolded<ZenFinishedLine> = .none, issues: ZenFolded<ZenIssueLine> = .none
+    ) {
         self.summary = ZenSummary.sentence(summary)
         self.pulls = pulls
         self.plan = plan
         self.looseEnds = looseEnds
+        self.finished = finished
+        self.issues = issues
     }
 
-    public var isEmpty: Bool { summary == nil && pulls.lines.isEmpty && plan == nil && looseEnds == 0 }
+    public var isEmpty: Bool {
+        summary == nil && pulls.lines.isEmpty && plan == nil && looseEnds == 0 && finished.isEmpty && issues.isEmpty
+    }
 }
 
 // MARK: The status line

@@ -217,3 +217,93 @@ struct ZenStatusLineTests {
         #expect(line(notice: "pinned", chips: chips).attention?.kind == .notice)
     }
 }
+
+struct ZenPaneGeometryTests {
+    /// The split that jumped: a focus change must move nothing, with or without a tab bar, in Zen or out of it.
+    @Test func focusNeverChangesAPanesMeasures() {
+        for tabs in [1, 2, 5] {
+            for panes in [1, 2, 4] {
+                for flat in [false, true] {
+                    let focused = PaneChrome.metrics(paneFocused: true, tabCount: tabs, paneCount: panes, flat: flat)
+                    let other = PaneChrome.metrics(paneFocused: false, tabCount: tabs, paneCount: panes, flat: flat)
+                    #expect(focused == other, "tabs \(tabs) panes \(panes) flat \(flat)")
+                }
+            }
+        }
+    }
+
+    @Test func theHeaderRowIsOneHeightForTheTab() {
+        // No bar: the focused pane's controls live in the header, and every header has room for them.
+        #expect(PaneChrome.headerHeight(tabCount: 1) == PaneChrome.headerHeightWithTools)
+        #expect(PaneChrome.headerHeight(tabCount: 3) == PaneChrome.headerHeightWithBar)
+        #expect(PaneChrome.headerHeightWithTools >= PaneChrome.headerHeightWithBar)
+    }
+
+    @Test func zenHasNoRingAndNoMargin() {
+        for focused in [true, false] {
+            for insert in [true, false] {
+                #expect(PaneChrome.ring(paneFocused: focused, insert: insert, flat: true) == .none)
+            }
+        }
+        #expect(PaneChrome.inset(flat: true) == 0)
+        #expect(PaneChrome.inset(flat: false) == PaneChrome.ringWidth)
+        #expect(PaneChrome.ring(paneFocused: true, insert: true, flat: false) == .input)
+    }
+
+    @Test func aLoneZenPaneIsTheTerminalAloneAndSplitPanesAllHaveHeaders() {
+        #expect(!PaneChrome.showsHeader(flat: true, paneCount: 1))
+        #expect(PaneChrome.showsHeader(flat: true, paneCount: 2))
+        #expect(PaneChrome.showsHeader(flat: false, paneCount: 1))
+    }
+}
+
+struct ZenContextGroupsTests {
+    private func finished(_ count: Int) -> [ZenFinishedLine] {
+        (0 ..< count).map {
+            ZenFinishedLine(
+                ref: PullRef(repo: Repo(org: "o", name: "r"), number: $0),
+                merged: $0 % 2 == 0,
+                title: "t\($0)"
+            )
+        }
+    }
+
+    @Test func aGroupShowsFiveLinesThenPlusN() {
+        let group = ZenFolded.make(finished(96))
+        #expect(group.lines.count == 5 && group.total == 96 && group.more == 91)
+        #expect(ZenFolded.make(finished(3)).more == 0)
+        #expect(ZenFolded<ZenFinishedLine>.none.isEmpty)
+    }
+
+    @Test func theDisclosureLineSaysWhatIsFoldedAndRemembersPerSession() {
+        #expect(ZenGroup.closed.label(count: 96, open: false) == "▸ 96 closed")
+        #expect(ZenGroup.closed.label(count: 96, open: true) == "▾ 96 closed")
+        #expect(ZenGroup.issues.label(count: 1, open: false) == "▸ 1 issue")
+        #expect(ZenGroup.issues.label(count: 3, open: false) == "▸ 3 issues")
+        #expect(ZenGroup.closed.foldKey(session: "s1") != ZenGroup.issues.foldKey(session: "s1"))
+        #expect(ZenGroup.closed.foldKey(session: "s1") != ZenGroup.closed.foldKey(session: "s2"))
+        for group in ZenGroup.allCases {
+            #expect(ZenGroup.isZenFold(group.foldKey(session: "x")))
+        }
+        #expect(!ZenGroup.isZenFold("issues:s1"))
+    }
+
+    @Test func openIssuesComeBeforeClosedOnes() {
+        let repo = Repo(org: "o", name: "r")
+        let lines = [
+            ZenIssueLine(ref: IssueRef(repo: repo, number: 1), closed: true, title: "a"),
+            ZenIssueLine(ref: IssueRef(repo: repo, number: 2), closed: false, title: "b"),
+            ZenIssueLine(ref: IssueRef(repo: repo, number: 3), closed: true, title: "c"),
+        ]
+        #expect(ZenIssueLine.ordered(lines).map(\.number) == [2, 1, 3])
+    }
+
+    @Test func theGroupsAloneMakeAContext() {
+        let none = ZenContext(summary: nil, pulls: ZenPulls.make([]), plan: nil, looseEnds: 0)
+        #expect(none.isEmpty)
+        let some = ZenContext(
+            summary: nil, pulls: ZenPulls.make([]), plan: nil, looseEnds: 0, finished: ZenFolded.make(finished(1))
+        )
+        #expect(!some.isEmpty)
+    }
+}

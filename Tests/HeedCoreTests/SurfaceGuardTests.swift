@@ -606,9 +606,11 @@ struct SurfaceGuardTests {
         let statusBody = window[status.lowerBound...].prefix(6000)
         #expect(!statusBody.contains("ToolbarSlotView") && !statusBody.contains("StatusRunSplit"))
         #expect(!window.contains("CentredBarLayout") && !window.contains("StatusCentreCluster"))
-        // The flat Zen page draws its own title row and status line: the slot is not in it.
+        // The flat Zen page draws its own title row and status line: the slot's capsule is not in it. Its status line
+        // carries the Run split alone (as glyphs), when the slot's own rule says the session has a Run.
         let zen = try source("Sources/HeedApp/Views/ZenColumnsViews.swift")
-        #expect(!zen.contains("ToolbarSlot"))
+        #expect(!zen.contains("ToolbarSlotView") && !zen.contains("ToolbarSlot.place(") && !zen
+            .contains("ToolbarSlotMenuItems"))
     }
 
     @Test func everyFieldUsesTheBrighterFieldSurface() throws {

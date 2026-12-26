@@ -127,13 +127,29 @@ asks you, red for a failing check, blue for what is moving, green for INSERT.
 | Shown | Never shown |
 |---|---|
 | **Sessions**: one line each, a state glyph and a short title; the one in view sunken; the ones that need you in the ask colour; at most eight, then `+4` | Repo groups, notes, pills, counts, filters, a bottom bar, scrolling |
-| **Terminal**: your agent or shell, with its cursor | Pane headers when a tab has one pane, glass, shadows |
-| **Context** for the session in view: the first sentence of its Summary; its pull requests as `#44 ✗ 3/5`, worst first, at most three, then `+2`; the plan as `3/9 Cache the lo…` (blue while it moves, purple while it waits for you); `⚑ 2 loose ends` | Cards, headings, dock buttons, issues, ports |
-| **Status line**: the mode (NORMAL, INSERT, COMMAND, always), the session's key, `repo / branch`, and at the right at most one thing: `? asks`, a failing check (`✗ lint`) or a message | Hints, sync, the stepper, the diff well |
+| **Terminal**: your agent or shell, with its cursor. In a split every pane has a header, all the same height | Pane headers when a tab has one pane, borders, focus rings, glass, shadows |
+| **Context** for the session in view: the first sentence of its Summary; its pull requests as `#44 ✗ 3/5`, worst first, at most three, then `+2`; the plan as `3/9 Cache the lo…` (blue while it moves, purple while it waits for you); `⚑ 2 loose ends`; then two folded lines, `▸ 96 closed` (merged and closed pull requests) and `▸ 3 issues` (the issues linked to the session), each opening to at most five lines and `+N` | Cards, headings, dock buttons, ports |
+| **Status line**: the mode (NORMAL, INSERT, COMMAND, always), the session's key, `repo / branch`, the Run control as glyphs (▶ and ⌄, when the session has a worktree to run in), and at the right at most one thing: `? asks`, a failing check (`✗ lint`) or a message | Hints, sync, the stepper, the diff well |
 
 A session's lines wear the same state glyphs as the sidebar, and a glyph on its own always has a spoken sentence for
 VoiceOver (`Fix the loop, asks you a question, the session in view`). Reduce Motion stops the working glyph's
 movement and nothing else.
+
+### Clickable, never required
+
+Every line of the context column is a button, and none is needed: the keys do all of it. A click on the summary opens
+the timeline (`rail.timeline`); on a pull request, opens it on GitHub, and a right-click gives the Inspector's menu for
+it; on the plan, shows or hides the plan pane (`pane.plan`, `<C-w>p`); on the loose ends, opens them (`ge`); on `+2`, the
+popout of every pull request or issue. The pointer shows a sunken wash and the pointing hand; the lines are reachable
+with the keyboard and read by VoiceOver. The `▸ 96 closed` and `▸ 3 issues` lines open and fold in place, and heed
+remembers which are open for each session.
+
+### Splits in Zen
+
+Zen draws no border and no focus ring. Every pane's header is the same height, whichever pane has the focus, so moving
+between split panes moves nothing; the focused pane is the one whose header is at full strength, the others' dimmer.
+The Run control (`g!` runs the last task again, `!` picks one) sits in the status line, a ▶ that shows the task's state
+(running, passed, failed) as the title bar's does.
 
 ### When the window narrows
 

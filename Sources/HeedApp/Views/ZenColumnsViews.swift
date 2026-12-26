@@ -143,29 +143,69 @@ struct ZenContextRailView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let context = model.zenContext, !context.isEmpty {
+            if let context = model.zenContext, !context.isEmpty, let session = model.currentSession {
                 if let summary = context.summary {
-                    Text(summary).font(ZenType.line).foregroundStyle(Theme.fg3)
-                        .lineSpacing(2).fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 12).padding(.bottom, 12)
+                    ZenRowButton(
+                        help: Clicks.help(CommandInvocation(name: "rail.timeline")),
+                        label: "Summary: \(summary). Opens the timeline", wraps: true,
+                        action: { model.clickHint(CommandInvocation(name: "rail.timeline")) }
+                    ) {
+                        Text(summary).font(ZenType.line).foregroundStyle(Theme.fg3)
+                            .lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+                            .padding(.vertical, 2)
+                    }
+                    .padding(.bottom, 10)
                 }
                 if !context.pulls.lines.isEmpty {
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(context.pulls.lines) { ZenPullLineView(line: $0) }
                         if context.pulls.more > 0 {
-                            Text("+\(context.pulls.more)").font(ZenType.line).foregroundStyle(Theme.fg3)
-                                .padding(.horizontal, 12).frame(height: CGFloat(ZenColumns.lineHeight))
-                                .accessibilityLabel("\(context.pulls.more) more pull requests")
+                            ZenRowButton(
+                                help: "Every pull request in a popout",
+                                label: "\(context.pulls.more) more pull requests",
+                                action: { model.clickHint(CommandInvocation(name: "rail.pulls")) }
+                            ) {
+                                Text("+\(context.pulls.more)").font(ZenType.line).foregroundStyle(Theme.fg3)
+                            }
                         }
                     }
                     .padding(.bottom, 12)
                 }
                 if let plan = context.plan { ZenPlanLineView(plan: plan).padding(.bottom, 12) }
                 if context.looseEnds > 0 {
-                    Text("⚑ \(context.looseEnds) loose end\(context.looseEnds == 1 ? "" : "s")")
-                        .font(ZenType.line).foregroundStyle(Theme.fg3).lineLimit(1)
-                        .padding(.horizontal, 12).frame(height: CGFloat(ZenColumns.lineHeight))
-                        .accessibilityLabel(context.looseEnds == 1 ? "1 loose end" : "\(context.looseEnds) loose ends")
+                    ZenRowButton(
+                        help: Clicks.help(CommandInvocation(name: "helpers.loose")),
+                        label: context.looseEnds == 1 ? "1 loose end" : "\(context.looseEnds) loose ends",
+                        action: { model.clickHint(CommandInvocation(name: "helpers.loose")) }
+                    ) {
+                        Text("⚑ \(context.looseEnds) loose end\(context.looseEnds == 1 ? "" : "s")")
+                            .font(ZenType.line).foregroundStyle(Theme.fg3).lineLimit(1)
+                    }
+                    .padding(.bottom, 12)
+                }
+                if !context.finished.isEmpty {
+                    ZenFoldGroup(group: .closed, count: context.finished.total, session: session.id) {
+                        ForEach(context.finished.lines) { line in
+                            ZenLinkLineView(
+                                link: .pull(line.ref), glyph: line.glyph, number: line.number, title: line.title,
+                                tint: line.merged ? Theme.ask : Theme.err, spoken: line.spoken
+                            )
+                        }
+                        ZenMoreLine(more: context.finished.more, what: "closed pull requests", command: "rail.pulls")
+                    }
+                    .padding(.bottom, 12)
+                }
+                if !context.issues.isEmpty {
+                    ZenFoldGroup(group: .issues, count: context.issues.total, session: session.id) {
+                        ForEach(context.issues.lines) { line in
+                            ZenLinkLineView(
+                                link: .issue(line.ref), glyph: line.glyph, number: line.number, title: line.title,
+                                tint: line.closed ? Theme.ask : Theme.done, spoken: line.spoken
+                            )
+                        }
+                        ZenMoreLine(more: context.issues.more, what: "issues", command: "rail.issues")
+                    }
+                    .padding(.bottom, 12)
                 }
             }
             Spacer(minLength: 0)
@@ -176,20 +216,151 @@ struct ZenContextRailView: View {
     }
 }
 
+/// A line of the context rail that can be clicked and is never needed: a button with no chrome (so the keyboard
+/// reaches it and VoiceOver reads it), the pointing hand, and a sunken wash under the pointer. Nothing else about it
+/// changes with the pointer.
+private struct ZenRowButton<Content: View>: View {
+    let help: String
+    let label: String
+    var wraps = false
+    let action: () -> Void
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        Button(action: action) {
+            content
+                .padding(.horizontal, 12)
+                .frame(
+                    maxWidth: .infinity, minHeight: wraps ? 0 : CGFloat(ZenColumns.lineHeight), alignment: .leading
+                )
+        }
+        .buttonStyle(ZenRowStyle())
+        .help(help)
+        .accessibilityLabel(label)
+    }
+}
+
+private struct ZenRowStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        ZenRowBody(configuration: configuration)
+    }
+
+    private struct ZenRowBody: View {
+        let configuration: ButtonStyleConfiguration
+        @Environment(\.colorScheme) private var scheme
+        @State private var hovering = false
+
+        var body: some View {
+            configuration.label
+                .contentShape(Rectangle())
+                .background(Theme.fg
+                    .opacity(hovering || configuration.isPressed ? ZenInk.hoverWash(dark: scheme == .dark) : 0))
+                .onHover { hovering = $0 }
+                .pointerStyle(.link)
+        }
+    }
+}
+
+/// `▸ 96 closed`: a line that opens a list under it; remembered per session (`ZenGroup.foldKey`).
+private struct ZenFoldGroup<Lines: View>: View {
+    @Environment(AppModel.self) private var model
+    let group: ZenGroup
+    let count: Int
+    let session: String
+    @ViewBuilder let lines: Lines
+
+    var body: some View {
+        let key = group.foldKey(session: session)
+        let open = model.railFolds.contains(key)
+        VStack(alignment: .leading, spacing: 0) {
+            ZenRowButton(
+                help: open ? "Fold" : "Show", label: group.spoken(count: count, open: open),
+                action: { model.toggleRailFold(key) }
+            ) {
+                Text(group.label(count: count, open: open)).font(ZenType.line).foregroundStyle(Theme.fg3).lineLimit(1)
+            }
+            .accessibilityAddTraits(.isButton)
+            if open { lines }
+        }
+    }
+}
+
+private struct ZenMoreLine: View {
+    @Environment(AppModel.self) private var model
+    let more: Int
+    let what: String
+    let command: String
+
+    var body: some View {
+        if more > 0 {
+            ZenRowButton(
+                help: "Every one in a popout", label: "\(more) more \(what)",
+                action: { model.clickHint(CommandInvocation(name: command)) }
+            ) {
+                Text("+\(more)").font(ZenType.line).foregroundStyle(Theme.fg3)
+            }
+        }
+    }
+}
+
+/// A closed PR or a linked issue: `#44 ◆ title`, which opens on GitHub; the right-click menu is the Inspector's.
+private struct ZenLinkLineView: View {
+    @Environment(AppModel.self) private var model
+    let link: SessionLink
+    let glyph: String
+    let number: Int
+    let title: String
+    let tint: Color
+    let spoken: String
+
+    var body: some View {
+        ZenRowButton(
+            help: "\(link.url)\nClick opens it on GitHub; right-click for more", label: spoken,
+            action: { model.open(link, browser: true) }
+        ) {
+            HStack(spacing: 6) {
+                Text(verbatim: "#\(number)").foregroundStyle(Theme.fg)
+                Text(glyph).foregroundStyle(tint)
+                if !title.isEmpty { Text(title).foregroundStyle(Theme.fg3).truncationMode(.tail) }
+            }
+            .font(ZenType.line).lineLimit(1)
+        }
+        .rightClickMenu { model.rightClickNamed() } _: {
+            switch link {
+            case let .pull(ref): model.pullMenu(ref, place: .inspector)
+            case let .issue(ref): ContextMenus.issue(ref)
+            case .repo: []
+            }
+        }
+    }
+}
+
 private struct ZenPullLineView: View {
+    @Environment(AppModel.self) private var model
     let line: ZenPullLine
 
     var body: some View {
+        if let ref = line.ref {
+            // The Inspector's PR card: a click opens it on GitHub, the right-click menu does the rest.
+            ZenRowButton(
+                help: "\(ref.url)\nClick opens it on GitHub; right-click for more", label: line.spoken,
+                action: { model.open(.pull(ref), browser: true) }
+            ) { content }
+                .rightClickMenu { model.rightClickNamed() } _: { model.pullMenu(ref, place: .inspector) }
+        } else {
+            content.padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, minHeight: CGFloat(ZenColumns.lineHeight), alignment: .leading)
+                .accessibilityElement(children: .ignore).accessibilityLabel(line.spoken)
+        }
+    }
+
+    private var content: some View {
         HStack(spacing: 6) {
             Text(verbatim: "#\(line.number)").foregroundStyle(Theme.fg)
             Text(line.mark.glyph).foregroundStyle(color)
             if !line.note.isEmpty { Text(line.note).foregroundStyle(Theme.fg3) }
         }
         .font(ZenType.line).lineLimit(1)
-        .padding(.horizontal, 12)
-        .frame(maxWidth: .infinity, minHeight: CGFloat(ZenColumns.lineHeight), alignment: .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(line.spoken)
     }
 
     private var color: Color {
@@ -204,19 +375,21 @@ private struct ZenPullLineView: View {
 }
 
 private struct ZenPlanLineView: View {
+    @Environment(AppModel.self) private var model
     let plan: ZenPlanLine
 
     var body: some View {
-        HStack(spacing: 6) {
-            Text(plan.fraction)
-            Text(plan.step).foregroundStyle(plan.tone == .rest ? Theme.fg3 : tint)
+        ZenRowButton(
+            help: Clicks.help(CommandInvocation(name: "pane.plan")), label: plan.spoken,
+            action: { model.clickHint(CommandInvocation(name: "pane.plan")) }
+        ) {
+            HStack(spacing: 6) {
+                Text(plan.fraction)
+                Text(plan.step).foregroundStyle(plan.tone == .rest ? Theme.fg3 : tint)
+            }
+            .font(ZenType.line).lineLimit(1).truncationMode(.tail)
+            .foregroundStyle(plan.tone == .rest ? Theme.fg : tint)
         }
-        .font(ZenType.line).lineLimit(1).truncationMode(.tail)
-        .foregroundStyle(plan.tone == .rest ? Theme.fg : tint)
-        .padding(.horizontal, 12)
-        .frame(maxWidth: .infinity, minHeight: CGFloat(ZenColumns.lineHeight), alignment: .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(plan.spoken)
     }
 
     private var tint: Color { plan.tone == .waiting ? Theme.ask : Theme.busy }
@@ -241,6 +414,11 @@ struct ZenStatusLineView: View {
                 Text(crumb).foregroundStyle(Theme.fg3).lineLimit(1).truncationMode(.head)
             }
             Spacer(minLength: 8)
+            // The Run split of the title bar's slot, as glyphs: the same faces, keys and picker (`ToolbarSlot` decides
+            // whether the session has anything to run).
+            if ToolbarSlot.content(tab: model.toolbarTab, hasRun: model.runControl != nil) == .run {
+                ToolbarRunSplit(dropWord: true)
+            }
             ForEach(line.chips) { chip in
                 Text(chip.text).foregroundStyle(color(chip.kind)).accessibilityLabel(chip.spoken)
             }
@@ -250,6 +428,7 @@ struct ZenStatusLineView: View {
         }
         .font(Theme.mono(12))
         .frame(height: 28).padding(.horizontal, 14)
+        .task(id: model.currentSession?.id) { model.readTasksForControl() }
         .axID("zen-status")
     }
 

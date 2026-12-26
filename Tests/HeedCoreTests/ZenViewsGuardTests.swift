@@ -80,4 +80,38 @@ struct ZenViewsGuardTests {
             #expect(!text.contains(banned), "\(banned) in Zen's views")
         }
     }
+
+    // MARK: Panes and the context rail
+
+    @Test func aPanesHeaderHeightNeverReadsTheFocus() throws {
+        let text = Self.source("Sources/HeedApp/Views/CenterArea.swift")
+        let start = try #require(text.range(of: "private func header(active: Bool)"))
+        let body = String(text[start.lowerBound...].prefix(4200))
+        let frame = try #require(body.components(separatedBy: "\n").first { $0.contains(".frame(height:") })
+        #expect(frame.contains("PaneChrome.headerHeight(tabCount:"), "\(frame)")
+        #expect(!frame.contains("active") && !frame.contains("carriesTools"), "\(frame)")
+        // The weight of a header's text is not the focus's either: the title would shift sideways.
+        #expect(!body.contains("weight: active ? .bold"))
+    }
+
+    @Test func zenDrawsNoPaneBorderRingOrHeaderRule() {
+        let text = Self.source("Sources/HeedApp/Views/CenterArea.swift")
+        #expect(text.contains("PaneChrome.inset(flat: zenFlat)"))
+        #expect(text.contains("flat: zenFlat)"))
+        #expect(text.contains("if !zenFlat { Theme.hairline.frame(height: 1) }"))
+    }
+
+    @Test func everyContextLineIsAButtonAndTheRunSplitIsInTheStatusLine() {
+        let text = Self.source("Sources/HeedApp/Views/ZenColumnsViews.swift")
+        for command in ["rail.timeline", "pane.plan", "helpers.loose", "rail.pulls", "rail.issues"] {
+            #expect(text.contains("\"\(command)\""), Comment(rawValue: command))
+        }
+        #expect(text.contains("model.open(.pull(ref), browser: true)"))
+        #expect(text.contains("model.pullMenu(ref, place: .inspector)"))
+        #expect(text.contains("model.toggleRailFold(key)"))
+        #expect(text.contains("ToolbarRunSplit(dropWord: true)"))
+        #expect(text.contains("ToolbarSlot.content(tab: model.toolbarTab, hasRun: model.runControl != nil) == .run"))
+        // Clickable, never required: no tap gesture without a button's keyboard and VoiceOver behaviour.
+        #expect(!text.contains(".onTapGesture { model.click") || text.contains("hover-exempt"))
+    }
 }

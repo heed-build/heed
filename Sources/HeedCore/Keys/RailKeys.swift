@@ -37,7 +37,7 @@ public enum RailKeys {
         .init("popout.filter", "the Pull requests and Issues popout: type a filter", .selection),
         .init(
             "rail.flyout",
-            "the right rail when it is narrow: with the strip, move onto its glyphs (a kind opens that card's flyout; again: close it); with the drawer, open it at half (again: close it)",
+            "the right rail when it is narrow: with the strip, move onto its glyphs (a kind opens that card's flyout; again: close it); with the drawer, open it at the next-up card (again: close it)",
             .views, arguments: "[summary|pulls|issues|ports|looseEnds]"
         ),
         .init("rail.flyout.down", "the narrow rail's strip: the glyph below, opening its flyout", .move),
@@ -47,7 +47,22 @@ public enum RailKeys {
             "the narrow rail's strip: open the glyph under the cursor (an action runs)",
             .selection
         ),
-        .init("rail.drawer.full", "the narrow rail's open drawer: grow it over the terminal, or back to half", .views),
+        .init(
+            "rail.drawer.full",
+            "the narrow rail's open drawer: grow the card to a sheet over the terminal, or back to the card",
+            .views
+        ),
+        .init(
+            "rail.drawer.next",
+            "the narrow rail's open drawer: the next item on the card (a PR, a loose end, an ask)",
+            .move
+        ),
+        .init("rail.drawer.prev", "the narrow rail's open drawer: the item before it on the card", .move),
+        .init(
+            "rail.drawer.act",
+            "the narrow rail's open drawer: run the card's main action (Answer, Make it green, Tackle, Merge, Park)",
+            .selection
+        ),
     ]
 
     public static let scopes = ["railpill", "railports", "railtimeline", "railpopout", "railstrip", "raildrawer"]
@@ -76,9 +91,15 @@ public enum RailKeys {
             ("<Up>", "rail.flyout.up"), ("<CR>", "rail.flyout.open"), ("zA", "rail.flyout"),
             ("<Esc>", "overlay.close"),
         ],
-        // The narrow rail's open drawer (zA): f grows it over the terminal, ⎋ or zA closes it.
+        // The narrow rail's open drawer (zA): l and h step the card, ↩ runs its main action, f grows it to a sheet over
+        // the
+        // terminal, ⎋ or zA closes it.
         "raildrawer": [
-            ("f", "rail.drawer.full"), ("zA", "rail.flyout"), ("<Esc>", "overlay.close"),
+            ("l", "rail.drawer.next"), ("<Right>", "rail.drawer.next"), ("h", "rail.drawer.prev"),
+            ("<Left>", "rail.drawer.prev"), ("<CR>", "rail.drawer.act"), ("f", "rail.drawer.full"), (
+                "zA",
+                "rail.flyout"
+            ), ("<Esc>", "overlay.close"),
         ],
         // The popout (gQ, gi): j k move, ↩ opens, / filters, c the state chip, ⇥ the tab, r reads every PR again.
         "railpopout": [

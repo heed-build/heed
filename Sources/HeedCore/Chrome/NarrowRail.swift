@@ -242,32 +242,34 @@ public enum RailStrip {
 public enum DrawerSnap: String, CaseIterable, Equatable, Sendable {
     /// A 30 pt handle above the status bar.
     case rest
-    /// A real split of about 260 pt: the terminal is resized and keeps its last lines.
-    case half
-    /// An overlay over the terminal area: the terminal is not resized.
+    /// The handle and the next-up card under it (`NextUp`, 124 pt): a real split, the terminal is resized and keeps its
+    /// last lines.
+    case card
+    /// A sheet over the terminal area with the same card and the queue under it: the terminal is not resized.
     case full
 }
 
 public enum RailDrawer {
     public static let handleHeight = 30.0
-    public static let halfHeight = 260.0
-    /// The most of the area the half snap may take, so a short window keeps a terminal.
-    public static let halfShare = 0.6
+    /// The card snap: the handle, the 124 pt card and the island's inset under it. Fixed: the drawer never scrolls.
+    public static let cardSnapHeight = handleHeight + NextUp.cardHeight + RailGrid.inset
+    /// The most of the area the card snap may take, so a short window keeps a terminal.
+    public static let cardShare = 0.6
 
-    /// The half snap's height in an area `area` tall (the terminal's room and the drawer's together).
-    public static func half(area: Double) -> Double { min(halfHeight, max(handleHeight, area * halfShare)) }
+    /// The card snap's height in an area `area` tall (the terminal's room and the drawer's together).
+    public static func card(area: Double) -> Double { min(cardSnapHeight, max(handleHeight, area * cardShare)) }
 
     /// What the layout gives the drawer: the terminal gives way only at half. At full the drawer lies over the
     /// terminal.
     public static func reserve(_ snap: DrawerSnap, area: Double) -> Double {
-        snap == .half ? half(area: area) : handleHeight
+        snap == .card ? card(area: area) : handleHeight
     }
 
     /// What the drawer is drawn at.
     public static func height(_ snap: DrawerSnap, area: Double) -> Double {
         switch snap {
         case .rest: handleHeight
-        case .half: half(area: area)
+        case .card: card(area: area)
         case .full: max(area, handleHeight)
         }
     }
@@ -284,15 +286,16 @@ public enum RailDrawer {
         min(max(start - translation, handleHeight), max(area, handleHeight))
     }
 
-    /// `zr`: closed opens at half, open closes.
-    public static func toggled(_ snap: DrawerSnap) -> DrawerSnap { snap == .rest ? .half : .rest }
+    /// `zr`: closed opens at the card, open closes.
+    public static func toggled(_ snap: DrawerSnap) -> DrawerSnap { snap == .rest ? .card : .rest }
 
-    /// `f` in the open drawer: half grows to full, full falls back to half; at rest there is nothing to grow.
+    /// `f` in the open drawer: the card grows to the sheet, the sheet falls back to the card; at rest there is nothing
+    /// to grow.
     public static func fullToggled(_ snap: DrawerSnap) -> DrawerSnap {
         switch snap {
         case .rest: .rest
-        case .half: .full
-        case .full: .half
+        case .card: .full
+        case .full: .card
         }
     }
 }
@@ -428,4 +431,16 @@ public struct RailBarSummary: Equatable, Sendable {
     }
 
     public var isEmpty: Bool { items.isEmpty }
+}
+
+// MARK: The quiet bar
+
+/// The status bar under 720 pt (round 5): the mode, the session key and one dim crumb. The drawer's handle above it
+/// already carries what needs you, so the stepper, the sync well, the diff, the hints and the position are left out.
+public enum QuietBar {
+    /// `repo / branch`; the repo alone when the branch is unknown or empty.
+    public static func crumb(repo: String, branch: String?) -> String {
+        guard let branch, !branch.isEmpty else { return repo }
+        return "\(repo) / \(branch)"
+    }
 }

@@ -94,6 +94,8 @@ This page is generated from the code (`mise run shots`).
 | `popout.up` | `k` (railpopout), `<Up>` (railpopout) | the Pull requests and Issues popout: the row above |
 | `rail.flyout.down` | `j` (railstrip), `<Down>` (railstrip) | the narrow rail's strip: the glyph below, opening its flyout |
 | `rail.flyout.up` | `k` (railstrip), `<Up>` (railstrip) | the narrow rail's strip: the glyph above, opening its flyout |
+| `rail.drawer.next` | `l` (raildrawer), `<Right>` (raildrawer) | the narrow rail's open drawer: the next item on the card (a PR, a loose end, an ask) |
+| `rail.drawer.prev` | `h` (raildrawer), `<Left>` (raildrawer) | the narrow rail's open drawer: the item before it on the card |
 | `glance.down` | `j` (glancepulls), `<Down>` (glancepulls), `j` (glancerepos), `<Down>` (glancerepos) | a row's popover: the row below |
 | `glance.up` | `k` (glancepulls), `<Up>` (glancepulls), `k` (glancerepos), `<Up>` (glancerepos) | a row's popover: the row above |
 
@@ -271,8 +273,8 @@ This page is generated from the code (`mise run shots`).
 | `rail.timeline` | `gV`, `gV` (railtimeline) | the timeline: the session's spine of events and each version of its summary (again: close it) |
 | `rail.pulls` | `gQ` | the Pull requests popout: every PR the session tracks, grouped (again: close it) |
 | `rail.issues` | `gi` | the Issues popout: every issue the session links, grouped (again: close it) |
-| `rail.flyout` `[summary|pulls|issues|ports|looseEnds]` | `zA`, `zA` (raildrawer), `zA` (railstrip) | the right rail when it is narrow: with the strip, move onto its glyphs (a kind opens that card's flyout; again: close it); with the drawer, open it at half (again: close it) |
-| `rail.drawer.full` | `f` (raildrawer) | the narrow rail's open drawer: grow it over the terminal, or back to half |
+| `rail.flyout` `[summary|pulls|issues|ports|looseEnds]` | `zA`, `zA` (raildrawer), `zA` (railstrip) | the right rail when it is narrow: with the strip, move onto its glyphs (a kind opens that card's flyout; again: close it); with the drawer, open it at the next-up card (again: close it) |
+| `rail.drawer.full` | `f` (raildrawer) | the narrow rail's open drawer: grow the card to a sheet over the terminal, or back to the card |
 | `glance.pulls` | `zP`, `zP` (glancepulls) | the session's open PRs from its row: a row each with its checks and comments |
 | `glance.repos` | `zB`, `zB` (glancerepos) | the session's other repos from its row: the prompt it was given and each repo's state (again: close it) |
 | `rowcard.show` | `zI` | the focused session row's card: what it is doing, summary, prompt, repos and PRs |
@@ -781,6 +783,7 @@ This page is generated from the code (`mise run shots`).
 | `popout.chip` | `c` (railpopout) | the Pull requests and Issues popout: the next state chip |
 | `popout.filter` | `/` (railpopout) | the Pull requests and Issues popout: type a filter |
 | `rail.flyout.open` | `<CR>` (railstrip) | the narrow rail's strip: open the glyph under the cursor (an action runs) |
+| `rail.drawer.act` | `<CR>` (raildrawer) | the narrow rail's open drawer: run the card's main action (Answer, Make it green, Tackle, Merge, Park) |
 | `glance.open` | `<CR>` (glancepulls), `<CR>` (glancerepos) | a row's popover: open the PR under the cursor, or the repo's checkout in Browse |
 | `glance.chip` | `c` (glancepulls), `c` (glancerepos) | a row's popover: the next state chip |
 | `glance.act` | `a` (glancepulls) | the PRs popover: Make it green or Get it merged on the PR under the cursor |

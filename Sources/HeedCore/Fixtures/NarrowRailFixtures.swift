@@ -150,3 +150,78 @@ public extension Fixtures {
 private extension AgentState {
     var needsYouForShots: Bool { self == .asking || self == .blocked }
 }
+
+/// The drawer's next-up card with the data of the review round (`HEED_FIXTURE_RAIL=next-<case>`): PR #5472 at 27 of 28
+/// checks with the build failing, 82 loose ends, three PRs, and so on.
+public extension Fixtures {
+    /// The anchors session with exactly these PRs (open, by number and state) and the session's own state.
+    static func withNextUp(_ domain: Domain, pulls: [NextUpFixturePull], state: AgentState) -> Domain {
+        var domain = domain
+        guard let at = domain.sessions.firstIndex(where: { $0.id == "s1" }) else { return domain }
+        let now = Clock.now
+        var refs: [PullRef] = []
+        for fixture in pulls {
+            let ref = PullRef(repo: docsToolkit, number: fixture.number)
+            refs.append(ref)
+            let pull = PullRequest(
+                ref: ref, title: fixture.title, url: ref.url, state: .open, isDraft: false,
+                headBranch: "next-\(fixture.number)", review: fixture.review, checks: fixture.checks,
+                unresolvedThreads: 0, updatedAt: now.addingTimeInterval(-600)
+            )
+            if let existing = domain.github.pulls.firstIndex(where: { $0.ref == ref }) {
+                domain.github.pulls[existing] = pull
+            } else {
+                domain.github.pulls.append(pull)
+            }
+        }
+        domain.sessions[at].trackedPRs = refs
+        domain.sessions[at].issues = []
+        domain.sessions[at].state = ObservedState(state)
+        // Nobody else asks: the card is about this session.
+        for other in domain.sessions.indices where other != at
+            && [.asking, .blocked].contains(domain.sessions[other].state.state)
+        {
+            domain.sessions[other].state = ObservedState(.idle)
+        }
+        if state == .asking { domain.sessions[at].activity = "asked a question" }
+        return domain
+    }
+
+    /// `count` loose ends for the anchors session, the first as the real data's first one reads.
+    static func manyLooseEnds(_ count: Int) -> [SideLooseEnd] {
+        (1 ... max(count, 1)).prefix(count).map { number in
+            SideLooseEnd(
+                id: "le-\(number)", kind: .followUp,
+                text: number == 1
+                    ? "Severity: P2 (Medium) IsolatedBuildService drops the cross-repo link when a page moves"
+                    : "Follow-up \(number) from the ledger",
+                raisedAt: Clock.now.addingTimeInterval(-Double(number) * 86400),
+                sources: [.ledger(text: "Follow-up \(number)")]
+            )
+        }
+    }
+}
+
+public struct NextUpFixturePull: Sendable {
+    public var number: Int
+    public var title: String
+    public var checks: CheckSummary
+    public var review: ReviewDecision?
+
+    public init(_ number: Int, _ title: String, _ checks: CheckSummary, _ review: ReviewDecision? = nil) {
+        self.number = number
+        self.title = title
+        self.checks = checks
+        self.review = review
+    }
+
+    public static let failing = NextUpFixturePull(
+        5472, "Deflate llm.zip on all cores", CheckSummary(passed: 27, failed: 1, failedNames: ["build"])
+    )
+    public static let green = NextUpFixturePull(
+        5471, "Cache the sitemap between runs", CheckSummary(passed: 32), .approved
+    )
+    public static let changes = NextUpFixturePull(
+        5470, "Retire the legacy anchor map", CheckSummary(passed: 18), .changesRequested
+    )
+}

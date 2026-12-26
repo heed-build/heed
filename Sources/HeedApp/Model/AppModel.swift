@@ -4048,7 +4048,8 @@ final class AppModel {
              "timeline.up", "timeline.tab", "timeline.copy", "rail.pulls", "rail.issues", "popout.down",
              "popout.up", "popout.open", "popout.tab", "popout.chip", "popout.filter":
             performRail(command)
-        case "rail.flyout", "rail.flyout.down", "rail.flyout.up", "rail.flyout.open", "rail.drawer.full":
+        case "rail.flyout", "rail.flyout.down", "rail.flyout.up", "rail.flyout.open", "rail.drawer.full",
+             "rail.drawer.next", "rail.drawer.prev", "rail.drawer.act":
             performNarrowRail(command)
         case "rowcard.show": toggleRowCard()
         case "glance.pulls", "glance.repos", "glance.down", "glance.up", "glance.open", "glance.chip", "glance.act",

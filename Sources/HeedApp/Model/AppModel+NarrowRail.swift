@@ -22,6 +22,8 @@ final class NarrowRailModel {
     }
 
     var snap = DrawerSnap.rest
+    /// The next-up item `‹ ›` stopped on (`NextUp.current` falls back to the first when it is gone).
+    var nextUpSelected: String?
     /// The drawer's height while the grip is dragged (the terminal is not resized until it is let go).
     var dragHeight: Double?
     /// The room the drawer and the terminal share, as last drawn: what a toggle and a release measure against.
@@ -74,13 +76,69 @@ extension AppModel {
         return facts
     }
 
+    // MARK: The next-up card
+
+    /// What the drawer's card is built from: the asks (the session in view first), this session's open PRs and its
+    /// loose
+    /// ends. Pure values; `NextUp.queue` decides the rest.
+    var nextUpInput: NextUpInput {
+        guard let session = currentSession, !session.isChat else { return NextUpInput() }
+        func ask(_ other: Session) -> NextUpAsk {
+            let reason = SessionRowText.phrase(.init(
+                state: other.state.state, activity: other.activity, reason: other.state.reason
+            ))?.text ?? other.state.state.rawValue
+            return NextUpAsk(
+                sessionID: other.id, key: other.shortID, title: other.title, reason: reason,
+                isCurrent: other.id == session.id
+            )
+        }
+        let waiting = sessions.filter { $0.state.state == .asking || $0.state.state == .blocked }
+        let asks = (waiting.filter { $0.id == session.id } + waiting.filter { $0.id != session.id }
+            .sorted { ($0.state.state == .asking ? 0 : 1) < ($1.state.state == .asking ? 0 : 1) }).map(ask)
+        var pulls: [NextUpPull] = []
+        for case let .pull(ref) in links(of: session) {
+            guard let state = RailPRState.of(pilotStatus(for: ref)) else { continue }
+            let known = github.pull(ref)
+            let checks = known?.checks ?? CheckSummary()
+            let review: NextUpReview = switch known?.review {
+            case .approved?: .approved
+            case .changesRequested?: .changes
+            case .reviewRequired?: .required
+            case nil: .none
+            }
+            pulls.append(NextUpPull(
+                ref: ref, title: known?.title ?? "Pull request", state: state, passed: checks.passed,
+                total: checks.passed + checks.failed + checks.pending,
+                failedCheck: checks.failedNames.first ?? pullDetails[ref.description]?.failingChecks.first?.name,
+                review: review, working: session.state.state == .working
+            ))
+        }
+        let ends = (sideHelper.looseEnds[session.id] ?? []).map {
+            NextUpLooseEnd(id: $0.id, text: $0.text, kind: $0.kind.rawValue)
+        }
+        var offline: String?
+        if case let .offline(reason) = github.status { offline = reason }
+        return NextUpInput(asks: asks, pulls: pulls, looseEnds: ends, parked: session.parked, githubOffline: offline)
+    }
+
+    var nextUpQueue: [NextUpItem] { NextUp.queue(nextUpInput) }
+
+    /// `‹` and `›` on the card: the item before or after, wrapping.
+    func stepNextUp(by steps: Int) {
+        let queue = nextUpQueue
+        let current = NextUp.current(queue, selected: narrowRail.nextUpSelected)?.id
+        if let next = NextUp.step(queue, from: current, by: steps) { narrowRail.nextUpSelected = next }
+    }
+
     // MARK: The fake world
 
     /// `HEED_FIXTURE_RAIL=<variant>`: the anchors session on screen with what the narrow rail shows. `base` is the
     /// failing PR
     /// with changes requested, two ports, two loose ends and another session asking; `many` has fourteen PRs, `asks`
     /// three
-    /// sessions that ask you, `error` GitHub rate limited, `empty` nothing to say.
+    /// sessions that ask you, `error` GitHub rate limited, `empty` nothing to say;
+    /// `next-ask|failing|loose|three|ready|idle` are the real-data
+    /// cases of the next-up card.
     func seedNarrowRailFixture(_ variant: String) {
         guard isFixture else { return }
         switch variant {
@@ -89,11 +147,30 @@ extension AppModel {
         case "error": replaceFixture(with: Fixtures.withGitHubError(currentDomain))
         case "empty": replaceFixture(with: Fixtures.withNothingToSay(currentDomain))
         case "thirteen": replaceFixture(with: Fixtures.withThirteenSessions(currentDomain))
+        case "next-ask":
+            replaceFixture(with: Fixtures.withNextUp(currentDomain, pulls: [.failing], state: .asking))
+        case "next-failing":
+            replaceFixture(with: Fixtures.withNextUp(currentDomain, pulls: [.failing], state: .working))
+        case "next-loose":
+            replaceFixture(with: Fixtures.withNextUp(currentDomain, pulls: [.green], state: .working))
+        case "next-three":
+            replaceFixture(with: Fixtures.withNextUp(
+                currentDomain, pulls: [.failing, .green, .changes], state: .idle
+            ))
+        case "next-ready":
+            replaceFixture(with: Fixtures.withNextUp(currentDomain, pulls: [.green], state: .idle))
+        case "next-idle":
+            replaceFixture(with: Fixtures.withNextUp(currentDomain, pulls: [], state: .idle))
         default: break
         }
         select(sessionID: "s1")
         guard variant != "empty" else { return }
-        sideHelper.looseEnds["s1"] = Fixtures.sideLooseEnds()
+        switch variant {
+        case "next-ask", "next-failing", "next-loose": sideHelper.looseEnds["s1"] = Fixtures.manyLooseEnds(82)
+        case "next-three": sideHelper.looseEnds["s1"] = Fixtures.manyLooseEnds(3)
+        case "next-ready", "next-idle": sideHelper.looseEnds["s1"] = []
+        default: sideHelper.looseEnds["s1"] = Fixtures.sideLooseEnds()
+        }
         ports.showFixture(Fixtures.railPorts(session: "s1"))
     }
 
@@ -105,6 +182,15 @@ extension AppModel {
         case "rail.flyout.down": stepStrip(by: 1)
         case "rail.flyout.up": stepStrip(by: -1)
         case "rail.flyout.open": openStripCursor()
+        case "rail.drawer.next": stepNextUp(by: 1)
+        case "rail.drawer.prev": stepNextUp(by: -1)
+        case "rail.drawer.act":
+            guard railForm == .drawer, narrowRail.snap != .rest,
+                  let item = NextUp.current(nextUpQueue, selected: narrowRail.nextUpSelected)
+            else { return }
+            perform(CommandInvocation(
+                name: item.primary.command, arguments: item.primary.arguments, target: item.primary.target
+            ))
         case "rail.drawer.full":
             guard railForm == .drawer else { return }
             narrowRail.snap = RailDrawer.fullToggled(narrowRail.snap)
@@ -114,7 +200,7 @@ extension AppModel {
     }
 
     /// `zA`: with the strip, move onto its glyphs (a named card opens at once; naming the one that is open closes it);
-    /// with the drawer, open at half or close.
+    /// with the drawer, open at the card or close.
     private func toggleNarrowRail(_ argument: String?) {
         switch railForm {
         case .strip:

@@ -694,6 +694,12 @@ final class AppModel {
     /// The file, the row and the selection: keys and clicks move it through `DiffCursor`'s functions.
     private(set) var diffCursor = DiffCursor()
     var diffFileIndex: Int { diffCursor.file }
+    /// Under 900 pt the overlay is a list of files and a screen per file (`DiffFileList`): which one is up.
+    var diffScreen = DiffScreen.list
+    private var diffCardWidth: Double { DiffFileList.cardWidth(windowWidth: Double(zen.size.width)) }
+    /// The file list is what the overlay shows: a narrow card that has not opened a file.
+    var diffHasSidebar: Bool { DiffFileList.hasSidebar(cardWidth: diffCardWidth) }
+    var diffShowsList: Bool { overlay == .diff && DiffFileList.showsList(diffScreen, cardWidth: diffCardWidth) }
     var diffRow: Int { diffCursor.row }
     private(set) var diffSplit = false
     /// The comment box under a hunk (`a`): while it is open, keys type into it.
@@ -4039,7 +4045,9 @@ final class AppModel {
         case "diff.note.remove": removeDiffNote(command.arguments.first)
         case "diff.commit": cycleDiffCommit(command.arguments.first)
         case "diff.split": diffSplit.toggle()
-        case "diff.ask": openDiffNote()
+        case "diff.back": diffBackToList()
+        case "diff.ask":
+            if diffShowsList { diffScreen = .file } else { openDiffNote() }
         case "diff.ask.now": askAboutHunk()
         case "diff.copy": copyDiffLocation()
         case "diff.edit": openDiffFile()
@@ -4069,6 +4077,8 @@ final class AppModel {
             } else if overlay == .diff, mode == .visual {
                 engine.enter(.normal)
                 modeChanged(from: .visual)
+            } else if overlay == .diff, DiffFileList.escape(diffScreen, cardWidth: diffCardWidth) == .backToList {
+                diffBackToList()
             } else {
                 closeTopmost()
             }
@@ -4369,7 +4379,11 @@ final class AppModel {
 
     private func moveRow(by delta: Int) {
         if overlay == .diff {
-            diffCursor.move(by: delta, in: diffFiles)
+            if diffShowsList {
+                diffCursor.moveFile(by: delta, in: diffFiles)
+            } else {
+                diffCursor.move(by: delta, in: diffFiles)
+            }
             return
         }
         if view == .sessions, moveAsk(by: delta) { return }
@@ -4457,7 +4471,11 @@ final class AppModel {
 
     private func setRow(_ index: Int) {
         if overlay == .diff {
-            diffCursor.moveTo(row: index, in: diffFiles)
+            if diffShowsList {
+                diffCursor.moveTo(file: min(max(index, 0), max(diffFiles.count - 1, 0)), row: 0, in: diffFiles)
+            } else {
+                diffCursor.moveTo(row: index, in: diffFiles)
+            }
             return
         }
         if view == .watch { mergeQueueShown = nil }
@@ -8374,6 +8392,7 @@ final class AppModel {
         }
         guard !session.isChat else { return flash = "a chat has no repo to diff" }
         overlay = .diff
+        diffScreen = .list
         diffSource = .worktree
         loadDiff()
     }
@@ -8486,6 +8505,7 @@ final class AppModel {
     }
 
     private func jumpHunk(by delta: Int) {
+        guard !diffShowsList else { return }
         let rows = diffRows
         let headers = rows.indices.filter { if case .header = rows[$0] { true } else { false } }
         guard !headers.isEmpty else { return }
@@ -8498,6 +8518,15 @@ final class AppModel {
         } else if let previous = headers.last(where: { $0 < diffRow }) {
             diffCursor.moveTo(row: previous, in: diffFiles)
         }
+    }
+
+    /// ⎋ or Back on a file's screen (narrow windows): the list again, with the cursor still on that file.
+    private func diffBackToList() {
+        guard overlay == .diff else { return }
+        diffNote = nil
+        diffCursor.clearSelection()
+        leaveDiffVisual()
+        diffScreen = .list
     }
 
     private func moveDiffFile(by delta: Int) {
@@ -8861,6 +8890,8 @@ final class AppModel {
         diffThreadFocus = nil
         pendingThreadJump = true
         overlay = .diff
+        // A thread is in a file: go to it, not to the list.
+        diffScreen = .file
         fetchDetail(ref)
         loadDiff()
     }
@@ -10548,6 +10579,7 @@ final class AppModel {
         guard clicksReachLists, overlay == .diff, diffNote == nil else { return }
         clickedOutsideTerminal()
         diffCursor.moveTo(file: index, row: 0, in: diffFiles)
+        if diffShowsList { diffScreen = .file }
         leaveDiffVisual()
     }
 

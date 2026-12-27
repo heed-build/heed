@@ -52,6 +52,9 @@ one you are in.
 
 ![The tab strip: agent, shell and a tests task](../images/shots/sessions/tab-strip.png)
 
+In a narrow window the strip scrolls when the tabs are more than it holds: the pane buttons stay where they are, and
+the tab you switch to scrolls into view.
+
 The keys that matter where you are looking are on the status card at the foot of the window, and `F` shows every key in
 place. In INSERT the card says how to get back out.
 

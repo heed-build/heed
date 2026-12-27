@@ -611,6 +611,7 @@ This page is generated from the code (`mise run shots`).
 | `diff.note.remove` `id` |  | remove a queued note (its id) |
 | `diff.commit` `[sha|all]` | `c` (diff) | show one commit (cycles; a sha shows that one, all the whole branch) |
 | `diff.split` | `t` (diff) | unified / split |
+| `diff.back` |  | back to the list of files (a narrow window; ⎋ does the same) |
 | `diff.ask` | `a` (diff), `<CR>` (diff) | write a note on this line (or the selected lines): add it to the batch or send it |
 | `diff.ask.now` | `A` (diff) | ask the agent about this hunk (or the selected lines) now |
 | `diff.copy` | `y` (diff) | copy path:line (path:first-last for selected lines) |

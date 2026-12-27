@@ -28,6 +28,13 @@ struct DiffOverlayView: View {
 
     /// The diff's own keys, as bound, at the foot.
     private func modalHints(width: CGFloat) -> [StatusHint] {
+        // The list of files has its own: move, open, leave.
+        if model.diffShowsList {
+            return [
+                StatusHint("j k", "move"), StatusHint("↩", "open"),
+                StatusHint(model.keyText(for: "overlay.close", in: "diff"), "close"),
+            ]
+        }
         // A narrow window has room for the first two: the hunk and the file keys.
         let all = allModalHints
         return width < 640 ? Array(all.prefix(2)) : all
@@ -51,8 +58,14 @@ struct DiffOverlayView: View {
             VStack(spacing: 0) {
                 toolbar
                 HStack(spacing: 0) {
-                    if width >= 900 { sidebar.shotRegion(.diffFiles) }
-                    content
+                    if DiffFileList.hasSidebar(cardWidth: Double(width)) {
+                        sidebar.shotRegion(.diffFiles)
+                        content
+                    } else if model.diffShowsList {
+                        fileList.shotRegion(.diffFiles)
+                    } else {
+                        content
+                    }
                 }
             }
             if model.diffSourceMenu {
@@ -289,6 +302,89 @@ struct DiffOverlayView: View {
         .overlay(alignment: .trailing) { Theme.line.frame(width: 1) }
     }
 
+    /// Below 900 pt the files are a screen of their own: path (its directory dimmed), what happened, +/− and a thin
+    /// bar of the change; ↩ or a click opens the file's diff, ⎋ comes back here.
+    private var fileList: some View {
+        let rows = DiffFileList.rows(model.diffFiles)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 6) {
+                SectionHeader(title: "Files")
+                Text("· \(rows.count)").font(Theme.ui(10.5, weight: .semibold)).foregroundStyle(Theme.fg3)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 8)
+            if rows.isEmpty {
+                Text(model.diffLoading ? "Loading the diff…" : "No changes in this scope.")
+                    .font(Theme.ui(12.5)).foregroundStyle(Theme.fg3)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ListScroll {
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                            let file = model.diffFiles[index]
+                            if index == 0 || model.diffFiles[index - 1].repo != file.repo, let repo = file.repo {
+                                RepoChip(repo: repo).padding(.horizontal, 12).padding(.vertical, 6)
+                            }
+                            fileListRow(row, file: file, selected: index == model.diffFileIndex)
+                                .modifier(DiffRowHover(pointer: true))
+                                .tap { model.clickDiffFile(index) }
+                                .help(file.path)
+                                .rightClickMenu { model.rightClickDiff(file: index, row: nil) } _: {
+                                    model.diffMenu(file: index, row: nil)
+                                }
+                        }
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 12)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .axID("diff-file-list")
+    }
+
+    private func fileListRow(_ row: DiffFileList.Row, file: FileDiff, selected: Bool) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: DiffFileList.glyph(row.status))
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(statusColor(row.status))
+                .frame(width: 18)
+            // The directory dimmed, the name in full colour; a long path loses the front of its directory.
+            (Text(row.directory).foregroundStyle(Theme.fg3) + Text(row.name).foregroundStyle(Theme.fg))
+                .font(Theme.mono(12))
+                .lineLimit(1).truncationMode(.head)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            let queued = file.queuedNotes(model.sessionNotes)
+            if queued > 0 {
+                Image(systemName: "text.bubble").font(.system(size: 10)).foregroundStyle(Theme.block)
+            }
+            if file.staged {
+                Circle().fill(Theme.done).frame(width: 6, height: 6)
+            }
+            Text(row.statsText).font(Theme.mono(11)).foregroundStyle(Theme.fg2).lineLimit(1).fixedSize()
+            changeBar(row.bar)
+        }
+        .padding(.horizontal, 10)
+        .frame(minHeight: 36)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .heedSelected(selected, radius: 8)
+        .contentShape(Rectangle())
+    }
+
+    /// The thin bar: green for what was added, red for what was deleted, in a 30 pt track.
+    private func changeBar(_ bar: DiffFileList.ChangeBar) -> some View {
+        let width = 30.0
+        return ZStack(alignment: .leading) {
+            Capsule().fill(Theme.fg3.opacity(0.22))
+            HStack(spacing: 0) {
+                Rectangle().fill(Theme.done).frame(width: width * bar.added)
+                Rectangle().fill(Theme.err).frame(width: width * bar.deleted)
+            }
+            .clipShape(Capsule())
+        }
+        .frame(width: width, height: 4)
+    }
+
     private var isCommitScope: Bool {
         if case .commit = model.diffScope { true } else { false }
     }
@@ -459,6 +555,20 @@ struct DiffOverlayView: View {
     /// to it, as `t` does).
     private func fileHeader(_ file: FileDiff) -> some View {
         HStack(spacing: 10) {
+            if !model.diffHasSidebar {
+                // Without the sidebar the list is a screen: a way back to it, as ⎋ is.
+                HStack(spacing: 4) {
+                    Image(systemName: "chevron.left").font(.system(size: 10, weight: .semibold))
+                    Text("Files").font(Theme.ui(12, weight: .medium))
+                }
+                .foregroundStyle(Theme.fg)
+                .padding(.horizontal, 10)
+                .frame(height: 28)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.raised))
+                .fixedSize()
+                .clickRuns(CommandInvocation(name: "diff.back"))
+                .axID("diff-back")
+            }
             Text(file.path).font(Theme.mono(12.5, weight: .medium)).lineLimit(1).truncationMode(.head)
             Text(
                 bodyWidth < 520

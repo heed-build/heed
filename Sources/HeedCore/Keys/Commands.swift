@@ -1366,6 +1366,7 @@ public enum Commands {
             arguments: "[sha|all]"
         ),
         .init("diff.split", "unified / split", .selection),
+        .init("diff.back", "back to the list of files (a narrow window; ⎋ does the same)", .selection),
         .init(
             "diff.ask",
             "write a note on this line (or the selected lines): add it to the batch or send it",

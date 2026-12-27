@@ -138,6 +138,10 @@ extension Shots {
         ),
         Shot(id: "autopilot/checklist", keys: "gwN/moved<CR>", crop: .pilotChecklist, cropPadding: 8),
         Shot(id: "diff/note-box", keys: "gdjja" + typed(noteText), crop: .diffNote, cropPadding: 0),
+        Shot(
+            id: "diff/narrow-list", size: CGSize(width: 560, height: 560), keys: "gd",
+            prepare: { $0.windowMeasured(CGSize(width: 560, height: 560)) }
+        ),
         Shot(id: "diff/files", size: CGSize(width: 1440, height: 640), keys: "gd", crop: .diffFiles, cropPadding: 0),
         Shot(id: "autopilot/now-list", keys: "gwN", crop: .autopilotNow, cropPadding: 0),
         Shot(id: "autopilot/can-do-where", keys: "gw", crop: .autopilotMatrix, cropPadding: 8),

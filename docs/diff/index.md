@@ -13,6 +13,9 @@ element in the status bar opens it too.
 
 ![The diff's left side: the branch's commits, then its files with their status, whether each is staged, and the lines added and removed](../images/shots/diff/files.png)
 
+In a window narrower than about 900 points there is no room for the files beside the diff, so the modal opens on the
+files alone, and a file's diff is a screen of its own (see [In a narrow window](#in-a-narrow-window)).
+
 | Key | |
 |---|---|
 | `⇥` / `⇧⇥` | Scope: **all**, **committed**, **staged**, **unstaged** |
@@ -29,6 +32,17 @@ element in the status bar opens it too.
 | `gd` or `⎋` | Close |
 
 See [Reviewing changes](reviewing.md) for the split view, for notes and for a pull request's review threads.
+
+## In a narrow window
+
+Under about 900 points the files are not a sidebar. `gd` opens on the list of changed files: each row has the path with
+its directory dimmed, a glyph for what happened (added, modified, deleted, renamed), the lines added and removed, a thin
+bar of how big the change is against the biggest file, a dot when the file is staged and a bubble when it has queued
+notes. `j` and `k` move, `↩` or a click opens that file's diff, and `⎋` (or **Files**, above the diff) comes back to the
+list with the cursor on that file. `⎋` on the list closes the modal. `]f` and `[f` still step between files from inside a
+file. From 900 points the sidebar is back, and nothing else changes.
+
+![The Changes modal at 560 points: the list of files, each with its status, its size and a bar of the change](../images/shots/diff/narrow-list.png)
 
 ## Worktree and pull requests
 

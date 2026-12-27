@@ -594,6 +594,24 @@ struct SurfaceGuardTests {
         #expect(!window[status.lowerBound...].prefix(4200).contains(".island("), "the status bar is plain text")
     }
 
+    @Test func theUpdateIsADotAndAWordNeverABluePill() throws {
+        let window = try source("Sources/HeedApp/Views/MainWindow.swift")
+        let zen = try source("Sources/HeedApp/Views/ZenColumnsViews.swift")
+        let dot = try source("Sources/HeedApp/Views/UpdateDot.swift")
+        let updater = try source("Sources/HeedApp/Updates/Updater.swift")
+        for text in [window, zen, dot] {
+            #expect(!text.lowercased().contains("update available"), "no Update Available pill")
+            #expect(!text.contains("Capsule") || text == window, "the dot is not drawn in a capsule")
+        }
+        #expect(!dot.contains(".background") && !dot.contains("Capsule"), "a dot and a word, no tinted pill")
+        #expect(dot.contains("Circle().fill(") && dot.contains("frame(width: 6, height: 6)"))
+        #expect(window.contains("UpdateDot(") && zen.contains("UpdateDot("), "the bar and Zen's line both draw it")
+        // A scheduled update reports to the dot instead of opening Sparkle's window by itself.
+        #expect(updater.contains("supportsGentleScheduledUpdateReminders: Bool { true }"))
+        let scheduled = try #require(updater.range(of: "standardUserDriverShouldHandleShowingScheduledUpdate"))
+        #expect(updater[scheduled.lowerBound...].prefix(300).contains("false"), "a scheduled update shows no window")
+    }
+
     @Test func theTitleBarHoldsTheSlotAndTheStatusBarHasNoCluster() throws {
         let window = try source("Sources/HeedApp/Views/MainWindow.swift")
         let title = try #require(window.range(of: "struct TitleBar: View"))

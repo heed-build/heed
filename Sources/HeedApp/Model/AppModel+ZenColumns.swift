@@ -80,7 +80,8 @@ extension AppModel {
             mode: modeName.pill, key: session?.shortID,
             repo: worktree?.repo.name ?? session?.repos.first?.name,
             branch: worktree?.branch ?? session?.branch, asks: state == .asking || state == .blocked ? 1 : 0,
-            failingChecks: failing, firstFailing: failingNames.first, notice: currentNotice?.text, chips: chips
+            failingChecks: failing, firstFailing: failingNames.first, notice: currentNotice?.text, chips: chips,
+            update: updateState
         )
     }
 }

@@ -6,9 +6,24 @@ description: How Heed updates itself, what it checks and when, and how to turn i
 # Updates
 
 Heed updates itself. Once a day it reads the list of releases on GitHub (an appcast attached to the latest
-release), and when there is a newer version it shows what changed since the version you have, release by release,
-and offers to install it. Installing replaces the
-app and opens it again. `:update`, or **Heed › Check for Updates…**, looks right away.
+release), and when there is a newer version it says so in the status bar, quietly: a small accent dot and the word
+`update` at the right end of the bar (and at the right of Zen's status line). Nothing opens by itself and
+nothing takes focus. Hover it for the version (`Heed 0.54.27 is ready to install · click to update`), and click it to see
+what changed since the version you have, release by release, and to install. Installing replaces the
+app and opens it again. `:update`, or **Heed › Check for Updates…**, looks right away and always opens the update
+window, even when nothing is new.
+
+![The status bar with an update waiting: a dot and the word update at the right end](../images/shots/sessions/status-update-available.png)
+
+While it installs the dot pulses and the word is `updating` (with Reduce Motion the dot keeps still). If the download or
+the install fails the word is `update failed`, in red; hover it for the reason and click to try again.
+
+![The status bar while updating](../images/shots/sessions/status-update-installing.png)
+
+![The status bar after a failed update](../images/shots/sessions/status-update-failed.png)
+
+When the bar is short of room the word goes first and the dot last, after everything else in the bar, and under 720 pt
+the dot stands beside the mode pill. Remind Me Later in the update window keeps the dot; Skip This Version removes it.
 
 Panes keep running through an update only with [persistent panes](../sessions/zmx.md); without them, updating is
 quitting.

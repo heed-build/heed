@@ -334,8 +334,8 @@ import Testing
         // The wide bar drops none of the narrow steps.
         let wide = StatusBarMetrics.resolve(content, barWidth: 1400)
         #expect(wide.dropped.isDisjoint(with: [.railReview, .railPorts, .stepper, .crumb]))
-        // The narrow steps are the last.
-        let last = Array(StatusBarLadder.Step.allCases.suffix(4))
+        // The narrow steps are the last, but for the update's dot, which needs an action and goes after them.
+        let last = Array(StatusBarLadder.Step.allCases.dropLast().suffix(4))
         #expect(last == [.railReview, .railPorts, .stepper, .crumb])
     }
 

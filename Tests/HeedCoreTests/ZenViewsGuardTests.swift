@@ -143,6 +143,12 @@ struct ZenViewsGuardTests {
         #expect(text.contains("if !zenFlat { Theme.hairline.frame(height: 1) }"))
     }
 
+    @Test func theZenTerminalIsAPlainRectangle() {
+        let text = Self.source("Sources/HeedApp/Views/CenterArea.swift")
+        #expect(text.contains("PaneShape(edges: PaneChrome.roundedEdges(edges, flat: zenFlat))"))
+        #expect(!text.contains("PaneShape(edges: edges)"))
+    }
+
     @Test func everyContextLineIsAButtonAndTheRunSplitIsInTheStatusLine() {
         let text = Self.viewFiles.map { Self.source($0) }.joined(separator: "\n")
         for command in ["rail.timeline", "pane.plan", "helpers.loose", "rail.pulls", "rail.issues"] {
@@ -151,7 +157,9 @@ struct ZenViewsGuardTests {
         #expect(text.contains("model.open(.pull(ref), browser: true)"))
         #expect(text.contains("model.pullMenu(ref, place: .inspector)"))
         #expect(text.contains("model.toggleRailFold(key)"))
-        #expect(text.contains("ToolbarRunSplit(dropWord: true)"))
+        #expect(text.contains("ToolbarRunSplit(dropWord: false, zen: true)"))
+        // The row sits on the composition's edges, not the window's.
+        #expect(text.contains("14 + CGFloat(gutter)"))
         #expect(text.contains("ToolbarSlot.content(tab: model.toolbarTab, hasRun: model.runControl != nil) == .run"))
         // Clickable, never required: no tap gesture without a button's keyboard and VoiceOver behaviour.
         #expect(!text.contains(".onTapGesture { model.click") || text.contains("hover-exempt"))

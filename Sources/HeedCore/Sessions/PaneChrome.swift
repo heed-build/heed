@@ -47,6 +47,10 @@ public enum PaneChrome {
     /// either way it is the same for every pane.
     public static func inset(flat: Bool) -> Double { flat ? 0 : ringWidth }
 
+    /// The corners of a pane that are round: the section's own corners, and none in Zen, where the terminal is a plain
+    /// rectangle on the flat field (no island, so no radius for the clip to follow).
+    public static func roundedEdges(_ edges: PaneEdges, flat: Bool) -> PaneEdges { flat ? [] : edges }
+
     /// The ring as drawn: Zen draws none (the flat page has no borders; the focused pane is told by its header's ink).
     public static func ring(paneFocused: Bool, insert: Bool, flat: Bool) -> Ring {
         flat ? .none : ring(paneFocused: paneFocused, insert: insert)

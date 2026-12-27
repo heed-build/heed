@@ -157,10 +157,10 @@ asks you, red for a failing check, blue for what is moving, green for INSERT.
 
 | Shown | Never shown |
 |---|---|
-| **Sessions**: one line each, a state glyph and a short title; the one in view sunken; the ones that need you in the ask colour; at most eight, then `+4` | Repo groups, notes, pills, counts, filters, a bottom bar, scrolling |
+| **Sessions**: one line each, a state glyph and a short title; the one in view sunken; the ones that need you in the ask colour; at most eight, then `+4 more`, a button that opens the list to every session (the column scrolls, to the one in view) and reads `show fewer` to close it again; heed remembers which | Repo groups, notes, pills, counts, filters, a bottom bar |
 | **Terminal**: your agent or shell, with its cursor. In a split every pane has a header, all the same height | Pane headers when a tab has one pane, borders, focus rings, glass, shadows |
 | **Context** for the session in view: the first sentence of its Summary; its pull requests as `#44 ✗ 3/5`, worst first, at most three, then `+2`; the plan as `3/9 Cache the lo…` (blue while it moves, purple while it waits for you); `⚑ 2 loose ends`; then two folded lines, `▸ 96 closed` (merged and closed pull requests) and `▸ 3 issues` (the issues linked to the session), each opening to at most five lines and `+N` | Headings, dock buttons, ports (cards come only on [wide windows](#wide-windows-room-for-cards)) |
-| **Status line**: the mode (NORMAL, INSERT, COMMAND, always), the session's key, `repo / branch`, the Run control as glyphs (▶ and ⌄, when the session has a worktree to run in), and at the right at most one thing: `? asks`, a failing check (`✗ lint`) or a message | Hints, sync, the stepper, the diff well |
+| **Status line**: the mode (NORMAL, INSERT, COMMAND, always), the session's key, `repo / branch`, the Run control (▶ with `Run` or the last task's name, and ⌄, when the session has a worktree to run in), and at the right at most one thing: `? asks`, a failing check (`✗ lint`) or a message. The row lines up with the columns above it, not the window's edges | Hints, sync, the stepper, the diff well |
 
 A session's lines wear the same state glyphs as the sidebar, and a glyph on its own always has a spoken sentence for
 VoiceOver (`Fix the loop, asks you a question, the session in view`). Reduce Motion stops the working glyph's
@@ -179,8 +179,9 @@ remembers which are open for each session.
 
 Zen draws no border and no focus ring. Every pane's header is the same height, whichever pane has the focus, so moving
 between split panes moves nothing; the focused pane is the one whose header is at full strength, the others' dimmer.
-The Run control (`g!` runs the last task again, `!` picks one) sits in the status line, a ▶ that shows the task's state
-(running, passed, failed) as the title bar's does.
+The Run control (`g!` runs the last task again, `!` picks one) sits in the status line at the right edge of the columns: ▶ and the word `Run`, or the last task's name, with its
+state and time (running, passed, failed) as the title bar's does. With no task yet it still opens the picker. The
+terminal is a plain rectangle on the field, with no rounded corner.
 
 ### Wide windows: room for cards
 
@@ -194,7 +195,12 @@ context) is centred.
 | 1180 to 1335 | 144 growing to 220 points | Lines, with wider titles and the session's two-letter id |
 | 900 to 1179 | 140 points | Lines |
 
-From about 1490 points the rails stop growing at 300 points and the terminal stays a column, so the rest of the width
+In a split, each pane gets its own column of 120 characters: two panes side by side make the terminal column
+twice as wide (three, three times), the window's room goes to the panes before it goes to empty field, and the
+rails keep at least 140 points. When the window cannot give every pane 120 characters, the panes narrow together (to
+60 characters, where heed folds a split into a pane and strips). A stack counts as one.
+
+From about 1490 points with one pane the rails stop growing at 300 points and the terminal stays a column, so the rest of the width
 is the same empty field on both outer sides: the rails move in from the edges of the window and sit beside the
 terminal. The hairlines go with them, the field stays flat to the window's edges.
 

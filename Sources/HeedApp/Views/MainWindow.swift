@@ -138,6 +138,7 @@ struct MainWindow: View {
         GeometryReader { geometry in
             ZenPage(
                 width: geometry.size.width, cell: model.zen.cell,
+                panes: model.currentTab.map { $0.zoomed ? 1 : $0.tree.sideBySide } ?? 1,
                 showsRails: model.view == .sessions && !model.settingsShown
             ) {
                 if model.settingsShown {

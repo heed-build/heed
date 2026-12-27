@@ -185,3 +185,19 @@ public extension PaneTree {
         [Direction.left, .right, .up, .down].first { neighbor(of: from, $0) == id }
     }
 }
+
+public extension PaneTree {
+    /// How many terminal panes sit next to each other in the widest row of the tree: a horizontal split adds, a
+    /// vertical stack is as wide as its widest side, a plan pane (text, not a terminal) counts none. At least 1.
+    /// Zen sizes its centred column by it (`ZenColumns.at(width:cell:panes:)`); it reads the user's tree, not the
+    /// presented one, so a drag across a fold threshold never moves the composition.
+    var sideBySide: Int { max(1, Self.row(self)) }
+
+    private static func row(_ tree: PaneTree) -> Int {
+        switch tree {
+        case let .leaf(pane): pane.role == .plan ? 0 : 1
+        case let .split(axis, first, second, _):
+            axis == .horizontal ? row(first) + row(second) : max(row(first), row(second))
+        }
+    }
+}

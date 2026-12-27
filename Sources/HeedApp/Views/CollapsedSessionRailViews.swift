@@ -149,13 +149,27 @@ struct SessionRailFlyoutLayer: View {
             GeometryReader { area in
                 let (shown, _) = CollapsedSessionRail.visible(model.recentSessions, height: area.size.height)
                 let index = shown.firstIndex { $0.id == id } ?? 0
-                let centre = CollapsedSessionRail.headerHeight + CGFloat(index) * CGFloat(CollapsedSessionRail.pitch)
-                    + CGFloat(CollapsedSessionRail.entryHeight) / 2
-                let top = min(max(0, centre - 44), max(0, area.size.height - 240))
-                SessionRailFlyout(session: session, notchAlong: centre - top)
-                    .padding(.top, top).padding(.leading, 6)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .transition(.opacity)
+                // The rail is the column before this area: its right edge is a gutter to the left of the area's own.
+                let tile = CGRect(
+                    x: -CGFloat(Gutters.gap) - 44, y: CGFloat(CollapsedSessionRail.headerHeight)
+                        + CGFloat(index) * CGFloat(CollapsedSessionRail.pitch),
+                    width: 44, height: CGFloat(CollapsedSessionRail.entryHeight)
+                )
+                let frame = FlyoutPlacement.frame(
+                    anchor: tile, size: CGSize(width: SessionRailFlyout.width, height: 0),
+                    container: area.size,
+                    side: .after, margin: 0
+                )
+                SessionRailFlyout(
+                    session: session, notchAlong: CGFloat(FlyoutPlacement.notch(
+                        anchor: tile,
+                        frame: frame,
+                        side: .after
+                    ))
+                )
+                .offset(x: frame.minX, y: frame.minY)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .transition(.opacity)
             }
         }
     }
@@ -165,6 +179,7 @@ struct SessionRailFlyout: View {
     @Environment(AppModel.self) private var model
     let session: Session
     let notchAlong: CGFloat
+    static let width: CGFloat = 300
 
     var body: some View {
         let state = session.state.state
@@ -196,7 +211,7 @@ struct SessionRailFlyout: View {
             DrawerNeedsYou()
         }
         .padding(14)
-        .frame(width: 300, alignment: .leading)
+        .frame(width: Self.width, alignment: .leading)
         .popoverBox(radius: 16, notch: .leading, along: max(notchAlong, 24))
         .onHover { inside in
             if inside { model.sessionRailFlyout.enterFlyout() } else { model.sessionRailFlyout.leaveFlyout() }

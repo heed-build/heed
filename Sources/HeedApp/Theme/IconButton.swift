@@ -127,6 +127,8 @@ struct IconButton: View {
     var badge: Int?
     var countSlot: CGFloat?
     var axName: String?
+    /// No native tooltip: a flyout of its own is showing what the tooltip would say.
+    var quietTooltip = false
     var action: (() -> Void)?
 
     /// `command` names the key shown in the tooltip; with no `action` a click runs it as the key would.
@@ -136,9 +138,10 @@ struct IconButton: View {
         busy: Bool = false,
         spinning: Bool = false, label: String? = nil, active: Bool = false, badge: Int? = nil,
         countSlot: CGFloat? = nil,
-        ax: String? = nil,
+        ax: String? = nil, quietTooltip: Bool = false,
         action: (() -> Void)? = nil
     ) {
+        self.quietTooltip = quietTooltip
         self.symbol = symbol
         self.title = title
         self.command = command
@@ -172,7 +175,7 @@ struct IconButton: View {
             )
         }
         .buttonStyle(IconButtonStyle(size: size, style: style))
-        .help(IconButtonSpec.tooltip(title: title, key: command.map(key)))
+        .help(quietTooltip ? "" : IconButtonSpec.tooltip(title: title, key: command.map(key)))
         .accessibilityLabel(title)
         .modifier(OptionalAXID(id: axName))
     }

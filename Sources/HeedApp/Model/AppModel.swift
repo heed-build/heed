@@ -234,6 +234,9 @@ final class AppModel {
     @ObservationIgnored private var replacingDomain = false
     private(set) var settings: WorkSettings
     private(set) var config = HeedConfig.default
+    /// `[zen] appearance` (`HEED_ZEN_APPEARANCE` overrides it for a snapshot): the field Zen draws on.
+    var zenAppearance = ProcessInfo.processInfo.environment["HEED_ZEN_APPEARANCE"]
+        .flatMap(ZenAppearance.init(rawValue:)) ?? .auto
     /// What is wrong with config.toml, if anything; the last good config stays in use.
     private(set) var configProblems: [ConfigProblem] = []
     /// config.toml as written, for Settings to show a value heed refused as you typed it.
@@ -1784,6 +1787,13 @@ final class AppModel {
         Palette.shared.apply(decoded)
         if !isFixture { AppearanceControl.apply(decoded.appearance, darkTerminal: decoded.darkTerminal) }
         FrostedState.shared.apply(tint: decoded.frostedTint, remember: !isFixture)
+        let zenChoice = ProcessInfo.processInfo.environment["HEED_ZEN_APPEARANCE"]
+            .flatMap(ZenAppearance.init(rawValue:))
+            ?? decoded.zenAppearance
+        if zenChoice != zenAppearance {
+            zenAppearance = zenChoice
+            if zen.quiet { applyZenField() }
+        }
         if !isFixture {
             let shortcuts: [(GlobalHotKey.Name, String, () -> Void)] = [
                 (.startWork, decoded.globalStartWork, { [weak self] in self?.openStandaloneStartWork() }),
@@ -4096,7 +4106,8 @@ final class AppModel {
         case "sidebar.toggle":
             sessionRailFlyout.dismiss()
             sidebarCollapsed.toggle()
-        case "zen.toggle", "zen.quiet", "window.pin", "terminal.larger", "terminal.smaller", "terminal.reset":
+        case "zen.toggle", "zen.quiet", "zen.appearance", "window.pin", "terminal.larger", "terminal.smaller",
+             "terminal.reset":
             performZen(command)
         case "rail.toggle": toggleRail(command.arguments.first)
         case "sidebar.titles": sidebarShowsTitles.toggle()

@@ -12,6 +12,46 @@ public enum ZenField {
     public static func hex(dark isDark: Bool) -> String { isDark ? dark : light }
 }
 
+/// `[zen] appearance`: which field Zen draws on. `auto` follows the window (black in dark, white in light); `dark` and
+/// `light` force one whatever the window is, and everything inside Zen (ink, hairlines, the terminal's palette)
+/// follows.
+public enum ZenAppearance: String, CaseIterable, Sendable {
+    case auto, dark, light
+
+    /// Whether Zen is dark, given whether the window is.
+    public func resolved(windowIsDark: Bool) -> Bool {
+        switch self {
+        case .auto: windowIsDark
+        case .dark: true
+        case .light: false
+        }
+    }
+
+    /// The scheme Zen forces, nil when it follows the window.
+    public var forcedDark: Bool? {
+        switch self {
+        case .auto: nil
+        case .dark: true
+        case .light: false
+        }
+    }
+
+    /// Whether the terminal inside Zen takes the dark palette: a forced Zen picks its own, else the terminal is dark
+    /// when the window is or `[ui] dark_terminal` keeps it so.
+    public func terminalDark(windowIsDark: Bool, darkTerminal: Bool) -> Bool {
+        forcedDark ?? (darkTerminal || windowIsDark)
+    }
+
+    /// The next choice, for `zen.appearance`.
+    public var next: ZenAppearance {
+        switch self {
+        case .auto: .dark
+        case .dark: .light
+        case .light: .auto
+        }
+    }
+}
+
 /// The tint under the current session and the hairline between the columns, as shares of the text colour.
 public enum ZenInk {
     public static func currentTint(dark: Bool) -> Double { dark ? 0.08 : 0.06 }

@@ -90,6 +90,8 @@ struct MainWindow: View {
         }
         // (the rest of the window's overlays follow)
         .modifier(WindowOverlays())
+        // Zen on with a forced `[zen] appearance`: the page and everything opened over it take that scheme.
+        .zenScheme(model.zenScheme)
     }
 
     // MARK: The ladder's compositions

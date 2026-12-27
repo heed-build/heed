@@ -19,6 +19,8 @@ public struct HeedConfig: Equatable, Sendable {
     public var darkTerminal = false
     /// `[ui] frosted_tint`: how much white the frosted glass carries over the desktop behind the window.
     public var frostedTint = FrostedTint.auto
+    /// `[zen] appearance`: the field Zen draws on, black or white whatever the window is, or the window's own.
+    public var zenAppearance = ZenAppearance.auto
     /// `[notifications]`: a macOS notification when a session starts needing you.
     public var notifications = NotificationSettings()
     /// `[approvals]`: how long an agent's permission hook waits for your answer in heed.
@@ -122,6 +124,7 @@ public struct HeedConfig: Equatable, Sendable {
             lhs.appearance == rhs.appearance,
             lhs.darkTerminal == rhs.darkTerminal,
             lhs.frostedTint == rhs.frostedTint,
+            lhs.zenAppearance == rhs.zenAppearance,
             lhs.notifications == rhs.notifications,
             lhs.approvals == rhs.approvals,
             lhs.attention == rhs.attention,
@@ -768,6 +771,14 @@ public enum ConfigLoader {
                 problems.append(ConfigProblem(path: "ui.frosted_tint", message: "expected auto, light, dark or solid"))
             }
         }
+        // [zen]
+        if let text = string(["zen", "appearance"]) {
+            if let appearance = ZenAppearance(rawValue: text.lowercased()) {
+                config.zenAppearance = appearance
+            } else {
+                problems.append(ConfigProblem(path: "zen.appearance", message: "expected auto, dark or light"))
+            }
+        }
         // [notifications]
         if let flag = bool(["notifications", "enabled"]) { config.notifications.enabled = flag }
         if let flag = bool(["notifications", "asking"]) { config.notifications.asking = flag }
@@ -1378,6 +1389,11 @@ public enum ConfigLoader {
     menu_bar = true
     # The Dock icon shows the same: a badge in the state's colour (blocked, else asking) with the count.
     dock_state = true
+
+    [zen]
+    # The field Zen (zQ) draws on: auto follows the window (pure black in dark, pure white in light); dark and light force
+    # one whatever the window is, with its ink, lines and terminal colours.
+    appearance = "auto"             # auto | dark | light
 
     [notifications]
     # A macOS notification when a session starts needing you (its agent, a helper tab, or a PR the pilot cannot send

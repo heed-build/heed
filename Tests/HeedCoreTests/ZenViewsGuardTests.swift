@@ -64,6 +64,45 @@ struct ZenViewsGuardTests {
         #expect(Self.strayColours(in: "x.foregroundStyle(Theme.ask).background(Color.clear)").isEmpty)
     }
 
+    // MARK: The forced scheme (`[zen] appearance`)
+
+    /// Zen's colours come from the field tokens and the theme's dynamic colours, which resolve against the scheme in
+    /// force: so the one thing that makes a forced scheme reach everything is that the scheme override sits at the root
+    /// of the page, and over the window's overlays. A Zen view that read the window's appearance itself would bypass
+    /// it.
+    @Test func theZenRootAndTheWindowApplyTheSchemeOverride() {
+        let page = Self.source("Sources/HeedApp/Views/ZenColumnsViews.swift")
+        let start = page.range(of: "struct ZenPage<Center: View>")
+        let end = page.range(of: "private extension View")
+        #expect(start != nil && end != nil)
+        if let start, let end {
+            #expect(page[start.lowerBound ..< end.lowerBound].contains(".zenScheme(model.zenScheme)"))
+        }
+        let window = Self.source("Sources/HeedApp/Views/MainWindow.swift")
+        let overlays = window.range(of: ".modifier(WindowOverlays())")
+        let scheme = window.range(of: ".zenScheme(model.zenScheme)")
+        #expect(overlays != nil && scheme != nil)
+        if let overlays, let scheme { #expect(scheme.lowerBound > overlays.upperBound) }
+        // The override sets both the environment's scheme (dynamic tokens) and the window's (system controls,
+        // popovers).
+        let tokens = Self.source("Sources/HeedApp/Theme/ZenTokens.swift")
+        #expect(tokens.contains(".environment(\\.colorScheme, forced ?? inherited)"))
+        #expect(tokens.contains(".preferredColorScheme(forced)"))
+        // Only while Zen is on: the model's scheme is nil outside it, so leaving restores the window's own.
+        #expect(Self.source("Sources/HeedApp/Model/AppModel+Zen.swift")
+            .contains("zen.quiet ? ColorScheme(zenAppearance) : nil"))
+    }
+
+    /// A Zen view takes its scheme from the environment: never from NSApp or the window, which would not follow it.
+    @Test func zenViewsNeverReadTheWindowsAppearance() {
+        for file in Self.viewFiles {
+            let text = Self.source(file)
+            for banned in ["effectiveAppearance", "NSApp.appearance", "NSAppearance"] {
+                #expect(!text.contains(banned), "\(banned) in \(file)")
+            }
+        }
+    }
+
     @Test func theFieldIsDefinedOnceFromTheCoreTokens() {
         let tokens = Self.source("Sources/HeedApp/Theme/ZenTokens.swift")
         #expect(tokens.contains("ZenField.hex(dark:"))

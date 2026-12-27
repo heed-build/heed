@@ -1,5 +1,6 @@
 import Foundation
 import HeedCore
+import SwiftUI
 
 /// `zen.toggle`, `zen.quiet`, `window.pin` and the terminal's text step. The rules are in `HeedCore/Zen`; the window
 /// itself is `ZenWindowShim`.
@@ -9,6 +10,7 @@ extension AppModel {
         case "zen.toggle": toggleZenFrame()
         case "window.pin": togglePin()
         case "zen.quiet": toggleQuiet()
+        case "zen.appearance": cycleZenAppearance()
         case "terminal.larger": chooseStep(zen.step.bigger)
         case "terminal.smaller": chooseStep(zen.step.smaller)
         case "terminal.reset":
@@ -46,9 +48,26 @@ extension AppModel {
         if !isFixture { flash = zen.quiet ? "Zen: zQ leaves" : "Zen off" }
     }
 
+    /// The scheme Zen forces while it is on, nil when it follows the window or is off.
+    var zenScheme: ColorScheme? { zen.quiet ? ColorScheme(zenAppearance) : nil }
+
+    /// `zen.appearance`: auto, dark, light, in turn. Saved to config.toml, which applies it.
+    private func cycleZenAppearance() {
+        let next = zenAppearance.next
+        if isFixture {
+            zenAppearance = next
+            applyZenField()
+        } else {
+            setConfig(["zen", "appearance"], .string(next.rawValue))
+        }
+        flash = "Zen field: \(next.rawValue)"
+    }
+
     /// Zen's terminal has no edge: its background is the window's flat field while Zen is on, and heed's own again
     /// after. Only heed's overlay changes; the person's Ghostty config is never touched.
     func applyZenField() {
+        // The scheme first, so the terminals reload once with the palette the field belongs to.
+        AppearanceControl.setZen(zen.quiet ? zenAppearance : .auto)
         TerminalSurfaces.shared.setZenField(zen.quiet)
         applyTerminalStep()
     }

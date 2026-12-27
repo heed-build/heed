@@ -423,6 +423,8 @@ enum AppearanceControl {
     private static let key = "appearance"
     private static var observation: NSKeyValueObservation?
     private static var darkTerminal = UserDefaults.standard.bool(forKey: "darkTerminal")
+    /// What Zen forces while it is on (`[zen] appearance`); `.auto` while it is off, so nothing lingers after it.
+    private static var zenForced = ZenAppearance.auto
 
     /// At launch, before any window: the last choice.
     static func applyStored() {
@@ -452,10 +454,20 @@ enum AppearanceControl {
         syncTerminals()
     }
 
+    /// Zen on with `[zen] appearance` forcing a scheme (or `.auto`: Zen off, or following the window): the terminals
+    /// take that scheme's palette, and go back to the window's the moment it is `.auto` again.
+    static func setZen(_ forced: ZenAppearance) {
+        guard forced != zenForced else { return }
+        zenForced = forced
+        syncTerminals()
+    }
+
     private static func syncTerminals() {
-        let windowDark = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        let dark = darkTerminal || windowDark
-        TerminalTheme.shared.darkTerminal = darkTerminal
+        let systemDark = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        let forced = zenForced.forcedDark
+        let windowDark = forced ?? systemDark
+        let dark = zenForced.terminalDark(windowIsDark: systemDark, darkTerminal: darkTerminal)
+        TerminalTheme.shared.darkTerminal = forced == nil ? darkTerminal : false
         TerminalTheme.shared.windowDark = windowDark
         #if HEED_GHOSTTY
             GhosttyRuntime.onColorsChanged = { TerminalTheme.shared.live = GhosttyRuntime.colors }

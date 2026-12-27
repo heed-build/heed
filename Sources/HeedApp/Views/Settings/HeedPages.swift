@@ -28,6 +28,12 @@ struct GeneralPage: View {
             SettingRow("ui.dark_terminal") {
                 ConfigSwitch(path: ["ui", "dark_terminal"], isOn: model.config.darkTerminal)
             }
+            SettingRow("zen.appearance") {
+                SegmentedChoice(
+                    path: ["zen", "appearance"], value: model.config.zenAppearance,
+                    options: ZenAppearance.allCases.map { ($0, $0.rawValue.capitalized) }, name: \.rawValue
+                )
+            }
         }
         SettingsCard(title: "Sessions", note: "starting and coming back") {
             SettingRow("sessions.default_agent") {

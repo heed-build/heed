@@ -596,6 +596,7 @@ public enum MenuBar {
                 .separator,
                 item("Zen (dock to the right edge)", "zen.toggle", checked: facts.zenDocked),
                 item("Quiet", "zen.quiet", checked: facts.zenQuiet),
+                item("Zen field: auto, dark, light", "zen.appearance"),
                 item("Pin above other windows", "window.pin", checked: facts.windowPinned),
                 item("Terminal text larger", "terminal.larger"),
                 item("Terminal text smaller", "terminal.smaller"),

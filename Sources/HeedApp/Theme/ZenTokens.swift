@@ -33,3 +33,27 @@ private struct ZenPaneBackground: ViewModifier {
 
     func body(content: Content) -> some View { content.background(zenFlat ? Theme.zenField : Theme.pane) }
 }
+
+extension ColorScheme {
+    /// The scheme `[zen] appearance` forces, nil when Zen follows the window.
+    init?(_ zen: ZenAppearance) {
+        guard let dark = zen.forcedDark else { return nil }
+        self = dark ? .dark : .light
+    }
+}
+
+/// Zen's forced scheme, applied at the root of everything Zen draws (the page, the overlays and popovers over it): the
+/// colour scheme of the environment, which every dynamic token resolves against, and the window's own, which system
+/// controls and popovers follow. `nil` follows the window, and it is exactly the window's again when Zen is left.
+private struct ZenScheme: ViewModifier {
+    let forced: ColorScheme?
+    @Environment(\.colorScheme) private var inherited
+
+    func body(content: Content) -> some View {
+        content.environment(\.colorScheme, forced ?? inherited).preferredColorScheme(forced)
+    }
+}
+
+extension View {
+    func zenScheme(_ forced: ColorScheme?) -> some View { modifier(ZenScheme(forced: forced)) }
+}

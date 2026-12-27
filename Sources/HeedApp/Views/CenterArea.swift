@@ -24,15 +24,24 @@ struct CenterArea: View {
     }
 
     /// How the tab's panes are drawn in `width` points: `[panes]` and the terminal's own cell decide.
-    private func presentation(of tab: PaneTab, width: Double) -> PanePresentation {
+    private func presentation(of tab: PaneTab, width: Double, height: Double) -> PanePresentation {
         PanePresentation.resolve(
             .init(
                 tree: tab.tree, focused: tab.focused, userZoomed: tab.zoomed,
                 autoTab: model.config.panes.autoTab && (!ShotMode.active || ShotPeek.folds),
-                area: width, cellWidth: TerminalSurfaces.shared.cellWidth(), minColumns: model.config.panes.minColumns
+                area: width, cellWidth: TerminalSurfaces.shared.cellWidth(), minColumns: model.config.panes.minColumns,
+                height: height, cellHeight: TerminalSurfaces.shared.cellHeight(), minRows: model.config.panes.minRows,
+                headerHeight: PaneChrome.headerHeight(tabCount: model.currentTabs.count)
             ),
             previous: drawn
         )
+    }
+
+    /// What the helper split under the panes takes of the room (`HelperSplit`), so the panes are measured in what
+    /// they really get.
+    private func helperHeight(in total: Double) -> Double {
+        guard model.visibleHelper != nil else { return 0 }
+        return (total * (model.helpers.zoomed ? 0.85 : 0.5)).rounded() + 1
     }
 
     var body: some View {
@@ -51,7 +60,10 @@ struct CenterArea: View {
             GeometryReader { geometry in
                 VStack(spacing: 0) {
                     if let tab = model.currentTab {
-                        let presentation = presentation(of: tab, width: geometry.size.width)
+                        let presentation = presentation(
+                            of: tab, width: geometry.size.width,
+                            height: max(geometry.size.height - helperHeight(in: geometry.size.height), 0)
+                        )
                         Group {
                             if tab.zoomed, let pane = tab.tree.panes.first(where: { $0.id == tab.focused }) {
                                 PaneView(
@@ -76,11 +88,23 @@ struct CenterArea: View {
                                         PanePeekStrips(peeked: presentation.peeked, tab: tab, edges: paneEdges)
                                     }
                                 }
+                            } else if presentation.mode == .stacked {
+                                // Too narrow for the panes side by side and tall enough for each to keep its rows:
+                                // the splits that do not fit are drawn one above the other, the layout untouched.
+                                PaneTreeView(tree: presentation.shown, tab: tab, edges: paneEdges)
+                                    .environment(\.paneSizing, PaneSizing(
+                                        minimumWidth: PaneSizing.standard.minimumWidth,
+                                        minimumHeight: presentation.paneHeight, divider: PaneSizing.standard.divider
+                                    ))
                             } else {
                                 PaneTreeView(tree: tab.tree, tab: tab, edges: paneEdges)
                             }
                         }
                         .onChange(of: presentation.mode) { drawn = presentation.mode }
+                        .onChange(of: presentation, initial: true) {
+                            model.stackedPanes = presentation.mode == .stacked && !tab.zoomed ? presentation.shown : nil
+                        }
+                        .onDisappear { model.stackedPanes = nil }
                         .shotRegion(.panes)
                         // A pane's terminal must survive re-layout (splits, zoom); identity is the pane id, not
                         // position.
@@ -288,6 +312,16 @@ private struct PaneTreeView: View {
     }
 }
 
+private struct PaneSizingKey: EnvironmentKey { static let defaultValue = PaneSizing.standard }
+
+private extension EnvironmentValues {
+    /// What a split keeps each side at least: the standard minimums, taller while the panes are stacked (`min_rows`).
+    var paneSizing: PaneSizing {
+        get { self[PaneSizingKey.self] }
+        set { self[PaneSizingKey.self] = newValue }
+    }
+}
+
 /// Two sides and the divider between them. Dragging the divider resizes them live, at most once a frame, and the ratio
 /// is kept when it is let go; a double-click makes the split equal again.
 private struct SplitView: View {
@@ -305,7 +339,7 @@ private struct SplitView: View {
     @State private var pending: Double?
 
     @Environment(\.zenFlat) private var zenFlat
-    private let sizing = PaneSizing.standard
+    @Environment(\.paneSizing) private var sizing
     /// How far either side of the 1-point line the divider can be grabbed.
     private let grab = 3.0
 
@@ -552,8 +586,12 @@ private struct PaneView: View {
             } else {
                 if let run = model.toolchainRuns[pane.id] { ToolchainStripView(run: run) }
                 // The tutor's agents are scripted too: no shell, so nothing typed there reaches a real one.
+                // `.id(pane.id)`: a narrow tab draws one pane at one place in the view tree, and which pane that is
+                // changes with the focus. Without an identity SwiftUI would keep the representable it made for the
+                // first pane and only update it, so the header changed and the terminal stayed (`makeNSView` runs
+                // once per identity).
                 if ShotMode.active || model.tutor != nil {
-                    FakeTerminal(pane: pane)
+                    FakeTerminal(pane: pane).id(pane.id)
                 } else {
                     TerminalPane(
                         pane: pane,
@@ -561,6 +599,7 @@ private struct PaneView: View {
                         isFocused: active && model.mode == .insert,
                         focusRequest: model.terminalFocusRequest
                     )
+                    .id(pane.id)
                 }
             }
         }

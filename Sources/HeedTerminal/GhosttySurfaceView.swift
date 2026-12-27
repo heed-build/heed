@@ -108,6 +108,14 @@ public final class GhosttySurfaceView: NSView, @preconcurrency NSTextInputClient
         return Double(pixels) / Double(max(window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2, 1))
     }
 
+    /// One terminal cell's height in points (nil until the surface has a size): what stacked panes' rows are made of.
+    public var cellHeight: Double? {
+        guard let surface else { return nil }
+        let pixels = ghostty_surface_size(surface).cell_height_px
+        guard pixels > 0 else { return nil }
+        return Double(pixels) / Double(max(window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2, 1))
+    }
+
     // MARK: Reading the screen
 
     /// The visible screen as text, for guessing agent states from output. Cheap enough to poll a few times a second.

@@ -145,9 +145,10 @@ extension SettingsCatalog {
         ) { .text($0.work.persist.rawValue) },
         global(
             "panes.auto_tab", .general, "Panes", "Fold split panes in a narrow window",
-            "A tab with split panes in a window too narrow for them shows the pane you are in and a one-line strip "
-                + "for each of the others. ⌃w h/l/j/k or a click on a strip switches; the split comes back when the "
-                + "window widens, and the layout is never changed. Off: the squeezed split stays.",
+            "A tab with split panes in a window too narrow for them stacks them one above the other when the window "
+                + "is tall enough; otherwise it shows the pane you are in and a one-line strip for each of the "
+                + "others. ⌃w h/l/j/k or a click on a strip switches; the split comes back when the window widens, "
+                + "and the layout is never changed. Off: the squeezed split stays.",
             since: "0.55.0"
         ) { .bool($0.panes.autoTab) },
         global(
@@ -155,6 +156,12 @@ extension SettingsCatalog {
             "Below this many terminal columns per pane the split folds. 20 to 200.", level: .advanced,
             since: "0.55.0"
         ) { .integer($0.panes.minColumns) },
+        global(
+            "panes.min_rows", .general, "Panes", "Rows a pane needs",
+            "Below this many terminal rows per pane the stacked panes fold to the focused pane and a strip each. "
+                + "3 to 100.", level: .advanced,
+            since: "0.55.0"
+        ) { .integer($0.panes.minRows) },
         global(
             "ui.menu_bar", .general, "Outside the window", "Menu bar item",
             "How many sessions need you, those sessions, Start work and Open Heed. With it on, closing the window "

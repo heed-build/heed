@@ -327,13 +327,16 @@ check = true
 install = "ask"                    # ask | auto
 
 [panes]
-# A tab with split panes in a window too narrow for them shows the pane you are in, full width, and a one-line
-# strip for each of the others (its last line of output, a dot when something happened there, purple when its
-# agent asks). ⌃w h/l/j/k and a click on a strip switch panes; the split comes back when the window widens. The
-# layout itself is never changed. false: keep the squeezed split.
+# A tab with split panes in a window too narrow for them stacks them one above the other when the window is tall
+# enough, and otherwise shows the pane you are in, full width, with a one-line strip for each of the others (its
+# last line of output, a dot when something happened there, purple when its agent asks). ⌃w h/l/j/k and a click
+# on a strip switch panes; the split comes back when the window widens. The layout itself is never changed.
+# false: keep the squeezed split.
 auto_tab = true
 # How many terminal columns each pane needs before the split is kept (20 to 200).
 min_columns = 60
+# How many rows each pane needs to be stacked (3 to 100); with fewer, the focused pane is shown alone.
+min_rows = 8
 
 [nudges]
 # After an update, once: what is new since the version you last opened, with the new settings. :whatsnew.show

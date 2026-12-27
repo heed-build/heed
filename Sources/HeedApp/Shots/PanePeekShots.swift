@@ -1,7 +1,8 @@
 import CoreGraphics
 import HeedCore
 
-/// Split panes in a narrow window (`PanePresentation`): the focused pane fills the area, the others are a strip each.
+/// Split panes in a narrow window (`PanePresentation`): stacked one above the other when the window is tall enough,
+/// otherwise the focused pane fills the area and the others are a strip each.
 /// `HEED_SHOTS_ONLY=narrow/panes HEED_SHOTS=<dir> [HEED_SHOTS_APPEARANCE=light]`, 2x, for the design review;
 /// `sessions/panes-folded` is the docs'.
 extension Shots {
@@ -44,6 +45,14 @@ extension Shots {
         out.append(panes("narrow/panes-three-560", width: 560, output: ["shell"], third: true))
         out.append(panes("narrow/panes-wide-1800", width: 1800, height: 760))
         out.append(panes("sessions/panes-folded", width: 560, output: ["shell"], crop: .center))
+        // Tall enough: the panes stack, each full width, rather than fold to one and a strip.
+        for width in [720.0, 560, 400] as [Double] {
+            out.append(panes("narrow/panes-stack-\(Int(width))x900", width: width, height: 900, output: ["shell"]))
+        }
+        out.append(panes("narrow/panes-stack-400x520", width: 400, height: 520, output: ["shell"]))
+        out.append(panes("narrow/panes-stack-three-560x900", width: 560, height: 900, third: true))
+        // Too short for every pane to keep its rows: back to the focused pane and a strip each.
+        out.append(panes("narrow/panes-stack-short-400x420", width: 400, height: 420, output: ["shell"]))
         return out
     }()
 }

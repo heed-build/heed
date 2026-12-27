@@ -853,6 +853,9 @@ final class AppModel {
     var railModal: RailModal? { didSet { if railModal != oldValue { updateScope() } } }
     /// The picks of a row's PR and repos popovers (AppModel+Glance).
     var glance = GlanceState()
+    /// An update waiting, installing or failed: the dot in the status bar (`UpdateState`). The updater reports into it
+    /// (`HEED_FIXTURE_UPDATE=available|installing|failed` sets it for shots).
+    var updateState = UpdateState.idle
     /// The session whose row card shows (AppModel+RowCard), and the policy that decides it.
     var rowCardShown: String?
     @ObservationIgnored var rowCardPolicy = RowCardPolicy()
@@ -1026,6 +1029,9 @@ final class AppModel {
             }
         }
         replace(with: domain)
+        if isFixture, let name = ProcessInfo.processInfo.environment["HEED_FIXTURE_UPDATE"] {
+            updateState = .fixture(name)
+        }
         if isFixture, let variant = ProcessInfo.processInfo.environment["HEED_FIXTURE_RAIL"] {
             seedNarrowRailFixture(variant)
         }
@@ -1759,6 +1765,10 @@ final class AppModel {
         applyRoutes()
         if !isFixture {
             TerminalSurfaces.shared.persist = ZmxHealth.decide(decoded.work.persist, health: zmxHealth)
+            Updater.shared.report = { [weak self] event in
+                guard let self else { return }
+                updateState = updateState.applying(event)
+            }
             Updater.shared.apply(decoded.updates)
         }
         let built = decoded.keymaps()

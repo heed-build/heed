@@ -10,6 +10,13 @@ final class Updater {
     static let shared = Updater()
 
     private var controller: SPUStandardUpdaterController?
+    private let delegate = UpdaterDelegate()
+
+    /// Where the updater says what happened (`UpdateState.Event`): the model turns it into the status bar's dot.
+    var report: (@MainActor (UpdateState.Event) -> Void)? {
+        get { delegate.report }
+        set { delegate.report = newValue }
+    }
 
     /// Running: a release build with a public key, outside every fake run (fixtures, shots, the tutor check).
     var isRunning: Bool { controller != nil }
@@ -27,7 +34,7 @@ final class Updater {
     func apply(_ settings: UpdateSettings) {
         guard Self.allowed else { return }
         let controller = controller ?? SPUStandardUpdaterController(
-            startingUpdater: false, updaterDelegate: nil, userDriverDelegate: nil
+            startingUpdater: false, updaterDelegate: delegate, userDriverDelegate: delegate
         )
         let updater = controller.updater
         updater.automaticallyChecksForUpdates = settings.check
@@ -41,5 +48,60 @@ final class Updater {
     /// `update.check` (`:update`, Heed > Check for Updates…): look now, and say so even when there is nothing new.
     func checkForUpdates() {
         controller?.checkForUpdates(nil)
+    }
+}
+
+/// Gentle reminders: a scheduled check that finds an update does not open Sparkle's window. It reports the version, and
+/// the status bar draws a dot (`UpdateState`); a click (or Heed > Check for Updates…, which is always a window) asks
+/// Sparkle for its standard update window, which installs. Never taken: focus.
+///
+/// Sparkle calls these on the main thread.
+@MainActor
+final class UpdaterDelegate: NSObject, @preconcurrency SPUUpdaterDelegate,
+    @preconcurrency SPUStandardUserDriverDelegate
+{
+    var report: (@MainActor (UpdateState.Event) -> Void)?
+
+    private func send(_ event: UpdateState.Event) { report?(event) }
+
+    // MARK: SPUStandardUserDriverDelegate
+
+    var supportsGentleScheduledUpdateReminders: Bool { true }
+
+    /// A scheduled update is the dot's to show, never a window that appears by itself.
+    func standardUserDriverShouldHandleShowingScheduledUpdate(
+        _: SUAppcastItem, andInImmediateFocus _: Bool
+    ) -> Bool {
+        false
+    }
+
+    // MARK: SPUUpdaterDelegate
+
+    func updater(_: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
+        send(.found(version: item.displayVersionString))
+    }
+
+    func updaterDidNotFindUpdate(_: SPUUpdater) { send(.upToDate) }
+
+    func updater(
+        _: SPUUpdater, userDidMake choice: SPUUserUpdateChoice, forUpdate _: SUAppcastItem,
+        state _: SPUUserUpdateState
+    ) {
+        switch choice {
+        case .install: send(.installStarted)
+        case .skip: send(.skipped)
+        case .dismiss: send(.dismissed)
+        @unknown default: break
+        }
+    }
+
+    func updater(_: SPUUpdater, willInstallUpdate _: SUAppcastItem) { send(.installStarted) }
+
+    func updater(_: SPUUpdater, failedToDownloadUpdate _: SUAppcastItem, error: Error) {
+        send(.failed(reason: error.localizedDescription))
+    }
+
+    func updater(_: SPUUpdater, didAbortWithError error: Error) {
+        send(.failed(reason: error.localizedDescription))
     }
 }

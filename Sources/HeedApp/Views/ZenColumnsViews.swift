@@ -462,6 +462,7 @@ struct ZenStatusLineView: View {
             if let item = line.attention {
                 Text(item.text).foregroundStyle(color(item.kind)).lineLimit(1).accessibilityLabel(item.spoken)
             }
+            UpdateDot(state: line.update, withWord: true)
         }
         .font(Theme.mono(12))
         .frame(height: 28).padding(.horizontal, 14)

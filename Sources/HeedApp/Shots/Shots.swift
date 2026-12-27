@@ -284,6 +284,16 @@ enum Shots {
         Shot(id: "sessions/status-bar-720", size: CGSize(width: 720, height: 720), crop: .statusBar, cropPadding: 0),
         // The status card's messages: info, warning, error, the counts they fold into, and a message waiting while HINT
         // owns the bar; then the log the counts open, and the worktree menu.
+        // The update's dot at the end of the bar: waiting, installing (pulsing, drawn still), and failed.
+        Shot(id: "sessions/status-update-available", crop: .statusBar, cropPadding: 0, prepare: { model in
+            model.updateState = .fixture("available")
+        }),
+        Shot(id: "sessions/status-update-installing", crop: .statusBar, cropPadding: 0, prepare: { model in
+            model.updateState = .fixture("installing")
+        }),
+        Shot(id: "sessions/status-update-failed", crop: .statusBar, cropPadding: 0, prepare: { model in
+            model.updateState = .fixture("failed")
+        }),
         Shot(id: "sessions/status-notice-info", keys: "b", crop: .statusBar, cropPadding: 0),
         Shot(id: "sessions/status-notice-warning", crop: .statusBar, cropPadding: 0, prepare: { model in
             model.post("mise config is not trusted", severity: .warn, source: "mise")

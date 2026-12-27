@@ -91,6 +91,24 @@ public enum RunSplit {
         )
     }
 
+    /// Zen's one quiet row has no room for a capsule's words, but the control must read: `Run` when there is no run to
+    /// speak of, else the task's name (cut to `limit` characters), as the title bar's slot says it.
+    public static func zenLabel(_ state: RunControl.State, limit: Int = 16) -> String {
+        let task: String? = switch state {
+        case let .running(task, _), let .passed(task, _), let .failed(task, _), let .stopped(task, _): task
+        case .none, .idle, .held: nil
+        }
+        guard let task, !task.isEmpty else { return "Run" }
+        return task.count > limit ? String(task.prefix(limit - 1)) + "…" : task
+    }
+
+    /// Whether the face can be pressed in Zen: with no task yet the control still opens the picker (which says so);
+    /// only a held session (external contributor) is off.
+    public static func zenEnabled(_ state: RunControl.State) -> Bool {
+        if case .held = state { return false }
+        return true
+    }
+
     /// How long the last run took, for the verdict states.
     public static func lastDuration(of runs: [TaskRun]) -> String? {
         RunControl.last(of: runs).flatMap { run in

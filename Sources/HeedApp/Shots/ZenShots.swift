@@ -28,6 +28,42 @@ extension Shots {
                 ))
             }
         }
+        // The split and Run build (`HEED_SHOTS_ONLY=zen/splitrun-`): each width with one, two and three panes side by
+        // side, the Run control's states, and the session list closed and open.
+        if ProcessInfo.processInfo.environment["HEED_ZEN_SPLITRUN"] == "1" {
+            for width in [2056, 1728, 1440] {
+                for (panes, fixture) in [(1, "zen"), (2, "zen-split"), (3, "zen-split3")] {
+                    shots.append(Shot(
+                        id: "zen/splitrun-\(width)-\(panes)p", size: CGSize(width: width, height: 760), keys: "zQ",
+                        prepare: plans(fixture), fixture: fixture
+                    ))
+                }
+            }
+            let runs: [(String, RunControlShot)] = [
+                ("idle", .idle), ("running", .running), ("passed", .passed), ("failed", .failed), ("none", .none),
+            ]
+            for (name, state) in runs {
+                shots.append(Shot(
+                    id: "zen/splitrun-run-\(name)", size: CGSize(width: 1440, height: 760), keys: "zQ",
+                    prepare: { model in
+                        model.agentPlans = Fixtures.zenPlans(now: ShotRunner.instant, scene: "zen")
+                        withRunControl(state)(model)
+                    },
+                    fixture: "zen"
+                ))
+            }
+            for open in [false, true] {
+                shots.append(Shot(
+                    id: "zen/splitrun-sessions-\(open ? "open" : "closed")", size: CGSize(width: 1440, height: 760),
+                    keys: "zQ",
+                    prepare: { model in
+                        model.agentPlans = Fixtures.zenPlans(now: ShotRunner.instant, scene: "zen-12")
+                        if open { model.toggleRailFold(ZenSessionRail.expandKey) }
+                    },
+                    fixture: "zen-12"
+                ))
+            }
+        }
         guard ProcessInfo.processInfo.environment["HEED_ZEN_BUILD"] == "1" else { return shots }
         let widths: [(Int, Int)] = [(1440, 760), (1100, 700), (900, 640), (800, 640), (720, 640)]
         for (width, height) in widths {

@@ -88,6 +88,9 @@ struct ToolbarRunSplit: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let dropWord: Bool
+    /// Zen's status line: full ink, the word `Run` or the task's name always shown, and a picker that opens with no
+    /// task.
+    var zen = false
     @State private var hoverLeft = false
     @State private var hoverMenu = false
 
@@ -101,13 +104,16 @@ struct ToolbarRunSplit: View {
         -> some View
     {
         let duration = RunSplit.lastDuration(of: model.currentRuns?.tabs ?? [])
-        let face = RunSplit.face(control.state, duration: duration, hovering: hoverLeft)
+        let face = zenFace(RunSplit.face(control.state, duration: duration, hovering: hoverLeft), control.state)
         let running = face.menuCommand == nil
         let radius = IconButtonSpec.radius(.regular)
         HStack(spacing: 0) {
             HStack(spacing: 7) {
                 glyph(face)
-                if let word = face.word, !dropWord || face.time == nil && face.word == "Run again" {
+                if zen {
+                    Text(face.word == "Run again" ? "Run again" : RunSplit.zenLabel(control.state))
+                        .foregroundStyle(Theme.fg)
+                } else if let word = face.word, !dropWord || face.time == nil && face.word == "Run again" {
                     Text(word).foregroundStyle(Theme.fg)
                 }
                 if let time = face.time { Text(time).font(Theme.ui(12.5).monospacedDigit()).foregroundStyle(Theme.fg2) }
@@ -125,7 +131,8 @@ struct ToolbarRunSplit: View {
             .axID("toolbar-run")
             if face.menuCommand != nil {
                 Rectangle().fill(Theme.fg.opacity(0.15)).frame(width: 1, height: 14)
-                Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.fg2)
+                Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(zen ? Theme.fg : Theme.fg2)
                     .frame(width: 25, height: 28)
                     .background { if hoverMenu { RoundedRectangle(cornerRadius: radius).fill(Theme.fg.opacity(0.06)) } }
                     .contentShape(Rectangle())
@@ -145,6 +152,12 @@ struct ToolbarRunSplit: View {
         .opacity(face.enabled ? 1 : 0.55)
     }
 
+    private func zenFace(_ face: RunSplit.Face, _ state: RunControl.State) -> RunSplit.Face {
+        var face = face
+        if zen { face.enabled = RunSplit.zenEnabled(state) }
+        return face
+    }
+
     @ViewBuilder private func glyph(_ face: RunSplit.Face) -> some View {
         let verdict: Color = face.glyph == .cross ? Theme.err : Theme.done
         switch face.glyph {
@@ -152,7 +165,8 @@ struct ToolbarRunSplit: View {
         case .play:
             Image(systemName: "play.fill").font(.system(size: 10))
                 .foregroundStyle(face
-                    .verdict ? (model.runControl?.state.isFailure == true ? Theme.err : Theme.done) : Theme.fg2)
+                    .verdict ? (model.runControl?.state.isFailure == true ? Theme.err : Theme.done) :
+                    (zen ? Theme.fg : Theme.fg2))
                 .symbolEffect(.pulse, isActive: hoverLeft && !reduceMotion && !ShotMode.active)
         case .stop: Image(systemName: "stop.fill").font(.system(size: 10)).foregroundStyle(Theme.busy)
         case .tick: Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(verdict)

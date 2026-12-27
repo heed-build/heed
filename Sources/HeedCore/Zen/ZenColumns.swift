@@ -116,16 +116,26 @@ public struct ZenColumns: Equatable, Sendable {
         (terminalColumns * max(cell, 1) + 2 * terminalPadding).rounded(.down)
     }
 
-    /// The widest the composition gets: both rails at their maximum and the terminal column.
-    public static func compositionMax(cell: Double = assumedCell) -> Double {
-        2 * railMax + terminalColumn(cell: cell)
+    /// The terminal column with `panes` panes side by side: each its own 120 columns and padding, and a divider
+    /// between neighbours. One pane is `terminalColumn(cell:)`.
+    public static func terminalColumn(cell: Double = assumedCell, panes: Int) -> Double {
+        let count = Double(max(panes, 1))
+        return count * terminalColumn(cell: cell) + (count - 1) * PanePresentation.divider
     }
 
-    public static func at(width: Double, cell: Double = assumedCell) -> ZenColumns {
+    /// The widest the composition gets: both rails at their maximum and the terminal column.
+    public static func compositionMax(cell: Double = assumedCell, panes: Int = 1) -> Double {
+        2 * railMax + terminalColumn(cell: cell, panes: panes)
+    }
+
+    /// The ladder for a window `width` wide with `panes` panes side by side (`PaneTree.sideBySide`). The terminal's
+    /// column grows with the panes, so the window's room goes to the panes first (rails at their 140 minimum, panes
+    /// shrinking toward `PanePresentation` minimum) and the gutters appear only once every pane has its 120 columns.
+    public static func at(width: Double, cell: Double = assumedCell, panes: Int = 1) -> ZenColumns {
         if width >= growsFrom {
-            let column = terminalColumn(cell: cell)
+            let column = terminalColumn(cell: cell, panes: panes)
             let side = min(max(((width - column) / 2).rounded(.down), rail), railMax)
-            let gutter = max(0, ((width - compositionMax(cell: cell)) / 2).rounded(.down))
+            let gutter = max(0, ((width - compositionMax(cell: cell, panes: panes)) / 2).rounded(.down))
             return ZenColumns(
                 sessionsRail: side, contextRail: side, sessionsRow: false, chips: false, gutter: gutter,
                 form: side >= cardsFromRail ? .cards : .lines
@@ -147,6 +157,10 @@ public struct ZenColumns: Equatable, Sendable {
         }
         return ZenColumns(sessionsRail: 0, contextRail: 0, sessionsRow: true, chips: true, gutter: 0, form: .lines)
     }
+
+    /// The width of the whole composition (rails and terminal) in a window `width` wide: what the status line aligns
+    /// to.
+    public func composition(window: Double) -> Double { max(0, window - 2 * gutter) }
 
     /// What is left for the terminal: the window less the rails and the two gutters.
     public func terminalWidth(window: Double) -> Double { max(0, window - sessionsRail - contextRail - 2 * gutter) }
@@ -205,6 +219,31 @@ public struct ZenSessionRail: Equatable, Sendable {
     public var more: Int
     /// Some of those need you: the `+N` takes the ask colour.
     public var moreNeedYou: Bool
+    /// All the sessions there are, and whether the list is open to all of them (`+N` then reads `show fewer`).
+    public var total: Int
+    public var expanded: Bool
+
+    public init(lines: [ZenSessionLine], more: Int, moreNeedYou: Bool, total: Int? = nil, expanded: Bool = false) {
+        self.lines = lines
+        self.more = more
+        self.moreNeedYou = moreNeedYou
+        self.total = total ?? lines.count + more
+        self.expanded = expanded
+    }
+
+    /// The remembered toggle's key (`zen:` keeps it with the other folds, across launches).
+    public static let expandKey = "zen:sessions"
+
+    /// The toggle row exists whenever there are more sessions than the cap, open or not.
+    public var hasToggle: Bool { total > 0 && (more > 0 || expanded) }
+
+    /// `+9 more`, or `show fewer` when open.
+    public var toggleLabel: String { expanded ? "show fewer" : "+\(more) more" }
+    public var toggleHelp: String { expanded ? "Show fewer" : "Show all \(total) sessions" }
+    public var toggleSpoken: String {
+        expanded ? "Show fewer sessions"
+            : "Show all \(total) sessions, \(more) more\(moreNeedYou ? ", some of them need you" : "")"
+    }
 
     public static let maxLines = 8
     /// Cards are taller than lines: six of them, then `+N`.
@@ -214,17 +253,25 @@ public struct ZenSessionRail: Equatable, Sendable {
     public static func cap(for form: ZenRailForm) -> Int { form == .cards ? maxCards : maxLines }
 
     /// The sidebar's order, the first `cap` of it. A current session beyond the cap takes the last line, so the one in
-    /// view is never the one that is hidden. Never scrolls.
+    /// view is never the one that is hidden. Collapsed it never scrolls.
     public static func make(
-        _ sessions: [ZenSessionLine], cap: Int = maxLines
+        _ sessions: [ZenSessionLine], cap: Int = maxLines, expanded: Bool = false
     ) -> ZenSessionRail {
         guard sessions.count > cap else { return ZenSessionRail(lines: sessions, more: 0, moreNeedYou: false) }
+        // Open: every session in the sidebar's order, and the rail scrolls.
+        if expanded {
+            return ZenSessionRail(
+                lines: sessions, more: 0, moreNeedYou: false, total: sessions.count, expanded: true
+            )
+        }
         var shown = Array(sessions.prefix(cap))
         if !shown.contains(where: \.current), let current = sessions.first(where: \.current), cap > 0 {
             shown[cap - 1] = current
         }
         let hidden = sessions.filter { line in !shown.contains { $0.id == line.id } }
-        return ZenSessionRail(lines: shown, more: hidden.count, moreNeedYou: hidden.contains { $0.needsYou })
+        return ZenSessionRail(
+            lines: shown, more: hidden.count, moreNeedYou: hidden.contains { $0.needsYou }, total: sessions.count
+        )
     }
 
     /// Under 800 points: the current session and where it is, `2 of 12`.

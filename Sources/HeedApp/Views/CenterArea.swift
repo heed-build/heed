@@ -568,7 +568,7 @@ private struct PaneView: View {
     var body: some View {
         // The Runs card holds the keys: no pane of the agent's card is the active one.
         let active = pane.id == tab.focused && !model.runsFocused
-        let shape = PaneShape(edges: edges)
+        let shape = PaneShape(edges: PaneChrome.roundedEdges(edges, flat: zenFlat))
         VStack(spacing: 0) {
             // A pane on a host: a slim tinted strip saying where, how the link is, and how fast. Local panes have none.
             if let host = pane.location.hostName { RemotePaneStrip(host: host, path: pane.directory) }

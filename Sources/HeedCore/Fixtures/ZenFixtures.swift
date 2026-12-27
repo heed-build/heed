@@ -5,7 +5,16 @@ import Foundation
 /// of
 /// five checks, a nine-step plan, and one change per scene, as design round 4 draws its seven states.
 public extension Fixtures {
-    static let zenNames = ["zen", "zen-asking", "zen-failing", "zen-plan", "zen-12", "zen-prs", "zen-split"]
+    static let zenNames = [
+        "zen",
+        "zen-asking",
+        "zen-failing",
+        "zen-plan",
+        "zen-12",
+        "zen-prs",
+        "zen-split",
+        "zen-split3",
+    ]
 
     static func zen(_ name: String) -> Domain? {
         guard zenNames.contains(name) else { return nil }
@@ -15,10 +24,19 @@ public extension Fixtures {
         domain.layouts = domain.layouts.filter { keep.contains($0.key) }
         // One tab, one pane: Zen is the terminal alone.
         for (id, var layout) in domain.layouts {
-            if name == "zen-split" {
+            if name == "zen-split" || name == "zen-split3" {
                 // The split stays; the other tabs go, so there is no tab bar and the focused header carries the tools.
                 layout.tabs = Array(layout.tabs.prefix(1))
                 layout.activeTab = 0
+                if name == "zen-split3", var tab = layout.tabs.first, let last = tab.tree.panes.last {
+                    // A third terminal beside the other two.
+                    tab.tree = .split(
+                        .horizontal, tab.tree,
+                        .leaf(PaneSpec(id: "\(last.id)-3", role: .shell, title: "zsh", directory: last.directory)),
+                        ratio: 0.67
+                    )
+                    layout.tabs[0] = tab
+                }
                 domain.layouts[id] = layout
                 continue
             }

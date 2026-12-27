@@ -16,11 +16,13 @@ struct ZenPage<Center: View>: View {
     let width: CGFloat
     /// The width of one terminal cell in points (measured, else assumed): the terminal's column is 120 of them.
     var cell: Double = ZenColumns.assumedCell
+    /// Terminal panes side by side in the tab (`PaneTree.sideBySide`): the terminal column is that many 120s.
+    var panes: Int = 1
     let showsRails: Bool
     @ViewBuilder let center: Center
 
     var body: some View {
-        let columns = ZenColumns.at(width: Double(width), cell: cell)
+        let columns = ZenColumns.at(width: Double(width), cell: cell, panes: panes)
         VStack(spacing: 0) {
             ZenTitleRow()
             if showsRails, columns.sessionsRow { ZenSessionsRow().zenHairline(.horizontal) }
@@ -39,7 +41,7 @@ struct ZenPage<Center: View>: View {
                 }
                 if showsRails, columns.gutter > 0 { Color.clear.frame(width: CGFloat(columns.gutter)) }
             }
-            ZenStatusLineView(columns: showsRails ? columns : .bare)
+            ZenStatusLineView(columns: showsRails ? columns : .bare, gutter: showsRails ? columns.gutter : 0)
         }
         .background(Theme.zenField)
         .zenScheme(model.zenScheme)
@@ -82,24 +84,45 @@ struct ZenSessionRailView: View {
 
     var body: some View {
         let cards = form == .cards
+        let open = model.railFolds.contains(ZenSessionRail.expandKey)
         let rail = ZenSessionRail.make(
-            cards ? model.zenSessionCards : model.zenSessionLines, cap: ZenSessionRail.cap(for: form)
+            cards ? model.zenSessionCards : model.zenSessionLines, cap: ZenSessionRail.cap(for: form), expanded: open
         )
-        VStack(alignment: .leading, spacing: cards ? 8 : 0) {
-            ForEach(rail.lines) { line in
-                if cards { ZenSessionCardView(line: line) } else { ZenSessionLineView(line: line, showsKey: showsKey) }
+        // Collapsed it fits the column; open it scrolls within it, to the session in view.
+        ScrollViewReader { proxy in
+            ListScroll(.vertical, indicators: false) {
+                VStack(alignment: .leading, spacing: cards ? 8 : 0) {
+                    ForEach(rail.lines) { line in
+                        Group {
+                            if cards {
+                                ZenSessionCardView(line: line)
+                            } else {
+                                ZenSessionLineView(line: line, showsKey: showsKey)
+                            }
+                        }
+                        .id(line.id)
+                    }
+                    if rail.hasToggle {
+                        ZenRowButton(
+                            help: rail.toggleHelp, label: rail.toggleSpoken,
+                            action: { model.toggleRailFold(ZenSessionRail.expandKey) }
+                        ) {
+                            HStack(spacing: 6) {
+                                if rail.expanded { Image(systemName: "chevron.up").font(.system(size: 9)) }
+                                Text(rail.toggleLabel).font(ZenType.line)
+                            }
+                            .foregroundStyle(rail.moreNeedYou ? Theme.ask : Theme.fg3)
+                        }
+                        .padding(.horizontal, cards ? 2 : 0)
+                        .axID("zen-sessions-toggle")
+                    }
+                }
+                .padding(.vertical, cards ? 10 : 6).padding(.horizontal, cards ? 10 : 0)
             }
-            if rail.more > 0 {
-                Text("+\(rail.more)").font(ZenType.line)
-                    .foregroundStyle(rail.moreNeedYou ? Theme.ask : Theme.fg3)
-                    .padding(.horizontal, cards ? 14 : 12).frame(height: CGFloat(ZenColumns.lineHeight))
-                    .accessibilityLabel(
-                        "\(rail.more) more sessions\(rail.moreNeedYou ? ", some of them need you" : "")"
-                    )
+            .onChange(of: open) {
+                if open, let current = rail.lines.first(where: \.current) { proxy.scrollTo(current.id) }
             }
-            Spacer(minLength: 0)
         }
-        .padding(.vertical, cards ? 10 : 6).padding(.horizontal, cards ? 10 : 0)
         .frame(maxHeight: .infinity, alignment: .top)
         .axID("zen-sessions")
     }
@@ -441,6 +464,9 @@ private struct ZenPlanLineView: View {
 struct ZenStatusLineView: View {
     @Environment(AppModel.self) private var model
     let columns: ZenColumns
+    /// The empty field either side of the composition: the row's items align to the composition's edges, not the
+    /// window's.
+    var gutter: Double = 0
 
     var body: some View {
         let line = model.zenStatusLine(columns: columns)
@@ -456,7 +482,7 @@ struct ZenStatusLineView: View {
             // The Run split of the title bar's slot, as glyphs: the same faces, keys and picker (`ToolbarSlot` decides
             // whether the session has anything to run).
             if ToolbarSlot.content(tab: model.toolbarTab, hasRun: model.runControl != nil) == .run {
-                ToolbarRunSplit(dropWord: true)
+                ToolbarRunSplit(dropWord: false, zen: true)
             }
             ForEach(line.chips) { chip in
                 Text(chip.text).foregroundStyle(color(chip.kind)).accessibilityLabel(chip.spoken)
@@ -467,7 +493,7 @@ struct ZenStatusLineView: View {
             UpdateDot(state: line.update, withWord: true)
         }
         .font(Theme.mono(12))
-        .frame(height: 28).padding(.horizontal, 14)
+        .frame(height: 28).padding(.horizontal, 14 + CGFloat(gutter))
         .task(id: model.currentSession?.id) { model.readTasksForControl() }
         .axID("zen-status")
     }

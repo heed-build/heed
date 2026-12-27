@@ -62,6 +62,39 @@ struct ZenColumnsTests {
         #expect(ZenColumns.at(width: 2560).gutter == 534)
     }
 
+    @Test func splitPanesEachGetTheirOwn120ColumnsAndTheGuttersShrinkFirst() {
+        #expect(ZenColumns.terminalColumn(panes: 1) == column)
+        #expect(ZenColumns.terminalColumn(panes: 2) == 2 * column + 1)
+        #expect(ZenColumns.terminalColumn(panes: 3) == 3 * column + 2)
+        // One pane is the ladder as it was.
+        for width in [1440.0, 1728, 2056, 2560] {
+            #expect(ZenColumns.at(width: width, panes: 1) == ZenColumns.at(width: width))
+        }
+        // 2056, two panes: no gutter, rails at their minimum, the terminal takes the rest (each pane ~123 columns).
+        let two = ZenColumns.at(width: 2056, panes: 2)
+        #expect(two.gutter == 0 && two.sessionsRail == 140 && two.terminalWidth(window: 2056) == 1776)
+        // 2560, two panes: the room is more than both columns and rails need, so the gutters appear, centred.
+        let wide = ZenColumns.at(width: 2560, panes: 2)
+        #expect(wide.sessionsRail == 300 && wide.gutter == ((2560 - 600 - 1785) / 2).rounded(.down) && wide.gutter > 0)
+        #expect(abs(2 * wide.gutter + wide.sessionsRail + wide.contextRail + wide.terminalWidth(window: 2560) - 2560) <
+            0.001)
+        #expect(ZenColumns.at(width: 2560, panes: 3).gutter == 0)
+        // 1440 and 1728: rails give way to the panes until 140, never below, panes shrink after that.
+        for panes in 1 ... 3 {
+            for width in [1440.0, 1728, 2056, 2560] {
+                let columns = ZenColumns.at(width: width, panes: panes)
+                #expect(columns.sessionsRail >= 140 && columns.sessionsRail <= 300)
+                let paneWidth = columns.terminalWidth(window: width) / Double(panes)
+                // A pane is never wider than its 120 columns plus a pixel, and while there is a gutter all are.
+                #expect(paneWidth <= column + 1)
+                if columns.gutter > 0 { #expect(paneWidth >= column) }
+                #expect(columns.composition(window: width) == width - 2 * columns.gutter)
+            }
+        }
+        #expect(ZenColumns.at(width: 1440, panes: 2).terminalWidth(window: 1440) == 1160)
+        #expect(ZenColumns.at(width: 1728, panes: 3).sessionsRail == 140)
+    }
+
     @Test func aWiderCellWidensTheColumnAndTheCompositionTogether() {
         let big = ZenColumns.at(width: 1728, cell: 9)
         #expect(ZenColumns.terminalColumn(cell: 9) == 1108)
@@ -113,6 +146,20 @@ struct ZenSessionRailTests {
         let rail = ZenSessionRail.make(lines(12))
         #expect(rail.lines.count == 8 && rail.more == 4)
         #expect(rail.lines.map(\.id) == (0 ..< 8).map { "s\($0)" })
+    }
+
+    @Test func openShowsEveryoneInOrderAndTheToggleSaysHow() {
+        let closed = ZenSessionRail.make(lines(12, asking: [9]))
+        #expect(closed.hasToggle && closed.toggleLabel == "+4 more" && closed.toggleHelp == "Show all 12 sessions")
+        #expect(closed.toggleSpoken == "Show all 12 sessions, 4 more, some of them need you")
+        let open = ZenSessionRail.make(lines(12, asking: [9]), expanded: true)
+        #expect(open.lines.map(\.id) == (0 ..< 12).map { "s\($0)" } && open.more == 0 && open.expanded)
+        #expect(open.hasToggle && open.toggleLabel == "show fewer" && open.toggleHelp == "Show fewer")
+        // Few enough to fit: no toggle either way.
+        #expect(!ZenSessionRail.make(lines(5)).hasToggle && !ZenSessionRail.make(lines(5), expanded: true).hasToggle)
+        #expect(ZenSessionRail.expandKey.hasPrefix("zen:") && ZenGroup.isZenFold(ZenSessionRail.expandKey))
+        // Closed again, the one in view is still never the hidden one.
+        #expect(ZenSessionRail.make(lines(12, current: 10)).lines.contains { $0.current })
     }
 
     @Test func theCurrentSessionIsNeverTheHiddenOne() {
@@ -448,5 +495,44 @@ struct ZenCardDataTests {
             note: "asked a question"
         )
         #expect(line.key == "ur" && line.note == "asked a question")
+    }
+}
+
+struct ZenSplitCountTests {
+    private func leaf(_ id: String, _ role: PaneSpec.Role = .shell) -> PaneTree {
+        .leaf(PaneSpec(id: id, role: role, title: id, directory: "/"))
+    }
+
+    @Test func sideBySideCountsTheWidestRow() {
+        #expect(leaf("a").sideBySide == 1)
+        #expect(PaneTree.split(.horizontal, leaf("a"), leaf("b"), ratio: 0.5).sideBySide == 2)
+        let three = PaneTree.split(
+            .horizontal,
+            leaf("a"),
+            .split(.horizontal, leaf("b"), leaf("c"), ratio: 0.5),
+            ratio: 0.5
+        )
+        #expect(three.sideBySide == 3)
+        // A vertical stack is one wide; beside a pane it is two.
+        let stack = PaneTree.split(.vertical, leaf("a"), leaf("b"), ratio: 0.5)
+        #expect(stack.sideBySide == 1)
+        #expect(PaneTree.split(.horizontal, stack, leaf("c"), ratio: 0.5).sideBySide == 2)
+        // The plan is text, not a terminal.
+        #expect(PaneTree.split(.horizontal, leaf("a"), leaf("p", .plan), ratio: 0.5).sideBySide == 1)
+    }
+
+    @Test func zenHasNoRoundCornersAndOtherPagesKeepTheirs() {
+        #expect(PaneChrome.roundedEdges(.all, flat: true).isEmpty)
+        #expect(PaneChrome.roundedEdges(.all, flat: false) == .all)
+        #expect(!PaneChrome.roundedEdges(.all, flat: true).roundsTopLeading)
+    }
+
+    @Test func theRunControlSaysRunOrTheTask() {
+        #expect(RunSplit.zenLabel(.none) == "Run" && RunSplit.zenLabel(.idle) == "Run" && RunSplit
+            .zenLabel(.held) == "Run")
+        #expect(RunSplit.zenLabel(.failed(task: "test", age: "2m")) == "test")
+        #expect(RunSplit
+            .zenLabel(.running(task: "a-very-long-task-name-indeed", elapsed: "0:03")) == "a-very-long-tas…")
+        #expect(RunSplit.zenEnabled(.none) && RunSplit.zenEnabled(.idle) && !RunSplit.zenEnabled(.held))
     }
 }

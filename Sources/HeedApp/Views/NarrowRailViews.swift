@@ -46,9 +46,18 @@ struct RailFlyoutLayer: View {
                 let items = RailStrip.items(model.railFacts, parked: model.currentSession?.parked ?? false)
                     .filter(\.kind.opensFlyout)
                 let index = items.firstIndex { $0.kind == kind } ?? 0
-                let centre = InspectorStrip.headerHeight + CGFloat(index) * InspectorStrip.pitch + 14
-                let top = max(0, centre - 56)
-                ZStack(alignment: .topTrailing) {
+                // The strip is the next column over: its left edge is the gutter past this area's right edge, and the
+                // glyph sits `headerHeight` down it, one `pitch` per glyph.
+                let strip = CGRect(
+                    x: area.size.width + CGFloat(Gutters.gap),
+                    y: InspectorStrip.headerHeight + CGFloat(index) * InspectorStrip.pitch,
+                    width: InspectorStrip.width, height: 28
+                )
+                let frame = FlyoutPlacement.frame(
+                    anchor: strip, size: CGSize(width: RailFlyout.width, height: 0),
+                    container: CGSize(width: strip.minX, height: area.size.height), side: .before
+                )
+                ZStack(alignment: .topLeading) {
                     // Only a flyout a click or the keyboard pinned has a backdrop: one the pointer opened leaves the
                     // terminal under it clickable.
                     if model.narrowRail.hover.pinned {
@@ -56,23 +65,32 @@ struct RailFlyoutLayer: View {
                             // hover-exempt: a backdrop that only dismisses, not a control
                             .onTapGesture { model.dismissFlyout() }
                     }
-                    RailFlyout(kind: kind, notchAlong: centre - top, maxHeight: area.size.height - top - 6)
-                        .padding(.top, top).padding(.trailing, 6)
-                        .onHover { inside in
-                            if inside {
-                                model.narrowRail.hover.enterFlyout()
-                            } else {
-                                model.narrowRail.hover.leaveFlyout()
-                            }
+                    RailFlyout(
+                        kind: kind, notchAlong: CGFloat(FlyoutPlacement.notch(
+                            anchor: strip,
+                            frame: frame,
+                            side: .before
+                        )),
+                        maxHeight: CGFloat(FlyoutPlacement.room(below: frame.minY, container: area.size)) + 0
+                    )
+                    .offset(x: frame.minX, y: frame.minY)
+                    .onHover { inside in
+                        if inside {
+                            model.narrowRail.hover.enterFlyout()
+                        } else {
+                            model.narrowRail.hover.leaveFlyout()
                         }
-                        .transition(.opacity)
+                    }
+                    .transition(.opacity)
                 }
+                .frame(width: area.size.width, height: area.size.height, alignment: .topLeading)
             }
         }
     }
 }
 
 struct RailFlyout: View {
+    static let width: CGFloat = 360
     let kind: RailStripItem.Kind
     let notchAlong: CGFloat
     let maxHeight: CGFloat
@@ -89,7 +107,7 @@ struct RailFlyout: View {
             }
         }
         .padding(14)
-        .frame(width: 360, alignment: .leading)
+        .frame(width: Self.width, alignment: .leading)
         .popoverBox(radius: 16, notch: .trailing, along: max(notchAlong, 24))
         .shotRegion(.railPopover)
         .axID("rail-flyout-\(kind.rawValue)")

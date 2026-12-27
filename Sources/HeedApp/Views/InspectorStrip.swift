@@ -56,7 +56,7 @@ struct InspectorStrip: View {
         let on = model.narrowRail.flyout == item.kind || model.narrowRail.cursor == item.kind
         return IconButton(
             item.glyph, tooltip(item, facts: facts), command: item.command, arguments: item.arguments, active: on,
-            ax: "inspector-strip-\(item.id)"
+            ax: "inspector-strip-\(item.id)", quietTooltip: item.kind.opensFlyout && model.narrowRail.flyout != nil
         )
         .overlay(alignment: .topTrailing) {
             if let dot = item.dot {

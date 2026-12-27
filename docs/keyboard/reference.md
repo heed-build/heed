@@ -195,6 +195,7 @@ This page is generated from the code (`mise run shots`).
 | `sidebar.toggle` | `zs` | collapse / expand the sessions sidebar |
 | `zen.toggle` | `zZ` | Zen: dock the window to the right screen edge at Side size, pinned; again: the old frame (a window already docked goes back to a roomy centred frame; each press says what it did) |
 | `zen.quiet` | `zQ` | Zen at any size: the flat page, three columns and a status line on one flat field; again (not ⎋) leaves |
+| `zen.appearance` |  | Zen's field: auto (follows the window), dark, light; each press moves to the next and saves [zen] appearance |
 | `window.pin` | `zH` | float the window above other apps, or not |
 | `terminal.larger` | `<D-=>`, `<D-+>`, `<D-=>` (INSERT), `<D-+>` (INSERT) | terminal text one step larger (12, 15, 18 pt) |
 | `terminal.smaller` | `<D-->`, `<D-->` (INSERT) | terminal text one step smaller |

@@ -348,6 +348,11 @@ public enum Commands {
             "Zen at any size: the flat page, three columns and a status line on one flat field; again (not ⎋) leaves",
             .views
         ),
+        .init(
+            "zen.appearance",
+            "Zen's field: auto (follows the window), dark, light; each press moves to the next and saves [zen] appearance",
+            .views
+        ),
         .init("window.pin", "float the window above other apps, or not", .views),
         .init("terminal.larger", "terminal text one step larger (12, 15, 18 pt)", .views),
         .init("terminal.smaller", "terminal text one step smaller", .views),

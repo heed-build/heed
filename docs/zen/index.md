@@ -152,7 +152,7 @@ appear. What changes is how it is drawn.
 ![Zen at 1440 points wide: the sessions, the terminal, the context and the status line on one flat field](../images/shots/zen/flat.png)
 
 The whole window is one flat colour: pure black in the dark appearance, pure white in the light one, following
-`[ui] appearance`. The terminal's background is the same colour, so it has no edge. There is no glass, island or shadow, only a hairline between the columns, one font, two text tones, and colour for state alone: purple when something
+`[ui] appearance` (or `[zen] appearance`, [below](#appearance)). The terminal's background is the same colour, so it has no edge. There is no glass, island or shadow, only a hairline between the columns, one font, two text tones, and colour for state alone: purple when something
 asks you, red for a failing check, blue for what is moving, green for INSERT.
 
 | Shown | Never shown |
@@ -165,6 +165,18 @@ asks you, red for a failing check, blue for what is moving, green for INSERT.
 A session's lines wear the same state glyphs as the sidebar, and a glyph on its own always has a spoken sentence for
 VoiceOver (`Fix the loop, asks you a question, the session in view`). Reduce Motion stops the working glyph's
 movement and nothing else.
+
+### Appearance
+
+By default Zen follows the window: black in dark, white in light. **Settings › General › Appearance › Zen field**
+(`[zen] appearance = "auto" | "dark" | "light"`) forces one: `dark` is a black field with light ink, `light` a white
+field with dark ink, whatever the window is. While Zen is on, everything in it takes the forced scheme together: the
+field, the two text tones, the hairlines and card outlines, the status line and mode pill, the title row and its Zen
+button, the rails, the popovers and flyouts opened from Zen, and the terminal, which gets that scheme's colours (the
+dark palette on black, the light palette on white, even in a window of the other kind). Leaving Zen puts the window's
+own appearance back exactly; the setting never changes `[ui] appearance`. It changes live while Zen is on, and
+`:zen.appearance` steps through auto, dark and light and saves the choice. An unknown value is reported in the status
+bar and counts as `auto`. System tooltips keep following macOS.
 
 ### Clickable, never required
 

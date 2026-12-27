@@ -100,6 +100,11 @@ extension SettingsCatalog {
             since: "0.46.0"
         ) { .bool($0.darkTerminal) },
         global(
+            "zen.appearance", .general, "Appearance", "Zen field",
+            "Zen uses a flat black or white field. Auto follows the window.",
+            since: "0.55.0", example: "appearance = \"auto\""
+        ) { .text($0.zenAppearance.rawValue) },
+        global(
             "sessions.default_agent", .general, "Sessions", "Default agent",
             "The agent Start work picks when nothing else does.", since: "0.1.0"
         ) { .text($0.work.defaultAgent) },

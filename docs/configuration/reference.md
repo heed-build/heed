@@ -233,6 +233,11 @@ menu_bar = true
 # The Dock icon shows the same: a badge in the state's colour (blocked, else asking) with the count.
 dock_state = true
 
+[zen]
+# The field Zen (zQ) draws on: auto follows the window (pure black in dark, pure white in light); dark and light force
+# one whatever the window is, with its ink, lines and terminal colours.
+appearance = "auto"             # auto | dark | light
+
 [notifications]
 # A macOS notification when a session starts needing you (its agent, a helper tab, or a PR the pilot cannot send
 # feedback for), unless Heed is in front showing that session. Several within a few seconds come as one. Open brings

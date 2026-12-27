@@ -12,6 +12,7 @@ enum ZenType {
 
 /// The window in Zen: the bare title row, the sessions, the terminal, the context, the status line.
 struct ZenPage<Center: View>: View {
+    @Environment(AppModel.self) private var model
     let width: CGFloat
     /// The width of one terminal cell in points (measured, else assumed): the terminal's column is 120 of them.
     var cell: Double = ZenColumns.assumedCell
@@ -41,6 +42,7 @@ struct ZenPage<Center: View>: View {
             ZenStatusLineView(columns: showsRails ? columns : .bare)
         }
         .background(Theme.zenField)
+        .zenScheme(model.zenScheme)
         .environment(\.zenFlat, true)
         .axID("zen-page")
     }

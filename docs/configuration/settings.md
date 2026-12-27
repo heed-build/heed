@@ -160,6 +160,8 @@ A selected row is pressed into the surface (a sunken well), in both themes and w
 There is one light theme: the `[ui] light_style` setting of earlier versions (`frosted` or `classic`) is gone, and a config that
 still names it loads as before.
 
+**Zen field** (`[zen] appearance`) is `auto`, `dark` or `light`. Zen is a flat black or white field; `auto` follows the window, and `dark` or `light` forces one whatever the window is, with its ink, lines and terminal colours. See [Zen](../zen/index.md#appearance).
+
 **Frosted tint over the desktop** (`[ui] frosted_tint`) is `auto`, `light`, `dark` or `solid`, and governs both appearances. `solid` turns the glass off: the window stops showing the desktop and draws the solid surfaces Reduce Transparency gives. `auto` and `light`
 use the light tint. Heed cannot see the desktop behind its window, so `dark` is for a dark or saturated wallpaper: it adds more of
 the tint under the text so it keeps its contrast. If you turn on **Reduce Transparency** or **Increase Contrast** in macOS, every

@@ -29,6 +29,10 @@ public struct StatusBarContent: Equatable, Sendable {
     public var position = ""
     /// A state that owns its keys draws one line of them in place of the hints: its length in characters.
     public var stripCharacters: Int?
+    /// An update waiting, installing or failed. In the quiet form (under 720 pt) the dot stands beside the mode pill
+    /// and has no word (`updateBesideMode`); otherwise it ends the right column.
+    public var update = UpdateState.idle
+    public var updateBesideMode = false
 
     public init(mode: String) { self.mode = mode }
 }
@@ -64,6 +68,7 @@ public enum StatusBarMetrics {
             }
             first += 10 + width
         }
+        if content.updateBesideMode, content.update.isShown, !dropped.contains(.updateDot) { first += 10 + 6 }
         groups.append(first)
         // The crumb.
         if content.crumb != nil, dropped.contains(.crumb) {
@@ -114,6 +119,9 @@ public enum StatusBarMetrics {
         }
         if let strip = content.stripCharacters { parts.append(min(chars(strip, mono11 + 0.4), 700)) }
         if !content.position.isEmpty { parts.append(chars(content.position.count, ui125)) }
+        if let label = content.update.label, !content.updateBesideMode, !dropped.contains(.updateDot) {
+            parts.append(6 + (dropped.contains(.updateText) ? 0 : 6 + chars(label.count, ui125)))
+        }
         return parts.reduce(0, +) + Double(max(parts.count - 1, 0)) * 22
     }
 

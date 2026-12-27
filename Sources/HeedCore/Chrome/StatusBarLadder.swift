@@ -12,6 +12,8 @@ import Foundation
 public enum StatusBarLadder {
     /// One thing that gives way. Declared in the order the ladder applies them.
     public enum Step: Int, CaseIterable, Hashable, Sendable {
+        /// The update's word; the dot stays.
+        case updateText
         /// The diff's file count.
         case diffFiles
         /// The diff's proportion bar.
@@ -49,6 +51,8 @@ public enum StatusBarLadder {
         /// whole crumb (a session's folder, branch and PR).
         case stepper
         case crumb
+        /// The update's dot: the one item that needs an action, so the last to go.
+        case updateDot
     }
 
     /// The width of each column for a set of dropped steps.

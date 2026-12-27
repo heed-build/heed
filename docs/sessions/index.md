@@ -49,8 +49,10 @@ narrow enough to have one.
 
 When the window narrows the bar gives way in one fixed order, cheapest to lose first: the diff's file count and its
 proportion bar, the PR number, "of 14" becoming "/14", the folder name, the repo name, the message text, the hints' words
-and then the hints, the stepper's keys, the dirty dot, the sync button, the folder name again, the PR, the diff, and last
-the crumb and the stepper.
+and then the hints, the stepper's keys, the dirty dot, the sync button, the folder name again, the PR, the diff, the
+crumb and the stepper, and last the update's dot: it is the one thing in the bar that asks you to do something, so
+it goes after everything else, and its word `update` goes before everything else. Under 720 pt, where the bar is the
+quiet line, the dot stands beside the mode pill instead. See [Updates](../configuration/updates.md).
 
 ![The status bar: the mode, the session key and stepper, where the session works, the sync button, and on the right the diff and the hints](../images/shots/sessions/anatomy-status-bar.png)
 

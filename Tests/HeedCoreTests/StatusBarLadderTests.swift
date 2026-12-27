@@ -31,9 +31,10 @@ import Testing
     @Test func theLadderIsOneListTakenInOrderCheapestFirst() {
         // No soft and hard steps any more: with nothing to keep on the centre, every step waits for the overflow.
         #expect(StatusBarLadder.Step.allCases == [
-            .diffFiles, .diffBar, .prNumber, .stepperWords, .folderTo128, .repoName, .noticeText, .hintWords,
+            .updateText, .diffFiles, .diffBar, .prNumber, .stepperWords, .folderTo128, .repoName, .noticeText,
+            .hintWords,
             .hintKeys, .stepperKeys, .dirtyDot, .sync, .folderTo70, .prSegment, .diff, .railReview, .railPorts,
-            .stepper, .crumb,
+            .stepper, .crumb, .updateDot,
         ])
     }
 
@@ -68,7 +69,11 @@ import Testing
 
     @Test func aVeryNarrowBarShedsEverythingTheLadderHasAndStillMayOverflow() {
         let resolved = StatusBarMetrics.resolve(content(), barWidth: 200)
-        #expect(resolved.dropped == Set(StatusBarLadder.Step.allCases))
+        // With no update to show the last step, the update's dot, has nothing to give up and is never taken.
+        #expect(resolved.dropped == Set(StatusBarLadder.Step.allCases).subtracting([.updateDot]))
+        var update = content()
+        update.update = .available(version: "0.54.27")
+        #expect(StatusBarMetrics.resolve(update, barWidth: 100).dropped == Set(StatusBarLadder.Step.allCases))
     }
 
     @Test func theFreedClusterWidthIsUsedByKeepingMoreOfTheBarWhole() {

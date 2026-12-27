@@ -709,6 +709,8 @@ struct StatusBar: View {
             content.sessionKey = model.currentSession?.shortID
             content.crumbText = crumb
             content.noticeCharacters = model.currentNotice.map(\.text.count)
+            content.update = model.updateState
+            content.updateBesideMode = true
             return content
         }
         content.sessionKey = model.currentSession?.shortID
@@ -723,6 +725,7 @@ struct StatusBar: View {
         content.hints = hintItems.map { .init(key: $0.key, label: $0.label) }
         content.position = position
         content.stripCharacters = specialStrip?.count
+        content.update = model.updateState
         return content
     }
 
@@ -742,6 +745,7 @@ struct StatusBar: View {
                     color: Theme.modeColor(model.modeName)
                 )
                 .axID("status-mode")
+                if quiet, !dropped.contains(.updateDot) { UpdateDot(state: model.updateState, withWord: false) }
                 if let tutor = model.tutor { TutorPill(tutor: tutor) }
                 if let id = model.currentSession?.shortID, model.view == .sessions,
                    !(model.currentSession?.isChat ?? true)
@@ -831,6 +835,9 @@ struct StatusBar: View {
                 }
             }
             if !quiet, !position.isEmpty { Text(position).foregroundStyle(Theme.fg2) }
+            if !quiet, !dropped.contains(.updateDot) {
+                UpdateDot(state: model.updateState, withWord: !dropped.contains(.updateText))
+            }
         }
         .lineLimit(1)
     }

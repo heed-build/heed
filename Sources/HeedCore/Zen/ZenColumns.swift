@@ -610,12 +610,14 @@ public struct ZenStatusLine: Equatable, Sendable {
     public var attention: Attention?
     /// With no context rail: the chips, in the room the attention item has.
     public var chips: [ZenChip]
+    /// An update waiting: the dot and its word, after the one item (`UpdateState`).
+    public var update = UpdateState.idle
 
     /// `notice` is what the status card says for a moment (`quiet: zQ leaves`); it takes the one slot, then the ask,
     /// then a failing check.
     public static func make(
         mode: String, key: String?, repo: String?, branch: String?, asks: Int, failingChecks: Int,
-        firstFailing: String?, notice: String?, chips: [ZenChip]
+        firstFailing: String?, notice: String?, chips: [ZenChip], update: UpdateState = .idle
     ) -> ZenStatusLine {
         var attention: Attention?
         if let notice, !notice.isEmpty {
@@ -636,7 +638,7 @@ public struct ZenStatusLine: Equatable, Sendable {
         // notice, which is not in the chips, keeps the slot.
         return ZenStatusLine(
             mode: mode, key: key, crumb: crumb(repo: repo, branch: branch),
-            attention: chips.isEmpty || attention?.kind == .notice ? attention : nil, chips: chips
+            attention: chips.isEmpty || attention?.kind == .notice ? attention : nil, chips: chips, update: update
         )
     }
 

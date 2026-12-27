@@ -271,4 +271,11 @@ public struct PaneTab: Hashable, Sendable, Codable, Identifiable {
     public mutating func focus(_ direction: PaneTree.Direction) {
         if let next = tree.neighbor(of: focused, direction) { focused = next }
     }
+
+    /// As `focus`, but where the panes are drawn stacked (`stacked` is the tree as drawn) the move follows the stack:
+    /// the pane before or after in reading order (`PanePresentation.stackedNeighbor`).
+    public mutating func focus(_ direction: PaneTree.Direction, stacked: PaneTree?) {
+        guard let stacked else { return focus(direction) }
+        if let next = PanePresentation.stackedNeighbor(of: focused, direction, in: stacked) { focused = next }
+    }
 }

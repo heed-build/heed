@@ -219,7 +219,14 @@ Runs are not kept across launches: a run's output is not state.
 ## Narrow windows
 
 Two terminals side by side need about 900 points, three need about 1350 (60 columns each, plus their padding). In a
-window narrower than that, heed stops squeezing them: the pane you are in fills the area and every other pane is a
+window narrower than that, heed stops squeezing them. If the window is tall enough, the panes are **stacked**: every
+split that does not fit side by side is drawn one above the other, each pane full width, left to right becoming top to
+bottom (pane 1 on top, the numbers keep their order). Each pane keeps at least 8 rows (`min_rows`) under its header; a
+pane in a column of three gets a third of the height, and the split ratios you set are kept. Dragging a divider while
+stacked resizes the stack, and that is the ratio saved. `⌃w h` and `⌃w k` move to the pane above and `⌃w l` and
+`⌃w j` to the pane below (a split that still fits side by side keeps its own left and right).
+
+When even the stack cannot give every pane its rows, the pane you are in fills the area and every other pane is a
 30 pt strip under it with its number, its name, its last line of output and the key that brings it back. A dot on the
 strip says something happened there since it went out of sight (blue for new output); when the agent in it asks, the
 strip turns purple and says what it asks. `⌃w h`, `⌃w l`, `⌃w j` and `⌃w k` switch which pane shows, as they always
@@ -228,17 +235,21 @@ moved the focus, and so does a click on a strip.
 ![A narrow window: the agent fills the area, the shell is a strip with a dot for new output](../images/shots/sessions/panes-folded.png)
 
 Nothing about the layout changes: splitting, closing and sizing work as before, the split comes back by itself when the
-area widens (the line has 24 points of play, so dragging across it does not flip the layout back and forth), and a
-terminal is resized only when the layout does. The width counts what the panes get, not the window: the sessions list,
-the rail and the plan pane have already taken theirs. The plan pane folds first, as one strip, while the terminals still
-fit. `⌃w z` is your own zoom and wins: it hides the strips too. Zen applies the same rule to its centre column.
+area widens (the line has 24 points of play, in width and in height, so dragging across it does not flip the layout
+back and forth), and a terminal is resized only when the layout does. The width and height count what the panes get,
+not the window: the sessions list, the rail, the plan pane and a helper split have already taken theirs. The plan pane
+folds first, as one strip, while the terminals still fit side by side; then the stack; then the single pane with
+strips. `⌃w z` is your own zoom and wins: it hides the stack and the strips too. Zen applies the same rule to its
+centre column.
 
-Turn it off, or change the width a pane needs, in `[panes]` (Settings, General, Panes):
+Turn it off, or change the width and the rows a pane needs, in `[panes]` (Settings, General, Panes). `auto_tab` is the
+one switch for all of it, stacking and folding:
 
 ```toml
 [panes]
 auto_tab = true
 min_columns = 60
+min_rows = 8
 ```
 
 ## The plan pane

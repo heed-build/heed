@@ -125,6 +125,7 @@ private struct PanePeekRow: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(strip.spoken)
         .accessibilityAddTraits(.isButton)
+        .accessibilityAction { model.clickedPane(pane.id) }
         .task(id: pane.id) { await watch() }
     }
 

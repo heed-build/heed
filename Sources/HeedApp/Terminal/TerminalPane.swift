@@ -306,6 +306,17 @@ final class TerminalSurfaces {
         return 7.2
     }
 
+    /// What a terminal cell measures in points, high: the font's, from any terminal that has a size; 15 points for a
+    /// 12 pt mono face without one.
+    func cellHeight() -> Double {
+        #if HEED_GHOSTTY
+            for view in views.values {
+                if let height = (view as? GhosttySurfaceView)?.cellHeight { return height }
+            }
+        #endif
+        return 15
+    }
+
     /// The visible screen of a pane's terminal, if it has one (for guessing agent states).
     func visibleText(paneID: String) -> String? {
         #if HEED_GHOSTTY

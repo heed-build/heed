@@ -970,6 +970,10 @@ final class AppModel {
     var repoLookups: [String: RepoEntry.Lookup] = [:]
     /// The check of what is typed in the swarm form's repo field, waiting for typing to pause.
     @ObservationIgnored var repoLookupTask: Task<Void, Never>?
+    /// The current tab's panes as drawn while they are stacked (`PanePresentation.stacked`), nil otherwise: what
+    /// `⌃w h/l/j/k` follow, since the pane before and after in the stack is what is above and below. Set by the
+    /// center area as it draws; the layout itself is never changed.
+    @ObservationIgnored var stackedPanes: PaneTree?
     /// Bumped when the focused terminal should take keyboard focus (entering INSERT, moving panes).
     private(set) var terminalFocusRequest = 0
     /// A text field owns the keyboard; the key router lets keys through to it.
@@ -3724,10 +3728,10 @@ final class AppModel {
             performUndoes(command)
         case "cleanup.rules": perform(CommandInvocation(name: "settings.open", arguments: ["worktrees"]))
         // From the bottom of the agent's tab, `pane.down` goes on to the Runs card; any move off the card goes back.
-        case "pane.left": leaveRuns(); updateTab { $0.focus(.left) }
-        case "pane.right": leaveRuns(); updateTab { $0.focus(.right) }
-        case "pane.up": leaveRuns(); updateTab { $0.focus(.up) }
-        case "pane.down": if !focusRunsBelow() { updateTab { $0.focus(.down) } }
+        case "pane.left": leaveRuns(); moveFocus(.left)
+        case "pane.right": leaveRuns(); moveFocus(.right)
+        case "pane.up": leaveRuns(); moveFocus(.up)
+        case "pane.down": if !focusRunsBelow() { moveFocus(.down) }
         case "pane.split.right": split(.horizontal)
         case "pane.split.below": split(.vertical)
         case "pane.zoom": updateTab { $0.zoomed.toggle() }
@@ -9908,6 +9912,12 @@ final class AppModel {
     }
 
     func toggleInspector() { inspectorVisible.toggle() }
+
+    /// `⌃w h/l/j/k`: the neighbour in the tab's layout, or in the stack while the panes are drawn stacked.
+    private func moveFocus(_ direction: PaneTree.Direction) {
+        let stacked = stackedPanes
+        updateTab { $0.focus(direction, stacked: stacked) }
+    }
 
     func focusPane(_ paneID: String) {
         updateTab { $0.focused = paneID }

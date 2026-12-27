@@ -85,6 +85,13 @@ struct GeneralPage: View {
                     step: 5
                 )
             }
+            SettingRow("panes.min_rows") {
+                NumberField(
+                    path: ["panes", "min_rows"], value: model.config.panes.minRows, unit: "rows",
+                    range: PanePresentation.rowBounds,
+                    step: 1
+                )
+            }
         }
         SettingsCard(title: "Outside the window", note: "menu bar and Dock") {
             SettingRow("ui.menu_bar") {

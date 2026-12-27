@@ -191,10 +191,16 @@ struct CenterColumn: View {
                 // The helper's pane splits the session's tab: the terminal on the left, the pane on the right.
                 if !zoomed {
                     HStack(spacing: Theme.gap) {
-                        CenterArea().shotRegion(.center).section(material: .thick)
-                        if let pane = model.sideHelper.pane, model.sidePaneOpen {
+                        let side = model.sideHelper.pane.flatMap { model.sidePaneOpen ? $0 : nil }
+                        let fit = SidePaneFit.layout(column: Double(geometry.size.width), gap: Double(Theme.gap))
+                        // In a column too narrow for both, the pane takes it and the terminal waits behind.
+                        if side == nil || fit != .fills {
+                            CenterArea().shotRegion(.center).section(material: .thick)
+                        }
+                        if let pane = side {
                             SidePane(pane: pane)
-                                .frame(width: min(max(geometry.size.width * 0.44, 380), 560))
+                                .frame(width: fit.paneWidth.map { CGFloat($0) })
+                                .frame(maxWidth: fit == .fills ? .infinity : nil)
                                 .section(focused: true, ring: Theme.fg4)
                                 .transition(.identity)
                         }

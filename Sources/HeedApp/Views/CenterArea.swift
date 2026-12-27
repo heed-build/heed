@@ -154,52 +154,64 @@ private struct TabStrip: View {
         let dragIndex = dragging.flatMap { drag in tabs.firstIndex { $0.id == drag.id } }
         let target = dragIndex.map { TabDrag.target(dragging: $0, by: dragging?.offset ?? 0, widths: strip) }
         HStack(spacing: 0) {
-            ForEach(Array(tabs.enumerated()), id: \.element.id) { index, tab in
-                let on = index == model.currentTabIndex
-                HStack(spacing: 8) {
-                    tabGlyph(index: index, tab: tab)
-                    Text(tab.title).lineLimit(1).fixedSize()
-                    TabCloseButton { model.closeTab(index) }
-                }
-                .font(Theme.ui(12.5, weight: on ? .semibold : .regular))
-                .foregroundStyle(on ? Theme.fg : Theme.fg3)
-                .padding(.horizontal, 14)
-                .frame(height: 40)
-                .overlay(alignment: .bottom) { if on { Theme.inverse.frame(height: 2) } }
-                .contentShape(Rectangle())
-                .background(GeometryReader { geometry in
-                    Color.clear.preference(key: TabWidths.self, value: [tab.id: geometry.size.width])
-                })
-                .tap { model.selectTab(index) }
-                .rightClickMenu { model.rightClickTab(index) } _: { model.tabMenu(tab.id) }
-                // Dragged along the strip, the tab follows the pointer and the others make room; let go, it moves.
-                .offset(x: shift(of: index, dragIndex: dragIndex, target: target, strip: strip))
-                .zIndex(dragIndex == index ? 1 : 0)
-                .animation(.easeOut(duration: 0.12), value: target)
-                .gesture(
-                    DragGesture(minimumDistance: 5)
-                        .onChanged { dragging = (tab.id, $0.translation.width) }
-                        .onEnded { value in
-                            let destination = TabDrag.target(
-                                dragging: index, by: value.translation.width, widths: strip
-                            )
-                            var quiet = Transaction()
-                            quiet.disablesAnimations = true
-                            withTransaction(quiet) {
-                                dragging = nil
-                                if destination != index { model.moveTab(from: index, to: destination) }
+            // The tabs scroll when they are more than the width holds (a narrow window), `+` after the last; the
+            // pane tools stay put. A strip that sized itself to its tabs pushed the whole centre wider than the window.
+            ScrollViewReader { scroller in
+                ListScroll(.horizontal, indicators: false) {
+                    HStack(spacing: 0) {
+                        ForEach(Array(tabs.enumerated()), id: \.element.id) { index, tab in
+                            let on = index == model.currentTabIndex
+                            HStack(spacing: 8) {
+                                tabGlyph(index: index, tab: tab)
+                                Text(tab.title).lineLimit(1).fixedSize()
+                                TabCloseButton { model.closeTab(index) }
                             }
+                            .font(Theme.ui(12.5, weight: on ? .semibold : .regular))
+                            .foregroundStyle(on ? Theme.fg : Theme.fg3)
+                            .padding(.horizontal, 14)
+                            .frame(height: 40)
+                            .overlay(alignment: .bottom) { if on { Theme.inverse.frame(height: 2) } }
+                            .contentShape(Rectangle())
+                            .background(GeometryReader { geometry in
+                                Color.clear.preference(key: TabWidths.self, value: [tab.id: geometry.size.width])
+                            })
+                            .tap { model.selectTab(index) }
+                            .rightClickMenu { model.rightClickTab(index) } _: { model.tabMenu(tab.id) }
+                            // Dragged along the strip, the tab follows the pointer and the others make room; let go, it
+                            // moves.
+                            .offset(x: shift(of: index, dragIndex: dragIndex, target: target, strip: strip))
+                            .zIndex(dragIndex == index ? 1 : 0)
+                            .id(tab.id)
+                            .animation(.easeOut(duration: 0.12), value: target)
+                            .gesture(
+                                DragGesture(minimumDistance: 5)
+                                    .onChanged { dragging = (tab.id, $0.translation.width) }
+                                    .onEnded { value in
+                                        let destination = TabDrag.target(
+                                            dragging: index, by: value.translation.width, widths: strip
+                                        )
+                                        var quiet = Transaction()
+                                        quiet.disablesAnimations = true
+                                        withTransaction(quiet) {
+                                            dragging = nil
+                                            if destination != index { model.moveTab(from: index, to: destination) }
+                                        }
+                                    }
+                            )
                         }
-                )
+                        // `+` sits right after the last tab.
+                        IconButton(
+                            paneToolSymbol(PaneChrome.newTab.command),
+                            PaneChrome.newTab.title,
+                            command: PaneChrome.newTab.command
+                        )
+                        .padding(.leading, 4)
+                    }
+                }
+                .onChange(of: model.currentTabIndex) { _, index in
+                    if tabs.indices.contains(index) { scroller.scrollTo(tabs[index].id) }
+                }
             }
-            // `+` sits right after the last tab.
-            IconButton(
-                paneToolSymbol(PaneChrome.newTab.command),
-                PaneChrome.newTab.title,
-                command: PaneChrome.newTab.command
-            )
-            .padding(.leading, 4)
-            Spacer()
             PaneToolCluster(
                 tools: PaneChrome.barTools(
                     tabCount: tabs.count, paneCount: model.currentTab?.tree.panes.count ?? 1

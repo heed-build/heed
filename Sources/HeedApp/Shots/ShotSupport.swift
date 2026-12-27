@@ -219,10 +219,12 @@ struct ListStack<Content: View>: View {
 /// inside a scroll view).
 struct ListScroll<Content: View>: View {
     var axes: Axis.Set = .vertical
+    var indicators = true
     @ViewBuilder let content: Content
 
-    init(_ axes: Axis.Set = .vertical, @ViewBuilder content: () -> Content) {
+    init(_ axes: Axis.Set = .vertical, indicators: Bool = true, @ViewBuilder content: () -> Content) {
         self.axes = axes
+        self.indicators = indicators
         self.content = content()
     }
 
@@ -233,7 +235,7 @@ struct ListScroll<Content: View>: View {
             content.frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
                 .clipped()
         } else {
-            ScrollView(axes) { content }
+            ScrollView(axes, showsIndicators: indicators) { content }
         }
     }
 }

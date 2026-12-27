@@ -73,6 +73,7 @@ public enum MenuBar {
         "sessions.menu": "a click on the Group, Sort or View button under the filter, or `:sessions.menu sort`",
         "session.go": "typed on the `:` line (`:go ka`); F then the id does the same",
         "diff.scope": "a click on the Changes modal's scope bar; Next scope and Previous scope are the menu's",
+        "diff.back": "the Files control above a file's diff in a narrow window; ⎋ does the same",
         "diff.source": "a click on a line of the Changes modal's scope menu; Next source is the menu's",
         "diff.threads": "the comment glyph on a pull request card, and go on a PR row; the menu has Next review thread",
         "diff.note.edit": "the Edit button on a note's card in the Changes modal",

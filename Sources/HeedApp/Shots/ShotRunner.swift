@@ -59,6 +59,8 @@ struct Shot {
     var prepare: (@MainActor (AppModel) -> Void)?
     /// The fake world drawn (`Fixtures.named`): `main`, or `empty` for what a first launch shows.
     var fixture = "main"
+    /// A fit check (`fit/`): after drawing, no named region may reach past the window (`ShotRunner.overflow`).
+    var audit = false
 
     enum Worktrees {
         case all
@@ -114,6 +116,7 @@ enum ShotRunner {
             }
         }
         print("shots: \(written) written to \(directory.path)")
+        if overflowing > 0 { print("OVERFLOW: \(overflowing) shots have a region wider than the window") }
         // HEED_DOCS: the generated reference pages too.
         if let docs = environment["HEED_DOCS"] {
             let root = URL(fileURLWithPath: docs)
@@ -129,6 +132,18 @@ enum ShotRunner {
             )
             print("references written to \(root.path)")
         }
+    }
+
+    /// Shots whose audit found a region wider than the window.
+    static var overflowing = 0
+
+    /// The regions that reach past the window's edges (half a point of rounding allowed): what a fit check reports.
+    static func overflow(of rects: [ShotRegion: CGRect], in size: CGSize) -> [String] {
+        rects.filter { $0.value.maxX > size.width + 0.5 || $0.value.minX < -0.5 }
+            .sorted { $0.key.rawValue < $1.key.rawValue }
+            .map {
+                "\($0.key.rawValue) x \(Int($0.value.minX.rounded()))...\(Int($0.value.maxX.rounded())) in \(Int(size.width))"
+            }
     }
 
     struct Failure: Error, CustomStringConvertible {
@@ -245,6 +260,13 @@ enum ShotRunner {
             drawn = rasterize(again)
         }
         guard var image = drawn else { throw Failure(description: "nothing rendered") }
+        if shot.audit {
+            let out = overflow(of: frames.rects, in: shot.size)
+            for line in out {
+                print("OVERFLOW \(shot.id) \(line)")
+            }
+            overflowing += out.isEmpty ? 0 : 1
+        }
         if let crop = shot.crop { image = try cropped(image, to: crop, frames: frames, shot: shot) }
         try write(image, shot: shot, into: directory)
     }

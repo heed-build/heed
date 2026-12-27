@@ -103,6 +103,8 @@ enum ShotRunner {
             $0.home = "/Users/you"
             $0.chatsRoot = "/Users/you/Library/Application Support/Heed/chats"
             $0.newSessionID = { "6f1c2a90-4b7d-4e3a-9c15-2d8e7f0a3b64" }
+            // A brief shown in a shot fences other people's text with a random id; pinned, it reads the same each run.
+            $0.fenceNonce = "5a07f4ce"
         }
         NSTimeZone.default = TimeZone(identifier: "Europe/Amsterdam")!
         var written = 0

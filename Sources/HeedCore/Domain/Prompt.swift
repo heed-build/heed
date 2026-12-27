@@ -259,6 +259,7 @@ public struct Prompt: Hashable, Sendable, ExpressibleByStringInterpolation {
     }
 
     static func nonce() -> String {
+        if let pinned = HeedContext.current.fenceNonce { return pinned }
         var generator = SystemRandomNumberGenerator()
         return String(format: "%08x", UInt32.random(in: .min ... .max, using: &generator))
     }

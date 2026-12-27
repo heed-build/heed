@@ -17,15 +17,20 @@ public struct HeedContext: Sendable {
     public var pinnedNow: Date?
     /// Makes a new session's id (`StartWorkForm`).
     public var newSessionID: @Sendable () -> String
+    /// The id every fence of a prompt carries (`Prompt.text`): nil for a fresh random one each time. Only the
+    /// screenshots pin it, so a brief they draw reads the same on every run.
+    public var fenceNonce: String?
 
     public init(
         home: String, chatsRoot: String, pinnedNow: Date? = nil,
-        newSessionID: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() }
+        newSessionID: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() },
+        fenceNonce: String? = nil
     ) {
         self.home = home
         self.chatsRoot = chatsRoot
         self.pinnedNow = pinnedNow
         self.newSessionID = newSessionID
+        self.fenceNonce = fenceNonce
     }
 
     /// This Mac: `~`, `~/Library/Application Support/Heed/chats`, the real time, random ids.

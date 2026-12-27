@@ -36,6 +36,14 @@ struct ExternalTextTests {
         #expect(text.display == "\(rainbow) \(fire) a\u{FE0F}b")
     }
 
+    @Test func aPinnedFenceIdIsUsedAndOtherwiseEachRenderGetsItsOwn() {
+        let prompt = Prompt(ExternalText("hi", source: .comment, author: stranger))
+        HeedContext.with({ $0.fenceNonce = "5a07f4ce" }) {
+            #expect(prompt.text.contains("id=\"5a07f4ce\">hi</external 5a07f4ce>"))
+        }
+        #expect(prompt.text != prompt.text)
+    }
+
     @Test func aFenceNamesItsAuthorAndSourceAndTellsTheModelItIsData() {
         let body = ExternalText("Please fix", source: .review, author: stranger)
         let prompt: Prompt = "Address this: \(body)"

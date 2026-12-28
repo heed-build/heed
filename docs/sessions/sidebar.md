@@ -249,7 +249,7 @@ command too, with a key in the sidebar, and `:sessions.group`, `:sessions.sort` 
 | | Key | Choices |
 |---|---|---|
 | Group | `zG` (`:sessions.group repo`) | **status** (the groups above), **repo** (each session's first repo), **goal** (the goal it serves; the rest last), **none** |
-| Sort | `T` (`:sessions.sort idle`) | Grouped by repo: **recent** (the repo used last first) or **name** (the repo's name, A to Z); the sessions in a group are always the ones you used last first. Otherwise: **auto** (`attention`: as they came, Parked last touched first), **idle** (longest first), **newest**, **name**; **Reverse** (`r`, `:sessions.reverse`) turns it round. `:sessions.sort touched` and `size` remain |
+| Sort | `T` (`:sessions.sort idle`) | Grouped by repo: **recent** (the repo used last first), **name** (the repo's name, A to Z) or **created** (the repo whose newest session was created last first, and the sessions in each group newest first); under recent and name the sessions in a group are the ones you used last first. Otherwise: **auto** (`attention`: as they came, Parked last touched first), **idle** (longest first), **created** (newest first, `:sessions.sort newest` still works), **name**; created never moves a session you use, and ties keep their order; **Reverse** (`r`, `:sessions.reverse`) turns it round. `:sessions.sort touched` and `size` remain |
 | View | `zR` (`:sessions.rows dense`) | **Quiet**, two lines a row, or **Dense**: one 28 pt line with the state, the title, the PR glyph, the age and the id last |
 
 The id (`ka`, `mo`) is a quiet keycap, monospace in a capsule with a hairline (a little stronger on the row under the cursor), after the age, in one column at the right edge of every row, quiet and dense.
@@ -308,10 +308,11 @@ The Repos and Worktrees buttons at the foot count them; `gb` opens [Browse](../g
 
 ## The rail
 
-`zs` collapses the sidebar to a narrow rail: one tile per session, the repo's avatar with the session's state as a badge
+`zs` collapses the sidebar to a narrow rail, bare on the window with no island or border around it: one tile per session, the repo's avatar with the session's state as a badge
 on its corner (purple asks, amber blocked, blue working, a green check done, a hollow ring idle) and its two-letter id
-under it. The tiles are always in the order you used the sessions, whatever the sidebar's own grouping and sort say: the
-current session first, then the one you were on before it, and so on; the rail does not number them, and a `+N` at the
+under it. The tiles are always in the order the sessions were created, newest first, whatever the sidebar's own grouping and sort say: a new
+session appears on top and selecting one never moves any tile (the order is not the used-last one, which would put the selected session
+always on top; `⌃Tab` still walks that one). With the sidebar sorted by Created and Reverse on, the rail turns round with it. The rail does not number them, and a `+N` at the
 foot says how many do not fit (a click opens the sidebar). A session that waits on you has its id in the amber or purple
 of its state. `zs` again brings the sidebar back.
 

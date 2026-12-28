@@ -39,7 +39,7 @@ public struct SessionsView: Hashable, Sendable, Codable {
         case touched
         /// The ones you have been away from longest first.
         case idle
-        /// The newest first.
+        /// When the session was created, the newest first. Using a session never moves it.
         case started
         /// The most changed lines first.
         case size
@@ -51,7 +51,7 @@ public struct SessionsView: Hashable, Sendable, Codable {
             case .attention: "attention"
             case .touched: "you, recent first"
             case .idle: "idle longest"
-            case .started: "started"
+            case .started: "created"
             case .size: "size"
             case .name: "name"
             }
@@ -65,7 +65,7 @@ public struct SessionsView: Hashable, Sendable, Codable {
         public var menuTitle: String {
             switch self {
             case .idle: "Idle"
-            case .started: "Newest"
+            case .started: "Created"
             case .name: "Name"
             case .attention: "Auto"
             case .touched: "Recent"
@@ -78,6 +78,7 @@ public struct SessionsView: Hashable, Sendable, Codable {
             let key = word.lowercased()
             if let sort = Sort(rawValue: key) { return sort }
             if key == "status" { return .attention } // what the button called it before it said Auto
+            if key == "newest" { return .started } // what the button called Created before
             return allCases.first { $0.menuTitle.lowercased() == key || $0.short == key }
         }
 
@@ -87,7 +88,7 @@ public struct SessionsView: Hashable, Sendable, Codable {
             case .attention: "attention"
             case .touched: "recent"
             case .idle: "idle"
-            case .started: "newest"
+            case .started: "created"
             case .size: "size"
             case .name: "name"
             }
@@ -144,21 +145,40 @@ public struct SessionsView: Hashable, Sendable, Codable {
 
     public static let standard = SessionsView()
 
-    /// How repo groups are ordered: the one used last first, or by the repo's name. The sessions in a group are always
-    /// the ones you used last first.
+    /// How repo groups are ordered: the one used last first, by the repo's name, or by the newest session created.
+    /// The sessions in a group are the ones you used last first, except under `created`, where they are newest first
+    /// too, so a new session is at the top of its group and using one never moves it.
     public enum GroupOrder: CaseIterable, Hashable, Sendable {
-        case recent, name
+        case recent, name, created
 
-        public var menuTitle: String { self == .recent ? "Recent" : "Name" }
+        public var menuTitle: String {
+            switch self {
+            case .recent: "Recent"
+            case .name: "Name"
+            case .created: "Created"
+            }
+        }
 
-        /// The `Sort` that stands for it: `name` is a name order, any other one is recent.
-        public var sort: Sort { self == .recent ? .attention : .name }
+        /// The `Sort` that stands for it: `name` is a name order, `created` a creation order, any other one is recent.
+        public var sort: Sort {
+            switch self {
+            case .recent: .attention
+            case .name: .name
+            case .created: .started
+            }
+        }
     }
 
     /// Whether the list is grouped by repo, where the sort orders the groups and not the sessions.
     public var isByRepo: Bool { grouping == .repo }
 
-    public var groupOrder: GroupOrder { sort == .name ? .name : .recent }
+    public var groupOrder: GroupOrder {
+        switch sort {
+        case .name: .name
+        case .started: .created
+        default: .recent
+        }
+    }
 
     /// The three buttons under the filter.
     public enum Control: String, CaseIterable, Hashable, Sendable {
@@ -285,7 +305,13 @@ public struct SessionsView: Hashable, Sendable, Codable {
 
     /// `repo · idle`: the header's dropdown label, short enough to sit beside the header.
     public var label: String {
-        if isByRepo { return groupOrder == .recent ? grouping.title : "\(grouping.title) · name" }
+        if isByRepo {
+            return switch groupOrder {
+            case .recent: grouping.title
+            case .name: "\(grouping.title) · name"
+            case .created: "\(grouping.title) · created"
+            }
+        }
         return sort == .attention ? grouping.title : "\(grouping.title) · \(sort.short)"
     }
 

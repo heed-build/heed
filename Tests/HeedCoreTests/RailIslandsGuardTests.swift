@@ -69,8 +69,9 @@ struct RailIslandsGuardTests {
 
     @Test func sessionsIslandsAreFlatAndTheHiddenRailLeavesAStripAndTheChatRailIsCards() throws {
         let window = try source("Sources/HeedApp/Views/MainWindow.swift")
-        // Sessions' rail and its sidebar are rail islands: real glass in Frosted, the flat island's solids otherwise.
-        #expect(window.contains("SessionRail().railIsland()"))
+        // Its sidebar is a rail island (real glass in Frosted, the flat island's solids otherwise); the collapsed rail is
+        // bare on the canvas.
+        #expect(window.contains("SessionRail().shotRegion(.rail)"))
         #expect(window.contains(".railIsland().shotRegion(.sidebar)"))
         #expect(window.contains("InspectorStrip()"))
         let strip = try source("Sources/HeedApp/Views/InspectorStrip.swift")
@@ -93,5 +94,23 @@ struct RailIslandsGuardTests {
         #expect(center.contains(".padding(CGFloat(PaneChrome.inset(flat: zenFlat)))"))
         #expect(center.components(separatedBy: "strokeBorder(Theme.busy, lineWidth: CGFloat(PaneChrome.ringWidth))")
             .count - 1 == 1)
+    }
+
+    @Test func theCollapsedRailsAreBareOnTheCanvas() throws {
+        let strip = try source("Sources/HeedApp/Views/InspectorStrip.swift")
+        #expect(!strip.contains(".railIsland("))
+        let window = try source("Sources/HeedApp/Views/MainWindow.swift")
+        #expect(window.contains("SessionRail().shotRegion(.rail)"))
+        #expect(!window.contains("SessionRail().railIsland()"))
+        // The expanded sidebar and the full column keep theirs.
+        #expect(window.contains("Sidebar(width: width < 1000 ? 260 : 330).railIsland()"))
+    }
+
+    @Test func everyGlyphOfTheStripIsDrawnFromTheOneSizeConstant() throws {
+        let strip = try source("Sources/HeedApp/Views/InspectorStrip.swift")
+        let buttons = strip.components(separatedBy: "IconButton(").count - 1
+        let sized = strip.components(separatedBy: "glyphSize: CGFloat(RailStrip.drawnSize(").count - 1
+        #expect(buttons == 3 && sized == 3, "the collapse glyph, the chat glyph and the items")
+        #expect(!strip.contains(".system(size:") && !strip.contains("glyphSize: 1"))
     }
 }

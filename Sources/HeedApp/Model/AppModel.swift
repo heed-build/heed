@@ -4599,7 +4599,7 @@ final class AppModel {
             flash = "sessions by \(grouping.title)"
         case "sessions.sort":
             guard let sort = argument.map({ SessionsView.Sort.named($0) }) ?? SessionsView.next(view.sort) else {
-                return flash = "sort by status, recent, idle, newest, name or size"
+                return flash = "sort by status, recent, idle, created, name or size"
             }
             view.sort = sort
             flash = "sessions sorted: \(sort.title)"

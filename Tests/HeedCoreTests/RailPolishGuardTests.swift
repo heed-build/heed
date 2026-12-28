@@ -13,11 +13,11 @@ struct RailPolishGuardTests {
         try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
     }
 
-    @Test func theCollapsedSessionsRailHasNoJumpNumbersAndIsInRecencyOrder() throws {
+    @Test func theCollapsedSessionsRailHasNoJumpNumbersAndIsInCreationOrder() throws {
         let rail = try source("Sources/HeedApp/Views/CollapsedSessionRailViews.swift")
         #expect(!rail.contains("lineNumber"), "no relative numbers")
         #expect(!rail.contains("pinIndex"), "no pin numbers either")
-        #expect(rail.contains("model.recentSessions"), "the order is the recency order")
+        #expect(rail.contains("model.railSessions") && !rail.contains("recentSessions"), "the order is creation order")
         #expect(!rail.contains("list.ordered"), "not the sidebar's own order")
         #expect(rail.contains("CollapsedSessionRail.visible"), "the overflow is the tested one")
         #expect(rail.contains("shortID"), "the two-letter id is on the tile")

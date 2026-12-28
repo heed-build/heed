@@ -110,7 +110,7 @@ struct SessionsViewTests {
             session("b-old", repo: "bravo", touched: 300),
         ]
         // Whatever the sort says, the groups are recent first and so are the sessions in each.
-        for sort in SessionsView.Sort.allCases where sort != .name {
+        for sort in SessionsView.Sort.allCases where sort != .name && sort != .started {
             let list = SessionList(sessions, view: SessionsView(grouping: .repo, sort: sort))
             #expect(list.sections.map(\.id) == ["repo:acme/bravo", "repo:acme/charlie", "repo:acme/alpha"], "\(sort)")
             #expect(list.sections[0].sessions.map(\.id) == ["b-new", "b-old"], "\(sort)")
@@ -141,8 +141,8 @@ struct SessionsViewTests {
 
     @Test func theSortButtonOffersRecentAndNameWhenGroupedByRepo() {
         let byRepo = SessionsView(grouping: .repo)
-        #expect(SessionsView.Control.sort.choices(byRepo).map(\.title) == ["Recent", "Name"])
-        #expect(SessionsView.Control.sort.choices(byRepo).map(\.checked) == [true, false])
+        #expect(SessionsView.Control.sort.choices(byRepo).map(\.title) == ["Recent", "Name", "Created"])
+        #expect(SessionsView.Control.sort.choices(byRepo).map(\.checked) == [true, false, false])
         #expect(SessionsView.Control.sort.value(byRepo) == "Recent")
         #expect(!SessionsView.Control.sort.isChanged(byRepo))
         let byName = SessionsView(grouping: .repo, sort: .name)
@@ -152,7 +152,7 @@ struct SessionsViewTests {
         #expect(SessionsView.Control.sort.choice(1, in: byName)?.argument == "attention")
         // Another grouping keeps the sort's own choices.
         #expect(SessionsView.Control.sort.choices(SessionsView(grouping: .none)).map(\.title)
-            == ["Idle", "Newest", "Name", "Auto"])
+            == ["Idle", "Created", "Name", "Auto"])
     }
 
     @Test func aSectionCountsHowManyOfTheWaitingOnesAreBlocked() {
@@ -292,7 +292,7 @@ struct SessionsControlTests {
         let view = SessionsView(grouping: .goal, sort: .name, rows: .dense)
         #expect(SessionsView.Control.group.choices(view).map(\.title) == ["Status", "Repo", "Goal", "None"])
         #expect(SessionsView.Control.group.choices(view).map(\.checked) == [false, false, true, false])
-        #expect(SessionsView.Control.sort.choices(view).map(\.title) == ["Idle", "Newest", "Name", "Auto"])
+        #expect(SessionsView.Control.sort.choices(view).map(\.title) == ["Idle", "Created", "Name", "Auto"])
         #expect(SessionsView.Control.sort.choices(view).map(\.checked) == [false, false, true, false])
         #expect(SessionsView.Control.view.choices(view).map(\.title) == ["Quiet", "Dense"])
         #expect(SessionsView.Control.view.choices(view).map(\.checked) == [false, true])
@@ -355,7 +355,7 @@ struct SessionsControlTests {
     @Test func hoverNamesTheCurrentValue() {
         #expect(SessionsView.Control.group.hover(SessionsView(grouping: .repo)) == "Group: repo")
         #expect(SessionsView.Control.sort
-            .hover(SessionsView(sort: .started, reverse: true)) == "Sort: newest, reversed")
+            .hover(SessionsView(sort: .started, reverse: true)) == "Sort: created, reversed")
         #expect(SessionsView.Control.view.hover(.standard) == "View: quiet")
     }
 
@@ -364,6 +364,7 @@ struct SessionsControlTests {
         #expect(SessionsView.Sort.named("auto") == .attention)
         #expect(SessionsView.Sort.named("attention") == .attention)
         #expect(SessionsView.Sort.named("newest") == .started)
+        #expect(SessionsView.Sort.named("created") == .started)
         #expect(SessionsView.Sort.named("started") == .started)
         #expect(SessionsView.Sort.named("name") == .name)
         #expect(SessionsView.Sort.named("nonsense") == nil)
@@ -377,7 +378,8 @@ struct SessionsControlTests {
         let group = CommandCompletions.candidates("sessions.group r", context)
         #expect(group.map(\.label) == ["repo"])
         let sort = CommandCompletions.candidates("sessions.sort n", context).map(\.label)
-        #expect(sort.contains("name") && sort.contains("newest"))
+        #expect(sort.contains("name"))
+        #expect(CommandCompletions.candidates("sessions.sort c", context).map(\.label) == ["created"])
         #expect(CommandCompletions.candidates("sessions.rows d", context).map(\.label) == ["dense"])
         #expect(CommandCompletions.candidates("sessions.menu s", context).map(\.label) == ["sort"])
     }
@@ -388,6 +390,47 @@ struct SessionsControlTests {
         #expect(forward.ordered.map(\.title) == ["Alpha", "beta", "gamma"])
         let back = SessionList(sessions, view: SessionsView(sort: .name, reverse: true))
         #expect(back.ordered.map(\.title) == ["gamma", "beta", "Alpha"])
+    }
+
+    @Test func createdOrdersNewestFirstAndUsingASessionNeverMovesIt() {
+        var sessions = [session("old", started: 30), session("new", started: 10), session("mid", started: 20)]
+        let view = SessionsView(grouping: .none, sort: .started)
+        #expect(SessionList(sessions, view: view).ordered.map(\.id) == ["new", "mid", "old"])
+        sessions[0].lastTouched = base // touched now: it would lead a Recent order
+        #expect(SessionList(sessions, view: view).ordered.map(\.id) == ["new", "mid", "old"])
+        let back = SessionsView(grouping: .none, sort: .started, reverse: true)
+        #expect(SessionList(sessions, view: back).ordered.map(\.id) == ["old", "mid", "new"])
+    }
+
+    @Test func createdTiesKeepTheOrderTheyCame() {
+        let sessions = [session("a", started: 5), session("b", started: 5), session("c", started: 5)]
+        let list = SessionList(sessions, view: SessionsView(grouping: .none, sort: .started))
+        #expect(list.ordered.map(\.id) == ["a", "b", "c"])
+    }
+
+    @Test func createdAppliesInsideEachStatusGroup() {
+        var older = session("older", started: 40), newer = session("newer", started: 5)
+        older.pinned = true
+        newer.pinned = true
+        let other = session("other", started: 10)
+        let list = SessionList([older, other, newer], view: SessionsView(sort: .started))
+        #expect(list.sections.first?.sessions.map(\.id) == ["newer", "older"])
+    }
+
+    @Test func groupedByRepoCreatedOrdersTheGroupsAndTheSessionsInThemNewestFirst() {
+        var sessions = [
+            session("a1", repo: "alpha", started: 50), session("b1", repo: "beta", started: 5),
+            session("a2", repo: "alpha", started: 20),
+        ]
+        sessions[0].lastTouched = base // used last, yet created first: Created does not care
+        let view = SessionsView(grouping: .repo, sort: .started)
+        let list = SessionList(sessions, view: view)
+        #expect(list.sections.map(\.id) == ["repo:acme/beta", "repo:acme/alpha"])
+        #expect(list.sections[1].sessions.map(\.id) == ["a2", "a1"])
+        let back = SessionList(sessions, view: SessionsView(grouping: .repo, sort: .started, reverse: true))
+        #expect(back.sections.map(\.id) == ["repo:acme/alpha", "repo:acme/beta"])
+        #expect(back.sections[0].sessions.map(\.id) == ["a1", "a2"])
+        #expect(view.groupOrder == .created && view.label == "repo · created")
     }
 
     @Test func groupedByGoalTheSessionsWithNoGoalComeLast() {

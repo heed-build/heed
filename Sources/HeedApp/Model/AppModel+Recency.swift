@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 import HeedCore
 
-/// The order sessions were used in: what the collapsed rail lists, and what ⌃Tab walks (`SessionRecency`,
+/// The order sessions were used in: what ⌃Tab walks and the session pill lists (`SessionRecency`,
 /// `RecencyCycle`). Used means shown in Sessions, so the current session is always first and the one ⌃Tab goes back
 /// to is second.
 extension AppModel {
@@ -16,6 +16,11 @@ extension AppModel {
             next.reconcile(live: sessions.map(\.id))
         }
         if next != recency { recency = next }
+    }
+
+    /// The collapsed rail's order: when each session was created, newest first (`CollapsedSessionRail.ordered`).
+    var railSessions: [Session] {
+        CollapsedSessionRail.ordered(sessions, reverse: sessionsView.reverse && sessionsView.sort == .started)
     }
 
     /// The sessions in the order you used them, the current one first.

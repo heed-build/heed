@@ -1,7 +1,8 @@
 import Foundation
 
 /// The collapsed Sessions rail (64 pt): a column of tiles, each an org avatar with the session's two-letter id under
-/// it and its state as a badge on the tile, in the order the sessions were created, newest first. Pure, so how many fit and what the
+/// it and its state as a badge on the tile, in the order the sessions were created, newest first. Pure, so how many fit
+/// and what the
 /// overflow says are tested apart from the view.
 public enum CollapsedSessionRail {
     public static let tileSize = 30.0

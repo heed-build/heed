@@ -1,7 +1,8 @@
 import HeedCore
 import SwiftUI
 
-// The collapsed Sessions rail: a column of avatar tiles in the order the sessions were created (`CollapsedSessionRail.ordered`), with a
+// The collapsed Sessions rail: a column of avatar tiles in the order the sessions were created
+// (`CollapsedSessionRail.ordered`), with a
 // hover flyout for the session under the pointer. The rules (what fits, the tooltip) are
 // `HeedCore/Sessions/CollapsedSessionRail`.
 

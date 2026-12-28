@@ -2,7 +2,8 @@ import CoreGraphics
 import Foundation
 import HeedCore
 
-/// The collapsed rails' hover flyouts, the collapsed Sessions rail in creation order and ⌃Tab's switcher, for the design
+/// The collapsed rails' hover flyouts, the collapsed Sessions rail in creation order and ⌃Tab's switcher, for the
+/// design
 /// review: `HEED_SHOTS_ONLY=polish/ HEED_SHOTS=<dir> [HEED_SHOTS_APPEARANCE=light]`. A flyout the pointer opened looks
 /// the same as one a key opened, so these set it directly.
 extension Shots {
@@ -49,7 +50,8 @@ extension Shots {
         out.append(polish("polish/rail-13-short", width: 1000, height: 520, variant: "thirteen", keys: "zs"))
         // ⌃Tab held: the walk stands on the third session of the order.
         out.append(polish("polish/switcher", width: 1000, height: 700, variant: "thirteen", keys: "<C-Tab><C-Tab>"))
-        // The Sort by menu grouped by repo (Recent, Name, Created), and the collapsed rail with a session created just now
+        // The Sort by menu grouped by repo (Recent, Name, Created), and the collapsed rail with a session created just
+        // now
         // on top: the order is by creation, so choosing a session never moves a tile.
         out.append(polish(
             "polish/sort-created-menu", width: 1000, height: 700, variant: "thirteen",

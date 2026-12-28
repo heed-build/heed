@@ -1,6 +1,7 @@
 import Foundation
 
-/// The sessions in the order you last used them, most recent first: the order ⌃Tab walks (the collapsed rail follows creation instead: `CollapsedSessionRail.ordered`).
+/// The sessions in the order you last used them, most recent first: the order ⌃Tab walks (the collapsed rail follows
+/// creation instead: `CollapsedSessionRail.ordered`).
 /// A session is used when it becomes the current one. The first entry is therefore the current session, and the
 /// second is the one ⌃Tab goes back to.
 public struct SessionRecency: Equatable, Sendable {

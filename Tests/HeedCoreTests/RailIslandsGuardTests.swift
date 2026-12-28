@@ -69,7 +69,8 @@ struct RailIslandsGuardTests {
 
     @Test func sessionsIslandsAreFlatAndTheHiddenRailLeavesAStripAndTheChatRailIsCards() throws {
         let window = try source("Sources/HeedApp/Views/MainWindow.swift")
-        // Its sidebar is a rail island (real glass in Frosted, the flat island's solids otherwise); the collapsed rail is
+        // Its sidebar is a rail island (real glass in Frosted, the flat island's solids otherwise); the collapsed rail
+        // is
         // bare on the canvas.
         #expect(window.contains("SessionRail().shotRegion(.rail)"))
         #expect(window.contains(".railIsland().shotRegion(.sidebar)"))

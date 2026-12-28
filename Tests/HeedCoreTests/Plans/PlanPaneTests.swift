@@ -59,15 +59,25 @@ struct PlanPaneTests {
         #expect(layout.planState?.choice == .shown)
     }
 
-    @Test func aPlanOnlyOpensByItselfWhenYouNeverChoseAndThereIsRoom() {
-        #expect(PlanPaneRules.opensWhenPlanAppears(nil, size: .full))
-        #expect(PlanPaneRules.opensWhenPlanAppears(nil, size: .medium))
-        #expect(PlanPaneRules.opensWhenPlanAppears(nil, size: nil))
-        #expect(!PlanPaneRules.opensWhenPlanAppears(nil, size: .side))
-        #expect(!PlanPaneRules.opensWhenPlanAppears(nil, size: .slim))
-        #expect(!PlanPaneRules.opensWhenPlanAppears(nil, size: .mini))
-        #expect(!PlanPaneRules.opensWhenPlanAppears(PlanPaneState(choice: .hidden), size: .full))
-        #expect(!PlanPaneRules.opensWhenPlanAppears(PlanPaneState(choice: .shown), size: .full))
+    @Test func aPlanAppearingNeverOpensThePane() {
+        for choice in [nil, PlanPaneState.Choice.hidden] {
+            var layout = layout()
+            if let choice { layout.planState = PlanPaneState(choice: choice, seenAt: now) }
+            let before = layout
+            let changed = layout.followPlan(exists: true)
+            #expect(!changed)
+            #expect(layout == before)
+            #expect(!layout.showsPlan)
+        }
+    }
+
+    @Test func thePaneGoesWithThePlanAndKeepsTheChoice() {
+        var layout = layout()
+        layout.showPlan(inTab: 0, focus: true, at: now)
+        let changed = layout.followPlan(exists: false)
+        #expect(changed)
+        #expect(!layout.showsPlan)
+        #expect(layout.planState?.choice == .shown)
     }
 
     @Test func aHiddenPlanThatChangedWearsTheDot() {

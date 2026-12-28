@@ -56,7 +56,7 @@ extension AppModel {
             events += needing.events
         }
         store(plan, events: events)
-        reconcilePlanPane(id, appeared: before == nil)
+        reconcilePlanPane(id)
     }
 
     /// The session asks or is blocked, or stopped doing either: the hand moves with it.
@@ -108,7 +108,7 @@ extension AppModel {
         }
         // A plan pane without its plan (its steps went, or the session's plan ended) is taken out of the layout.
         for id in layouts.keys where layouts[id]?.showsPlan == true && agentPlans[id] == nil {
-            reconcilePlanPane(id, appeared: false)
+            reconcilePlanPane(id)
         }
     }
 
@@ -135,22 +135,11 @@ extension AppModel {
         commit(.layoutChanged(session: session.id, layout))
     }
 
-    /// The pane follows the plan: gone with it, and opened by itself once, when a plan first appears and you never
-    /// chose (`PlanPaneRules`). Focus stays where it was.
-    func reconcilePlanPane(_ id: String, appeared: Bool) {
+    /// The pane follows the plan: gone with it. It never opens by itself; `togglePlan` opens it when you ask.
+    func reconcilePlanPane(_ id: String) {
         guard var layout = layouts[id] else { return }
-        if agentPlans[id] == nil {
-            if layout.dropPlanPane() { commit(.layoutChanged(session: id, layout)) }
-            return
-        }
-        guard appeared, PlanPaneRules.opensWhenPlanAppears(layout.planState, size: planSizeClass),
-              let tab = layout.agentTab, layout.showPlan(inTab: tab, focus: false, at: Clock.now)
-        else { return }
-        commit(.layoutChanged(session: id, layout))
+        if layout.followPlan(exists: agentPlans[id] != nil) { commit(.layoutChanged(session: id, layout)) }
     }
-
-    /// The window's rung on the size ladder; nil in fixtures and shots, which draw wide.
-    private var planSizeClass: SizeClass? { isFixture || ShotMode.active ? nil : zen.shape.size }
 
     /// Typing goes to a terminal: from the plan pane, to the session's own.
     func leavePlanForTerminal() {

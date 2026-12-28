@@ -34,9 +34,9 @@ no plan has no pane and nothing to dismiss: Heed never asks you to write one.
 or `⌃w q`, and the checklist button in the terminal's header (Plan, `⌃w p`) opens it again and, while the plan is open,
 shows pressed and closes it. The choice is kept per session, across restarts:
 
-- The first time a plan appears in a session where you never chose, the pane opens by itself when the window is on the
-  Medium rung of the size ladder (760 points) or wider, and stays closed at Side, Slim and Mini. Focus stays in the
-  terminal. `⌃w p` opens it at any size, and the dot below says when a closed plan changed.
+- A plan appearing never opens the pane. Heed captures the plan and leaves the window alone until you ask: `⌃w p`,
+  the checklist button, the Window menu or the command palette, at any size. The dot below says when a closed plan
+  changed.
 - Once you have shown or hidden it, a plan that changes never undoes that. While it is hidden, a small dot on the
   checklist button says the plan changed since you last had it in view.
 - The pane goes when the plan does, and the choice stays.

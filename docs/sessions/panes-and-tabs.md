@@ -254,8 +254,8 @@ min_rows = 8
 
 ## The plan pane
 
-When an agent writes itself a list of steps, the session has a plan, and the plan is one more pane: it opens to the
-right of the terminal and is moved, zoomed, sized and closed like any other (`⌃w p` shows or hides it). It has no
-terminal behind it, so typing never goes there. See [Agent plans](agent-plans.md).
+When an agent writes itself a list of steps, the session has a plan, and the plan is one more pane. It never opens by
+itself: `⌃w p` shows it to the right of the terminal (and hides it again), and it is moved, zoomed, sized and closed
+like any other. It has no terminal behind it, so typing never goes there. See [Agent plans](agent-plans.md).
 
 ![⌃w p: the plan beside the terminal](../images/shots/sessions/plan.png)

@@ -2,7 +2,7 @@
 /*
  * docs/heed-docs.css: the heed theme for docs-builder's design system (NAVIGATION_PREVIEW).
  * Appended to the emitted _static/ds.css by scripts/docs-finish.sh, so it comes after the default theme and wins by
- * cascade order within the same layer, without !important. The palette is the landing page's (docs/heed-landing.html):
+ * cascade order within the same layer, without !important. The palette is the landing page's (docs/landing/index.html):
  * ink, ivory and amber in dark, a warm paper counterpart in light. Roles are named in docs-builder's
  * Assets/ds/themes/bold-minimal.css; each pair is `var(--ds-l, light) var(--ds-d, dark)`.
  */

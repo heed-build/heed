@@ -9,22 +9,10 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
-# The sub-path GitHub Pages serves from; empty at the domain root (heed.build). The landing page's <base href>
-# and the workflow's prefix: input must agree with it, and nothing but this check would notice if they drifted.
+# The sub-path GitHub Pages serves from; empty at the domain root (heed.build). The workflow's prefix: input must agree
+# with it. The landing pages (docs/landing) use relative paths, so they work at either.
 path_prefix=""
-# docs/heed-landing-new.html is published as index.html, docs/heed-landing.html as index-old.html.
-landing="docs/heed-landing-new.html"
-landing_old="docs/heed-landing.html"
 workflow=".github/workflows/docs.yml"
-expected_base="/"
-[[ -n "$path_prefix" ]] && expected_base="/$path_prefix/"
-for page in "$landing" "$landing_old"; do
-  actual_base="$(grep -o '<base href="[^"]*"' "$page" | sed 's/<base href="//; s/"$//')"
-  if [[ "$actual_base" != "$expected_base" ]]; then
-    echo "docs: $page has <base href=\"$actual_base\"> but the site builds for \"$expected_base\"" >&2
-    exit 1
-  fi
-done
 if [[ -z "$path_prefix" ]] && grep -q 'prefix:' "$workflow"; then
   echo "docs: $workflow has a prefix: input but path_prefix is empty" >&2
   exit 1

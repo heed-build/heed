@@ -1,7 +1,8 @@
 import HeedCore
 import SwiftUI
 
-/// The right rail as a strip of glyphs on the window's edge (design round 2, option 1a): where the 320 pt column does
+/// The right rail as a strip of glyphs bare on the window's canvas (no island, no border: the 320 pt column keeps its
+/// own) on the window's edge (design round 2, option 1a): where the 320 pt column does
 /// not
 /// fit (below 1180 pt of content, down to 720 pt of window), and where `zi` hid it at 1180 or more. What is hiding
 /// stays
@@ -28,7 +29,7 @@ struct InspectorStrip: View {
         VStack(spacing: 4) {
             IconButton(
                 "sidebar.right", fullFits ? "Show the right rail" : "Hide the right rail", command: "inspector.toggle",
-                ax: "inspector-strip-toggle"
+                ax: "inspector-strip-toggle", glyphSize: CGFloat(RailStrip.drawnSize("sidebar.right"))
             ) {
                 model.toggleInspector()
             }
@@ -39,7 +40,10 @@ struct InspectorStrip: View {
                 Theme.hairline.frame(height: 1).padding(.horizontal, 8).padding(.bottom, 4)
                 ForEach(items.filter { !$0.kind.opensFlyout }) { item in glyph(item, facts: facts) }
             } else {
-                IconButton("bubble.left", "Chat", ax: "inspector-strip-chat") {}
+                IconButton(
+                    "bubble.left", "Chat", ax: "inspector-strip-chat",
+                    glyphSize: CGFloat(RailStrip.drawnSize("bubble.left"))
+                ) {}
                     .disabled(true)
                 Spacer(minLength: 0)
             }
@@ -47,7 +51,6 @@ struct InspectorStrip: View {
         .padding(.vertical, 10).padding(.horizontal, 8)
         .frame(width: Self.width)
         .frame(maxHeight: .infinity, alignment: .top)
-        .railIsland()
         .axID("inspector-strip")
     }
 
@@ -56,7 +59,8 @@ struct InspectorStrip: View {
         let on = model.narrowRail.flyout == item.kind || model.narrowRail.cursor == item.kind
         return IconButton(
             item.glyph, tooltip(item, facts: facts), command: item.command, arguments: item.arguments, active: on,
-            ax: "inspector-strip-\(item.id)", quietTooltip: item.kind.opensFlyout && model.narrowRail.flyout != nil
+            ax: "inspector-strip-\(item.id)", quietTooltip: item.kind.opensFlyout && model.narrowRail.flyout != nil,
+            glyphSize: CGFloat(RailStrip.drawnSize(item.glyph))
         )
         .overlay(alignment: .topTrailing) {
             if let dot = item.dot {

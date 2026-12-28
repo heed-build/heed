@@ -35,6 +35,8 @@ struct IconGlyph: View {
     /// With a label: the count sits before the glyph in a trailing-aligned slot this wide, the glyph last in its own
     /// square, so the glyph never moves with the digits (`SessionsBar.Cluster`).
     var countSlot: CGFloat?
+    /// The symbol's point size where the size's own does not suit (the right strip draws every glyph at one).
+    var glyphSize: CGFloat?
 
     private var glyph: some View {
         Group {
@@ -42,7 +44,7 @@ struct IconGlyph: View {
                 ProgressView().controlSize(.mini).scaleEffect(0.8)
             } else {
                 Image(systemName: symbol)
-                    .font(.system(size: IconButtonSpec.glyph(size), weight: .medium))
+                    .font(.system(size: glyphSize ?? IconButtonSpec.glyph(size), weight: .medium))
                     .symbolEffect(.rotate, isActive: spinning)
             }
         }
@@ -129,6 +131,7 @@ struct IconButton: View {
     var axName: String?
     /// No native tooltip: a flyout of its own is showing what the tooltip would say.
     var quietTooltip = false
+    var glyphSize: CGFloat?
     var action: (() -> Void)?
 
     /// `command` names the key shown in the tooltip; with no `action` a click runs it as the key would.
@@ -138,9 +141,10 @@ struct IconButton: View {
         busy: Bool = false,
         spinning: Bool = false, label: String? = nil, active: Bool = false, badge: Int? = nil,
         countSlot: CGFloat? = nil,
-        ax: String? = nil, quietTooltip: Bool = false,
+        ax: String? = nil, quietTooltip: Bool = false, glyphSize: CGFloat? = nil,
         action: (() -> Void)? = nil
     ) {
+        self.glyphSize = glyphSize
         self.quietTooltip = quietTooltip
         self.symbol = symbol
         self.title = title
@@ -171,7 +175,7 @@ struct IconButton: View {
         } label: {
             IconGlyph(
                 symbol: symbol, size: size, style: style, tint: tint, busy: busy, spinning: spinning, label: label,
-                active: active, badge: badge, countSlot: countSlot
+                active: active, badge: badge, countSlot: countSlot, glyphSize: glyphSize
             )
         }
         .buttonStyle(IconButtonStyle(size: size, style: style))

@@ -7,7 +7,7 @@ extension AppModel {
     /// One line per session, in the sidebar's order, the sessions of a folded group too: Zen has no folds.
     var zenSessionLines: [ZenSessionLine] { zenSessionLines(of: list.everyone) }
 
-    /// The cards' order: the order you used the sessions in (`SessionRecency`, what the collapsed rail lists and ⌃Tab
+    /// The cards' order: the order you used the sessions in (`SessionRecency`, what ⌃Tab
     /// walks), the one in view first. The lines keep the sidebar's order, which is the one you scan by group.
     var zenSessionCards: [ZenSessionLine] { zenSessionLines(of: recentSessions) }
 

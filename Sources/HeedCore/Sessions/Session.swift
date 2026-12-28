@@ -510,10 +510,14 @@ public struct SessionList: Sendable {
             }
         }
         // Grouped by repo, the sessions in every group are the ones you used last first, and the sort only orders the
-        // groups (recent or by name); the sort applies to the list itself when it is not grouped by repo.
+        // groups (recent or by name); the sort applies to the list itself when it is not grouped by repo. Created
+        // orders the sessions too (newest first), so it reverses them as well.
         let byRepo = view.grouping == .repo
-        var all = Self.sorted(sessions, by: byRepo ? .touched : view.sort, groups: groups, size: { sizes[$0.id] ?? 0 })
-        if view.reverse, !byRepo { all.reverse() }
+        let byCreated = byRepo && view.sort == .started
+        var all = Self.sorted(
+            sessions, by: byRepo && !byCreated ? .touched : view.sort, groups: groups, size: { sizes[$0.id] ?? 0 }
+        )
+        if view.reverse, !byRepo || byCreated { all.reverse() }
         // What is done with leaves its group for the band at the bottom; what is pinned or needs you never does.
         let done = all.filter { ![.pinned, .needsYou].contains(groups[$0.id]) && closable($0) }
         let doneIDs = Set(done.map(\.id))
@@ -564,7 +568,7 @@ public struct SessionList: Sendable {
                     live.sort(by: byName)
                     parkedOnly.sort(by: byName)
                 }
-                if view.reverse { live.reverse(); parkedOnly.reverse() }
+                if view.reverse, !byCreated { live.reverse(); parkedOnly.reverse() }
             }
             let byLiveFirst = live + parkedOnly
             for header in byLiveFirst.filter({ !last.contains($0) }) + byLiveFirst.filter(last.contains) {

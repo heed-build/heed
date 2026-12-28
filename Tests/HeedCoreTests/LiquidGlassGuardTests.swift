@@ -28,7 +28,6 @@ enum LiquidGlassLint {
         "Sources/HeedApp/Views/MainWindow.swift", // Sessions' rail and sidebar
         "Sources/HeedApp/Theme/Wayfinding.swift", // CollapsibleRail: Browse, Goals, Recall
         "Sources/HeedApp/Theme/LiquidGlass.swift",
-        "Sources/HeedApp/Views/InspectorStrip.swift", // the right rail as a strip of glyphs
         "Sources/HeedApp/Views/NarrowRailViews.swift", // the right rail as a drawer under 720
     ]
 

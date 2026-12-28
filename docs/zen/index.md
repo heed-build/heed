@@ -220,7 +220,7 @@ In the card form (a hairline outline, 10 point corners, no shadow and no fill):
 
 - **Sessions**: a card each, the state glyph and the title (two lines at most), a line of what the session is doing or
   asks (`asked a question`, `running tests`), its repo's tile and two-letter id. The one in view is sunken, the ones
-  that need you are outlined in the ask colour. At most six, in the order you used them (the collapsed rail's, so the
+  that need you are outlined in the ask colour. At most six, in the order you used them (unlike the collapsed rail, which is by creation, so the
   one in view is first), then `+4`, in the ask colour when one of those needs you. In the line form the order is the
   sidebar's.
 - **Context**: the Summary (up to four lines); a card for each pull request, with a thin line of its checks (green

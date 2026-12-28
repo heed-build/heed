@@ -102,7 +102,8 @@ struct MainWindow: View {
         switch layout.queue {
         case .sidebar:
             if model.railShown {
-                SessionRail().railIsland().shotRegion(.rail)
+                // The collapsed rail is bare: tiles on the canvas, no island (the expanded sidebar keeps its own).
+                SessionRail().shotRegion(.rail)
             } else {
                 Sidebar(width: width < 1000 ? 260 : 330).railIsland().shotRegion(.sidebar)
             }

@@ -183,6 +183,18 @@ public struct RailStripItem: Equatable, Identifiable, Sendable {
 }
 
 public enum RailStrip {
+    /// The one point size of every glyph in the strip (medium weight, the stroke the symbols draw at it), so the
+    /// collapse glyph, the cards and the dock actions share an optical size and a centre.
+    public static let glyphSize = 16.0
+
+    /// What a symbol is drawn at: `glyphSize`, widened for the few symbols whose drawing fills less of its box (the
+    /// branch mark of a PR is a third smaller than a panel or a list at the same point size).
+    public static func drawnSize(_ glyph: String) -> Double {
+        glyphSize * (optical[glyph] ?? 1)
+    }
+
+    static let optical: [String: Double] = ["arrow.triangle.pull": 1.2, "smallcircle.filled.circle": 1.1]
+
     /// The glyphs, in order: the cards that have something (Summary and the PRs always), then the dock's actions
     /// after a gap. A fact with nothing to say draws no glyph.
     public static func items(_ facts: RailFacts, parked: Bool) -> [RailStripItem] {

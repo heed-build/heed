@@ -1,20 +1,20 @@
 import HeedCore
 import SwiftUI
 
-// The collapsed Sessions rail: a column of avatar tiles in the order you used the sessions (`SessionRecency`), with a
+// The collapsed Sessions rail: a column of avatar tiles in the order the sessions were created
+// (`CollapsedSessionRail.ordered`), with a
 // hover flyout for the session under the pointer. The rules (what fits, the tooltip) are
 // `HeedCore/Sessions/CollapsedSessionRail`.
 
-/// The collapsed sidebar: one tile per session, the current one first and then the ones you used before, so ⌃Tab walks
-/// it top to bottom. A tile is the repo's org avatar with the session's state as a badge, and its two-letter id under
-/// it.
+/// The collapsed sidebar: one tile per session, the newest first, so a selection never moves a tile. A tile is the
+/// repo's org avatar with the session's state as a badge, and its two-letter id under it.
 struct SessionRail: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         GeometryReader { area in
             let current = model.currentSession?.id
-            let (shown, more) = CollapsedSessionRail.visible(model.recentSessions, height: area.size.height)
+            let (shown, more) = CollapsedSessionRail.visible(model.railSessions, height: area.size.height)
             let selecting = model.sessionSelectActive
             let picks = selecting ? Set(model.selectedSessionIDs) : []
             VStack(spacing: 0) {
@@ -125,7 +125,7 @@ struct SessionAvatar: View {
 /// The state as a small mark on a corner: asks purple, blocked amber, working blue, done a green check, idle a hollow
 /// ring. A ring of the canvas colour separates it from the tile.
 struct StateBadge: View {
-    /// The colour under a badge: the rail island's, so the ring reads as a cut-out of the tile.
+    /// The colour under a badge: the canvas's (the rail is bare), so the ring reads as a cut-out of the tile.
     static let ring = Theme.canvas
     let state: AgentState
     var guessed = false
@@ -147,7 +147,7 @@ struct SessionRailFlyoutLayer: View {
     var body: some View {
         if let id = model.sessionRailFlyout.open, let session = model.sessions.first(where: { $0.id == id }) {
             GeometryReader { area in
-                let (shown, _) = CollapsedSessionRail.visible(model.recentSessions, height: area.size.height)
+                let (shown, _) = CollapsedSessionRail.visible(model.railSessions, height: area.size.height)
                 let index = shown.firstIndex { $0.id == id } ?? 0
                 // The rail is the column before this area: its right edge is a gutter to the left of the area's own.
                 let tile = CGRect(

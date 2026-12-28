@@ -32,13 +32,21 @@ logo="$(sed -n 's/^  icon:[[:space:]]*//p' "$root/docs/_docset.yml" | head -n1)"
 [[ -n "$logo" ]] || { echo "docs: docs/_docset.yml has no branding icon: for the header logo" >&2; exit 1; }
 python3 -I "$root/scripts/docs-pages.py" "$out" "$root/docs" "$prefix" "$logo"
 
-cp "$root/docs/heed-landing-new.html" "$out/index.html"
-# The previous landing page, kept beside it at /index-old.html; same <base href>, checked in scripts/docs.sh.
-cp "$root/docs/heed-landing.html" "$out/index-old.html"
+# The landing pages (docs/landing): the home page over the generated index.html, the feature pages beside the docs
+# folders (/features/), and the one stylesheet and script they share under /landing/. Their images are in
+# docs/images/landing, copied below.
+cp "$root/docs/landing/index.html" "$out/index.html"
+mkdir -p "$out/landing" "$out/features" "$out/images/landing"
+cp "$root/docs/landing/style.css" "$root/docs/landing/app.js" "$out/landing/"
+for f in $(cd "$root/docs/landing/features" && find . -name index.html); do
+  mkdir -p "$out/features/$(dirname "$f")" && cp "$root/docs/landing/features/$f" "$out/features/$f"
+done
+# docs-builder does not copy .webp, which the landing pages use for every screenshot.
+cp "$root"/docs/images/landing/* "$out/images/landing/"
 cp "$root/docs/robots.txt" "$out/robots.txt"
 cp "$root/install.sh" "$out/install.sh"
 # docs-builder copies images, not fonts; the landing page and the theme need these.
 mkdir -p "$out/fonts" && cp "$root"/docs/fonts/*.woff2 "$out/fonts/"
-# A reference to a file that is not in the build (a 404 on the landing page) fails the build.
+# A reference to a file that is not in the build (a 404 on a landing page) fails the build.
 python3 -I "$root/scripts/check-landing.py" "$out"
 echo "docs: finished $out (theme appended to ${css#"$out"/}, landing page applied)"

@@ -129,7 +129,7 @@ enum Shots {
         Shot(id: "concepts/mode-zoom", keys: "<C-w>z", crop: .statusBar, cropPadding: 0),
     ]
 
-    /// The landing page (docs/heed-landing-new.html). A shot of a whole window is the window as it is, with its traffic
+    /// The landing page (docs/landing/index.html). A shot of a whole window is the window as it is, with its traffic
     /// lights and rounded corners (`WindowChrome`), and the page adds no frame of its own; a shot of one part of it
     /// (`chrome: false`, cropped) is bare.
     static let landing: [Shot] = [
@@ -158,7 +158,7 @@ enum Shots {
         Shot(id: "landing/goals", chrome: false, prepare: { $0.loadRunningGoalFixture(.running) }),
         // The same goal's Board: each agent a lane against time, the parts under it.
         Shot(id: "landing/swarms", chrome: false, prepare: { $0.loadRunningGoalFixture(.running, page: .board) }),
-        // The new landing page (docs/heed-landing-new.html): one real screenshot per act, each the fallback of a future
+        // The new landing page (docs/landing/index.html): one real screenshot per act, each the fallback of a future
         // clip.
         // Recall's Ask page, the whole window: the memory act's picture.
         Shot(

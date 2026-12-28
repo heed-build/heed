@@ -1,7 +1,8 @@
 import Foundation
 
-/// What you chose about a session's plan pane, kept with its layout. Nothing chosen (nil) lets the pane open itself
-/// once, when the plan first appears and there is room; a choice is kept, and a plan changing never undoes it.
+/// What you chose about a session's plan pane, kept with its layout. The pane never opens by itself: it opens when
+/// you ask (`pane.plan`, the header's button, the Window menu, the palette). A choice is kept, and a plan changing
+/// never undoes it.
 public struct PlanPaneState: Codable, Hashable, Sendable {
     public enum Choice: String, Codable, Hashable, Sendable { case shown, hidden }
 
@@ -18,14 +19,6 @@ public struct PlanPaneState: Codable, Hashable, Sendable {
 public enum PlanPaneRules {
     /// The share of the room the terminal keeps when the plan opens beside it.
     public static let terminalShare = 0.62
-
-    /// Whether the pane opens by itself when a plan first appears: only when you never chose, and the window is on the
-    /// Medium rung or wider (`SizeClass`). At Side, Slim and Mini it waits to be asked for, and the dot on the
-    /// terminal's header says when it changed. An unknown size, as in fixtures, counts as wide.
-    public static func opensWhenPlanAppears(_ state: PlanPaneState?, size: SizeClass?) -> Bool {
-        guard state?.choice == nil else { return false }
-        return (size ?? .full) >= .medium
-    }
 
     /// Hidden, with a plan that changed since you last looked: the dot.
     public static func showsChangedMarker(_ state: PlanPaneState?, planUpdatedAt: Date?, shown: Bool) -> Bool {
@@ -44,6 +37,14 @@ public extension SessionLayout {
     var planTab: Int? { tabs.firstIndex { $0.planPane != nil } }
 
     var showsPlan: Bool { planTab != nil }
+
+    /// Follows the session's plan: the pane goes when the plan does. A plan appearing changes nothing, whatever the
+    /// window's size or the choice kept: the pane opens only when you ask (`showPlan`). True when the layout changed.
+    @discardableResult
+    mutating func followPlan(exists: Bool) -> Bool {
+        guard !exists else { return false }
+        return dropPlanPane()
+    }
 
     /// Opens the plan to the right of the session's terminal (its agent pane, else the tab's focused one) in the tab
     /// at `index`. `focus` moves focus to it, as a split does. False when it is already open or the tab is not there.

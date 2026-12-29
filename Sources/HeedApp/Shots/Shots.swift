@@ -12,7 +12,7 @@ enum Shots {
         worktrees
         + diff + history + goals + log + keyboard + outside + configuration + personaShots + settingsCrops +
         modelCards + toolchain + recall +
-        elements + zen + narrowRail + railPolish + flyoutAnchor + sessionPill + toolbar + panePeek + narrowFit
+        elements + zen + landingScenes + narrowRail + railPolish + flyoutAnchor + sessionPill + toolbar + panePeek + narrowFit
 
     /// Types a sentence (spaces become <Space>).
     static func typed(_ text: String) -> String {

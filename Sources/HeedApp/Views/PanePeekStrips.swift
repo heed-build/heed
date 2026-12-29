@@ -8,10 +8,13 @@ enum ShotPeek {
     /// Only the shots about folding fold: every other shot keeps the split it always showed, whatever its width, so a
     /// docs image changes only when its own subject does.
     static var folds = false
+    /// A pane's transcript for one shot, in place of the fixture's (by pane id).
+    static var transcripts: [String: String] = [:]
 
     static func reset() {
         output = []
         folds = false
+        transcripts = [:]
     }
 }
 

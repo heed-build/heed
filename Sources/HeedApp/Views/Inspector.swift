@@ -620,6 +620,20 @@ private struct FinishedPullRow: View {
     }
 }
 
+/// The status slot of a finished PR's card: its glyph and word, no fill (merged purple, closed red).
+private struct FinishedState: View {
+    let outcome: MergedPullList.Outcome
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: outcome.symbol).font(.system(size: 10.5, weight: .semibold))
+            Text(outcome.word).font(Theme.mono(10.5))
+        }
+        .foregroundStyle(outcome == .merged ? Theme.ask : Theme.err)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// One of a session's links in the inspector: a PR (its state, checks, review and what heed is doing about it) or an
 /// issue (its title and state).
 private struct LinkCard: View {
@@ -630,8 +644,8 @@ private struct LinkCard: View {
     var body: some View {
         switch link {
         case let .pull(ref):
-            // Merged or closed: dimmed, no button.
-            let finished = model.github.pull(ref).map { $0.state != .open } ?? false
+            // Merged or closed: the same card, its text a step back and its state in the status slot. Never dimmed
+            // as a whole: over glass that reads as a flat slab.
             VStack(alignment: .leading, spacing: 8) { pull(ref) }
                 .axID("pr-card-\(ref.number)")
                 .padding(.horizontal, 16)
@@ -641,7 +655,6 @@ private struct LinkCard: View {
                 // behind both.
                 .heedHover(radius: Theme.Radius.section)
                 .flatIsland()
-                .opacity(finished ? 0.65 : 1)
         case let .issue(ref):
             issue(ref).frame(maxWidth: .infinity, alignment: .leading)
         case let .repo(repo):
@@ -663,15 +676,22 @@ private struct LinkCard: View {
         let pull = model.github.pull(ref)
         HStack {
             Image(systemName: "arrow.triangle.pull").font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Self.pullTint(pull))
+                .foregroundStyle(pull.map { MergedPullList.Outcome.of($0.state) != nil } == true ? Theme.fg3 : Self
+                    .pullTint(pull))
             Text(verbatim: "\(ref.repo.name) #\(ref.number)").font(Theme.mono(11.5)).foregroundStyle(Theme.fg2)
                 .lineLimit(1).truncationMode(.middle)
             Spacer(minLength: 4)
             // The badge keeps its width; a long repo name gives way to it.
-            if let pull { StateTag(state: pull.state, draft: pull.isDraft).fixedSize().layoutPriority(1) }
+            if let pull {
+                if let outcome = MergedPullList.Outcome.of(pull.state) {
+                    FinishedState(outcome: outcome).fixedSize().layoutPriority(1)
+                } else {
+                    StateTag(state: pull.state, draft: pull.isDraft).fixedSize().layoutPriority(1)
+                }
+            }
         }
         // Merged or closed: done, so just what it was.
-        let finished = pull.map { $0.state != .open } ?? false
+        let finished = pull.map { MergedPullList.Outcome.of($0.state) != nil } ?? false
         Text(pull?.title ?? session.title).font(Theme.ui(13, weight: .medium)).lineLimit(finished ? 1 : 2)
             .foregroundStyle(finished ? Theme.fg2 : Theme.fg)
         if !finished, let pull {

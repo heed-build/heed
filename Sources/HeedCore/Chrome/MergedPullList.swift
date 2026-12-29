@@ -27,5 +27,16 @@ public enum MergedPullList {
 
         public var word: String { self == .merged ? "merged" : "closed" }
         public var symbol: String { self == .merged ? "arrow.triangle.merge" : "xmark.circle" }
+
+        /// The outcome of a PR that is over, nil while it is open. A finished PR's card keeps its surface and
+        /// outline; only its text steps back to the second ink and its status slot says this outcome. No whole-card
+        /// opacity: over glass a dimmed card reads as a flat slab.
+        public static func of(_ state: PullRequest.State) -> Outcome? {
+            switch state {
+            case .open: nil
+            case .merged: .merged
+            case .closed: .closed
+            }
+        }
     }
 }

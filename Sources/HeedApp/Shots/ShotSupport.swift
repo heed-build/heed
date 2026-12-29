@@ -151,7 +151,7 @@ struct FakeTerminal: View {
     private var themed: TerminalColors? { TerminalTheme.shared.live }
 
     var body: some View {
-        let text = Fixtures.transcripts[pane.id] ?? Fixtures.prompt(for: pane)
+        let text = ShotPeek.transcripts[pane.id] ?? Fixtures.transcripts[pane.id] ?? Fixtures.prompt(for: pane)
         let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
         VStack(alignment: .leading, spacing: 2) {
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in Self.styled(line) }

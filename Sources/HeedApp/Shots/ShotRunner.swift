@@ -108,7 +108,11 @@ enum ShotRunner {
         }
         NSTimeZone.default = TimeZone(identifier: "Europe/Amsterdam")!
         var written = 0
-        for shot in Shots.all where only.isEmpty || shot.id.hasPrefix(only) {
+        // HEED_SHOTS_ONLY is a comma separated list of prefixes; one ending in `$` names a single shot.
+        let wanted = only.split(separator: ",").map(String.init)
+        for shot in Shots.all where wanted.isEmpty || wanted.contains(where: {
+            $0.hasSuffix("$") ? shot.id == String($0.dropLast()) : shot.id.hasPrefix($0)
+        }) {
             do {
                 try await render(shot, into: directory)
                 written += 1

@@ -22,4 +22,27 @@ struct MergedPullListTests {
         #expect(MergedPullList.Outcome.closed.word == "closed")
         #expect(MergedPullList.Outcome.merged.symbol != MergedPullList.Outcome.closed.symbol)
     }
+
+    @Test func onlyAFinishedPullHasAnOutcome() {
+        #expect(MergedPullList.Outcome.of(.open) == nil)
+        #expect(MergedPullList.Outcome.of(.merged) == .merged)
+        #expect(MergedPullList.Outcome.of(.closed) == .closed)
+    }
+
+    /// A finished PR card keeps its surface; a whole-card opacity over glass reads as a flat grey slab.
+    @Test func aFinishedPullCardIsNeverDimmedAsAWhole() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let source = try String(
+            contentsOf: root.appendingPathComponent("Sources/HeedApp/Views/Inspector.swift"), encoding: .utf8
+        )
+        let start = try #require(source.range(of: "private struct LinkCard"))
+        let end = try #require(source.range(
+            of: "/// A PR heed has no facts of yet",
+            range: start.upperBound ..< source.endIndex
+        ))
+        let card = source[start.lowerBound ..< end.lowerBound]
+        #expect(!card.contains(".opacity("))
+        #expect(card.contains("MergedPullList.Outcome.of("))
+    }
 }

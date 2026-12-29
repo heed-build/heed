@@ -838,4 +838,22 @@ html.scrolled .nav{background:color-mix(in srgb,var(--bg) 90%,transparent)}
 .calm .rv,.calm .scene-f,.calm .done.still .done-in{opacity:1!important;transform:none!important;transition:none!important}
 .calm .d-play{box-shadow:0 0 0 3px rgba(var(--blue),.35)}
 
-.slide.s-by{gap:10px}.s-by .win{flex:0 0 66%;min-width:0}.s-by .win img{width:100%;height:auto;border-radius:8px}.s-by .rails3{flex:1;min-width:0;grid-template-columns:1fr 1fr;padding:0}.s-by .rails3 img{height:auto}
+/* Every agent, grouped by repo: the window and the two rails, the same composition in the stage and inline. The rails
+   are cropped to the list (the blank under it is not shown) and fade out, never cut mid-row. */
+.slide.s-by{gap:10px;align-items:center}.s-by .win,.by-in .win{min-width:0;border:0;border-radius:8px;background:none;box-shadow:none;overflow:visible}.s-by .win{flex:0 0 62%}.s-by .win img,.by-in .win img{width:100%;height:auto;border-radius:8px}
+.s-by .rails3,.by-in .rails3{flex:1;min-width:0;grid-template-columns:1fr 1fr;gap:8px;padding:0;height:auto;align-items:stretch}
+.s-by .rails3 figure,.by-in .rails3 figure{display:flex;flex-direction:column}.s-by .rails3 figcaption,.by-in .rails3 figcaption{margin-top:auto}.s-by .rails3 img,.by-in .rails3 img{flex:none;width:100%;height:auto;aspect-ratio:712/1480;object-fit:cover;object-position:top;-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}
+.s-by .rails3 figcaption{font-size:9.5px;line-height:1.25;padding:5px 6px}
+.by-in{display:grid;gap:10px;padding:10px;background:var(--bg2)}.by-in .rails3 figcaption{font-size:11px;padding:6px 8px}
+@media (max-width:760px){.by-in .rails3{grid-template-columns:1fr 1fr}}
+
+/* Sources under the comparison: one disclosure, at reading size, so nothing on the table reads as fine print. */
+.srcs{margin:18px 0 0;font-size:15px;color:var(--ink2)}.srcs summary{cursor:pointer;font-weight:700;color:var(--ink);width:max-content;padding:4px 0}.srcs summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}.srcs ul{margin:8px 0 0;padding:0 0 0 20px}.srcs li{margin:4px 0}
+.back{margin:16px 0 0;font-size:15px;color:var(--ink2)}.back a{color:var(--ink2);text-underline-offset:3px}.back a:hover{color:var(--ink)}
+/* The feature rows scroll inside themselves; without this the page still reports their full width as its own. */
+.row{contain:paint}
+/* The loop demo's terminal wraps inside its pane at any width (long words, the PR url). */
+.dt pre{overflow-wrap:anywhere;min-width:0}.dt{min-width:0}
+@media (max-width:560px){.dwin .plan,.dwin:is([data-beat="1"],[data-beat="2"],[data-beat="3"],[data-beat="4"]) .plan{width:min(215px,44%)}}
+@media (max-width:560px){.dwin:is([data-beat="1"],[data-beat="2"],[data-beat="3"],[data-beat="4"]) .dt pre{padding-right:calc(44% + 10px);transition:padding .7s .9s}}
+@media (max-width:560px){.d-body{height:430px}}
